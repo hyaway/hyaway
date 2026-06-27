@@ -11,6 +11,8 @@ Create releases with changelog entry and git tag.
 
 `vYYYY.MM.DD` (e.g., `v2026.01.28`)
 
+If a tag for today's date already exists on origin, stop and inform the user that only one release per calendar day is supported with this tag format. Ask them to confirm whether they want to retag (and provide the delete commands) or abort.
+
 ## Process
 
 1. **Update changelog** for today's date in `docs/changelog.md`
@@ -48,7 +50,7 @@ https://docs.hyaway.com/changelog#_YYYY-MM-DD
 Guidelines:
 
 - Use the release date from the tag/changelog for the changelog URL anchor.
-- Prefer the most important user-facing `Added` entries, then include notable `Changed` or `Fixed` entries only when they matter for the announcement.
+- Prefer the most important user-facing `Added` entries. Include `Changed` or `Fixed` entries only if they affect end-user behavior (e.g., a breaking change or a highly visible bug fix). Omit internal refactors, dependency bumps, and developer-only fixes.
 - Keep bullets concise and Discord-friendly; preserve the `**Name** — Description` style.
 - The fenced Markdown block should be the final thing the user can copy.
 
@@ -57,6 +59,7 @@ Guidelines:
 ```bash
 # Verify changelog date matches release tag
 rg "^## 2026-01-28$" docs/changelog.md
+# If this returns no match, stop immediately and ask the user to add or confirm the changelog entry before proceeding with the tag steps.
 
 # Check whether the tag already exists locally or remotely
 git tag --list v2026.01.28
