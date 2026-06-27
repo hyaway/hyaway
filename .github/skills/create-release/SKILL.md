@@ -41,13 +41,13 @@ New **hyAway** release:
 - **Another feature** — User-facing release note
 
 Full changelog:
-[https://docs.hyaway.com/changelog#\_YYYY-MM-DD](https://docs.hyaway.com/changelog#_YYYY-MM-DD)
+https://docs.hyaway.com/changelog#_YYYY-MM-DD
 ```
 ````
 
 Guidelines:
 
-- Use the release date from the tag/changelog for both the heading and changelog URL anchor.
+- Use the release date from the tag/changelog for the changelog URL anchor.
 - Prefer the most important user-facing `Added` entries, then include notable `Changed` or `Fixed` entries only when they matter for the announcement.
 - Keep bullets concise and Discord-friendly; preserve the `**Name** — Description` style.
 - The fenced Markdown block should be the final thing the user can copy.
