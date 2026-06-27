@@ -38,6 +38,7 @@
   "tailwindCSS.experimental.configFile": "src/styles.css",
   "tailwindCSS.files.exclude": ["**/*.md", ".github/**/*.md"],
   "cSpell.words": [
+    "Axios",
     "blurhash",
     "BOORU",
     "cmdk",
@@ -58,18 +59,25 @@
     "partialize",
     "pastable",
     "Preconfigured",
+    "prefs",
     "querybuilder",
     "Renderable",
     "Retryable",
     "rseidelsohn",
+    "shadcn",
     "tabler",
     "Tallymarks",
+    "tanstack",
+    "trackpad",
     "unarchiving",
     "Undelete",
     "Upserted",
     "vaul",
     "vidstack",
-    "viewtime"
+    "viewtime",
+    "Vite",
+    "Vitest",
+    "Zustand"
   ],
   "js/ts.tsdk.path": "node_modules\\typescript\\lib"
 }

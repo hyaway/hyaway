@@ -24,6 +24,10 @@ pnpm typecheck    # TypeScript check only
 pnpm storybook    # Component playground on port 6006
 ```
 
+### Testing Conventions
+
+When adding a new component, hook, API function, or utility, co-locate a `.test.ts` or `.test.tsx` file in the same directory when the behavior is testable in Vitest. Run `pnpm test` to verify tests pass before considering the task complete.
+
 **Adding UI primitives:** Use `npx shadcn@latest add <component>` - components install to `src/components/ui-primitives/`.
 
 ## Documentation
@@ -253,7 +257,7 @@ The sidebar component (`ui-primitives/sidebar.tsx`) is **modified from shadcn's 
 
 ## Maintaining Documentation
 
-When making significant changes, update the relevant documentation in `.github/docs/`:
+Whenever you add, remove, or rename a route, component folder, API endpoint, query pattern, UI primitive, Tailwind variant, CSS pattern, or settings module, update the corresponding document in `.github/docs/` per the table below.
 
 | Change Type                 | Update                                              |
 | --------------------------- | --------------------------------------------------- |

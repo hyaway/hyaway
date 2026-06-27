@@ -10,6 +10,10 @@ Add entries to `docs/changelog.md` following Keep a Changelog format.
 ## Format
 
 ```markdown
+# Changelog
+
+---
+
 ## YYYY-MM-DD
 
 ### Added
@@ -28,11 +32,12 @@ Add entries to `docs/changelog.md` following Keep a Changelog format.
 ## Rules
 
 1. Use today's date in `YYYY-MM-DD` format
-2. Add new dates at top (after first `---` separator)
-3. Use `---` between date sections
-4. Bold significant features: `**Feature** — Description`
-5. Only include categories that have entries
-6. Be user-focused, not implementation-focused
+2. If `docs/changelog.md` does not exist, create it with the header `# Changelog\n\n---` before adding the first date section
+3. After the `# Changelog` header, the file uses a leading `---` separator. Insert new date sections immediately after it, before any existing date sections
+4. Use `---` between date sections
+5. Bold significant features: `**Feature** — Description`
+6. Only include categories that have entries
+7. Be user-focused, not implementation-focused
 
 ## Categories
 
