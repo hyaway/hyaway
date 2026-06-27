@@ -18,6 +18,7 @@ Create releases with changelog entry and git tag.
 3. **Push branch first**: `git push` (important: push before tagging!)
 4. **Tag**: `git tag -m "Release v2026.01.28" v2026.01.28`
 5. **Push tag**: `git push origin v2026.01.28`
+6. **Output Discord summary**: end with a copy-pastable fenced Markdown summary based on the dated changelog entry
 
 > **Why push before tagging?** `git push --follow-tags` only pushes tags pointing to commits in the push range. If HEAD is already on remote, the tag won't be included. Pushing branch first, then tagging and pushing the tag separately avoids this issue.
 
@@ -25,6 +26,31 @@ Once the tag reaches the remote, it triggers:
 
 - GitHub release with changelog content extracted
 - Docker image tagged `ghcr.io/hyaway/hyaway:v2026.01.28`
+
+## Final Discord Summary
+
+After verifying the remote tag, include a copy-pastable Discord announcement in a fenced `markdown` code block. Build it from the release's dated changelog entry.
+
+Use this format:
+
+````markdown
+```markdown
+New **hyAway** release:
+
+- **Feature name** — User-facing release note
+- **Another feature** — User-facing release note
+
+Full changelog:
+[https://docs.hyaway.com/changelog#\_YYYY-MM-DD](https://docs.hyaway.com/changelog#_YYYY-MM-DD)
+```
+````
+
+Guidelines:
+
+- Use the release date from the tag/changelog for both the heading and changelog URL anchor.
+- Prefer the most important user-facing `Added` entries, then include notable `Changed` or `Fixed` entries only when they matter for the announcement.
+- Keep bullets concise and Discord-friendly; preserve the `**Name** — Description` style.
+- The fenced Markdown block should be the final thing the user can copy.
 
 ## Commands
 
@@ -62,4 +88,3 @@ git push origin :refs/tags/v2026.01.28
 - Tag must point to commit containing the changelog entry
 - This repo may have `tag.gpgSign=true`; plain `git tag vYYYY.MM.DD` can fail with `fatal: no tag message?`. Use `git tag -m "Release vYYYY.MM.DD" vYYYY.MM.DD` so signed or annotated tag configuration has an explicit message.
 - Check both local and remote tags before creating a release tag, because the local tag may be absent even if the release already exists on origin.
-- Old commits (before workflow existed) need manual dispatch via GitHub Actions UI
