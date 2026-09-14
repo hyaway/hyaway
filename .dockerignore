@@ -28,6 +28,7 @@ _.swo
 README.md
 docs/
 .github/
+.agents/
 \*.md
 
 # Test and dev files
