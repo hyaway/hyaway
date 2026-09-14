@@ -150,8 +150,7 @@ sessionKeyClient.interceptors.response.use(
       const expiredKey =
         originalRequest._sessionKeyUsed ??
         (originalRequest.headers?.[HYDRUS_API_HEADER_SESSION_KEY] as
-          | string
-          | undefined) ??
+          string | undefined) ??
         "";
       const sessionKey = await refreshSessionKey(expiredKey);
 

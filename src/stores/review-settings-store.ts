@@ -78,8 +78,7 @@ type LooseSelectedRatingSwipeAction =
  * Represented as a discriminated union to support different rating service types.
  */
 export type LooseRatingSwipeAction =
-  | EmptyRatingSwipeAction
-  | LooseSelectedRatingSwipeAction;
+  EmptyRatingSwipeAction | LooseSelectedRatingSwipeAction;
 
 export type ValidRatingSwipeAction =
   | Required<LooseSetLikeRatingSwipeAction>
@@ -105,8 +104,7 @@ type LooseSelectedTagSwipeAction = {
 };
 
 export type LooseTagSwipeAction =
-  | EmptyTagSwipeAction
-  | LooseSelectedTagSwipeAction;
+  EmptyTagSwipeAction | LooseSelectedTagSwipeAction;
 
 export type ValidTagSwipeAction = Required<LooseSelectedTagSwipeAction>;
 
@@ -135,12 +133,10 @@ export type ValidTagSecondarySwipeAction = {
 } & ValidTagSwipeAction;
 
 export type LooseSecondarySwipeAction =
-  | LooseRatingSecondarySwipeAction
-  | LooseTagSecondarySwipeAction;
+  LooseRatingSecondarySwipeAction | LooseTagSecondarySwipeAction;
 
 export type ValidSecondarySwipeAction =
-  | ValidRatingSecondarySwipeAction
-  | ValidTagSecondarySwipeAction;
+  ValidRatingSecondarySwipeAction | ValidTagSecondarySwipeAction;
 
 export type LooseSecondarySwipeActionType =
   LooseSecondarySwipeAction["actionType"];

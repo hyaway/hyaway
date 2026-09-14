@@ -6,9 +6,7 @@ export function getFormDataWithSubmitter(e: React.FormEvent<HTMLFormElement>) {
   // Modern browsers support passing the submitter (button) as the 2nd argument so its data is included.
   // Fallback for older browsers: append the submitter's name/value manually if the 2-arg ctor throws.
   const submitter = (e.nativeEvent as SubmitEvent).submitter as
-    | HTMLButtonElement
-    | HTMLInputElement
-    | null;
+    HTMLButtonElement | HTMLInputElement | null;
   let formData: FormData;
   if (submitter) {
     try {

@@ -627,7 +627,6 @@ export const commitSearch = (key: string) =>
 /** Get display name outside of React (falls back to key). */
 export const getSearchDisplayName = (key: string) => {
   const entry = useSearchQueriesStore.getState().entries[key] as
-    | SearchQueryEntry
-    | undefined;
+    SearchQueryEntry | undefined;
   return entry?.displayName ?? key;
 };

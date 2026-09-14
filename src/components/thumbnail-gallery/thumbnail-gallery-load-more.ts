@@ -5,9 +5,7 @@ const FETCH_AHEAD_ROWS = 8;
 const MIN_FETCH_AHEAD_ITEMS = 16;
 
 export type ThumbnailGalleryFetchReason =
-  | "loadAll"
-  | "loadedButNothingVisible"
-  | "nearRenderedEnd";
+  "loadAll" | "loadedButNothingVisible" | "nearRenderedEnd";
 
 type ThumbnailGalleryFetchInput = {
   hasNextPage: boolean;

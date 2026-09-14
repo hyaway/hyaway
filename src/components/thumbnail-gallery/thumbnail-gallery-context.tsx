@@ -14,11 +14,7 @@ import type { WatchHistoryEntry } from "@/stores/watch-history-store";
  * - `lastViewedRemote`: Show last viewed time from Hydrus API
  */
 export type ThumbnailInfoMode =
-  | "filesize"
-  | "views"
-  | "viewtime"
-  | "lastViewedLocal"
-  | "lastViewedRemote";
+  "filesize" | "views" | "viewtime" | "lastViewedLocal" | "lastViewedRemote";
 
 interface ThumbnailGalleryContextValue {
   /** What to show in the info slot (default: 'filesize') */

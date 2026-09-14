@@ -30,8 +30,7 @@ interface PermissionsChecklistWithFunctionProps extends PermissionsChecklistBase
 }
 
 type PermissionsChecklistProps =
-  | PermissionsChecklistWithDataProps
-  | PermissionsChecklistWithFunctionProps;
+  PermissionsChecklistWithDataProps | PermissionsChecklistWithFunctionProps;
 
 /**
  * Displays a checklist of permissions with their status.
