@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui-primitives/button";
 
 interface RouteErrorProps {
-  error: Error;
+  error: unknown;
   reset?: () => void;
 }
 
@@ -23,6 +23,8 @@ interface RouteErrorProps {
 export function RouteError({ error, reset }: RouteErrorProps) {
   const [showStack, setShowStack] = useState(false);
   const router = useRouter();
+  const normalizedError =
+    error instanceof Error ? error : new Error(String(error));
 
   const handleGoBack = () => {
     router.history.back();
@@ -45,20 +47,23 @@ export function RouteError({ error, reset }: RouteErrorProps) {
         </div>
 
         <div className="bg-destructive/10 border-destructive/20 rounded-lg border p-4">
-          <p className="text-destructive font-mono text-sm">{error.message}</p>
-          {error instanceof AxiosError && (
+          <p className="text-destructive font-mono text-sm">
+            {normalizedError.message}
+          </p>
+          {normalizedError instanceof AxiosError && (
             <div className="text-destructive/80 mt-2 space-y-1 text-xs">
-              {error.config?.baseURL && error.config.url && (
-                <p className="font-mono">
-                  <span className="font-medium">
-                    {error.response?.status ?? "ERR"}
-                  </span>{" "}
-                  {error.config.baseURL}
-                  {error.config.url}
-                </p>
-              )}
-              {error.response?.data?.error && (
-                <p>{error.response.data.error}</p>
+              {normalizedError.config?.baseURL &&
+                normalizedError.config.url && (
+                  <p className="font-mono">
+                    <span className="font-medium">
+                      {normalizedError.response?.status ?? "ERR"}
+                    </span>{" "}
+                    {normalizedError.config.baseURL}
+                    {normalizedError.config.url}
+                  </p>
+                )}
+              {normalizedError.response?.data?.error && (
+                <p>{normalizedError.response.data.error}</p>
               )}
             </div>
           )}
@@ -78,10 +83,10 @@ export function RouteError({ error, reset }: RouteErrorProps) {
           </Button>
         </div>
 
-        {showStack && error.stack && (
+        {showStack && normalizedError.stack && (
           <div className="bg-muted overflow-x-auto rounded-lg p-4">
             <pre className="text-muted-foreground text-xs wrap-break-word whitespace-pre-wrap">
-              {error.stack}
+              {normalizedError.stack}
             </pre>
           </div>
         )}
