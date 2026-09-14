@@ -9,59 +9,59 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from "./routes/__root";
-import { Route as AuthRouteImport } from "./routes/_auth";
 import { Route as IndexRouteImport } from "./routes/index";
+import { Route as AuthRouteImport } from "./routes/_auth";
 import { Route as settingsSettingsRouteImport } from "./routes/(settings)/settings";
 import { Route as settingsSettingsIndexRouteImport } from "./routes/(settings)/settings.index";
-import { Route as AuthFileFileIdRouteImport } from "./routes/_auth/file.$fileId";
-import { Route as AuthsearchSearchRouteImport } from "./routes/_auth/(search)/search";
-import { Route as AuthreviewReviewRouteImport } from "./routes/_auth/(review)/review";
-import { Route as AuthremotePagesPagesRouteImport } from "./routes/_auth/(remote-pages)/pages";
-import { Route as AuthgalleriesRemoteHistoryRouteImport } from "./routes/_auth/(galleries)/remote-history";
-import { Route as AuthgalleriesRecentlyTrashedRouteImport } from "./routes/_auth/(galleries)/recently-trashed";
-import { Route as AuthgalleriesRecentlyInboxedRouteImport } from "./routes/_auth/(galleries)/recently-inboxed";
-import { Route as AuthgalleriesRecentlyArchivedRouteImport } from "./routes/_auth/(galleries)/recently-archived";
-import { Route as AuthgalleriesRandomInboxRouteImport } from "./routes/_auth/(galleries)/random-inbox";
-import { Route as AuthgalleriesMostViewedRouteImport } from "./routes/_auth/(galleries)/most-viewed";
-import { Route as AuthgalleriesLongestViewedRouteImport } from "./routes/_auth/(galleries)/longest-viewed";
-import { Route as AuthgalleriesHistoryRouteImport } from "./routes/_auth/(galleries)/history";
-import { Route as settingsSettingsPinRouteImport } from "./routes/(settings)/settings.pin";
-import { Route as settingsSettingsDataRouteImport } from "./routes/(settings)/settings.data";
-import { Route as settingsSettingsConnectionRouteImport } from "./routes/(settings)/settings.connection";
 import { Route as settingsSettingsAppearanceRouteImport } from "./routes/(settings)/settings.appearance";
-import { Route as AuthsearchSearchIndexRouteImport } from "./routes/_auth/(search)/search.index";
-import { Route as AuthreviewReviewIndexRouteImport } from "./routes/_auth/(review)/review.index";
-import { Route as AuthremotePagesPagesIndexRouteImport } from "./routes/_auth/(remote-pages)/pages.index";
-import { Route as AuthgalleriesRemoteHistoryIndexRouteImport } from "./routes/_auth/(galleries)/remote-history.index";
-import { Route as AuthgalleriesRecentlyTrashedIndexRouteImport } from "./routes/_auth/(galleries)/recently-trashed.index";
-import { Route as AuthgalleriesRecentlyInboxedIndexRouteImport } from "./routes/_auth/(galleries)/recently-inboxed.index";
-import { Route as AuthgalleriesRecentlyArchivedIndexRouteImport } from "./routes/_auth/(galleries)/recently-archived.index";
-import { Route as AuthgalleriesRandomInboxIndexRouteImport } from "./routes/_auth/(galleries)/random-inbox.index";
-import { Route as AuthgalleriesMostViewedIndexRouteImport } from "./routes/_auth/(galleries)/most-viewed.index";
-import { Route as AuthgalleriesLongestViewedIndexRouteImport } from "./routes/_auth/(galleries)/longest-viewed.index";
+import { Route as settingsSettingsConnectionRouteImport } from "./routes/(settings)/settings.connection";
+import { Route as settingsSettingsDataRouteImport } from "./routes/(settings)/settings.data";
+import { Route as settingsSettingsPinRouteImport } from "./routes/(settings)/settings.pin";
+import { Route as AuthgalleriesHistoryRouteImport } from "./routes/_auth/(galleries)/history";
+import { Route as AuthgalleriesLongestViewedRouteImport } from "./routes/_auth/(galleries)/longest-viewed";
+import { Route as AuthgalleriesMostViewedRouteImport } from "./routes/_auth/(galleries)/most-viewed";
+import { Route as AuthgalleriesRandomInboxRouteImport } from "./routes/_auth/(galleries)/random-inbox";
+import { Route as AuthgalleriesRecentlyArchivedRouteImport } from "./routes/_auth/(galleries)/recently-archived";
+import { Route as AuthgalleriesRecentlyInboxedRouteImport } from "./routes/_auth/(galleries)/recently-inboxed";
+import { Route as AuthgalleriesRecentlyTrashedRouteImport } from "./routes/_auth/(galleries)/recently-trashed";
+import { Route as AuthgalleriesRemoteHistoryRouteImport } from "./routes/_auth/(galleries)/remote-history";
+import { Route as AuthremotePagesPagesRouteImport } from "./routes/_auth/(remote-pages)/pages";
+import { Route as AuthreviewReviewRouteImport } from "./routes/_auth/(review)/review";
+import { Route as AuthsearchSearchRouteImport } from "./routes/_auth/(search)/search";
+import { Route as AuthFileFileIdRouteImport } from "./routes/_auth/file.$fileId";
 import { Route as AuthgalleriesHistoryIndexRouteImport } from "./routes/_auth/(galleries)/history.index";
-import { Route as AuthsearchSearchSearchIdRouteImport } from "./routes/_auth/(search)/search.$searchId";
-import { Route as AuthremotePagesPagesPageIdRouteImport } from "./routes/_auth/(remote-pages)/pages.$pageId";
-import { Route as AuthgalleriesRemoteHistoryFileIdRouteImport } from "./routes/_auth/(galleries)/remote-history.$fileId";
-import { Route as AuthgalleriesRecentlyTrashedFileIdRouteImport } from "./routes/_auth/(galleries)/recently-trashed.$fileId";
-import { Route as AuthgalleriesRecentlyInboxedFileIdRouteImport } from "./routes/_auth/(galleries)/recently-inboxed.$fileId";
-import { Route as AuthgalleriesRecentlyArchivedFileIdRouteImport } from "./routes/_auth/(galleries)/recently-archived.$fileId";
-import { Route as AuthgalleriesRandomInboxFileIdRouteImport } from "./routes/_auth/(galleries)/random-inbox.$fileId";
-import { Route as AuthgalleriesMostViewedFileIdRouteImport } from "./routes/_auth/(galleries)/most-viewed.$fileId";
-import { Route as AuthgalleriesLongestViewedFileIdRouteImport } from "./routes/_auth/(galleries)/longest-viewed.$fileId";
 import { Route as AuthgalleriesHistoryFileIdRouteImport } from "./routes/_auth/(galleries)/history.$fileId";
-import { Route as AuthsearchSearchSearchIdIndexRouteImport } from "./routes/_auth/(search)/search.$searchId.index";
+import { Route as AuthgalleriesLongestViewedIndexRouteImport } from "./routes/_auth/(galleries)/longest-viewed.index";
+import { Route as AuthgalleriesLongestViewedFileIdRouteImport } from "./routes/_auth/(galleries)/longest-viewed.$fileId";
+import { Route as AuthgalleriesMostViewedIndexRouteImport } from "./routes/_auth/(galleries)/most-viewed.index";
+import { Route as AuthgalleriesMostViewedFileIdRouteImport } from "./routes/_auth/(galleries)/most-viewed.$fileId";
+import { Route as AuthgalleriesRandomInboxIndexRouteImport } from "./routes/_auth/(galleries)/random-inbox.index";
+import { Route as AuthgalleriesRandomInboxFileIdRouteImport } from "./routes/_auth/(galleries)/random-inbox.$fileId";
+import { Route as AuthgalleriesRecentlyArchivedIndexRouteImport } from "./routes/_auth/(galleries)/recently-archived.index";
+import { Route as AuthgalleriesRecentlyArchivedFileIdRouteImport } from "./routes/_auth/(galleries)/recently-archived.$fileId";
+import { Route as AuthgalleriesRecentlyInboxedIndexRouteImport } from "./routes/_auth/(galleries)/recently-inboxed.index";
+import { Route as AuthgalleriesRecentlyInboxedFileIdRouteImport } from "./routes/_auth/(galleries)/recently-inboxed.$fileId";
+import { Route as AuthgalleriesRecentlyTrashedIndexRouteImport } from "./routes/_auth/(galleries)/recently-trashed.index";
+import { Route as AuthgalleriesRecentlyTrashedFileIdRouteImport } from "./routes/_auth/(galleries)/recently-trashed.$fileId";
+import { Route as AuthgalleriesRemoteHistoryIndexRouteImport } from "./routes/_auth/(galleries)/remote-history.index";
+import { Route as AuthgalleriesRemoteHistoryFileIdRouteImport } from "./routes/_auth/(galleries)/remote-history.$fileId";
+import { Route as AuthremotePagesPagesIndexRouteImport } from "./routes/_auth/(remote-pages)/pages.index";
+import { Route as AuthremotePagesPagesPageIdRouteImport } from "./routes/_auth/(remote-pages)/pages.$pageId";
+import { Route as AuthreviewReviewIndexRouteImport } from "./routes/_auth/(review)/review.index";
+import { Route as AuthsearchSearchIndexRouteImport } from "./routes/_auth/(search)/search.index";
+import { Route as AuthsearchSearchSearchIdRouteImport } from "./routes/_auth/(search)/search.$searchId";
 import { Route as AuthremotePagesPagesPageIdIndexRouteImport } from "./routes/_auth/(remote-pages)/pages.$pageId.index";
-import { Route as AuthsearchSearchSearchIdFileIdRouteImport } from "./routes/_auth/(search)/search.$searchId.$fileId";
 import { Route as AuthremotePagesPagesPageIdFileIdRouteImport } from "./routes/_auth/(remote-pages)/pages.$pageId.$fileId";
+import { Route as AuthsearchSearchSearchIdIndexRouteImport } from "./routes/_auth/(search)/search.$searchId.index";
+import { Route as AuthsearchSearchSearchIdFileIdRouteImport } from "./routes/_auth/(search)/search.$searchId.$fileId";
 
-const AuthRoute = AuthRouteImport.update({
-  id: "/_auth",
-  getParentRoute: () => rootRouteImport,
-} as any);
 const IndexRoute = IndexRouteImport.update({
   id: "/",
   path: "/",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const AuthRoute = AuthRouteImport.update({
+  id: "/_auth",
   getParentRoute: () => rootRouteImport,
 } as any);
 const settingsSettingsRoute = settingsSettingsRouteImport.update({
@@ -74,59 +74,31 @@ const settingsSettingsIndexRoute = settingsSettingsIndexRouteImport.update({
   path: "/",
   getParentRoute: () => settingsSettingsRoute,
 } as any);
-const AuthFileFileIdRoute = AuthFileFileIdRouteImport.update({
-  id: "/file/$fileId",
-  path: "/file/$fileId",
-  getParentRoute: () => AuthRoute,
+const settingsSettingsAppearanceRoute =
+  settingsSettingsAppearanceRouteImport.update({
+    id: "/appearance",
+    path: "/appearance",
+    getParentRoute: () => settingsSettingsRoute,
+  } as any);
+const settingsSettingsConnectionRoute =
+  settingsSettingsConnectionRouteImport.update({
+    id: "/connection",
+    path: "/connection",
+    getParentRoute: () => settingsSettingsRoute,
+  } as any);
+const settingsSettingsDataRoute = settingsSettingsDataRouteImport.update({
+  id: "/data",
+  path: "/data",
+  getParentRoute: () => settingsSettingsRoute,
 } as any);
-const AuthsearchSearchRoute = AuthsearchSearchRouteImport.update({
-  id: "/(search)/search",
-  path: "/search",
-  getParentRoute: () => AuthRoute,
+const settingsSettingsPinRoute = settingsSettingsPinRouteImport.update({
+  id: "/pin",
+  path: "/pin",
+  getParentRoute: () => settingsSettingsRoute,
 } as any);
-const AuthreviewReviewRoute = AuthreviewReviewRouteImport.update({
-  id: "/(review)/review",
-  path: "/review",
-  getParentRoute: () => AuthRoute,
-} as any);
-const AuthremotePagesPagesRoute = AuthremotePagesPagesRouteImport.update({
-  id: "/(remote-pages)/pages",
-  path: "/pages",
-  getParentRoute: () => AuthRoute,
-} as any);
-const AuthgalleriesRemoteHistoryRoute =
-  AuthgalleriesRemoteHistoryRouteImport.update({
-    id: "/(galleries)/remote-history",
-    path: "/remote-history",
-    getParentRoute: () => AuthRoute,
-  } as any);
-const AuthgalleriesRecentlyTrashedRoute =
-  AuthgalleriesRecentlyTrashedRouteImport.update({
-    id: "/(galleries)/recently-trashed",
-    path: "/recently-trashed",
-    getParentRoute: () => AuthRoute,
-  } as any);
-const AuthgalleriesRecentlyInboxedRoute =
-  AuthgalleriesRecentlyInboxedRouteImport.update({
-    id: "/(galleries)/recently-inboxed",
-    path: "/recently-inboxed",
-    getParentRoute: () => AuthRoute,
-  } as any);
-const AuthgalleriesRecentlyArchivedRoute =
-  AuthgalleriesRecentlyArchivedRouteImport.update({
-    id: "/(galleries)/recently-archived",
-    path: "/recently-archived",
-    getParentRoute: () => AuthRoute,
-  } as any);
-const AuthgalleriesRandomInboxRoute =
-  AuthgalleriesRandomInboxRouteImport.update({
-    id: "/(galleries)/random-inbox",
-    path: "/random-inbox",
-    getParentRoute: () => AuthRoute,
-  } as any);
-const AuthgalleriesMostViewedRoute = AuthgalleriesMostViewedRouteImport.update({
-  id: "/(galleries)/most-viewed",
-  path: "/most-viewed",
+const AuthgalleriesHistoryRoute = AuthgalleriesHistoryRouteImport.update({
+  id: "/(galleries)/history",
+  path: "/history",
   getParentRoute: () => AuthRoute,
 } as any);
 const AuthgalleriesLongestViewedRoute =
@@ -135,150 +107,66 @@ const AuthgalleriesLongestViewedRoute =
     path: "/longest-viewed",
     getParentRoute: () => AuthRoute,
   } as any);
-const AuthgalleriesHistoryRoute = AuthgalleriesHistoryRouteImport.update({
-  id: "/(galleries)/history",
-  path: "/history",
+const AuthgalleriesMostViewedRoute = AuthgalleriesMostViewedRouteImport.update({
+  id: "/(galleries)/most-viewed",
+  path: "/most-viewed",
   getParentRoute: () => AuthRoute,
 } as any);
-const settingsSettingsPinRoute = settingsSettingsPinRouteImport.update({
-  id: "/pin",
-  path: "/pin",
-  getParentRoute: () => settingsSettingsRoute,
+const AuthgalleriesRandomInboxRoute =
+  AuthgalleriesRandomInboxRouteImport.update({
+    id: "/(galleries)/random-inbox",
+    path: "/random-inbox",
+    getParentRoute: () => AuthRoute,
+  } as any);
+const AuthgalleriesRecentlyArchivedRoute =
+  AuthgalleriesRecentlyArchivedRouteImport.update({
+    id: "/(galleries)/recently-archived",
+    path: "/recently-archived",
+    getParentRoute: () => AuthRoute,
+  } as any);
+const AuthgalleriesRecentlyInboxedRoute =
+  AuthgalleriesRecentlyInboxedRouteImport.update({
+    id: "/(galleries)/recently-inboxed",
+    path: "/recently-inboxed",
+    getParentRoute: () => AuthRoute,
+  } as any);
+const AuthgalleriesRecentlyTrashedRoute =
+  AuthgalleriesRecentlyTrashedRouteImport.update({
+    id: "/(galleries)/recently-trashed",
+    path: "/recently-trashed",
+    getParentRoute: () => AuthRoute,
+  } as any);
+const AuthgalleriesRemoteHistoryRoute =
+  AuthgalleriesRemoteHistoryRouteImport.update({
+    id: "/(galleries)/remote-history",
+    path: "/remote-history",
+    getParentRoute: () => AuthRoute,
+  } as any);
+const AuthremotePagesPagesRoute = AuthremotePagesPagesRouteImport.update({
+  id: "/(remote-pages)/pages",
+  path: "/pages",
+  getParentRoute: () => AuthRoute,
 } as any);
-const settingsSettingsDataRoute = settingsSettingsDataRouteImport.update({
-  id: "/data",
-  path: "/data",
-  getParentRoute: () => settingsSettingsRoute,
+const AuthreviewReviewRoute = AuthreviewReviewRouteImport.update({
+  id: "/(review)/review",
+  path: "/review",
+  getParentRoute: () => AuthRoute,
 } as any);
-const settingsSettingsConnectionRoute =
-  settingsSettingsConnectionRouteImport.update({
-    id: "/connection",
-    path: "/connection",
-    getParentRoute: () => settingsSettingsRoute,
-  } as any);
-const settingsSettingsAppearanceRoute =
-  settingsSettingsAppearanceRouteImport.update({
-    id: "/appearance",
-    path: "/appearance",
-    getParentRoute: () => settingsSettingsRoute,
-  } as any);
-const AuthsearchSearchIndexRoute = AuthsearchSearchIndexRouteImport.update({
-  id: "/",
-  path: "/",
-  getParentRoute: () => AuthsearchSearchRoute,
+const AuthsearchSearchRoute = AuthsearchSearchRouteImport.update({
+  id: "/(search)/search",
+  path: "/search",
+  getParentRoute: () => AuthRoute,
 } as any);
-const AuthreviewReviewIndexRoute = AuthreviewReviewIndexRouteImport.update({
-  id: "/",
-  path: "/",
-  getParentRoute: () => AuthreviewReviewRoute,
+const AuthFileFileIdRoute = AuthFileFileIdRouteImport.update({
+  id: "/file/$fileId",
+  path: "/file/$fileId",
+  getParentRoute: () => AuthRoute,
 } as any);
-const AuthremotePagesPagesIndexRoute =
-  AuthremotePagesPagesIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthremotePagesPagesRoute,
-  } as any);
-const AuthgalleriesRemoteHistoryIndexRoute =
-  AuthgalleriesRemoteHistoryIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthgalleriesRemoteHistoryRoute,
-  } as any);
-const AuthgalleriesRecentlyTrashedIndexRoute =
-  AuthgalleriesRecentlyTrashedIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthgalleriesRecentlyTrashedRoute,
-  } as any);
-const AuthgalleriesRecentlyInboxedIndexRoute =
-  AuthgalleriesRecentlyInboxedIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthgalleriesRecentlyInboxedRoute,
-  } as any);
-const AuthgalleriesRecentlyArchivedIndexRoute =
-  AuthgalleriesRecentlyArchivedIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthgalleriesRecentlyArchivedRoute,
-  } as any);
-const AuthgalleriesRandomInboxIndexRoute =
-  AuthgalleriesRandomInboxIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthgalleriesRandomInboxRoute,
-  } as any);
-const AuthgalleriesMostViewedIndexRoute =
-  AuthgalleriesMostViewedIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthgalleriesMostViewedRoute,
-  } as any);
-const AuthgalleriesLongestViewedIndexRoute =
-  AuthgalleriesLongestViewedIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthgalleriesLongestViewedRoute,
-  } as any);
 const AuthgalleriesHistoryIndexRoute =
   AuthgalleriesHistoryIndexRouteImport.update({
     id: "/",
     path: "/",
     getParentRoute: () => AuthgalleriesHistoryRoute,
-  } as any);
-const AuthsearchSearchSearchIdRoute =
-  AuthsearchSearchSearchIdRouteImport.update({
-    id: "/$searchId",
-    path: "/$searchId",
-    getParentRoute: () => AuthsearchSearchRoute,
-  } as any);
-const AuthremotePagesPagesPageIdRoute =
-  AuthremotePagesPagesPageIdRouteImport.update({
-    id: "/$pageId",
-    path: "/$pageId",
-    getParentRoute: () => AuthremotePagesPagesRoute,
-  } as any);
-const AuthgalleriesRemoteHistoryFileIdRoute =
-  AuthgalleriesRemoteHistoryFileIdRouteImport.update({
-    id: "/$fileId",
-    path: "/$fileId",
-    getParentRoute: () => AuthgalleriesRemoteHistoryRoute,
-  } as any);
-const AuthgalleriesRecentlyTrashedFileIdRoute =
-  AuthgalleriesRecentlyTrashedFileIdRouteImport.update({
-    id: "/$fileId",
-    path: "/$fileId",
-    getParentRoute: () => AuthgalleriesRecentlyTrashedRoute,
-  } as any);
-const AuthgalleriesRecentlyInboxedFileIdRoute =
-  AuthgalleriesRecentlyInboxedFileIdRouteImport.update({
-    id: "/$fileId",
-    path: "/$fileId",
-    getParentRoute: () => AuthgalleriesRecentlyInboxedRoute,
-  } as any);
-const AuthgalleriesRecentlyArchivedFileIdRoute =
-  AuthgalleriesRecentlyArchivedFileIdRouteImport.update({
-    id: "/$fileId",
-    path: "/$fileId",
-    getParentRoute: () => AuthgalleriesRecentlyArchivedRoute,
-  } as any);
-const AuthgalleriesRandomInboxFileIdRoute =
-  AuthgalleriesRandomInboxFileIdRouteImport.update({
-    id: "/$fileId",
-    path: "/$fileId",
-    getParentRoute: () => AuthgalleriesRandomInboxRoute,
-  } as any);
-const AuthgalleriesMostViewedFileIdRoute =
-  AuthgalleriesMostViewedFileIdRouteImport.update({
-    id: "/$fileId",
-    path: "/$fileId",
-    getParentRoute: () => AuthgalleriesMostViewedRoute,
-  } as any);
-const AuthgalleriesLongestViewedFileIdRoute =
-  AuthgalleriesLongestViewedFileIdRouteImport.update({
-    id: "/$fileId",
-    path: "/$fileId",
-    getParentRoute: () => AuthgalleriesLongestViewedRoute,
   } as any);
 const AuthgalleriesHistoryFileIdRoute =
   AuthgalleriesHistoryFileIdRouteImport.update({
@@ -286,11 +174,117 @@ const AuthgalleriesHistoryFileIdRoute =
     path: "/$fileId",
     getParentRoute: () => AuthgalleriesHistoryRoute,
   } as any);
-const AuthsearchSearchSearchIdIndexRoute =
-  AuthsearchSearchSearchIdIndexRouteImport.update({
+const AuthgalleriesLongestViewedIndexRoute =
+  AuthgalleriesLongestViewedIndexRouteImport.update({
     id: "/",
     path: "/",
-    getParentRoute: () => AuthsearchSearchSearchIdRoute,
+    getParentRoute: () => AuthgalleriesLongestViewedRoute,
+  } as any);
+const AuthgalleriesLongestViewedFileIdRoute =
+  AuthgalleriesLongestViewedFileIdRouteImport.update({
+    id: "/$fileId",
+    path: "/$fileId",
+    getParentRoute: () => AuthgalleriesLongestViewedRoute,
+  } as any);
+const AuthgalleriesMostViewedIndexRoute =
+  AuthgalleriesMostViewedIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthgalleriesMostViewedRoute,
+  } as any);
+const AuthgalleriesMostViewedFileIdRoute =
+  AuthgalleriesMostViewedFileIdRouteImport.update({
+    id: "/$fileId",
+    path: "/$fileId",
+    getParentRoute: () => AuthgalleriesMostViewedRoute,
+  } as any);
+const AuthgalleriesRandomInboxIndexRoute =
+  AuthgalleriesRandomInboxIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthgalleriesRandomInboxRoute,
+  } as any);
+const AuthgalleriesRandomInboxFileIdRoute =
+  AuthgalleriesRandomInboxFileIdRouteImport.update({
+    id: "/$fileId",
+    path: "/$fileId",
+    getParentRoute: () => AuthgalleriesRandomInboxRoute,
+  } as any);
+const AuthgalleriesRecentlyArchivedIndexRoute =
+  AuthgalleriesRecentlyArchivedIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthgalleriesRecentlyArchivedRoute,
+  } as any);
+const AuthgalleriesRecentlyArchivedFileIdRoute =
+  AuthgalleriesRecentlyArchivedFileIdRouteImport.update({
+    id: "/$fileId",
+    path: "/$fileId",
+    getParentRoute: () => AuthgalleriesRecentlyArchivedRoute,
+  } as any);
+const AuthgalleriesRecentlyInboxedIndexRoute =
+  AuthgalleriesRecentlyInboxedIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthgalleriesRecentlyInboxedRoute,
+  } as any);
+const AuthgalleriesRecentlyInboxedFileIdRoute =
+  AuthgalleriesRecentlyInboxedFileIdRouteImport.update({
+    id: "/$fileId",
+    path: "/$fileId",
+    getParentRoute: () => AuthgalleriesRecentlyInboxedRoute,
+  } as any);
+const AuthgalleriesRecentlyTrashedIndexRoute =
+  AuthgalleriesRecentlyTrashedIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthgalleriesRecentlyTrashedRoute,
+  } as any);
+const AuthgalleriesRecentlyTrashedFileIdRoute =
+  AuthgalleriesRecentlyTrashedFileIdRouteImport.update({
+    id: "/$fileId",
+    path: "/$fileId",
+    getParentRoute: () => AuthgalleriesRecentlyTrashedRoute,
+  } as any);
+const AuthgalleriesRemoteHistoryIndexRoute =
+  AuthgalleriesRemoteHistoryIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthgalleriesRemoteHistoryRoute,
+  } as any);
+const AuthgalleriesRemoteHistoryFileIdRoute =
+  AuthgalleriesRemoteHistoryFileIdRouteImport.update({
+    id: "/$fileId",
+    path: "/$fileId",
+    getParentRoute: () => AuthgalleriesRemoteHistoryRoute,
+  } as any);
+const AuthremotePagesPagesIndexRoute =
+  AuthremotePagesPagesIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthremotePagesPagesRoute,
+  } as any);
+const AuthremotePagesPagesPageIdRoute =
+  AuthremotePagesPagesPageIdRouteImport.update({
+    id: "/$pageId",
+    path: "/$pageId",
+    getParentRoute: () => AuthremotePagesPagesRoute,
+  } as any);
+const AuthreviewReviewIndexRoute = AuthreviewReviewIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => AuthreviewReviewRoute,
+} as any);
+const AuthsearchSearchIndexRoute = AuthsearchSearchIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => AuthsearchSearchRoute,
+} as any);
+const AuthsearchSearchSearchIdRoute =
+  AuthsearchSearchSearchIdRouteImport.update({
+    id: "/$searchId",
+    path: "/$searchId",
+    getParentRoute: () => AuthsearchSearchRoute,
   } as any);
 const AuthremotePagesPagesPageIdIndexRoute =
   AuthremotePagesPagesPageIdIndexRouteImport.update({
@@ -298,17 +292,23 @@ const AuthremotePagesPagesPageIdIndexRoute =
     path: "/",
     getParentRoute: () => AuthremotePagesPagesPageIdRoute,
   } as any);
-const AuthsearchSearchSearchIdFileIdRoute =
-  AuthsearchSearchSearchIdFileIdRouteImport.update({
-    id: "/$fileId",
-    path: "/$fileId",
-    getParentRoute: () => AuthsearchSearchSearchIdRoute,
-  } as any);
 const AuthremotePagesPagesPageIdFileIdRoute =
   AuthremotePagesPagesPageIdFileIdRouteImport.update({
     id: "/$fileId",
     path: "/$fileId",
     getParentRoute: () => AuthremotePagesPagesPageIdRoute,
+  } as any);
+const AuthsearchSearchSearchIdIndexRoute =
+  AuthsearchSearchSearchIdIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthsearchSearchSearchIdRoute,
+  } as any);
+const AuthsearchSearchSearchIdFileIdRoute =
+  AuthsearchSearchSearchIdFileIdRouteImport.update({
+    id: "/$fileId",
+    path: "/$fileId",
+    getParentRoute: () => AuthsearchSearchSearchIdRoute,
   } as any);
 
 export interface FileRoutesByFullPath {
@@ -573,18 +573,18 @@ export interface RootRouteChildren {
 
 declare module "@tanstack/react-router" {
   interface FileRoutesByPath {
-    "/_auth": {
-      id: "/_auth";
-      path: "";
-      fullPath: "/";
-      preLoaderRoute: typeof AuthRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
     "/": {
       id: "/";
       path: "/";
       fullPath: "/";
       preLoaderRoute: typeof IndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/_auth": {
+      id: "/_auth";
+      path: "";
+      fullPath: "/";
+      preLoaderRoute: typeof AuthRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/(settings)/settings": {
@@ -601,102 +601,11 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof settingsSettingsIndexRouteImport;
       parentRoute: typeof settingsSettingsRoute;
     };
-    "/_auth/file/$fileId": {
-      id: "/_auth/file/$fileId";
-      path: "/file/$fileId";
-      fullPath: "/file/$fileId";
-      preLoaderRoute: typeof AuthFileFileIdRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(search)/search": {
-      id: "/_auth/(search)/search";
-      path: "/search";
-      fullPath: "/search";
-      preLoaderRoute: typeof AuthsearchSearchRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(review)/review": {
-      id: "/_auth/(review)/review";
-      path: "/review";
-      fullPath: "/review";
-      preLoaderRoute: typeof AuthreviewReviewRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(remote-pages)/pages": {
-      id: "/_auth/(remote-pages)/pages";
-      path: "/pages";
-      fullPath: "/pages";
-      preLoaderRoute: typeof AuthremotePagesPagesRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(galleries)/remote-history": {
-      id: "/_auth/(galleries)/remote-history";
-      path: "/remote-history";
-      fullPath: "/remote-history";
-      preLoaderRoute: typeof AuthgalleriesRemoteHistoryRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(galleries)/recently-trashed": {
-      id: "/_auth/(galleries)/recently-trashed";
-      path: "/recently-trashed";
-      fullPath: "/recently-trashed";
-      preLoaderRoute: typeof AuthgalleriesRecentlyTrashedRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(galleries)/recently-inboxed": {
-      id: "/_auth/(galleries)/recently-inboxed";
-      path: "/recently-inboxed";
-      fullPath: "/recently-inboxed";
-      preLoaderRoute: typeof AuthgalleriesRecentlyInboxedRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(galleries)/recently-archived": {
-      id: "/_auth/(galleries)/recently-archived";
-      path: "/recently-archived";
-      fullPath: "/recently-archived";
-      preLoaderRoute: typeof AuthgalleriesRecentlyArchivedRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(galleries)/random-inbox": {
-      id: "/_auth/(galleries)/random-inbox";
-      path: "/random-inbox";
-      fullPath: "/random-inbox";
-      preLoaderRoute: typeof AuthgalleriesRandomInboxRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(galleries)/most-viewed": {
-      id: "/_auth/(galleries)/most-viewed";
-      path: "/most-viewed";
-      fullPath: "/most-viewed";
-      preLoaderRoute: typeof AuthgalleriesMostViewedRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(galleries)/longest-viewed": {
-      id: "/_auth/(galleries)/longest-viewed";
-      path: "/longest-viewed";
-      fullPath: "/longest-viewed";
-      preLoaderRoute: typeof AuthgalleriesLongestViewedRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/_auth/(galleries)/history": {
-      id: "/_auth/(galleries)/history";
-      path: "/history";
-      fullPath: "/history";
-      preLoaderRoute: typeof AuthgalleriesHistoryRouteImport;
-      parentRoute: typeof AuthRoute;
-    };
-    "/(settings)/settings/pin": {
-      id: "/(settings)/settings/pin";
-      path: "/pin";
-      fullPath: "/settings/pin";
-      preLoaderRoute: typeof settingsSettingsPinRouteImport;
-      parentRoute: typeof settingsSettingsRoute;
-    };
-    "/(settings)/settings/data": {
-      id: "/(settings)/settings/data";
-      path: "/data";
-      fullPath: "/settings/data";
-      preLoaderRoute: typeof settingsSettingsDataRouteImport;
+    "/(settings)/settings/appearance": {
+      id: "/(settings)/settings/appearance";
+      path: "/appearance";
+      fullPath: "/settings/appearance";
+      preLoaderRoute: typeof settingsSettingsAppearanceRouteImport;
       parentRoute: typeof settingsSettingsRoute;
     };
     "/(settings)/settings/connection": {
@@ -706,82 +615,103 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof settingsSettingsConnectionRouteImport;
       parentRoute: typeof settingsSettingsRoute;
     };
-    "/(settings)/settings/appearance": {
-      id: "/(settings)/settings/appearance";
-      path: "/appearance";
-      fullPath: "/settings/appearance";
-      preLoaderRoute: typeof settingsSettingsAppearanceRouteImport;
+    "/(settings)/settings/data": {
+      id: "/(settings)/settings/data";
+      path: "/data";
+      fullPath: "/settings/data";
+      preLoaderRoute: typeof settingsSettingsDataRouteImport;
       parentRoute: typeof settingsSettingsRoute;
     };
-    "/_auth/(search)/search/": {
-      id: "/_auth/(search)/search/";
-      path: "/";
-      fullPath: "/search/";
-      preLoaderRoute: typeof AuthsearchSearchIndexRouteImport;
-      parentRoute: typeof AuthsearchSearchRoute;
+    "/(settings)/settings/pin": {
+      id: "/(settings)/settings/pin";
+      path: "/pin";
+      fullPath: "/settings/pin";
+      preLoaderRoute: typeof settingsSettingsPinRouteImport;
+      parentRoute: typeof settingsSettingsRoute;
     };
-    "/_auth/(review)/review/": {
-      id: "/_auth/(review)/review/";
-      path: "/";
-      fullPath: "/review/";
-      preLoaderRoute: typeof AuthreviewReviewIndexRouteImport;
-      parentRoute: typeof AuthreviewReviewRoute;
+    "/_auth/(galleries)/history": {
+      id: "/_auth/(galleries)/history";
+      path: "/history";
+      fullPath: "/history";
+      preLoaderRoute: typeof AuthgalleriesHistoryRouteImport;
+      parentRoute: typeof AuthRoute;
     };
-    "/_auth/(remote-pages)/pages/": {
-      id: "/_auth/(remote-pages)/pages/";
-      path: "/";
-      fullPath: "/pages/";
-      preLoaderRoute: typeof AuthremotePagesPagesIndexRouteImport;
-      parentRoute: typeof AuthremotePagesPagesRoute;
+    "/_auth/(galleries)/longest-viewed": {
+      id: "/_auth/(galleries)/longest-viewed";
+      path: "/longest-viewed";
+      fullPath: "/longest-viewed";
+      preLoaderRoute: typeof AuthgalleriesLongestViewedRouteImport;
+      parentRoute: typeof AuthRoute;
     };
-    "/_auth/(galleries)/remote-history/": {
-      id: "/_auth/(galleries)/remote-history/";
-      path: "/";
-      fullPath: "/remote-history/";
-      preLoaderRoute: typeof AuthgalleriesRemoteHistoryIndexRouteImport;
-      parentRoute: typeof AuthgalleriesRemoteHistoryRoute;
+    "/_auth/(galleries)/most-viewed": {
+      id: "/_auth/(galleries)/most-viewed";
+      path: "/most-viewed";
+      fullPath: "/most-viewed";
+      preLoaderRoute: typeof AuthgalleriesMostViewedRouteImport;
+      parentRoute: typeof AuthRoute;
     };
-    "/_auth/(galleries)/recently-trashed/": {
-      id: "/_auth/(galleries)/recently-trashed/";
-      path: "/";
-      fullPath: "/recently-trashed/";
-      preLoaderRoute: typeof AuthgalleriesRecentlyTrashedIndexRouteImport;
-      parentRoute: typeof AuthgalleriesRecentlyTrashedRoute;
+    "/_auth/(galleries)/random-inbox": {
+      id: "/_auth/(galleries)/random-inbox";
+      path: "/random-inbox";
+      fullPath: "/random-inbox";
+      preLoaderRoute: typeof AuthgalleriesRandomInboxRouteImport;
+      parentRoute: typeof AuthRoute;
     };
-    "/_auth/(galleries)/recently-inboxed/": {
-      id: "/_auth/(galleries)/recently-inboxed/";
-      path: "/";
-      fullPath: "/recently-inboxed/";
-      preLoaderRoute: typeof AuthgalleriesRecentlyInboxedIndexRouteImport;
-      parentRoute: typeof AuthgalleriesRecentlyInboxedRoute;
+    "/_auth/(galleries)/recently-archived": {
+      id: "/_auth/(galleries)/recently-archived";
+      path: "/recently-archived";
+      fullPath: "/recently-archived";
+      preLoaderRoute: typeof AuthgalleriesRecentlyArchivedRouteImport;
+      parentRoute: typeof AuthRoute;
     };
-    "/_auth/(galleries)/recently-archived/": {
-      id: "/_auth/(galleries)/recently-archived/";
-      path: "/";
-      fullPath: "/recently-archived/";
-      preLoaderRoute: typeof AuthgalleriesRecentlyArchivedIndexRouteImport;
-      parentRoute: typeof AuthgalleriesRecentlyArchivedRoute;
+    "/_auth/(galleries)/recently-inboxed": {
+      id: "/_auth/(galleries)/recently-inboxed";
+      path: "/recently-inboxed";
+      fullPath: "/recently-inboxed";
+      preLoaderRoute: typeof AuthgalleriesRecentlyInboxedRouteImport;
+      parentRoute: typeof AuthRoute;
     };
-    "/_auth/(galleries)/random-inbox/": {
-      id: "/_auth/(galleries)/random-inbox/";
-      path: "/";
-      fullPath: "/random-inbox/";
-      preLoaderRoute: typeof AuthgalleriesRandomInboxIndexRouteImport;
-      parentRoute: typeof AuthgalleriesRandomInboxRoute;
+    "/_auth/(galleries)/recently-trashed": {
+      id: "/_auth/(galleries)/recently-trashed";
+      path: "/recently-trashed";
+      fullPath: "/recently-trashed";
+      preLoaderRoute: typeof AuthgalleriesRecentlyTrashedRouteImport;
+      parentRoute: typeof AuthRoute;
     };
-    "/_auth/(galleries)/most-viewed/": {
-      id: "/_auth/(galleries)/most-viewed/";
-      path: "/";
-      fullPath: "/most-viewed/";
-      preLoaderRoute: typeof AuthgalleriesMostViewedIndexRouteImport;
-      parentRoute: typeof AuthgalleriesMostViewedRoute;
+    "/_auth/(galleries)/remote-history": {
+      id: "/_auth/(galleries)/remote-history";
+      path: "/remote-history";
+      fullPath: "/remote-history";
+      preLoaderRoute: typeof AuthgalleriesRemoteHistoryRouteImport;
+      parentRoute: typeof AuthRoute;
     };
-    "/_auth/(galleries)/longest-viewed/": {
-      id: "/_auth/(galleries)/longest-viewed/";
-      path: "/";
-      fullPath: "/longest-viewed/";
-      preLoaderRoute: typeof AuthgalleriesLongestViewedIndexRouteImport;
-      parentRoute: typeof AuthgalleriesLongestViewedRoute;
+    "/_auth/(remote-pages)/pages": {
+      id: "/_auth/(remote-pages)/pages";
+      path: "/pages";
+      fullPath: "/pages";
+      preLoaderRoute: typeof AuthremotePagesPagesRouteImport;
+      parentRoute: typeof AuthRoute;
+    };
+    "/_auth/(review)/review": {
+      id: "/_auth/(review)/review";
+      path: "/review";
+      fullPath: "/review";
+      preLoaderRoute: typeof AuthreviewReviewRouteImport;
+      parentRoute: typeof AuthRoute;
+    };
+    "/_auth/(search)/search": {
+      id: "/_auth/(search)/search";
+      path: "/search";
+      fullPath: "/search";
+      preLoaderRoute: typeof AuthsearchSearchRouteImport;
+      parentRoute: typeof AuthRoute;
+    };
+    "/_auth/file/$fileId": {
+      id: "/_auth/file/$fileId";
+      path: "/file/$fileId";
+      fullPath: "/file/$fileId";
+      preLoaderRoute: typeof AuthFileFileIdRouteImport;
+      parentRoute: typeof AuthRoute;
     };
     "/_auth/(galleries)/history/": {
       id: "/_auth/(galleries)/history/";
@@ -790,61 +720,19 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthgalleriesHistoryIndexRouteImport;
       parentRoute: typeof AuthgalleriesHistoryRoute;
     };
-    "/_auth/(search)/search/$searchId": {
-      id: "/_auth/(search)/search/$searchId";
-      path: "/$searchId";
-      fullPath: "/search/$searchId";
-      preLoaderRoute: typeof AuthsearchSearchSearchIdRouteImport;
-      parentRoute: typeof AuthsearchSearchRoute;
-    };
-    "/_auth/(remote-pages)/pages/$pageId": {
-      id: "/_auth/(remote-pages)/pages/$pageId";
-      path: "/$pageId";
-      fullPath: "/pages/$pageId";
-      preLoaderRoute: typeof AuthremotePagesPagesPageIdRouteImport;
-      parentRoute: typeof AuthremotePagesPagesRoute;
-    };
-    "/_auth/(galleries)/remote-history/$fileId": {
-      id: "/_auth/(galleries)/remote-history/$fileId";
+    "/_auth/(galleries)/history/$fileId": {
+      id: "/_auth/(galleries)/history/$fileId";
       path: "/$fileId";
-      fullPath: "/remote-history/$fileId";
-      preLoaderRoute: typeof AuthgalleriesRemoteHistoryFileIdRouteImport;
-      parentRoute: typeof AuthgalleriesRemoteHistoryRoute;
+      fullPath: "/history/$fileId";
+      preLoaderRoute: typeof AuthgalleriesHistoryFileIdRouteImport;
+      parentRoute: typeof AuthgalleriesHistoryRoute;
     };
-    "/_auth/(galleries)/recently-trashed/$fileId": {
-      id: "/_auth/(galleries)/recently-trashed/$fileId";
-      path: "/$fileId";
-      fullPath: "/recently-trashed/$fileId";
-      preLoaderRoute: typeof AuthgalleriesRecentlyTrashedFileIdRouteImport;
-      parentRoute: typeof AuthgalleriesRecentlyTrashedRoute;
-    };
-    "/_auth/(galleries)/recently-inboxed/$fileId": {
-      id: "/_auth/(galleries)/recently-inboxed/$fileId";
-      path: "/$fileId";
-      fullPath: "/recently-inboxed/$fileId";
-      preLoaderRoute: typeof AuthgalleriesRecentlyInboxedFileIdRouteImport;
-      parentRoute: typeof AuthgalleriesRecentlyInboxedRoute;
-    };
-    "/_auth/(galleries)/recently-archived/$fileId": {
-      id: "/_auth/(galleries)/recently-archived/$fileId";
-      path: "/$fileId";
-      fullPath: "/recently-archived/$fileId";
-      preLoaderRoute: typeof AuthgalleriesRecentlyArchivedFileIdRouteImport;
-      parentRoute: typeof AuthgalleriesRecentlyArchivedRoute;
-    };
-    "/_auth/(galleries)/random-inbox/$fileId": {
-      id: "/_auth/(galleries)/random-inbox/$fileId";
-      path: "/$fileId";
-      fullPath: "/random-inbox/$fileId";
-      preLoaderRoute: typeof AuthgalleriesRandomInboxFileIdRouteImport;
-      parentRoute: typeof AuthgalleriesRandomInboxRoute;
-    };
-    "/_auth/(galleries)/most-viewed/$fileId": {
-      id: "/_auth/(galleries)/most-viewed/$fileId";
-      path: "/$fileId";
-      fullPath: "/most-viewed/$fileId";
-      preLoaderRoute: typeof AuthgalleriesMostViewedFileIdRouteImport;
-      parentRoute: typeof AuthgalleriesMostViewedRoute;
+    "/_auth/(galleries)/longest-viewed/": {
+      id: "/_auth/(galleries)/longest-viewed/";
+      path: "/";
+      fullPath: "/longest-viewed/";
+      preLoaderRoute: typeof AuthgalleriesLongestViewedIndexRouteImport;
+      parentRoute: typeof AuthgalleriesLongestViewedRoute;
     };
     "/_auth/(galleries)/longest-viewed/$fileId": {
       id: "/_auth/(galleries)/longest-viewed/$fileId";
@@ -853,19 +741,124 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthgalleriesLongestViewedFileIdRouteImport;
       parentRoute: typeof AuthgalleriesLongestViewedRoute;
     };
-    "/_auth/(galleries)/history/$fileId": {
-      id: "/_auth/(galleries)/history/$fileId";
-      path: "/$fileId";
-      fullPath: "/history/$fileId";
-      preLoaderRoute: typeof AuthgalleriesHistoryFileIdRouteImport;
-      parentRoute: typeof AuthgalleriesHistoryRoute;
-    };
-    "/_auth/(search)/search/$searchId/": {
-      id: "/_auth/(search)/search/$searchId/";
+    "/_auth/(galleries)/most-viewed/": {
+      id: "/_auth/(galleries)/most-viewed/";
       path: "/";
-      fullPath: "/search/$searchId/";
-      preLoaderRoute: typeof AuthsearchSearchSearchIdIndexRouteImport;
-      parentRoute: typeof AuthsearchSearchSearchIdRoute;
+      fullPath: "/most-viewed/";
+      preLoaderRoute: typeof AuthgalleriesMostViewedIndexRouteImport;
+      parentRoute: typeof AuthgalleriesMostViewedRoute;
+    };
+    "/_auth/(galleries)/most-viewed/$fileId": {
+      id: "/_auth/(galleries)/most-viewed/$fileId";
+      path: "/$fileId";
+      fullPath: "/most-viewed/$fileId";
+      preLoaderRoute: typeof AuthgalleriesMostViewedFileIdRouteImport;
+      parentRoute: typeof AuthgalleriesMostViewedRoute;
+    };
+    "/_auth/(galleries)/random-inbox/": {
+      id: "/_auth/(galleries)/random-inbox/";
+      path: "/";
+      fullPath: "/random-inbox/";
+      preLoaderRoute: typeof AuthgalleriesRandomInboxIndexRouteImport;
+      parentRoute: typeof AuthgalleriesRandomInboxRoute;
+    };
+    "/_auth/(galleries)/random-inbox/$fileId": {
+      id: "/_auth/(galleries)/random-inbox/$fileId";
+      path: "/$fileId";
+      fullPath: "/random-inbox/$fileId";
+      preLoaderRoute: typeof AuthgalleriesRandomInboxFileIdRouteImport;
+      parentRoute: typeof AuthgalleriesRandomInboxRoute;
+    };
+    "/_auth/(galleries)/recently-archived/": {
+      id: "/_auth/(galleries)/recently-archived/";
+      path: "/";
+      fullPath: "/recently-archived/";
+      preLoaderRoute: typeof AuthgalleriesRecentlyArchivedIndexRouteImport;
+      parentRoute: typeof AuthgalleriesRecentlyArchivedRoute;
+    };
+    "/_auth/(galleries)/recently-archived/$fileId": {
+      id: "/_auth/(galleries)/recently-archived/$fileId";
+      path: "/$fileId";
+      fullPath: "/recently-archived/$fileId";
+      preLoaderRoute: typeof AuthgalleriesRecentlyArchivedFileIdRouteImport;
+      parentRoute: typeof AuthgalleriesRecentlyArchivedRoute;
+    };
+    "/_auth/(galleries)/recently-inboxed/": {
+      id: "/_auth/(galleries)/recently-inboxed/";
+      path: "/";
+      fullPath: "/recently-inboxed/";
+      preLoaderRoute: typeof AuthgalleriesRecentlyInboxedIndexRouteImport;
+      parentRoute: typeof AuthgalleriesRecentlyInboxedRoute;
+    };
+    "/_auth/(galleries)/recently-inboxed/$fileId": {
+      id: "/_auth/(galleries)/recently-inboxed/$fileId";
+      path: "/$fileId";
+      fullPath: "/recently-inboxed/$fileId";
+      preLoaderRoute: typeof AuthgalleriesRecentlyInboxedFileIdRouteImport;
+      parentRoute: typeof AuthgalleriesRecentlyInboxedRoute;
+    };
+    "/_auth/(galleries)/recently-trashed/": {
+      id: "/_auth/(galleries)/recently-trashed/";
+      path: "/";
+      fullPath: "/recently-trashed/";
+      preLoaderRoute: typeof AuthgalleriesRecentlyTrashedIndexRouteImport;
+      parentRoute: typeof AuthgalleriesRecentlyTrashedRoute;
+    };
+    "/_auth/(galleries)/recently-trashed/$fileId": {
+      id: "/_auth/(galleries)/recently-trashed/$fileId";
+      path: "/$fileId";
+      fullPath: "/recently-trashed/$fileId";
+      preLoaderRoute: typeof AuthgalleriesRecentlyTrashedFileIdRouteImport;
+      parentRoute: typeof AuthgalleriesRecentlyTrashedRoute;
+    };
+    "/_auth/(galleries)/remote-history/": {
+      id: "/_auth/(galleries)/remote-history/";
+      path: "/";
+      fullPath: "/remote-history/";
+      preLoaderRoute: typeof AuthgalleriesRemoteHistoryIndexRouteImport;
+      parentRoute: typeof AuthgalleriesRemoteHistoryRoute;
+    };
+    "/_auth/(galleries)/remote-history/$fileId": {
+      id: "/_auth/(galleries)/remote-history/$fileId";
+      path: "/$fileId";
+      fullPath: "/remote-history/$fileId";
+      preLoaderRoute: typeof AuthgalleriesRemoteHistoryFileIdRouteImport;
+      parentRoute: typeof AuthgalleriesRemoteHistoryRoute;
+    };
+    "/_auth/(remote-pages)/pages/": {
+      id: "/_auth/(remote-pages)/pages/";
+      path: "/";
+      fullPath: "/pages/";
+      preLoaderRoute: typeof AuthremotePagesPagesIndexRouteImport;
+      parentRoute: typeof AuthremotePagesPagesRoute;
+    };
+    "/_auth/(remote-pages)/pages/$pageId": {
+      id: "/_auth/(remote-pages)/pages/$pageId";
+      path: "/$pageId";
+      fullPath: "/pages/$pageId";
+      preLoaderRoute: typeof AuthremotePagesPagesPageIdRouteImport;
+      parentRoute: typeof AuthremotePagesPagesRoute;
+    };
+    "/_auth/(review)/review/": {
+      id: "/_auth/(review)/review/";
+      path: "/";
+      fullPath: "/review/";
+      preLoaderRoute: typeof AuthreviewReviewIndexRouteImport;
+      parentRoute: typeof AuthreviewReviewRoute;
+    };
+    "/_auth/(search)/search/": {
+      id: "/_auth/(search)/search/";
+      path: "/";
+      fullPath: "/search/";
+      preLoaderRoute: typeof AuthsearchSearchIndexRouteImport;
+      parentRoute: typeof AuthsearchSearchRoute;
+    };
+    "/_auth/(search)/search/$searchId": {
+      id: "/_auth/(search)/search/$searchId";
+      path: "/$searchId";
+      fullPath: "/search/$searchId";
+      preLoaderRoute: typeof AuthsearchSearchSearchIdRouteImport;
+      parentRoute: typeof AuthsearchSearchRoute;
     };
     "/_auth/(remote-pages)/pages/$pageId/": {
       id: "/_auth/(remote-pages)/pages/$pageId/";
@@ -874,19 +867,26 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthremotePagesPagesPageIdIndexRouteImport;
       parentRoute: typeof AuthremotePagesPagesPageIdRoute;
     };
-    "/_auth/(search)/search/$searchId/$fileId": {
-      id: "/_auth/(search)/search/$searchId/$fileId";
-      path: "/$fileId";
-      fullPath: "/search/$searchId/$fileId";
-      preLoaderRoute: typeof AuthsearchSearchSearchIdFileIdRouteImport;
-      parentRoute: typeof AuthsearchSearchSearchIdRoute;
-    };
     "/_auth/(remote-pages)/pages/$pageId/$fileId": {
       id: "/_auth/(remote-pages)/pages/$pageId/$fileId";
       path: "/$fileId";
       fullPath: "/pages/$pageId/$fileId";
       preLoaderRoute: typeof AuthremotePagesPagesPageIdFileIdRouteImport;
       parentRoute: typeof AuthremotePagesPagesPageIdRoute;
+    };
+    "/_auth/(search)/search/$searchId/": {
+      id: "/_auth/(search)/search/$searchId/";
+      path: "/";
+      fullPath: "/search/$searchId/";
+      preLoaderRoute: typeof AuthsearchSearchSearchIdIndexRouteImport;
+      parentRoute: typeof AuthsearchSearchSearchIdRoute;
+    };
+    "/_auth/(search)/search/$searchId/$fileId": {
+      id: "/_auth/(search)/search/$searchId/$fileId";
+      path: "/$fileId";
+      fullPath: "/search/$searchId/$fileId";
+      preLoaderRoute: typeof AuthsearchSearchSearchIdFileIdRouteImport;
+      parentRoute: typeof AuthsearchSearchSearchIdRoute;
     };
   }
 }
