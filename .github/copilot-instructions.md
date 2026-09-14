@@ -26,7 +26,7 @@ pnpm storybook    # Component playground on port 6006
 
 ### Testing Conventions
 
-When adding a new component, hook, API function, or utility, co-locate a `.test.ts` or `.test.tsx` file in the same directory when the behavior is testable in Vitest. Run `pnpm test` to verify tests pass before considering the task complete.
+When adding a new component, hook, API function, or utility, co-locate a `.test.ts` or `.test.tsx` file in the same directory for all custom hooks, mockable API wrapper functions, Zustand stores, and helper utility functions, excluding purely visual layout components. Run `pnpm test` to verify tests pass before considering the task complete.
 
 **Adding UI primitives:** Use `npx shadcn@latest add <component>` - components install to `src/components/ui-primitives/`.
 
@@ -110,7 +110,7 @@ When updating a component with a skeleton, **always update the skeleton to match
 
 ### Routing Patterns
 
-- **Pathless groups `()`** - Organize routes without affecting URLs
+- **Pathless groups `()`** - Organize routes without adding the parenthesized segment to URLs; other filename segments still determine the URL (for example, `(settings)/settings.connection.tsx` maps to `/settings/connection`)
 - **`-` prefix** - Co-locate route-specific files (ignored by router)
 - **Layout routes `_`** - Wrap child routes (e.g., `_auth.tsx`)
 - **Settings** - Shared controls + thin wrappers pattern
@@ -167,7 +167,7 @@ api-client.ts          # Raw API functions with Zod validation
 └── queries/           # TanStack Query hooks (search.ts, services.ts, etc.)
 ```
 
-**Zod validation** - All API responses are validated with Zod schemas defined in `models.ts`. When adding new endpoints, define both the schema and TypeScript type:
+**Zod validation** - All API responses are validated with Zod schemas defined in `models.ts`. When adding new endpoints, define both the schema and TypeScript type. If parsing fails, catch the `ZodError` to log its details through the configured logging service, then rethrow it so the query promise rejects and the UI renders its error state:
 
 ```tsx
 // models.ts
@@ -219,7 +219,7 @@ The `_auth.tsx` layout route wraps all protected routes. It:
 
 1. Verifies persistent + session access keys via `useVerifyPersistentAccessQuery`
 2. Shows loading/error states during verification
-3. Redirects to `/settings/client-api` if not authenticated
+3. Directs unauthenticated users to `/settings/connection`
 
 ### Settings Pattern
 
