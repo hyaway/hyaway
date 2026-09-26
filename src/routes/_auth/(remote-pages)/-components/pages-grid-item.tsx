@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
-import { memo } from "react";
+import { memo, useCallback } from "react";
 import { PageGroupPath } from "./page-group-path";
 import { HighlightedText } from "./pages-highlighted-text";
 import { Item, ItemContent, ItemTitle } from "@/components/ui-primitives/item";
@@ -30,17 +30,17 @@ const PAGE_STATE_LABELS: Partial<Record<PageState, string>> = {
 };
 
 export interface PagesGridItemProps {
+  itemIndex: number;
   pageKey: string;
   pageName: string;
   /** URL-friendly slug for the page link */
   pageSlug: string;
-  index: number;
   className?: string;
   tabIndex?: number;
-  /** Stable callback to register link refs - receives (element, index) */
-  setLinkRef?: (el: HTMLAnchorElement | null, index: number) => void;
-  /** Stable callback for focus events - receives index */
-  onItemFocus?: (index: number) => void;
+  /** Stable callback to register focus targets by virtual index */
+  setLinkRef?: (el: HTMLElement | null, itemIndex: number) => void;
+  /** Stable callback for focus events - receives the current item index */
+  onItemFocus?: (itemIndex: number) => void;
   labelRef?: (el: HTMLSpanElement | null) => void;
   getGroupLabelRef?: (index: number) => (el: HTMLSpanElement | null) => void;
   highlightQuery?: string;
@@ -54,10 +54,10 @@ export interface PagesGridItemProps {
  * Pages grid item component that shows page name and thumbnail previews
  */
 export const PagesGridItem = memo(function PagesGridItemMemo({
+  itemIndex,
   pageKey,
   pageName,
   pageSlug,
-  index,
   className,
   tabIndex = 0,
   setLinkRef,
@@ -95,6 +95,12 @@ export const PagesGridItem = memo(function PagesGridItemMemo({
   const totalSlots = 4;
   const filledSlots = previewFileIds.length + (showCountCard ? 1 : 0);
   const emptySlots = Math.max(0, totalSlots - filledSlots);
+  const setItemLinkRef = useCallback(
+    (element: HTMLAnchorElement | null) => {
+      setLinkRef?.(element, itemIndex);
+    },
+    [itemIndex, setLinkRef],
+  );
 
   return (
     <Item
@@ -102,16 +108,17 @@ export const PagesGridItem = memo(function PagesGridItemMemo({
       size="xs"
       render={
         <Link
-          ref={(el) => setLinkRef?.(el, index)}
+          ref={setItemLinkRef}
           to="/pages/$pageId"
           params={{ pageId: linkPageId }}
           aria-label={`View page "${pageName}" with ${totalFiles} ${totalFiles === 1 ? "file" : "files"}`}
           tabIndex={tabIndex}
-          onFocus={() => onItemFocus?.(index)}
+          onFocus={() => onItemFocus?.(itemIndex)}
         />
       }
       className={cn(
         "relative flex h-full flex-col flex-nowrap items-stretch",
+        "data-keyboard-focus-visible:focus-within:border-ring data-keyboard-focus-visible:focus-within:ring-ring/50 data-keyboard-focus-visible:focus-within:ring-[3px]",
         className,
       )}
     >

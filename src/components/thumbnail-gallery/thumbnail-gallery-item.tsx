@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, linkOptions } from "@tanstack/react-router";
 
 import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
@@ -55,10 +55,10 @@ export interface ThumbnailGalleryItemProps extends React.HTMLAttributes<HTMLLIEl
   height: number;
   scrollMargin: number;
   tabIndex?: number;
-  /** Stable callback to register link refs - receives (element, index) */
-  setLinkRef?: (el: HTMLAnchorElement | null, index: number) => void;
-  /** Stable callback for focus events - receives index */
-  onItemFocus?: (index: number) => void;
+  /** Stable callback to register focus targets by virtual index */
+  setLinkRef?: (el: HTMLElement | null, itemIndex: number) => void;
+  /** Stable callback for focus events - receives the current item index */
+  onItemFocus?: (itemIndex: number) => void;
   /** Custom link builder for contextual navigation */
   getFileLink?: FileLinkBuilder;
   /** Accessible label for the item link */
@@ -194,6 +194,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         "hover:z-30 hover:[content-visibility:visible]",
         "active:z-30 active:[content-visibility:visible]",
         "has-focus-visible:z-20 has-focus-visible:[content-visibility:visible]",
+        "has-[[data-keyboard-focus-visible]:focus-within]:z-20 has-[[data-keyboard-focus-visible]:focus-within]:[content-visibility:visible]",
         width < height ? "flex-col" : "flex-row",
         "transition-transform duration-[calc(var(--gallery-reflow-duration)*var(--reflow-duration-multiplier))] ease-[cubic-bezier(0.5,0,0.265,1.2)] in-data-[scrolling=true]:transition-none",
         enableContextMenu && menuOpen && "z-30 [content-visibility:visible]",
@@ -204,7 +205,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
       <ItemLink
         fileLink={fileLink}
         item={item}
-        virtualRowIndex={virtualRow.index}
+        itemIndex={virtualRow.index}
         tabIndex={tabIndex}
         setLinkRef={setLinkRef}
         onItemFocus={onItemFocus}
@@ -221,6 +222,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
           enableHoverZoom &&
             "group-active:scale-(--thumbnail-hover-scale) group-active:shadow",
           "group-has-focus-visible:ring-3 group-has-focus-visible:ring-black group-has-focus-visible:ring-offset-3 group-has-focus-visible:ring-offset-white dark:group-has-focus-visible:ring-white dark:group-has-focus-visible:ring-offset-black",
+          "group-has-[[data-keyboard-focus-visible]:focus-within]:ring-3 group-has-[[data-keyboard-focus-visible]:focus-within]:ring-black group-has-[[data-keyboard-focus-visible]:focus-within]:ring-offset-3 group-has-[[data-keyboard-focus-visible]:focus-within]:ring-offset-white dark:group-has-[[data-keyboard-focus-visible]:focus-within]:ring-white dark:group-has-[[data-keyboard-focus-visible]:focus-within]:ring-offset-black",
           enableContextMenu &&
             menuOpen &&
             enableHoverZoom &&
@@ -248,10 +250,10 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
 interface ItemLinkProps {
   fileLink: LinkOptions;
   item: FileMetadata;
-  virtualRowIndex: number;
+  itemIndex: number;
   tabIndex: number;
-  setLinkRef?: (el: HTMLAnchorElement | null, index: number) => void;
-  onItemFocus?: (index: number) => void;
+  setLinkRef?: (el: HTMLElement | null, itemIndex: number) => void;
+  onItemFocus?: (itemIndex: number) => void;
   enableContextMenu: boolean;
   menuOpen: boolean;
   setMenuOpen: (open: boolean) => void;
@@ -260,7 +262,7 @@ interface ItemLinkProps {
 function ItemLink({
   fileLink,
   item,
-  virtualRowIndex,
+  itemIndex,
   tabIndex,
   setLinkRef,
   onItemFocus,
@@ -268,15 +270,22 @@ function ItemLink({
   menuOpen,
   setMenuOpen,
 }: ItemLinkProps) {
+  const setItemLinkRef = useCallback(
+    (element: HTMLAnchorElement | null) => {
+      setLinkRef?.(element, itemIndex);
+    },
+    [itemIndex, setLinkRef],
+  );
+
   const linkElement = (
     <Link
-      ref={(el) => setLinkRef?.(el, virtualRowIndex)}
+      ref={setItemLinkRef}
       to={fileLink.to}
       params={fileLink.params}
       className="absolute inset-0 z-10 outline-hidden"
       tabIndex={tabIndex}
       aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
-      onFocus={() => onItemFocus?.(virtualRowIndex)}
+      onFocus={() => onItemFocus?.(itemIndex)}
     />
   );
 

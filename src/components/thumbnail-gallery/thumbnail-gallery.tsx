@@ -310,18 +310,18 @@ export function PureThumbnailGallery({
 
   const showScrollBadge = useGalleryShowScrollBadge();
 
-  const { setLinkRef, handleKeyDown, handleItemFocus, getTabIndex } =
-    useMasonryNavigation({
-      lanes: effectiveLanes,
-      totalItems: renderedItems.length,
-      getVirtualItems: rowVirtualizer.getVirtualItems.bind(rowVirtualizer),
-      scrollToIndex: rowVirtualizer.scrollToIndex.bind(rowVirtualizer),
-    });
-
-  const visibleIndices = useMemo(
-    () => virtualItems.map((v) => v.index),
-    [virtualItems],
-  );
+  const {
+    setGridRef,
+    setLinkRef,
+    handleKeyDown,
+    handleItemFocus,
+    getTabIndex,
+  } = useMasonryNavigation({
+    lanes: effectiveLanes,
+    totalItems: renderedItems.length,
+    virtualItems,
+    scrollToIndex: rowVirtualizer.scrollToIndex,
+  });
 
   // Lock width during sidebar transitions to prevent resize jitter
   const isTransitioning = useSidebarIsTransitioning();
@@ -361,14 +361,16 @@ export function PureThumbnailGallery({
       ) : (
         <>
           <ul
+            ref={setGridRef}
             role="grid"
+            tabIndex={-1}
             aria-label={ariaLabel}
             onKeyDown={handleKeyDown}
             data-scrolling={rowVirtualizer.isScrolling}
             style={{
               height: `${rowVirtualizer.getTotalSize()}px`,
             }}
-            className="@container relative w-full"
+            className="@container relative w-full outline-none"
           >
             {virtualItems.map((virtualRow) => {
               const item = renderedItems[virtualRow.index];
@@ -384,7 +386,7 @@ export function PureThumbnailGallery({
                   width={width}
                   height={itemHeight}
                   scrollMargin={rowVirtualizer.options.scrollMargin}
-                  tabIndex={getTabIndex(virtualRow.index, visibleIndices)}
+                  tabIndex={getTabIndex(virtualRow.index)}
                   setLinkRef={setLinkRef}
                   onItemFocus={handleItemFocus}
                   getFileLink={getFileLink}

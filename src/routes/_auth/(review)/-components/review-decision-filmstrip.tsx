@@ -16,6 +16,7 @@ import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-item-context-menu";
+import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
 import { ThumbnailGalleryProvider } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import {
   ContextMenu,
@@ -25,6 +26,7 @@ import { ScrollArea } from "@/components/ui-primitives/scroll-area";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useThumbnailDimensions } from "@/integrations/hydrus-api/queries/options";
+import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 import { cn } from "@/lib/utils";
 import {
   useGalleryEnableContextMenu,
@@ -89,49 +91,46 @@ export function ReviewDecisionFilmstrip({
 
   // Roving tabindex: only one item is tabbable at a time
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
-  const linkRefs = useRef<Map<number, HTMLAnchorElement>>(new Map());
-  const pendingFocusRef = useRef<number | null>(null);
+  const linkRefs = useRef<Map<number, HTMLElement>>(new Map());
+  const pendingFocusIndexRef = useRef<number | null>(null);
 
   const setLinkRef = useCallback(
-    (el: HTMLAnchorElement | null, index: number) => {
+    (el: HTMLElement | null, itemIndex: number) => {
       if (el) {
-        linkRefs.current.set(index, el);
-        if (pendingFocusRef.current === index) {
-          pendingFocusRef.current = null;
+        linkRefs.current.set(itemIndex, el);
+        if (pendingFocusIndexRef.current === itemIndex) {
+          pendingFocusIndexRef.current = null;
           el.focus({ preventScroll: true });
         }
       } else {
-        linkRefs.current.delete(index);
+        linkRefs.current.delete(itemIndex);
       }
     },
     [],
   );
 
-  const getTabIndex = (index: number): number => {
-    const target = focusedIndex ?? 0;
-    const visibleIndices = virtualizer.getVirtualItems().map((v) => v.index);
-    if (visibleIndices.includes(target)) {
-      return index === target ? 0 : -1;
-    }
-    const firstVisible = Math.min(...visibleIndices);
-    return index === firstVisible ? 0 : -1;
-  };
-
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    const currentIndex = focusedIndex ?? 0;
+    if (shouldIgnoreKeyboardEvent(e.nativeEvent)) return;
+    const command = resolveThumbnailGalleryCommand(e);
+    const currentVirtualItems = virtualizer.getVirtualItems();
+    const currentIndex =
+      focusedIndex ??
+      (currentVirtualItems.length > 0 ? currentVirtualItems[0].index : 0);
+    if (currentIndex < 0 || currentIndex >= fileIds.length) return;
+
     let nextIndex: number | null = null;
 
-    switch (e.key) {
-      case "ArrowRight":
+    switch (command) {
+      case "focusRight":
         if (currentIndex < fileIds.length - 1) nextIndex = currentIndex + 1;
         break;
-      case "ArrowLeft":
+      case "focusLeft":
         if (currentIndex > 0) nextIndex = currentIndex - 1;
         break;
-      case "Home":
+      case "focusFirst":
         nextIndex = 0;
         break;
-      case "End":
+      case "focusLast":
         nextIndex = fileIds.length - 1;
         break;
       default:
@@ -151,7 +150,7 @@ export function ReviewDecisionFilmstrip({
           inline: "nearest",
         });
       } else {
-        pendingFocusRef.current = nextIndex;
+        pendingFocusIndexRef.current = nextIndex;
         virtualizer.scrollToIndex(nextIndex, {
           align: "auto",
           behavior: e.repeat ? "auto" : "smooth",
@@ -219,6 +218,18 @@ export function ReviewDecisionFilmstrip({
 
   const virtualItems = virtualizer.getVirtualItems();
   const lastItemIndex = virtualItems.at(-1)?.index;
+  const rovingIndex =
+    focusedIndex ?? (virtualItems.length > 0 ? virtualItems[0].index : 0);
+  const isFocusedItemRendered = virtualItems.some(
+    (item) => item.index === rovingIndex,
+  );
+  const tabbableIndex = isFocusedItemRendered
+    ? rovingIndex
+    : virtualItems.length > 0
+      ? virtualItems[0].index
+      : undefined;
+  const getTabIndex = (itemIndex: number) =>
+    itemIndex === tabbableIndex ? 0 : -1;
 
   // Guard against duplicate fetch calls (same pattern as ThumbnailGallery)
   const fetchingRef = useRef(false);
@@ -349,8 +360,8 @@ interface FilmstripItemProps {
   fileId: number;
   itemIndex: number;
   tabIndex: number;
-  setLinkRef: (el: HTMLAnchorElement | null, index: number) => void;
-  onItemFocus: (index: number) => void;
+  setLinkRef: (el: HTMLElement | null, itemIndex: number) => void;
+  onItemFocus: (itemIndex: number) => void;
   enableContextMenu: boolean;
   isMenuOpen: boolean;
   onMenuOpenChange: (open: boolean) => void;

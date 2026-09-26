@@ -1,12 +1,16 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
+import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
+import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 
-interface VirtualItem {
+export interface MasonryVirtualItem {
   index: number;
   lane: number;
   start: number;
+  size: number;
 }
 
 interface ScrollToIndexOptions {
@@ -17,176 +21,536 @@ interface ScrollToIndexOptions {
 interface UseMasonryNavigationOptions {
   lanes: number;
   totalItems: number;
-  getVirtualItems: () => Array<VirtualItem>;
+  virtualItems: ReadonlyArray<MasonryVirtualItem>;
   scrollToIndex?: (index: number, options?: ScrollToIndexOptions) => void;
+}
+
+type MasonryNavigationCommand = Extract<
+  ThumbnailGalleryCommand,
+  | "focusLeft"
+  | "focusRight"
+  | "focusUp"
+  | "focusDown"
+  | "focusFirst"
+  | "focusLast"
+>;
+
+interface GetMasonryNavigationTargetIndexOptions {
+  command: MasonryNavigationCommand;
+  currentItem: MasonryVirtualItem;
+  virtualItems: ReadonlyArray<MasonryVirtualItem>;
+  lanes: number;
+  totalItems: number;
+  horizontalAnchorPosition?: number;
+}
+
+const HORIZONTAL_ANCHOR_MAX_INSET = 12;
+const HORIZONTAL_ANCHOR_INSET_RATIO = 0.25;
+const KEYBOARD_FOCUS_OPTIONS: FocusOptions = {
+  preventScroll: true,
+};
+const KEYBOARD_FOCUS_ATTRIBUTE = "data-keyboard-focus-visible";
+
+function meaningfullyIntersectsHorizontalAnchor(
+  position: number,
+  item: MasonryVirtualItem,
+): boolean {
+  if (item.size <= 0) return false;
+
+  const inset = Math.min(
+    HORIZONTAL_ANCHOR_MAX_INSET,
+    item.size * HORIZONTAL_ANCHOR_INSET_RATIO,
+  );
+  return (
+    position >= item.start + inset && position <= item.start + item.size - inset
+  );
+}
+
+function getDistanceToVerticalCenter(
+  position: number,
+  item: MasonryVirtualItem,
+): number {
+  return Math.abs(item.start + item.size / 2 - position);
+}
+
+export function getMasonryNavigationTargetIndex({
+  command,
+  currentItem,
+  virtualItems,
+  lanes,
+  totalItems,
+  horizontalAnchorPosition,
+}: GetMasonryNavigationTargetIndexOptions): number | null {
+  if (command === "focusFirst") return 0;
+  if (command === "focusLast") return totalItems - 1;
+
+  if (command === "focusLeft" || command === "focusRight") {
+    const laneOffset = command === "focusRight" ? 1 : -1;
+    const targetLane = (currentItem.lane + laneOffset + lanes) % lanes;
+    const candidates = virtualItems.filter((item) => item.lane === targetLane);
+    if (candidates.length === 0) return null;
+    const anchorPosition =
+      horizontalAnchorPosition ?? currentItem.start + currentItem.size / 2;
+
+    return candidates.reduce((closest, candidate) => {
+      const candidateIntersects = meaningfullyIntersectsHorizontalAnchor(
+        anchorPosition,
+        candidate,
+      );
+      const closestIntersects = meaningfullyIntersectsHorizontalAnchor(
+        anchorPosition,
+        closest,
+      );
+
+      if (candidateIntersects !== closestIntersects) {
+        return candidateIntersects ? candidate : closest;
+      }
+
+      return getDistanceToVerticalCenter(anchorPosition, candidate) <
+        getDistanceToVerticalCenter(anchorPosition, closest)
+        ? candidate
+        : closest;
+    }).index;
+  }
+
+  const movingDown = command === "focusDown";
+  const candidates = virtualItems.filter(
+    (item) =>
+      item.lane === currentItem.lane &&
+      (movingDown
+        ? item.start > currentItem.start
+        : item.start < currentItem.start),
+  );
+  if (candidates.length === 0) return null;
+
+  return candidates.reduce((closest, candidate) =>
+    movingDown
+      ? candidate.start < closest.start
+        ? candidate
+        : closest
+      : candidate.start > closest.start
+        ? candidate
+        : closest,
+  ).index;
 }
 
 /**
  * Hook for masonry-aware arrow key navigation in a virtualized grid.
  *
  * - Arrow Up/Down: Stay in the same lane, move to previous/next item vertically
- * - Arrow Left/Right: Move to adjacent lane, finding closest item by vertical position
+ * - Arrow Left/Right: Follow a stable horizontal line through central item regions
  * - Home/End: Jump to first/last item
  */
 export function useMasonryNavigation({
   lanes,
   totalItems,
-  getVirtualItems,
+  virtualItems,
   scrollToIndex,
 }: UseMasonryNavigationOptions) {
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
-  const pendingFocusRef = useRef<number | null>(null);
-  const linkRefs = useRef<Map<number, HTMLAnchorElement>>(new Map());
+  const focusedIndexRef = useRef<number | null>(null);
+  const virtualItemsRef = useRef(virtualItems);
+  virtualItemsRef.current = virtualItems;
 
-  // Stable ref callback that handles both setting refs and pending focus
-  const setLinkRef = (el: HTMLAnchorElement | null, index: number) => {
-    if (el) {
-      linkRefs.current.set(index, el);
-      // If this is the element we're waiting to focus, focus it now
-      if (pendingFocusRef.current === index) {
-        pendingFocusRef.current = null;
-        el.focus({ preventScroll: true });
-      }
-    } else {
-      linkRefs.current.delete(index);
+  // The grid temporarily owns DOM focus while an evicted item is restored.
+  const gridElementRef = useRef<HTMLElement | null>(null);
+  const pendingFocusIndexRef = useRef<number | null>(null);
+  const pendingNavigationRef = useRef<{
+    command: MasonryNavigationCommand;
+  } | null>(null);
+  const isRecoveringFocusRef = useRef(false);
+  const elementRefs = useRef<Map<number, HTMLElement>>(new Map());
+  const keyboardFocusElementRef = useRef<HTMLElement | null>(null);
+  // Preserve a layout-space row line until vertical or external navigation resets it.
+  const horizontalAnchorRef = useRef<{
+    position: number;
+    lanes: number;
+    currentItem: MasonryVirtualItem;
+  } | null>(null);
+  const internalFocusIndexRef = useRef<number | null>(null);
+
+  const focusKeyboardElement = useCallback((element: HTMLElement) => {
+    if (keyboardFocusElementRef.current !== element) {
+      keyboardFocusElementRef.current?.removeAttribute(
+        KEYBOARD_FOCUS_ATTRIBUTE,
+      );
+      element.setAttribute(KEYBOARD_FOCUS_ATTRIBUTE, "");
+      keyboardFocusElementRef.current = element;
     }
-  };
+    element.focus(KEYBOARD_FOCUS_OPTIONS);
+  }, []);
 
-  // Effect to focus pending element after it's rendered
-  useEffect(() => {
-    if (pendingFocusRef.current !== null) {
-      const el = linkRefs.current.get(pendingFocusRef.current);
+  const setGridRef = useCallback((element: HTMLElement | null) => {
+    gridElementRef.current = element;
+    if (!element) {
+      keyboardFocusElementRef.current?.removeAttribute(
+        KEYBOARD_FOCUS_ATTRIBUTE,
+      );
+      keyboardFocusElementRef.current = null;
+      isRecoveringFocusRef.current = false;
+      pendingNavigationRef.current = null;
+      pendingFocusIndexRef.current = null;
+      internalFocusIndexRef.current = null;
+    }
+  }, []);
+
+  // Register rendered focus targets and complete deferred focus when one mounts.
+  const setLinkRef = useCallback(
+    (el: HTMLElement | null, itemIndex: number) => {
       if (el) {
-        el.focus({ preventScroll: true });
-        pendingFocusRef.current = null;
-      }
-    }
-  });
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!lanes) return;
-
-    const currentIndex = focusedIndex ?? 0;
-    const allItems = getVirtualItems();
-    const currentItem = allItems.find((v) => v.index === currentIndex);
-    if (!currentItem) return;
-
-    let nextIndex: number | null = null;
-
-    switch (e.key) {
-      case "ArrowRight": {
-        // Move to adjacent lane (right), find closest item by vertical position
-        const targetLane = (currentItem.lane + 1) % lanes;
-        const candidates = allItems.filter((v) => v.lane === targetLane);
-        if (candidates.length > 0) {
-          // Find the item with the closest start position
-          const closest = candidates.reduce((a, b) =>
-            Math.abs(b.start - currentItem.start) <
-            Math.abs(a.start - currentItem.start)
-              ? b
-              : a,
-          );
-          nextIndex = closest.index;
+        elementRefs.current.set(itemIndex, el);
+        const isPendingNavigationSource =
+          pendingNavigationRef.current !== null &&
+          focusedIndexRef.current === itemIndex;
+        if (
+          pendingFocusIndexRef.current === itemIndex &&
+          !isPendingNavigationSource
+        ) {
+          pendingFocusIndexRef.current = null;
+          const gridElement = gridElementRef.current;
+          const activeElement = gridElement?.ownerDocument.activeElement;
+          const galleryOwnsFocus =
+            activeElement === gridElement ||
+            (activeElement !== null &&
+              activeElement !== undefined &&
+              gridElement?.contains(activeElement));
+          const canRestoreFocus =
+            internalFocusIndexRef.current === itemIndex && galleryOwnsFocus;
+          if (canRestoreFocus) {
+            focusKeyboardElement(el);
+          }
+          if (internalFocusIndexRef.current === itemIndex || !canRestoreFocus) {
+            internalFocusIndexRef.current = null;
+          }
+          if (!canRestoreFocus) {
+            isRecoveringFocusRef.current = false;
+          }
         }
-        break;
-      }
-      case "ArrowLeft": {
-        // Move to adjacent lane (left), find closest item by vertical position
-        const targetLane = (currentItem.lane - 1 + lanes) % lanes;
-        const candidates = allItems.filter((v) => v.lane === targetLane);
-        if (candidates.length > 0) {
-          const closest = candidates.reduce((a, b) =>
-            Math.abs(b.start - currentItem.start) <
-            Math.abs(a.start - currentItem.start)
-              ? b
-              : a,
-          );
-          nextIndex = closest.index;
+      } else {
+        const registeredElement = elementRefs.current.get(itemIndex);
+        const gridElement = gridElementRef.current;
+        if (
+          registeredElement?.ownerDocument.activeElement ===
+            registeredElement &&
+          focusedIndexRef.current === itemIndex &&
+          gridElement?.isConnected
+        ) {
+          // Preserve keyboard input when virtualization removes the active link.
+          isRecoveringFocusRef.current = true;
+          pendingNavigationRef.current = null;
+          pendingFocusIndexRef.current = itemIndex;
+          internalFocusIndexRef.current = itemIndex;
+          gridElement.focus({ preventScroll: true });
         }
-        break;
-      }
-      case "ArrowDown": {
-        // Stay in same lane, find next item below
-        const candidates = allItems.filter(
-          (v) => v.lane === currentItem.lane && v.start > currentItem.start,
-        );
-        if (candidates.length > 0) {
-          // Get the one with smallest start (closest below)
-          nextIndex = candidates.reduce((a, b) =>
-            b.start < a.start ? b : a,
-          ).index;
+        if (keyboardFocusElementRef.current === registeredElement) {
+          registeredElement.removeAttribute(KEYBOARD_FOCUS_ATTRIBUTE);
+          keyboardFocusElementRef.current = null;
         }
-        break;
+        elementRefs.current.delete(itemIndex);
       }
-      case "ArrowUp": {
-        // Stay in same lane, find previous item above
-        const candidates = allItems.filter(
-          (v) => v.lane === currentItem.lane && v.start < currentItem.start,
-        );
-        if (candidates.length > 0) {
-          // Get the one with largest start (closest above)
-          nextIndex = candidates.reduce((a, b) =>
-            b.start > a.start ? b : a,
-          ).index;
-        }
-        break;
-      }
-      case "Home":
-        nextIndex = 0;
-        break;
-      case "End":
-        nextIndex = totalItems - 1;
-        break;
-      default:
-        return;
+    },
+    [focusKeyboardElement],
+  );
+
+  // Clamp positional focus when the collection shrinks past the current index.
+  useEffect(() => {
+    if (focusedIndex === null || focusedIndex < totalItems) return;
+    const fallbackIndex = totalItems > 0 ? totalItems - 1 : null;
+    focusedIndexRef.current = fallbackIndex;
+    setFocusedIndex(fallbackIndex);
+    horizontalAnchorRef.current = null;
+    isRecoveringFocusRef.current = false;
+    pendingNavigationRef.current = null;
+    internalFocusIndexRef.current = null;
+    if (
+      pendingFocusIndexRef.current !== null &&
+      pendingFocusIndexRef.current >= totalItems
+    ) {
+      pendingFocusIndexRef.current = null;
     }
 
-    if (nextIndex !== null && nextIndex !== currentIndex) {
-      e.preventDefault();
+    if (fallbackIndex !== null) {
+      const fallbackElement = elementRefs.current.get(fallbackIndex);
+      if (fallbackElement) {
+        internalFocusIndexRef.current = fallbackIndex;
+        focusKeyboardElement(fallbackElement);
+      } else {
+        pendingFocusIndexRef.current = fallbackIndex;
+        internalFocusIndexRef.current = fallbackIndex;
+        scrollToIndex?.(fallbackIndex, {
+          align: "auto",
+          behavior: "auto",
+        });
+      }
+    }
+  }, [focusKeyboardElement, focusedIndex, scrollToIndex, totalItems]);
+
+  const handleItemFocus = useCallback(
+    (itemIndex: number) => {
+      if (itemIndex < 0 || itemIndex >= totalItems) return;
+
+      const isInternalFocus = internalFocusIndexRef.current === itemIndex;
+      if (isInternalFocus) {
+        internalFocusIndexRef.current = null;
+      } else {
+        internalFocusIndexRef.current = null;
+        keyboardFocusElementRef.current?.removeAttribute(
+          KEYBOARD_FOCUS_ATTRIBUTE,
+        );
+        keyboardFocusElementRef.current = null;
+        horizontalAnchorRef.current = null;
+        if (
+          pendingFocusIndexRef.current !== null &&
+          pendingFocusIndexRef.current !== itemIndex
+        ) {
+          pendingFocusIndexRef.current = null;
+        }
+      }
+
+      isRecoveringFocusRef.current = false;
+      pendingNavigationRef.current = null;
+      focusedIndexRef.current = itemIndex;
+      setFocusedIndex(itemIndex);
+    },
+    [totalItems],
+  );
+
+  const focusIndex = useCallback(
+    (nextIndex: number, immediate: boolean) => {
+      focusedIndexRef.current = nextIndex;
       setFocusedIndex(nextIndex);
 
-      const nextEl = linkRefs.current.get(nextIndex);
+      const nextEl = elementRefs.current.get(nextIndex);
       if (nextEl) {
-        // Element is in DOM, focus directly
-        nextEl.focus({ preventScroll: true });
+        // Focus a mounted target directly and reveal it within the viewport.
+        internalFocusIndexRef.current = nextIndex;
+        focusKeyboardElement(nextEl);
+        if (internalFocusIndexRef.current === nextIndex) {
+          internalFocusIndexRef.current = null;
+        }
         nextEl.scrollIntoView({
-          behavior: e.repeat ? "instant" : "smooth",
+          behavior: immediate ? "instant" : "smooth",
           block: "nearest",
         });
       } else if (scrollToIndex) {
-        // Element is virtualized away, scroll to bring it into view
-        pendingFocusRef.current = nextIndex;
+        // Mount a virtualized target; setLinkRef completes focus afterward.
+        pendingFocusIndexRef.current = nextIndex;
+        internalFocusIndexRef.current = nextIndex;
+        const gridElement = gridElementRef.current;
+        const activeElement = gridElement?.ownerDocument.activeElement;
+        const galleryOwnsFocus =
+          activeElement === gridElement ||
+          (activeElement !== null &&
+            activeElement !== undefined &&
+            gridElement?.contains(activeElement));
+        if (gridElement && galleryOwnsFocus) {
+          isRecoveringFocusRef.current = true;
+          if (activeElement !== gridElement) {
+            gridElement.focus({ preventScroll: true });
+          }
+        }
         scrollToIndex(nextIndex, {
           align: "auto",
-          behavior: e.repeat ? "auto" : "smooth",
+          behavior: immediate ? "auto" : "smooth",
         });
       }
+    },
+    [focusKeyboardElement, scrollToIndex],
+  );
+
+  const executeNavigation = useCallback(
+    (command: MasonryNavigationCommand, immediate: boolean) => {
+      if (!lanes) return false;
+
+      if (command === "focusFirst" || command === "focusLast") {
+        horizontalAnchorRef.current = null;
+        const nextIndex = command === "focusFirst" ? 0 : totalItems - 1;
+        if (
+          nextIndex < 0 ||
+          nextIndex >= totalItems ||
+          nextIndex === focusedIndexRef.current
+        ) {
+          return false;
+        }
+        focusIndex(nextIndex, immediate);
+        return true;
+      }
+
+      const currentIndex =
+        focusedIndexRef.current ??
+        (virtualItemsRef.current.length > 0
+          ? virtualItemsRef.current[0].index
+          : 0);
+      if (currentIndex < 0 || currentIndex >= totalItems) return false;
+
+      const currentItem = virtualItemsRef.current.find(
+        (item) => item.index === currentIndex,
+      );
+      if (!currentItem) return false;
+
+      const isHorizontal = command === "focusLeft" || command === "focusRight";
+      let horizontalAnchorPosition: number | undefined;
+
+      if (isHorizontal) {
+        const anchor = horizontalAnchorRef.current;
+        const hasCurrentGeometry =
+          anchor?.lanes === lanes &&
+          anchor.currentItem.index === currentItem.index &&
+          anchor.currentItem.lane === currentItem.lane &&
+          anchor.currentItem.start === currentItem.start &&
+          anchor.currentItem.size === currentItem.size;
+
+        if (hasCurrentGeometry) {
+          horizontalAnchorPosition = anchor.position;
+        } else {
+          horizontalAnchorPosition = currentItem.start + currentItem.size / 2;
+          horizontalAnchorRef.current = {
+            position: horizontalAnchorPosition,
+            lanes,
+            currentItem: { ...currentItem },
+          };
+        }
+      } else {
+        horizontalAnchorRef.current = null;
+      }
+
+      const nextIndex = getMasonryNavigationTargetIndex({
+        command,
+        currentItem,
+        virtualItems: virtualItemsRef.current,
+        lanes,
+        totalItems,
+        horizontalAnchorPosition,
+      });
+
+      if (nextIndex === null || nextIndex === currentIndex) return false;
+
+      if (isHorizontal && horizontalAnchorRef.current) {
+        const nextItem = virtualItemsRef.current.find(
+          (item) => item.index === nextIndex,
+        );
+        if (nextItem) {
+          horizontalAnchorRef.current.currentItem = { ...nextItem };
+        }
+      }
+
+      focusIndex(nextIndex, immediate);
+      return true;
+    },
+    [focusIndex, lanes, totalItems],
+  );
+
+  const replayPendingNavigation = useCallback(() => {
+    const pendingNavigation = pendingNavigationRef.current;
+    const currentIndex = focusedIndexRef.current;
+    const gridElement = gridElementRef.current;
+    if (!pendingNavigation || currentIndex === null || !gridElement) {
+      return false;
+    }
+
+    if (gridElement.ownerDocument.activeElement !== gridElement) {
+      pendingNavigationRef.current = null;
+      isRecoveringFocusRef.current = false;
+      pendingFocusIndexRef.current = null;
+      internalFocusIndexRef.current = null;
+      return false;
+    }
+
+    const currentItem = virtualItemsRef.current.find(
+      (item) => item.index === currentIndex,
+    );
+    if (!currentItem) return false;
+
+    pendingNavigationRef.current = null;
+    isRecoveringFocusRef.current = false;
+    pendingFocusIndexRef.current = null;
+    internalFocusIndexRef.current = null;
+    // Avoid evicting a newly focused overscan target during smooth scrolling.
+    if (!executeNavigation(pendingNavigation.command, true)) {
+      isRecoveringFocusRef.current = true;
+      focusIndex(currentIndex, true);
+    }
+    return true;
+  }, [executeNavigation, focusIndex]);
+
+  // Retry after geometry updates; setLinkRef also retries when the DOM mounts later.
+  useEffect(() => {
+    if (pendingNavigationRef.current) {
+      replayPendingNavigation();
+    }
+  }, [replayPendingNavigation, virtualItems]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (!lanes) return;
+    if (shouldIgnoreKeyboardEvent(e.nativeEvent)) return;
+
+    const command = resolveThumbnailGalleryCommand(e);
+    if (
+      command === null ||
+      command === "openFocused" ||
+      command === "openContextMenu"
+    ) {
+      return;
+    }
+
+    const isArrowCommand =
+      command === "focusLeft" ||
+      command === "focusRight" ||
+      command === "focusUp" ||
+      command === "focusDown";
+
+    if (isRecoveringFocusRef.current && isArrowCommand) {
+      e.preventDefault();
+      if (pendingNavigationRef.current) return;
+
+      pendingNavigationRef.current = {
+        command,
+      };
+      if (replayPendingNavigation()) return;
+
+      const recoveryIndex = focusedIndexRef.current;
+      if (recoveryIndex !== null && scrollToIndex) {
+        scrollToIndex(recoveryIndex, {
+          align: "auto",
+          behavior: "auto",
+        });
+      } else {
+        pendingNavigationRef.current = null;
+      }
+      return;
+    }
+
+    if (isRecoveringFocusRef.current) {
+      isRecoveringFocusRef.current = false;
+      pendingNavigationRef.current = null;
+    }
+
+    if (executeNavigation(command, e.repeat)) {
+      e.preventDefault();
     }
   };
 
-  /**
-   * Get the tabIndex for a given item. Pass the array of currently visible
-   * indices so we can fall back to the first visible item when the focused
-   * item is virtualized away.
-   */
-  const getTabIndex = (index: number, visibleIndices: Array<number>) => {
-    const target = focusedIndex ?? 0;
+  const rovingIndex =
+    focusedIndex ?? (virtualItems.length > 0 ? virtualItems[0].index : 0);
+  const isFocusedItemRendered = virtualItems.some(
+    (item) => item.index === rovingIndex,
+  );
+  const tabbableIndex = isFocusedItemRendered
+    ? rovingIndex
+    : virtualItems.length > 0
+      ? virtualItems[0].index
+      : undefined;
 
-    // If the focused item is visible, only it gets tabIndex=0
-    if (visibleIndices.includes(target)) {
-      return index === target ? 0 : -1;
-    }
-
-    // Focused item is off-screen, make the first visible item tabbable
-    const firstVisible = Math.min(...visibleIndices);
-    return index === firstVisible ? 0 : -1;
-  };
+  // Keep one rendered item in the tab order when logical focus is off-screen.
+  const getTabIndex = (itemIndex: number) =>
+    itemIndex === tabbableIndex ? 0 : -1;
 
   return {
     focusedIndex,
+    setGridRef,
     setLinkRef,
     handleKeyDown,
-    handleItemFocus: setFocusedIndex,
+    handleItemFocus,
     getTabIndex,
   };
 }

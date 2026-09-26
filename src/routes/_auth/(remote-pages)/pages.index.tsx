@@ -344,28 +344,30 @@ function PagesGrid({
   const virtualItems = rowVirtualizer.getVirtualItems();
   const lastItemIndex = virtualItems.at(-1)?.index;
 
-  const { setLinkRef, handleKeyDown, handleItemFocus, getTabIndex } =
-    useMasonryNavigation({
-      lanes,
-      totalItems: entries.length,
-      getVirtualItems: rowVirtualizer.getVirtualItems.bind(rowVirtualizer),
-      scrollToIndex: rowVirtualizer.scrollToIndex.bind(rowVirtualizer),
-    });
-
-  const visibleIndices = useMemo(
-    () => virtualItems.map((v) => v.index),
-    [virtualItems],
-  );
+  const {
+    setGridRef,
+    setLinkRef,
+    handleKeyDown,
+    handleItemFocus,
+    getTabIndex,
+  } = useMasonryNavigation({
+    lanes,
+    totalItems: entries.length,
+    virtualItems,
+    scrollToIndex: rowVirtualizer.scrollToIndex,
+  });
 
   return (
     <div className="@container w-full">
       <ul
+        ref={setGridRef}
         role="grid"
+        tabIndex={-1}
         onKeyDown={handleKeyDown}
         style={{
           height: `${rowVirtualizer.getTotalSize()}px`,
         }}
-        className="relative w-full"
+        className="relative w-full outline-none"
       >
         {lanes > 0 &&
           virtualItems.map((virtualRow) => {
@@ -390,15 +392,15 @@ function PagesGrid({
                 }}
               >
                 <PagesGridItem
+                  itemIndex={virtualRow.index}
                   pageKey={page.page_key}
                   pageName={page.name}
                   pageSlug={page.slug}
-                  index={virtualRow.index}
                   className={
                     entry.isLatestCard ? "bg-primary/5 shadow-sm" : undefined
                   }
                   badgeLabel={entry.isLatestCard ? "Last opened" : undefined}
-                  tabIndex={getTabIndex(virtualRow.index, visibleIndices)}
+                  tabIndex={getTabIndex(virtualRow.index)}
                   setLinkRef={setLinkRef}
                   onItemFocus={handleItemFocus}
                   labelRef={registerLabelRef(labelKey)}

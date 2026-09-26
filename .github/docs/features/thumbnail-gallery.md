@@ -87,19 +87,72 @@ const { setLinkRef, handleKeyDown, handleItemFocus, getTabIndex } =
   useMasonryNavigation({
     lanes,
     totalItems,
-    getVirtualItems,
+    virtualItems,
     scrollToIndex,
   });
 ```
 
-**Navigation behavior:**
+The hook is intentionally positional: it knows the total item count and the
+current virtual window, but not file IDs or item data. Navigation and roving
+focus use virtual indices, so normal work is bounded by the rendered window.
+When a collection shrinks, focus remains at the same projected position or
+clamps to the final item. Any policy that preserves a particular file across
+sorting or filtering belongs in a gallery-level interaction module.
 
-| Key   | Action                                                 |
-| ----- | ------------------------------------------------------ |
-| ← / → | Move to adjacent lane, finding closest item vertically |
-| ↑ / ↓ | Stay in same lane, move to item above/below            |
-| Home  | Jump to first item                                     |
-| End   | Jump to last item                                      |
+### Interaction commands
+
+Keyboard bindings resolve to stable command identifiers before the masonry
+geometry chooses a target. Keyboard handling is scoped to the focused grid.
+
+| Command           | Default binding         | Behavior                                                |
+| ----------------- | ----------------------- | ------------------------------------------------------- |
+| `focusLeft`       | Left Arrow              | Follow the current horizontal navigation line left      |
+| `focusRight`      | Right Arrow             | Follow the current horizontal navigation line right     |
+| `focusUp`         | Up Arrow                | Move to the previous item in the current lane           |
+| `focusDown`       | Down Arrow              | Move to the next item in the current lane               |
+| `focusFirst`      | Home                    | Move to the first item                                  |
+| `focusLast`       | End                     | Move to the last item                                   |
+| `openFocused`     | Enter                   | Use the focused link's native primary activation        |
+| `openContextMenu` | Context Menu, Shift+F10 | Use the context-menu trigger's native keyboard behavior |
+
+The first horizontal movement establishes a line through the current
+thumbnail's vertical center. Further Left and Right commands retain that line,
+including direction changes. In each adjacent lane, navigation first prefers a
+thumbnail whose central region intersects the line. The central region excludes
+up to 12 pixels or 25% of the thumbnail height, whichever is smaller, from each
+edge. This prevents a shallow edge intersection from overriding a more visually
+aligned thumbnail. Center distance ranks candidates when none or multiple
+candidates meaningfully intersect the line.
+
+Up, Down, Home, End, external focus movement, lane-count changes, and changes
+to the currently focused thumbnail's measured geometry reset the line. Plain
+scrolling does not reset it because the line uses layout coordinates rather
+than viewport coordinates.
+
+The grid temporarily receives DOM focus whenever the active thumbnail is
+evicted or a navigation command targets an unmounted item. For an evicted
+thumbnail, the next arrow command is consumed, the virtualizer scrolls the
+logical source back into range, and the hook replays the command as soon as the
+restored virtual geometry is available. For direct virtual navigation such as
+Home or End, the grid retains focus while the destination mounts. The
+destination then receives focus and is revealed immediately. Deferred focus
+survives any follow-up virtualizer correction that briefly evicts and remounts
+that destination. Additional arrow repeats are ignored while restoration is
+pending. Focusing something else cancels deferred focus and the pending
+command.
+Hook-driven focus uses an explicit keyboard-focus marker so the destination
+retains the same visible ring even when the browser does not apply
+`:focus-visible` to programmatic focus.
+
+Primary link activation, context-menu activation, keyboard focus, and future
+selection are distinct concepts. The command resolver identifies native
+activation commands without taking those events over from the link or
+context-menu trigger.
+
+Selection and customizable command bindings are future work. Selection must
+use durable file IDs outside the positional navigation module, and future
+binding settings should replace the binding table without changing masonry
+geometry.
 
 ## Data Flow
 
