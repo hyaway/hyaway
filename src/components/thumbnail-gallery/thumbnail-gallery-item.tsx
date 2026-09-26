@@ -282,7 +282,7 @@ function ItemLink({
       ref={setItemLinkRef}
       to={fileLink.to}
       params={fileLink.params}
-      className="absolute inset-0 z-10 outline-hidden"
+      className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] absolute inset-0 z-10 scroll-mt-[calc(var(--header-height)+0.5rem)] outline-hidden"
       tabIndex={tabIndex}
       aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
       onFocus={() => onItemFocus?.(itemIndex)}

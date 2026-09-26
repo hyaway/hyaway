@@ -12,6 +12,8 @@ describe("resolveThumbnailGalleryCommand", () => {
     ["ArrowDown", "focusDown"],
     ["Home", "focusFirst"],
     ["End", "focusLast"],
+    ["PageUp", "focusPageUp"],
+    ["PageDown", "focusPageDown"],
   ] as const)("resolves %s to %s", (key, command) => {
     expect(resolveThumbnailGalleryCommand({ key })).toBe(command);
   });
@@ -41,6 +43,6 @@ describe("resolveThumbnailGalleryCommand", () => {
   });
 
   it("rejects unrelated keys", () => {
-    expect(resolveThumbnailGalleryCommand({ key: "PageDown" })).toBeNull();
+    expect(resolveThumbnailGalleryCommand({ key: " " })).toBeNull();
   });
 });

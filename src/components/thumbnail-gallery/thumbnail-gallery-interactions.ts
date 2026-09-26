@@ -8,6 +8,8 @@ export type ThumbnailGalleryCommand =
   | "focusDown"
   | "focusFirst"
   | "focusLast"
+  | "focusPageUp"
+  | "focusPageDown"
   | "openFocused"
   | "openContextMenu";
 
@@ -27,6 +29,8 @@ const DEFAULT_KEY_BINDINGS: Readonly<Record<string, ThumbnailGalleryCommand>> =
     ArrowDown: "focusDown",
     Home: "focusFirst",
     End: "focusLast",
+    PageUp: "focusPageUp",
+    PageDown: "focusPageDown",
     Enter: "openFocused",
     ContextMenu: "openContextMenu",
   };

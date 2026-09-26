@@ -204,6 +204,20 @@ function keyboardEvent(
   } as unknown as React.KeyboardEvent;
 }
 
+function mockItemRect(element: HTMLElement, top: number, height = 80) {
+  vi.spyOn(element, "getBoundingClientRect").mockReturnValue({
+    top,
+    bottom: top + height,
+    left: 0,
+    right: 80,
+    x: 0,
+    y: top,
+    width: 80,
+    height,
+    toJSON: () => ({}),
+  });
+}
+
 function NavigationTestItem({
   itemIndex,
   tabIndex,
@@ -544,6 +558,93 @@ describe("useMasonryNavigation", () => {
     const destination = view.getByTestId("item-19");
     expect(document.activeElement).toBe(destination);
     expect(destination.hasAttribute("data-keyboard-focus-visible")).toBe(true);
+  });
+
+  it.each([
+    ["PageDown", 0, 2, -100, 20],
+    ["PageUp", 2, 0, 20, 200],
+  ] as const)(
+    "keeps native %s scrolling and focuses the topmost visible item in the lane",
+    (key, currentIndex, expectedIndex, firstTop, lastTop) => {
+      vi.useFakeTimers();
+      try {
+        const view = render(
+          <NavigationTestGrid
+            items={linearVirtualItems}
+            scrollToIndex={vi.fn()}
+          />,
+        );
+        const first = view.getByTestId("item-0");
+        const last = view.getByTestId("item-2");
+        mockItemRect(first, firstTop);
+        mockItemRect(last, lastTop);
+        const current = view.getByTestId(`item-${currentIndex}`);
+        const event = new KeyboardEvent("keydown", {
+          key,
+          bubbles: true,
+          cancelable: true,
+        });
+
+        current.focus();
+        act(() => current.dispatchEvent(event));
+
+        expect(event.defaultPrevented).toBe(false);
+
+        act(() => vi.advanceTimersByTime(50));
+        expect(document.activeElement).toBe(current);
+
+        act(() => {
+          window.dispatchEvent(new Event("scroll"));
+          document.dispatchEvent(new Event("scrollend"));
+        });
+
+        const destination = view.getByTestId(`item-${expectedIndex}`);
+        expect(document.activeElement).toBe(destination);
+        expect(destination.hasAttribute("data-keyboard-focus-visible")).toBe(
+          true,
+        );
+      } finally {
+        vi.clearAllTimers();
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("skips a page-navigation target whose focus ring is behind the top inset", () => {
+    vi.useFakeTimers();
+    try {
+      const pageItems: Array<MasonryVirtualItem> = [
+        { index: 0, lane: 0, start: 0, size: 80 },
+        { index: 1, lane: 1, start: 0, size: 80 },
+        { index: 2, lane: 0, start: 100, size: 80 },
+        { index: 4, lane: 0, start: 200, size: 80 },
+      ];
+      const view = render(
+        <NavigationTestGrid items={pageItems} scrollToIndex={vi.fn()} />,
+      );
+      const source = view.getByTestId("item-0");
+      const covered = view.getByTestId("item-2");
+      const clear = view.getByTestId("item-4");
+      source.style.scrollMarginTop = "64px";
+      covered.style.scrollMarginTop = "64px";
+      clear.style.scrollMarginTop = "64px";
+      mockItemRect(source, -100);
+      mockItemRect(covered, 20);
+      mockItemRect(clear, 120);
+
+      source.focus();
+      fireEvent.keyDown(source, { key: "PageDown" });
+      act(() => {
+        window.dispatchEvent(new Event("scroll"));
+        document.dispatchEvent(new Event("scrollend"));
+      });
+
+      expect(document.activeElement).toBe(clear);
+      expect(clear.hasAttribute("data-keyboard-focus-visible")).toBe(true);
+    } finally {
+      vi.clearAllTimers();
+      vi.useRealTimers();
+    }
   });
 
   it("makes the first rendered item tabbable when focus is virtualized away", () => {

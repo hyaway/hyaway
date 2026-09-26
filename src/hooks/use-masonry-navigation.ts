@@ -168,6 +168,7 @@ export function useMasonryNavigation({
     currentItem: MasonryVirtualItem;
   } | null>(null);
   const internalFocusIndexRef = useRef<number | null>(null);
+  const pendingPageFocusCleanupRef = useRef<(() => void) | null>(null);
 
   const focusKeyboardElement = useCallback((element: HTMLElement) => {
     if (keyboardFocusElementRef.current !== element) {
@@ -183,6 +184,8 @@ export function useMasonryNavigation({
   const setGridRef = useCallback((element: HTMLElement | null) => {
     gridElementRef.current = element;
     if (!element) {
+      pendingPageFocusCleanupRef.current?.();
+      pendingPageFocusCleanupRef.current = null;
       keyboardFocusElementRef.current?.removeAttribute(
         KEYBOARD_FOCUS_ATTRIBUTE,
       );
@@ -293,6 +296,8 @@ export function useMasonryNavigation({
       if (isInternalFocus) {
         internalFocusIndexRef.current = null;
       } else {
+        pendingPageFocusCleanupRef.current?.();
+        pendingPageFocusCleanupRef.current = null;
         internalFocusIndexRef.current = null;
         keyboardFocusElementRef.current?.removeAttribute(
           KEYBOARD_FOCUS_ATTRIBUTE,
@@ -356,6 +361,138 @@ export function useMasonryNavigation({
       }
     },
     [focusKeyboardElement, scrollToIndex],
+  );
+
+  // Focus the first visible lane item whose focus ring clears sticky UI.
+  const focusTopmostVisibleItemInLane = useCallback(
+    (lane: number) => {
+      const gridElement = gridElementRef.current;
+      const activeElement = gridElement?.ownerDocument.activeElement;
+      if (
+        !gridElement ||
+        !activeElement ||
+        (activeElement !== gridElement && !gridElement.contains(activeElement))
+      ) {
+        return;
+      }
+
+      const viewportHeight =
+        gridElement.ownerDocument.defaultView?.innerHeight ??
+        gridElement.ownerDocument.documentElement.clientHeight;
+      let firstVisible:
+        | { item: MasonryVirtualItem; element: HTMLElement; top: number }
+        | undefined;
+      let firstWithClearTop:
+        | { item: MasonryVirtualItem; element: HTMLElement; top: number }
+        | undefined;
+
+      for (const item of virtualItemsRef.current) {
+        if (item.lane !== lane) continue;
+        const element = elementRefs.current.get(item.index);
+        if (!element) continue;
+        const rect = element.getBoundingClientRect();
+        if (rect.bottom <= 0 || rect.top >= viewportHeight) continue;
+
+        if (
+          !firstVisible ||
+          rect.top < firstVisible.top ||
+          (rect.top === firstVisible.top &&
+            item.start < firstVisible.item.start)
+        ) {
+          firstVisible = { item, element, top: rect.top };
+        }
+
+        const scrollMarginTop = Number.parseFloat(
+          element.ownerDocument.defaultView?.getComputedStyle(element)
+            .scrollMarginTop ?? "0",
+        );
+        const topInset = Number.isFinite(scrollMarginTop) ? scrollMarginTop : 0;
+        if (
+          rect.top >= topInset &&
+          (!firstWithClearTop ||
+            rect.top < firstWithClearTop.top ||
+            (rect.top === firstWithClearTop.top &&
+              item.start < firstWithClearTop.item.start))
+        ) {
+          firstWithClearTop = { item, element, top: rect.top };
+        }
+      }
+
+      const candidate = firstWithClearTop ?? firstVisible;
+      if (!candidate) return;
+
+      pendingNavigationRef.current = null;
+      pendingFocusIndexRef.current = null;
+      isRecoveringFocusRef.current = false;
+      horizontalAnchorRef.current = null;
+      focusedIndexRef.current = candidate.item.index;
+      setFocusedIndex(candidate.item.index);
+      internalFocusIndexRef.current = candidate.item.index;
+      focusKeyboardElement(candidate.element);
+      if (internalFocusIndexRef.current === candidate.item.index) {
+        internalFocusIndexRef.current = null;
+      }
+    },
+    [focusKeyboardElement],
+  );
+
+  // Wait for native Page Up/Down scrolling to settle before moving focus.
+  const schedulePageNavigationFocus = useCallback(
+    (lane: number) => {
+      pendingPageFocusCleanupRef.current?.();
+
+      const gridElement = gridElementRef.current;
+      if (!gridElement) return;
+      const ownerDocument = gridElement.ownerDocument;
+      const ownerWindow = ownerDocument.defaultView;
+      if (!ownerWindow) return;
+      const navigationWindow: Window = ownerWindow;
+
+      let completed = false;
+      let sawScroll = false;
+      const initialScrollX = navigationWindow.scrollX;
+      const initialScrollY = navigationWindow.scrollY;
+      let noScrollTimeout = 0;
+      let fallbackTimeout = 0;
+
+      function handleScroll() {
+        sawScroll = true;
+      }
+      function cleanup() {
+        navigationWindow.removeEventListener("scroll", handleScroll);
+        ownerDocument.removeEventListener("scrollend", complete);
+        navigationWindow.removeEventListener("scrollend", complete);
+        navigationWindow.clearTimeout(noScrollTimeout);
+        navigationWindow.clearTimeout(fallbackTimeout);
+      }
+      function complete() {
+        if (completed) return;
+        completed = true;
+        cleanup();
+        if (pendingPageFocusCleanupRef.current === cleanup) {
+          pendingPageFocusCleanupRef.current = null;
+        }
+        focusTopmostVisibleItemInLane(lane);
+      }
+
+      navigationWindow.addEventListener("scroll", handleScroll, {
+        passive: true,
+      });
+      ownerDocument.addEventListener("scrollend", complete);
+      navigationWindow.addEventListener("scrollend", complete);
+      noScrollTimeout = navigationWindow.setTimeout(() => {
+        if (
+          !sawScroll &&
+          navigationWindow.scrollX === initialScrollX &&
+          navigationWindow.scrollY === initialScrollY
+        ) {
+          complete();
+        }
+      }, 150);
+      fallbackTimeout = navigationWindow.setTimeout(complete, 1_000);
+      pendingPageFocusCleanupRef.current = cleanup;
+    },
+    [focusTopmostVisibleItemInLane],
   );
 
   const executeNavigation = useCallback(
@@ -473,7 +610,7 @@ export function useMasonryNavigation({
     return true;
   }, [executeNavigation, focusIndex]);
 
-  // Retry after geometry updates; setLinkRef also retries when the DOM mounts later.
+  // Retry when restored geometry enters the virtual window.
   useEffect(() => {
     if (pendingNavigationRef.current) {
       replayPendingNavigation();
@@ -492,6 +629,28 @@ export function useMasonryNavigation({
     ) {
       return;
     }
+
+    if (command === "focusPageUp" || command === "focusPageDown") {
+      const currentIndex = focusedIndexRef.current;
+      const currentItem = virtualItemsRef.current.find(
+        (item) => item.index === currentIndex,
+      );
+      const currentElement =
+        currentIndex === null
+          ? undefined
+          : elementRefs.current.get(currentIndex);
+      if (
+        currentItem &&
+        currentElement?.ownerDocument.activeElement === currentElement
+      ) {
+        horizontalAnchorRef.current = null;
+        schedulePageNavigationFocus(currentItem.lane);
+      }
+      return;
+    }
+
+    pendingPageFocusCleanupRef.current?.();
+    pendingPageFocusCleanupRef.current = null;
 
     const isArrowCommand =
       command === "focusLeft" ||

@@ -104,16 +104,18 @@ sorting or filtering belongs in a gallery-level interaction module.
 Keyboard bindings resolve to stable command identifiers before the masonry
 geometry chooses a target. Keyboard handling is scoped to the focused grid.
 
-| Command           | Default binding         | Behavior                                                |
-| ----------------- | ----------------------- | ------------------------------------------------------- |
-| `focusLeft`       | Left Arrow              | Follow the current horizontal navigation line left      |
-| `focusRight`      | Right Arrow             | Follow the current horizontal navigation line right     |
-| `focusUp`         | Up Arrow                | Move to the previous item in the current lane           |
-| `focusDown`       | Down Arrow              | Move to the next item in the current lane               |
-| `focusFirst`      | Home                    | Move to the first item                                  |
-| `focusLast`       | End                     | Move to the last item                                   |
-| `openFocused`     | Enter                   | Use the focused link's native primary activation        |
-| `openContextMenu` | Context Menu, Shift+F10 | Use the context-menu trigger's native keyboard behavior |
+| Command           | Default binding         | Behavior                                                 |
+| ----------------- | ----------------------- | -------------------------------------------------------- |
+| `focusLeft`       | Left Arrow              | Follow the current horizontal navigation line left       |
+| `focusRight`      | Right Arrow             | Follow the current horizontal navigation line right      |
+| `focusUp`         | Up Arrow                | Move to the previous item in the current lane            |
+| `focusDown`       | Down Arrow              | Move to the next item in the current lane                |
+| `focusFirst`      | Home                    | Move to the first item                                   |
+| `focusLast`       | End                     | Move to the last item                                    |
+| `focusPageUp`     | Page Up                 | Scroll up and focus the topmost unobstructed lane item   |
+| `focusPageDown`   | Page Down               | Scroll down and focus the topmost unobstructed lane item |
+| `openFocused`     | Enter                   | Use the focused link's native primary activation         |
+| `openContextMenu` | Context Menu, Shift+F10 | Use the context-menu trigger's native keyboard behavior  |
 
 The first horizontal movement establishes a line through the current
 thumbnail's vertical center. Further Left and Right commands retain that line,
@@ -124,10 +126,14 @@ edge. This prevents a shallow edge intersection from overriding a more visually
 aligned thumbnail. Center distance ranks candidates when none or multiple
 candidates meaningfully intersect the line.
 
-Up, Down, Home, End, external focus movement, lane-count changes, and changes
-to the currently focused thumbnail's measured geometry reset the line. Plain
-scrolling does not reset it because the line uses layout coordinates rather
-than viewport coordinates.
+Up, Down, Page Up, Page Down, Home, End, external focus movement, lane-count
+changes, and changes to the currently focused thumbnail's measured geometry
+reset the line. Plain scrolling does not reset it because the line uses layout
+coordinates rather than viewport coordinates. Page Up and Page Down preserve
+the browser's native page movement, then focus the topmost thumbnail in the
+previously focused lane whose top edge and focus ring are unobstructed. Focus
+targets use the responsive header height as their scroll margin, plus enough
+clearance for the keyboard focus ring.
 
 The grid temporarily receives DOM focus whenever the active thumbnail is
 evicted or a navigation command targets an unmounted item. For an evicted

@@ -10,6 +10,10 @@ All notable changes to hyAway are documented here.
 
 ## 2026-09-26
 
+### Added
+
+- **Page navigation shortcuts** — Page Up and Page Down keep their native scrolling behavior and focus the topmost unobstructed thumbnail in the current column
+
 ### Changed
 
 - **Gallery keyboard navigation** — Left and Right now follow a consistent visual row across uneven masonry columns, while Up and Down stay within the current column
@@ -19,6 +23,8 @@ All notable changes to hyAway are documented here.
 
 - Thumbnail keyboard focus now survives scrolling outside the rendered window, restores the intended item, and completes the requested navigation
 - Home and End now keep keyboard focus while moving to distant items in large virtualized galleries
+- Page Up and Page Down keep the focused thumbnail visible below the sticky header
+- Page Down no longer reopens the auto-hiding header while focusing the next thumbnail
 - Programmatically focused thumbnails now reliably show their keyboard focus ring
 - Temporary gallery focus during virtual navigation no longer draws a border around the entire grid
 
