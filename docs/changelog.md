@@ -8,6 +8,22 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-09-26
+
+### Changed
+
+- **Gallery keyboard navigation** — Left and Right now follow a consistent visual row across uneven masonry columns, while Up and Down stay within the current column
+- Keyboard controls now behave consistently across thumbnail galleries, Hydrus Pages, and the review filmstrip
+
+### Fixed
+
+- Thumbnail keyboard focus now survives scrolling outside the rendered window, restores the intended item, and completes the requested navigation
+- Home and End now keep keyboard focus while moving to distant items in large virtualized galleries
+- Programmatically focused thumbnails now reliably show their keyboard focus ring
+- Temporary gallery focus during virtual navigation no longer draws a border around the entire grid
+
+---
+
 ## 2026-06-27
 
 ### Added
