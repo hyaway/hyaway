@@ -12,7 +12,7 @@ The thumbnail gallery displays file thumbnails in a responsive masonry grid with
 - **Window virtualization** - Only renders visible items (TanStack Virtual)
 - **Infinite scroll** - Fetches more items as you scroll
 - **Keyboard navigation** - Arrow keys navigate the grid logically
-- **Hover zoom** - Cards scale up on hover with smart origin positioning
+- **Hover zoom** - Fine-pointer hover scales cards with smart origin positioning
 - **Context menu** - Right-click for file actions
 - **Scroll restoration** - Returns to previous position on back navigation
 
@@ -49,6 +49,33 @@ Individual item component (memoized). Renders thumbnail, blurhash placeholder, s
 - Status badges (inbox, trash, video, audio indicators)
 - Smart hover scale origin based on position in grid
 - Context menu with file actions
+
+### Item interaction seam
+
+The main gallery and review filmstrip compose the same item frame. The frame
+keeps four interaction roles separate:
+
+- `ThumbnailGalleryItemFrame` owns the relative group container and semantic
+  menu state.
+- `ThumbnailGalleryItemPrimaryLink` is the full-card TanStack Router link. It
+  owns browse-mode activation, accessible naming, positional focus
+  registration, and optional context-menu trigger composition.
+- `ThumbnailGalleryItemVisual` is pointer-inert and owns focus rings, menu
+  rings, and hover presentation.
+- `ThumbnailGalleryItemInteractionLayer` is an empty-capable sibling above the
+  primary link. It reserves a location for future controls without adding
+  layout, pointer interception, or visible actions today.
+
+Browse mode remains the only implemented mode: primary click or tap and Enter
+follow the real link, while secondary click, Context Menu, and Shift+F10 open
+the context menu. Hover zoom is guarded by the `pointer-hover` capability
+variant, so touch press does not enlarge a tile.
+
+Future quick actions must be placed in the interaction layer as siblings of
+the link, never as descendants of it. Keyboard focus identifies the current
+positional navigation target; link activation opens that target. Future
+selection is a separate file-ID-based state and is not implemented by the
+frame.
 
 ### `ThumbnailGallerySkeleton`
 
@@ -253,6 +280,7 @@ See [CSS Patterns](../ui/css-patterns.md) for the full pattern documentation.
 | --------------------------------------------------------------------------------- | --------------------------------------- |
 | `src/components/thumbnail-gallery/thumbnail-gallery.tsx`                          | Main component with virtualization      |
 | `src/components/thumbnail-gallery/thumbnail-gallery-item.tsx`                     | Individual item with hover/context menu |
+| `src/components/thumbnail-gallery/thumbnail-gallery-item-frame.tsx`               | Shared item interaction layers          |
 | `src/components/thumbnail-gallery/thumbnail-gallery-skeleton.tsx`                 | Loading state                           |
 | `src/components/thumbnail-gallery/thumbnail-gallery-display-settings-popover.tsx` | Inline settings                         |
 | `src/hooks/use-responsive-lanes.ts`                                               | Lane dimension calculation              |

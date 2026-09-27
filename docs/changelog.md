@@ -27,6 +27,7 @@ All notable changes to hyAway are documented here.
 - Page Down no longer reopens the auto-hiding header while focusing the next thumbnail
 - Programmatically focused thumbnails now reliably show their keyboard focus ring
 - Temporary gallery focus during virtual navigation no longer draws a border around the entire grid
+- Thumbnail hover zoom no longer activates from touch presses and is limited to devices with fine-pointer hover
 
 ---
 

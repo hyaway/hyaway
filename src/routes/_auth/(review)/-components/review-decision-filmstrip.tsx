@@ -9,25 +9,28 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link, useElementScrollRestoration } from "@tanstack/react-router";
+import {
+  linkOptions,
+  useElementScrollRestoration,
+} from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-item-context-menu";
+import {
+  ThumbnailGalleryItemFrame,
+  ThumbnailGalleryItemPrimaryLink,
+  ThumbnailGalleryItemVisual,
+} from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
 import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
 import { ThumbnailGalleryProvider } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
-import {
-  ContextMenu,
-  ContextMenuTrigger,
-} from "@/components/ui-primitives/context-menu";
 import { ScrollArea } from "@/components/ui-primitives/scroll-area";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useThumbnailDimensions } from "@/integrations/hydrus-api/queries/options";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
-import { cn } from "@/lib/utils";
 import {
   useGalleryEnableContextMenu,
   useGalleryEntryDuration,
@@ -378,43 +381,32 @@ function FilmstripItem({
   isMenuOpen,
   onMenuOpenChange,
 }: FilmstripItemProps) {
-  const linkElement = (
-    <Link
-      to="/file/$fileId"
-      params={{ fileId: String(fileId) }}
-      className="absolute inset-0 z-10 outline-hidden"
-      tabIndex={tabIndex}
-      ref={(el) => setLinkRef(el, itemIndex)}
-      onFocus={() => onItemFocus(itemIndex)}
-      aria-label={`File ${fileId}`}
-    />
-  );
-
-  const wrappedLink = enableContextMenu ? (
-    <ContextMenu open={isMenuOpen} onOpenChange={onMenuOpenChange}>
-      <ContextMenuTrigger>{linkElement}</ContextMenuTrigger>
-      <ThumbnailGalleryItemContextMenu item={item} hideReviewActions />
-    </ContextMenu>
-  ) : (
-    linkElement
-  );
-
   return (
-    <div className="group relative h-full w-full">
-      {wrappedLink}
-      <div
-        className={cn(
-          "pointer-events-none h-full w-full",
-          "[&_img]:transition-transform [&_img]:duration-(--gallery-hover-zoom-duration) [&_img]:ease-out",
-          "group-hover:[&_img]:scale-105",
-          "group-has-focus-visible:ring-3 group-has-focus-visible:ring-black group-has-focus-visible:ring-offset-3 group-has-focus-visible:ring-offset-white dark:group-has-focus-visible:ring-white dark:group-has-focus-visible:ring-offset-black",
-          enableContextMenu &&
-            isMenuOpen &&
-            "ring-primary-foreground ring-offset-primary ring-0 ring-offset-3",
-        )}
+    <ThumbnailGalleryItemFrame menuOpen={enableContextMenu && isMenuOpen}>
+      <ThumbnailGalleryItemPrimaryLink
+        fileLink={linkOptions({
+          to: "/file/$fileId",
+          params: { fileId: String(fileId) },
+        })}
+        itemIndex={itemIndex}
+        tabIndex={tabIndex}
+        setFocusTarget={setLinkRef}
+        onFocus={onItemFocus}
+        aria-label={`File ${fileId}`}
+        contextMenu={
+          enableContextMenu ? (
+            <ThumbnailGalleryItemContextMenu item={item} hideReviewActions />
+          ) : undefined
+        }
+        menuOpen={isMenuOpen}
+        onMenuOpenChange={onMenuOpenChange}
+      />
+      <ThumbnailGalleryItemVisual
+        hoverZoom="image"
+        menuOpen={enableContextMenu && isMenuOpen}
       >
         <ThumbnailGalleryItemContent item={item} imageLoading="eager" />
-      </div>
-    </div>
+      </ThumbnailGalleryItemVisual>
+    </ThumbnailGalleryItemFrame>
   );
 }

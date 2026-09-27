@@ -1,17 +1,18 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, linkOptions } from "@tanstack/react-router";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { linkOptions } from "@tanstack/react-router";
 
 import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
+import {
+  ThumbnailGalleryItemFrame,
+  ThumbnailGalleryItemPrimaryLink,
+  ThumbnailGalleryItemVisual,
+} from "./thumbnail-gallery-item-frame";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import {
-  ContextMenu,
-  ContextMenuTrigger,
-} from "@/components/ui-primitives/context-menu";
 import { isStaticImage } from "@/lib/mime-utils";
 import { cn } from "@/lib/utils";
 import {
@@ -190,7 +191,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         [`--reflow-duration-multiplier`]: durationMultiplier,
       }}
       className={cn(
-        "group absolute top-0 left-0 z-0 flex h-full w-full justify-center overflow-visible [content-visibility:auto]",
+        "absolute top-0 left-0 z-0 flex h-full w-full justify-center overflow-visible [content-visibility:auto]",
         "hover:z-30 hover:[content-visibility:visible]",
         "active:z-30 active:[content-visibility:visible]",
         "has-focus-visible:z-20 has-focus-visible:[content-visibility:visible]",
@@ -202,101 +203,37 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
       )}
       {...props}
     >
-      <ItemLink
-        fileLink={fileLink}
-        item={item}
-        itemIndex={virtualRow.index}
-        tabIndex={tabIndex}
-        setLinkRef={setLinkRef}
-        onItemFocus={onItemFocus}
-        enableContextMenu={enableContextMenu}
-        menuOpen={menuOpen}
-        setMenuOpen={setMenuOpen}
-      />
-      <div
-        className={cn(
-          "pointer-events-none h-full w-full origin-center",
-          "transition-[scale] duration-(--gallery-hover-zoom-duration) ease-in-out",
-          enableHoverZoom &&
-            "group-hover:scale-(--thumbnail-hover-scale) group-hover:shadow",
-          enableHoverZoom &&
-            "group-active:scale-(--thumbnail-hover-scale) group-active:shadow",
-          "group-has-focus-visible:ring-3 group-has-focus-visible:ring-black group-has-focus-visible:ring-offset-3 group-has-focus-visible:ring-offset-white dark:group-has-focus-visible:ring-white dark:group-has-focus-visible:ring-offset-black",
-          "group-has-[[data-keyboard-focus-visible]:focus-within]:ring-3 group-has-[[data-keyboard-focus-visible]:focus-within]:ring-black group-has-[[data-keyboard-focus-visible]:focus-within]:ring-offset-3 group-has-[[data-keyboard-focus-visible]:focus-within]:ring-offset-white dark:group-has-[[data-keyboard-focus-visible]:focus-within]:ring-white dark:group-has-[[data-keyboard-focus-visible]:focus-within]:ring-offset-black",
-          enableContextMenu &&
-            menuOpen &&
-            enableHoverZoom &&
-            "scale-(--thumbnail-hover-scale)",
-          enableContextMenu &&
-            menuOpen &&
-            "ring-primary-foreground ring-offset-primary ring-0 ring-offset-3",
-          enableHoverZoom && originClass,
-        )}
-      >
-        <ThumbnailGalleryItemContent
-          item={item}
-          imageLoadMode={imageLoadMode}
-          renderQuality={renderQuality}
-          optimizeSizeThresholdMB={optimizeSizeThresholdMB}
-          showFooter={showFooter}
+      <ThumbnailGalleryItemFrame menuOpen={enableContextMenu && menuOpen}>
+        <ThumbnailGalleryItemPrimaryLink
+          fileLink={fileLink}
+          itemIndex={virtualRow.index}
+          tabIndex={tabIndex}
+          setFocusTarget={setLinkRef}
+          onFocus={onItemFocus}
+          className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
+          aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
+          contextMenu={
+            enableContextMenu ? (
+              <ThumbnailGalleryItemContextMenu item={item} />
+            ) : undefined
+          }
+          menuOpen={menuOpen}
+          onMenuOpenChange={setMenuOpen}
         />
-      </div>
+        <ThumbnailGalleryItemVisual
+          hoverZoom={enableHoverZoom ? "surface" : undefined}
+          menuOpen={enableContextMenu && menuOpen}
+          className={enableHoverZoom ? originClass : undefined}
+        >
+          <ThumbnailGalleryItemContent
+            item={item}
+            imageLoadMode={imageLoadMode}
+            renderQuality={renderQuality}
+            optimizeSizeThresholdMB={optimizeSizeThresholdMB}
+            showFooter={showFooter}
+          />
+        </ThumbnailGalleryItemVisual>
+      </ThumbnailGalleryItemFrame>
     </li>
   );
 });
-
-// --- Item Link (with optional context menu) ---
-
-interface ItemLinkProps {
-  fileLink: LinkOptions;
-  item: FileMetadata;
-  itemIndex: number;
-  tabIndex: number;
-  setLinkRef?: (el: HTMLElement | null, itemIndex: number) => void;
-  onItemFocus?: (itemIndex: number) => void;
-  enableContextMenu: boolean;
-  menuOpen: boolean;
-  setMenuOpen: (open: boolean) => void;
-}
-
-function ItemLink({
-  fileLink,
-  item,
-  itemIndex,
-  tabIndex,
-  setLinkRef,
-  onItemFocus,
-  enableContextMenu,
-  menuOpen,
-  setMenuOpen,
-}: ItemLinkProps) {
-  const setItemLinkRef = useCallback(
-    (element: HTMLAnchorElement | null) => {
-      setLinkRef?.(element, itemIndex);
-    },
-    [itemIndex, setLinkRef],
-  );
-
-  const linkElement = (
-    <Link
-      ref={setItemLinkRef}
-      to={fileLink.to}
-      params={fileLink.params}
-      className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] absolute inset-0 z-10 scroll-mt-[calc(var(--header-height)+0.5rem)] outline-hidden"
-      tabIndex={tabIndex}
-      aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
-      onFocus={() => onItemFocus?.(itemIndex)}
-    />
-  );
-
-  if (!enableContextMenu) {
-    return linkElement;
-  }
-
-  return (
-    <ContextMenu open={menuOpen} onOpenChange={setMenuOpen}>
-      <ContextMenuTrigger>{linkElement}</ContextMenuTrigger>
-      <ThumbnailGalleryItemContextMenu item={item} />
-    </ContextMenu>
-  );
-}
