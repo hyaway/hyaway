@@ -330,7 +330,8 @@ function PagesGrid({
     count: entries.length,
     getItemKey,
     estimateSize: () => effectiveCardHeight,
-    overscan: 4,
+    // Overscan is row-based for multi-lane virtualizers.
+    overscan: Math.max(1, Math.ceil(4 / lanes)),
     gap: verticalGap,
     lanes,
     scrollMargin: containerRef.current?.offsetTop ?? 0,
