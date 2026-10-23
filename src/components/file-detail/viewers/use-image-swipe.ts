@@ -22,7 +22,6 @@ import {
   SWIPE_CARD_MAX_ROTATION,
   SWIPE_CARD_RETURN_DURATION,
   SWIPE_CARD_ROTATION_DISTANCE,
-  SWIPE_CARD_STACK_OFFSET,
   SWIPE_CARD_STACK_SCALE_STEP,
 } from "@/lib/swipe-card-constants";
 import { useReviewThreshold } from "@/stores/review-settings-store";
@@ -78,6 +77,9 @@ export function useImageSwipe(options: SwipeOptions) {
   const rightThreshold = useReviewThreshold("right");
   const thresholdsRef = useRef({ left: leftThreshold, right: rightThreshold });
   const reducedMotion = useReducedMotion();
+  const previewScale = useMotionValue(
+    reducedMotion ? 1 : 1 - SWIPE_CARD_STACK_SCALE_STEP,
+  );
   const tintOpacity = useMotionValue(0);
   const rotate = useTransform(() =>
     reducedMotion
@@ -85,13 +87,6 @@ export function useImageSwipe(options: SwipeOptions) {
       : Math.max(-1, Math.min(1, x.get() / SWIPE_CARD_ROTATION_DISTANCE)) *
         SWIPE_CARD_MAX_ROTATION,
   );
-  const promotion = useMotionValue(0);
-  const underScale = useTransform(
-    promotion,
-    [0, 1],
-    [1 - SWIPE_CARD_STACK_SCALE_STEP, 1],
-  );
-  const underY = useTransform(promotion, [0, 1], [SWIPE_CARD_STACK_OFFSET, 0]);
   const [session, setSession] = useState<SwipeSession | null>(null);
   const [swipedFileId, setSwipedFileId] = useState<number | null>(null);
   const sessionRef = useRef<SwipeSession | null>(null);
@@ -124,11 +119,11 @@ export function useImageSwipe(options: SwipeOptions) {
       sessionRef.current = null;
       x.set(0);
       y.set(0);
-      promotion.set(0);
+      previewScale.set(reducedMotion ? 1 : 1 - SWIPE_CARD_STACK_SCALE_STEP);
       tintOpacity.set(0);
       setSession(null);
     },
-    [promotion, tintOpacity, x, y],
+    [previewScale, reducedMotion, tintOpacity, x, y],
   );
 
   useLayoutEffect(() => {
@@ -163,22 +158,26 @@ export function useImageSwipe(options: SwipeOptions) {
 
     const animateCard = (
       targetX: number,
-      promote: boolean,
+      exiting: boolean,
       onComplete: () => void,
     ) => {
       for (const animation of animationRefs.current) animation.stop();
       const transition = {
         duration: reducedMotion
           ? 0
-          : promote
+          : exiting
             ? SWIPE_CARD_EXIT_DURATION
             : SWIPE_CARD_RETURN_DURATION,
         ease: "easeOut" as const,
       };
       animationRefs.current = [
         animate(y, 0, transition),
-        animate(promotion, promote ? 1 : 0, transition),
-        animate(tintOpacity, promote && !reducedMotion ? 1 : 0, transition),
+        animate(
+          previewScale,
+          exiting || reducedMotion ? 1 : 1 - SWIPE_CARD_STACK_SCALE_STEP,
+          transition,
+        ),
+        animate(tintOpacity, exiting && !reducedMotion ? 1 : 0, transition),
         animate(x, targetX, { ...transition, onComplete }),
       ];
     };
@@ -570,7 +569,7 @@ export function useImageSwipe(options: SwipeOptions) {
         );
       }
     };
-  }, [options.viewport, promotion, reducedMotion, reset, tintOpacity, x, y]);
+  }, [options.viewport, previewScale, reducedMotion, reset, tintOpacity, x, y]);
 
   const onClickCapture = useCallback((event: React.MouseEvent) => {
     if (performance.now() < suppressClickUntilRef.current) {
@@ -584,8 +583,7 @@ export function useImageSwipe(options: SwipeOptions) {
     y,
     rotate,
     tintOpacity,
-    underScale,
-    underY,
+    previewScale,
     session,
     skipFadeIn: swipedFileId === options.fileId,
     onClickCapture,

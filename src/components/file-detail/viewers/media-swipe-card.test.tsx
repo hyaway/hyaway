@@ -200,6 +200,12 @@ test.each(["video", "audio"] as const)(
     expect(card?.contains(screen.getByTestId("controls"))).toBe(true);
     expect(card?.contains(screen.getByTestId("ratings"))).toBe(true);
     expect(container.querySelectorAll("[data-swipe-preview]")).toHaveLength(1);
+    const preview = container.querySelector<HTMLElement>(
+      "[data-swipe-preview]",
+    );
+    expect(preview?.className).toContain("absolute inset-0");
+    expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
+    expect(preview?.style.transform).toBe("");
     expect(screen.queryByText("Next", { exact: true })).toBeNull();
     expect(card?.querySelector(".bg-primary\\/15")).toBeNull();
     expect(

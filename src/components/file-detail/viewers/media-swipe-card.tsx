@@ -225,8 +225,7 @@ export function MediaSwipeUnderCard({
     <ImageSwipePreview
       key={target.fileId}
       target={target}
-      scale={swipe.underScale}
-      y={swipe.underY}
+      scale={swipe.previewScale}
       imageBackground={imageBackground ?? viewerBackground}
       fillCanvasBackground={fillCanvasBackground ?? globalFill}
       videoSizing={videoSizing}

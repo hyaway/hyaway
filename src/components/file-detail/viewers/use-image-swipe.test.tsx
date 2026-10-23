@@ -107,16 +107,14 @@ test.each([
     move(viewport, endX);
     expect(result.current.x.get()).toBe(offset * SWIPE_CARD_DRAG_ELASTIC);
     expect(result.current.session?.target?.fileId).toBe(target);
-    expect(result.current.underScale.get()).toBe(0.95);
-    expect(result.current.underY.get()).toBe(8);
+    expect(result.current.previewScale.get()).toBe(0.95);
     expect(navigate).not.toHaveBeenCalled();
     end(viewport, endX);
     await act(() => vi.advanceTimersByTimeAsync(220));
     expect(navigate).toHaveBeenCalledExactlyOnceWith(target);
     expect(Math.abs(result.current.x.get())).toBeGreaterThan(400);
     expect(Math.sign(result.current.x.get())).toBe(Math.sign(offset));
-    expect(result.current.underScale.get()).toBe(1);
-    expect(result.current.underY.get()).toBe(0);
+    expect(result.current.previewScale.get()).toBe(1);
     const settled = result.current.x.get();
 
     rerender({ fileId: target, loaded: false, enabled: true });
@@ -126,6 +124,7 @@ test.each([
     expect(result.current.session).toBeNull();
     expect(result.current.x.get()).toBe(0);
     expect(result.current.tintOpacity.get()).toBe(0);
+    expect(result.current.previewScale.get()).toBe(0.95);
     expect(result.current.skipFadeIn).toBe(true);
   },
 );
@@ -495,12 +494,14 @@ test("surfaces failed navigation and restores the current image", async () => {
 
 test("respects reduced motion for settling", async () => {
   reducedMotion.mockReturnValue(true);
-  const { viewport, navigate } = setup();
+  const { viewport, navigate, result } = setup();
   start(viewport);
   move(viewport, 150);
+  expect(result.current.previewScale.get()).toBe(1);
   end(viewport, 150);
   await act(() => vi.advanceTimersByTimeAsync(0));
   expect(navigate).toHaveBeenCalledExactlyOnceWith(13);
+  expect(result.current.previewScale.get()).toBe(1);
 });
 
 test("ignores additional swipes while a navigation is settling or loading", async () => {
@@ -645,8 +646,6 @@ test.each([
     expect(result.current.x.get()).toBe((endX - 250) * SWIPE_CARD_DRAG_ELASTIC);
     expect(result.current.y.get()).toBe((endY - 100) * SWIPE_CARD_DRAG_ELASTIC);
     expect(result.current.rotate.get()).toBeCloseTo(rotation);
-    expect(result.current.underScale.get()).toBe(0.95);
-    expect(result.current.underY.get()).toBe(8);
   },
 );
 
@@ -659,8 +658,6 @@ test("switches the one under-card when the drag reverses direction", () => {
   move(viewport, 370, 140);
   expect(result.current.session?.target?.fileId).toBe(11);
   expect(result.current.session?.direction).toBe("previous");
-  expect(result.current.underScale.get()).toBe(0.95);
-  expect(result.current.underY.get()).toBe(8);
 });
 
 test("vertical movement after horizontal intent cannot trigger navigation", async () => {

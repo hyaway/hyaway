@@ -9,6 +9,7 @@ import { ImageSwipePreview } from "./image-swipe-preview";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
+import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 
 vi.mock("@/components/file-detail/ratings-overlay", () => ({
   RatingsOverlay: () => null,
@@ -63,13 +64,11 @@ function Preview({
   fill?: boolean;
   videoSizing?: "natural" | "fill";
 }) {
-  const scale = useMotionValue(1);
-  const y = useMotionValue(0);
+  const scale = useMotionValue(0.95);
   return (
     <ImageSwipePreview
       target={{ fileId: file.file_id, metadata: file }}
       scale={scale}
-      y={y}
       imageBackground={background}
       fillCanvasBackground={fill}
       videoSizing={videoSizing}
@@ -106,6 +105,88 @@ test.each([
     expect(image?.style.backgroundColor).toBe("");
   },
 );
+
+test.each([
+  { mime: "image/png", fill: true },
+  { mime: "image/png", fill: false },
+  { mime: "audio/mpeg", fill: true },
+  { mime: "audio/mpeg", fill: false },
+])(
+  "uses a full-size stationary $mime canvas and preserves background placement, fill=$fill",
+  ({ mime, fill }) => {
+    const { container } = render(
+      <Preview file={{ ...metadata, mime }} fill={fill} />,
+    );
+    const preview = container.querySelector<HTMLElement>(
+      '[data-swipe-preview="42"]',
+    );
+    const image = container.querySelector("img");
+    const color = getAverageColorFromBlurhash(metadata.blurhash ?? undefined);
+    expect(preview?.className).toContain("absolute inset-0");
+    expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
+    expect(preview?.style.transform).toBe("");
+    expect(image?.style.transform).toBe("scale(0.95)");
+    expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
+    expect(preview?.style.backgroundColor).toBe(fill ? color : "");
+    expect(image?.style.backgroundColor).toBe(fill ? "" : color);
+    expect(image?.style.width).toBe("");
+    expect(image?.style.height).toBe("");
+  },
+);
+
+test.each([
+  { background: "checkerboard", fill: true },
+  { background: "checkerboard", fill: false },
+  { background: "solid", fill: true },
+  { background: "solid", fill: false },
+] as const)(
+  "preserves $background background placement on the full-size canvas with fill=$fill",
+  ({ background, fill }) => {
+    const { container } = render(
+      <Preview
+        file={{ ...metadata, mime: "image/png" }}
+        background={background}
+        fill={fill}
+      />,
+    );
+    const preview = container.querySelector<HTMLElement>(
+      "[data-swipe-preview]",
+    );
+    const image = container.querySelector("img");
+    expect(preview?.classList.contains("bg-background")).toBe(true);
+    expect(preview?.className.includes("checkerboard")).toBe(
+      background === "checkerboard" && fill,
+    );
+    expect(image?.className.includes("checkerboard")).toBe(
+      background === "checkerboard" && !fill,
+    );
+    expect(preview?.style.backgroundColor).toBe("");
+  },
+);
+
+test("updates the canvas background when the underlying target changes and falls back without a color", () => {
+  const first = { ...metadata, mime: "image/png" };
+  const { container, rerender } = render(<Preview file={first} />);
+  const firstColor = container.querySelector<HTMLElement>(
+    "[data-swipe-preview]",
+  )?.style.backgroundColor;
+  const next = {
+    ...first,
+    file_id: 43,
+    blurhash: "LKO2?U%2Tw=w]~RBVZRi};RPxuwH",
+  };
+  rerender(<Preview file={next} />);
+  const preview = container.querySelector<HTMLElement>(
+    '[data-swipe-preview="43"]',
+  );
+  expect(preview?.style.backgroundColor).toBe(
+    getAverageColorFromBlurhash(next.blurhash),
+  );
+  expect(preview?.style.backgroundColor).not.toBe(firstColor);
+  rerender(<Preview file={{ ...next, blurhash: null }} />);
+  expect(preview?.classList.contains("bg-background")).toBe(true);
+  expect(preview?.style.backgroundColor).toBe("");
+});
 
 test("uses video metadata dimensions instead of native thumbnail dimensions", () => {
   const { container } = render(<Preview videoSizing="natural" />);

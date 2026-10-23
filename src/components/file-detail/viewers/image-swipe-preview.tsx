@@ -21,14 +21,12 @@ import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 export function ImageSwipePreview({
   target,
   scale,
-  y,
   imageBackground,
   fillCanvasBackground,
   videoSizing,
 }: {
   target: ImageSwipeTarget;
   scale: MotionValue<number>;
-  y: MotionValue<number>;
   imageBackground: ImageBackground;
   fillCanvasBackground: boolean;
   videoSizing?: "natural" | "fill";
@@ -70,20 +68,16 @@ export function ImageSwipePreview({
         : undefined;
 
   return (
-    <motion.div
+    <div
       aria-hidden="true"
       data-swipe-preview={target.fileId}
       className={cn(
-        "bg-background inset-ring-border pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden rounded-lg shadow-lg inset-ring-1",
+        "bg-background pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden",
         isVideo ? "bg-black" : fillCanvasBackground && backgroundClass,
       )}
-      style={{
-        scale,
-        y,
-        ...(!isVideo && fillCanvasBackground ? background : undefined),
-      }}
+      style={!isVideo && fillCanvasBackground ? background : undefined}
     >
-      <img
+      <motion.img
         src={media.url}
         alt=""
         draggable={false}
@@ -94,16 +88,17 @@ export function ImageSwipePreview({
           !isVideo && !fillCanvasBackground && backgroundClass,
           failed && "invisible",
         )}
-        style={
-          isVideo
+        style={{
+          scale,
+          ...(isVideo
             ? {
                 width: fillVideo ? "100%" : metadata?.width,
                 height: fillVideo ? "100%" : metadata?.height,
               }
             : !fillCanvasBackground
               ? background
-              : undefined
-        }
+              : undefined),
+        }}
         onLoad={() => {
           setFailed(false);
           media.onLoad();
@@ -123,6 +118,6 @@ export function ImageSwipePreview({
           <RatingsOverlay item={metadata} size="lg" />
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }
