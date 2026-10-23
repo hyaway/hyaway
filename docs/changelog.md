@@ -16,6 +16,7 @@ All notable changes to hyAway are documented here.
 - Image navigation now uses review-style cards with diagonal dragging and tilt, revealing a single previous or next image underneath according to drag direction
 - Media cards now move together with their viewer buttons, player controls, and ratings, with the same release-to-navigate behavior for images, video, and audio
 - Media-card navigation uses Review's saved left/right swipe sensitivities, with a very subtle color tint only when the navigation threshold is crossed and no text or arrows
+- Video thumbnails now fade into playback after the first frame is presented, keeping the preview visible while the video loads
 
 ### Fixed
 

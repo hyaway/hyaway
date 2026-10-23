@@ -70,6 +70,8 @@ vi.mock("@vidstack/react", () => ({
   }) => <div data-testid="media" style={mediaProps?.style} />,
   useMediaPlayer: () => null,
   useMediaState: () => false,
+  useMediaProvider: () => null,
+  isVideoProvider: () => false,
   Tooltip: {
     Root: ({ children }: { children: ReactNode }) => children,
     Trigger: ({ children }: { children: ReactNode }) => children,

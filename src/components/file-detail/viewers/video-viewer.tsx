@@ -18,6 +18,7 @@ import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
 import { viewerFixedHeight } from "./style-constants";
 import { VidstackZoomButton } from "./vidstack-zoom-button";
+import { VideoPoster } from "./video-poster";
 import {
   MediaSwipeSurface,
   MediaSwipeUnderCard,
@@ -231,6 +232,13 @@ export function VideoViewer({
                       : "max-h-full! max-w-full! object-contain",
                   ),
                 }}
+              />
+              <VideoPoster
+                fileId={fileId}
+                fileUrl={fileUrl}
+                width={width}
+                height={height}
+                zoomFill={zoomFill}
               />
               <VideoPlayerInner
                 zoomFill={zoomFill}
