@@ -7,14 +7,20 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { MediaSwipeBoundary } from "./media-swipe-card";
 import { VideoViewer } from "./video-viewer";
 import { AudioViewer } from "./audio-viewer";
+import { ImageViewer } from "./image-viewer";
 import type { CSSProperties, ReactNode } from "react";
 import type * as MotionModule from "motion/react";
+import {
+  useFileViewerSettingsActions,
+  useImageBackground,
+} from "@/stores/file-viewer-settings-store";
 
 vi.mock("motion/react", async (importOriginal) => ({
   ...(await importOriginal<typeof MotionModule>()),
@@ -104,6 +110,7 @@ vi.mock("@vidstack/react/player/layouts/default", () => {
   };
 });
 
+let viewerSettings: ReturnType<typeof useFileViewerSettingsActions>;
 beforeEach(() => {
   vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({
@@ -114,9 +121,27 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
     new DOMRect(0, 0, 400, 300),
   );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  viewerSettings = renderHook(useFileViewerSettingsActions).result.current;
+  act(() => viewerSettings.reset());
 });
 afterEach(() => {
   cleanup();
+  act(() => viewerSettings.reset());
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -249,4 +274,95 @@ test("matches video preview sizing when toggling natural size and zoom-to-fill",
   fireEvent.click(screen.getByRole("button", { name: "Fit to container" }));
   expect(media.style.width).toBe("640px");
   expect(media.style.height).toBe("360px");
+});
+
+test("reveals audio controls when ready and hides them again for the next source", () => {
+  const navigate = vi.fn().mockResolvedValue(undefined);
+  const { container, rerender } = render(viewer("audio", 42, navigate));
+  expect(
+    container
+      .querySelector("[data-audio-controls]")
+      ?.getAttribute("aria-hidden"),
+  ).toBe("true");
+  fireEvent.canPlay(screen.getByTestId("player"));
+  expect(
+    container
+      .querySelector("[data-audio-controls]")
+      ?.getAttribute("aria-hidden"),
+  ).toBe("false");
+  rerender(viewer("audio", 43, navigate));
+  expect(
+    container
+      .querySelector("[data-audio-controls]")
+      ?.getAttribute("aria-hidden"),
+  ).toBe("true");
+  fireEvent.canPlay(screen.getByTestId("player"));
+  expect(
+    container
+      .querySelector("[data-audio-controls]")
+      ?.getAttribute("aria-hidden"),
+  ).toBe("false");
+});
+
+test("preserves the viewer's background choice from image to audio and back", () => {
+  act(() => {
+    viewerSettings.setImageBackground("checkerboard");
+    viewerSettings.setFillCanvasBackground(true);
+  });
+  const onLoad = vi.fn();
+  const onError = vi.fn();
+  const blurhash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj";
+  const renderMedia = (kind: "image" | "audio") => {
+    const fileId = kind === "image" ? 42 : 43;
+    return (
+      <MediaSwipeBoundary fileId={fileId} fileUrl={`/${fileId}`}>
+        {kind === "image" ? (
+          <ImageViewer
+            fileId={fileId}
+            fileUrl={`/${fileId}`}
+            blurhash={blurhash}
+            onLoad={onLoad}
+            onError={onError}
+          />
+        ) : (
+          <AudioViewer
+            fileId={fileId}
+            fileUrl={`/${fileId}`}
+            mime="audio/mpeg"
+            blurhash={blurhash}
+            onLoad={onLoad}
+            onError={onError}
+          />
+        )}
+      </MediaSwipeBoundary>
+    );
+  };
+  const { container, rerender } = render(renderMedia("image"));
+  fireEvent.load(screen.getByAltText("File 42"));
+  fireEvent.keyDown(window, { key: "b" });
+  expect(
+    container.querySelector<HTMLElement>("[data-swipe-card]")?.style
+      .backgroundColor,
+  ).not.toBe("");
+  rerender(renderMedia("audio"));
+  expect(
+    container.querySelector<HTMLElement>("[data-audio-artwork-layout]")?.style
+      .backgroundColor,
+  ).not.toBe("");
+  rerender(renderMedia("image"));
+  fireEvent.load(screen.getByAltText("File 42"));
+  expect(
+    container.querySelector<HTMLElement>("[data-swipe-card]")?.style
+      .backgroundColor,
+  ).not.toBe("");
+  expect(container.querySelector("[data-swipe-card]")?.className).not.toContain(
+    "checkerboard",
+  );
+  const { result } = renderHook(useImageBackground);
+  expect(result.current).toBe("checkerboard");
+  act(() => viewerSettings.setImageBackground("solid"));
+  expect(
+    container.querySelector<HTMLElement>("[data-swipe-card]")?.style
+      .backgroundColor,
+  ).toBe("");
 });

@@ -43,6 +43,7 @@ export function ImageSwipePreview({
   const thumbnail = useThumbnailUrl(target.fileId);
   const metadata = target.metadata;
   const isVideo = metadata?.mime.startsWith("video/") ?? false;
+  const isAudio = metadata?.mime.startsWith("audio/") ?? false;
   const videoStartExpanded = useVideoStartExpanded();
   const fillVideo = videoSizing ? videoSizing === "fill" : videoStartExpanded;
   const media =
@@ -61,7 +62,9 @@ export function ImageSwipePreview({
       : undefined;
   const backgroundClass =
     imageBackground === "checkerboard"
-      ? "bg-(image:--checkerboard-bg) bg-size-[20px_20px]"
+      ? isAudio
+        ? "bg-background"
+        : "bg-(image:--checkerboard-bg) bg-size-[20px_20px]"
       : imageBackground === "solid"
         ? "bg-background"
         : undefined;

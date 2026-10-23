@@ -10,6 +10,7 @@ import {
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/audio.css";
 import { viewerFixedHeight } from "./style-constants";
+import { AudioPlayerLayout } from "./audio-player-layout";
 import {
   MediaSwipeSurface,
   MediaSwipeUnderCard,
@@ -28,6 +29,7 @@ interface AudioViewerProps {
   fileUrl: string;
   fileId: number;
   mime: string;
+  blurhash?: string;
   onLoad: () => void;
   onError: () => void;
   children?: React.ReactNode;
@@ -37,12 +39,15 @@ export function AudioViewer({
   fileUrl,
   fileId,
   mime,
+  blurhash,
   onLoad,
   onError,
   children,
 }: AudioViewerProps) {
-  const { onReady, swipe } = useMediaSwipe();
+  const { onReady, swipe, imageBackground } = useMediaSwipe();
   const activeTheme = useActiveTheme();
+  const [controlsSource, setControlsSource] = useState<string | null>(null);
+  const controlsVisible = controlsSource === fileUrl;
 
   // Get settings from store - only use initial values on mount
   const mediaAutoPlay = useMediaAutoPlay();
@@ -62,10 +67,12 @@ export function AudioViewer({
         playsInline
         crossOrigin={true}
         onCanPlay={() => {
+          setControlsSource(fileUrl);
           onReady();
           onLoad();
         }}
         onError={(error) => {
+          setControlsSource(fileUrl);
           swipe.cancel();
           // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
           if (error.code === 2 || error.code === 4) {
@@ -80,10 +87,17 @@ export function AudioViewer({
           <MediaSwipeUnderCard />
           <MediaSwipeSurface className="flex items-center justify-center">
             <MediaProvider />
-            <DefaultAudioLayout
-              icons={defaultLayoutIcons}
-              colorScheme={activeTheme}
-            />
+            <AudioPlayerLayout
+              fileId={fileId}
+              blurhash={blurhash}
+              controlsVisible={controlsVisible}
+              imageBackground={imageBackground}
+            >
+              <DefaultAudioLayout
+                icons={defaultLayoutIcons}
+                colorScheme={activeTheme}
+              />
+            </AudioPlayerLayout>
             {children}
           </MediaSwipeSurface>
         </MediaSwipeViewport>

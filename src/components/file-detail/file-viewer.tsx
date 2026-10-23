@@ -115,6 +115,7 @@ export function FileViewer({
       fileUrl={fileUrl}
       fileId={data.file_id}
       mime={data.mime}
+      blurhash={data.blurhash ?? undefined}
       onLoad={onLoad}
       onError={onError}
     >

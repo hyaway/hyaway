@@ -149,3 +149,33 @@ test("preserves image background and sizing behavior", () => {
   expect(image?.style.width).toBe("");
   expect(image?.style.height).toBe("");
 });
+
+test.each([true, false])(
+  "uses the default audio background rather than checkerboard with fill=%s",
+  (fill) => {
+    const { container } = render(
+      <Preview
+        file={{ ...metadata, mime: "audio/mpeg" }}
+        background="checkerboard"
+        fill={fill}
+      />,
+    );
+    const preview = container.querySelector("[data-swipe-preview]");
+    const image = container.querySelector("img");
+    expect(preview?.className).not.toContain("checkerboard");
+    expect(image?.className).not.toContain("checkerboard");
+    expect(image?.getAttribute("src")).toBe("/thumbnail.png");
+  },
+);
+
+test("preserves checkerboard backgrounds for image previews", () => {
+  const { container } = render(
+    <Preview
+      file={{ ...metadata, mime: "image/png" }}
+      background="checkerboard"
+    />,
+  );
+  expect(container.querySelector("[data-swipe-preview]")?.className).toContain(
+    "checkerboard",
+  );
+});

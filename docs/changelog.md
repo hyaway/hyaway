@@ -17,6 +17,8 @@ All notable changes to hyAway are documented here.
 - Media cards now move together with their viewer buttons, player controls, and ratings, with the same release-to-navigate behavior for images, video, and audio
 - Media-card navigation uses Review's saved left/right swipe sensitivities, with a very subtle color tint only when the navigation threshold is crossed and no text or arrows
 - Video thumbnails now fade into playback after the first frame is presented, keeping the preview visible while the video loads
+- Audio players now retain their swipe-preview artwork and background, with stationary artwork and playback controls fading in below it
+- Audio artwork uses the default background instead of checkerboard when that image setting is selected
 
 ### Fixed
 
@@ -25,6 +27,7 @@ All notable changes to hyAway are documented here.
 - Image viewer controls no longer blink when navigating between files
 - Seeking, adjusting volume, and using player controls no longer trigger accidental file navigation
 - Rapid consecutive card swipes no longer lose a drag that starts while the previous card is still exiting
+- Background choices made in the viewer now persist when switching between images and audio, including average-color backgrounds
 - Exposed space around dragged image cards now shows the page background instead of the outgoing image's background color or checkerboard
 - Video card previews now use a black background and display thumbnails at the video's expected size rather than thumbnail size
 

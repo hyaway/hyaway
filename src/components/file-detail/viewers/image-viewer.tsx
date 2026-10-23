@@ -36,7 +36,6 @@ import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { cn } from "@/lib/utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
-import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import {
   useFileViewerStartExpanded,
@@ -82,7 +81,13 @@ function ImageViewerContent({
   navigation,
   children,
 }: ImageViewerProps) {
-  const { swipe, navigation: contextNavigation, onReady } = useMediaSwipe();
+  const {
+    swipe,
+    navigation: contextNavigation,
+    onReady,
+    imageBackground: effectiveImageBackground,
+    cycleImageBackground,
+  } = useMediaSwipe();
   navigation = contextNavigation ?? navigation;
   const startExpanded = useFileViewerStartExpanded();
   const usesMousePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
@@ -122,8 +127,6 @@ function ImageViewerContent({
     [blurhash],
   );
 
-  const { imageBackground: effectiveImageBackground, cycleImageBackground } =
-    useImageBackgroundCycle();
   const fillCanvasBackground = useFillCanvasBackground();
 
   const overlaySize = useContainerSize(overlayStageRef.current);

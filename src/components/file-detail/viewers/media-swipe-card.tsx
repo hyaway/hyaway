@@ -15,10 +15,8 @@ import { ImageSwipePreview } from "./image-swipe-preview";
 import type { ImageSwipeNavigation } from "./use-image-swipe";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
-import {
-  useFillCanvasBackground,
-  useImageBackground,
-} from "@/stores/file-viewer-settings-store";
+import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
+import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { cn } from "@/lib/utils";
 
 interface MediaSwipeState {
@@ -27,6 +25,8 @@ interface MediaSwipeState {
   setViewport: (viewport: HTMLElement | null) => void;
   setEnabled: (enabled: boolean) => void;
   onReady: () => void;
+  imageBackground: ImageBackground;
+  cycleImageBackground: () => void;
 }
 
 const MediaSwipeContext = createContext<MediaSwipeState | null>(null);
@@ -69,6 +69,7 @@ function MediaSwipeProvider({
 }) {
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
   const [enabled, setEnabled] = useState(true);
+  const { imageBackground, cycleImageBackground } = useImageBackgroundCycle();
   const [ready, setReady] = useState<{
     fileId: number;
     fileUrl: string;
@@ -91,7 +92,15 @@ function MediaSwipeProvider({
   );
   return (
     <MediaSwipeContext
-      value={{ swipe, navigation, setViewport, setEnabled, onReady }}
+      value={{
+        swipe,
+        navigation,
+        setViewport,
+        setEnabled,
+        onReady,
+        imageBackground,
+        cycleImageBackground,
+      }}
     >
       {children}
     </MediaSwipeContext>
@@ -208,8 +217,7 @@ export function MediaSwipeUnderCard({
   fillCanvasBackground?: boolean;
   videoSizing?: "natural" | "fill";
 }) {
-  const { swipe } = useMediaSwipe();
-  const globalBackground = useImageBackground();
+  const { swipe, imageBackground: viewerBackground } = useMediaSwipe();
   const globalFill = useFillCanvasBackground();
   const target = swipe.session?.target;
   if (!target) return null;
@@ -219,7 +227,7 @@ export function MediaSwipeUnderCard({
       target={target}
       scale={swipe.underScale}
       y={swipe.underY}
-      imageBackground={imageBackground ?? globalBackground}
+      imageBackground={imageBackground ?? viewerBackground}
       fillCanvasBackground={fillCanvasBackground ?? globalFill}
       videoSizing={videoSizing}
     />
