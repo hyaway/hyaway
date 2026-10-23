@@ -222,6 +222,7 @@ test.each([
     expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
     expect(preview?.style.transform).toBe("scale(0.95)");
     expect(image?.style.transform).toBe("");
+    expect(image?.style.top).toBe("");
     const backdrop = container.querySelector<HTMLElement>(
       '[data-swipe-backdrop="42"]',
     );

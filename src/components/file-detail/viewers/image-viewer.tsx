@@ -31,7 +31,10 @@ import {
   useMediaSwipeViewport,
 } from "./media-swipe-card";
 import type { ImageSwipeNavigation } from "./use-image-swipe";
-import type { ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
+import type {
+  ReactZoomPanPinchRef,
+  ReactZoomPanPinchState,
+} from "react-zoom-pan-pinch";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { cn } from "@/lib/utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
@@ -755,7 +758,7 @@ function ImageViewerContent({
                         },
                       }}
                     >
-                      <div className="inline-block pb-[calc(4rem+env(safe-area-inset-bottom))]">
+                      <div className="inline-block">
                         <img
                           src={fileUrl}
                           alt={`File ${fileId}`}
@@ -1242,37 +1245,51 @@ function OverlayTransformState({
   onFitChange: (value: boolean) => void;
   onOneXChange: (value: boolean) => void;
 }) {
-  const isAtFitRef = useRef(true);
-  const isAtOneXRef = useRef(false);
+  const isAtFitRef = useRef<boolean | null>(null);
+  const isAtOneXRef = useRef<boolean | null>(null);
+  const { state } = useControls();
 
-  useTransformEffect(({ state }) => {
-    onScaleChange(state.scale);
-    onPositionChange(state.positionX, state.positionY);
-    const isAtFit = isNearScale(state.scale, fitScale);
-    const isAt1x = isNearScale(state.scale, 1);
+  const reportState = useCallback(
+    (currentState: ReactZoomPanPinchState) => {
+      onScaleChange(currentState.scale);
+      onPositionChange(currentState.positionX, currentState.positionY);
+      const isAtFit = isNearScale(currentState.scale, fitScale);
+      const isAt1x = isNearScale(currentState.scale, 1);
 
-    if (isAtFit !== isAtFitRef.current) {
-      isAtFitRef.current = isAtFit;
-      onFitChange(isAtFit);
-    }
+      if (isAtFit !== isAtFitRef.current) {
+        isAtFitRef.current = isAtFit;
+        onFitChange(isAtFit);
+      }
 
-    if (isAt1x !== isAtOneXRef.current) {
-      isAtOneXRef.current = isAt1x;
-      onOneXChange(isAt1x);
-    }
+      if (isAt1x !== isAtOneXRef.current) {
+        isAtOneXRef.current = isAt1x;
+        onOneXChange(isAt1x);
+      }
 
-    if (isAtFit) {
-      onZoomIntentChange("fit");
-      return;
-    }
+      if (isAtFit) {
+        onZoomIntentChange("fit");
+        return;
+      }
 
-    if (isAt1x) {
-      onZoomIntentChange("1x");
-      return;
-    }
+      if (isAt1x) {
+        onZoomIntentChange("1x");
+        return;
+      }
 
-    onZoomIntentChange("free");
-  });
+      onZoomIntentChange("free");
+    },
+    [
+      fitScale,
+      onScaleChange,
+      onPositionChange,
+      onZoomIntentChange,
+      onFitChange,
+      onOneXChange,
+    ],
+  );
+
+  useTransformEffect(({ state: currentState }) => reportState(currentState));
+  useEffect(() => reportState(state), [reportState, state]);
 
   return null;
 }

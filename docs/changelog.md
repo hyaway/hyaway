@@ -26,6 +26,8 @@ All notable changes to hyAway are documented here.
 
 ### Fixed
 
+- Theater and fullscreen fit images consistently after Fit, zoom resets, and swipe navigation, without adding a bottom gap
+- Reopening an image viewer keeps the Fit indicator and swipe navigation in sync with the fitted image
 - Rapid swipes no longer leave an undersized thumbnail on screen before the full-size image appears
 - Theater and fullscreen keep fitting images centered after double-click zoom resets and file navigation
 - Images no longer briefly disappear when a slide finishes and the incoming preview hands off to the loaded image

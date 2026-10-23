@@ -70,7 +70,7 @@ beforeEach(() => {
     IMAGE_WIDTH,
   );
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
-    IMAGE_HEIGHT + 64,
+    IMAGE_HEIGHT,
   );
   vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
     IMAGE_WIDTH,
@@ -257,7 +257,52 @@ test("double-clicking back to 1x does not clamp a fitting image to the top-left"
   const transform = getTransform(content);
   expect(transform.scale).toBe(1);
   expect(transform.x).toBeCloseTo((STAGE_WIDTH - IMAGE_WIDTH) / 2, 1);
-  expect(transform.y).toBeCloseTo((STAGE_HEIGHT - IMAGE_HEIGHT - 64) / 2, 1);
+  expect(transform.y).toBeCloseTo((STAGE_HEIGHT - IMAGE_HEIGHT) / 2, 1);
+});
+
+test("height-fit reaches both edges after Fit and double-click reset without reserving toolbar space", async () => {
+  stageSize.height = 500;
+  const { wrapper, content } = await openViewer();
+  const image = content.querySelector("img");
+  if (!image?.parentElement) throw new Error("Overlay image did not mount");
+  expect(image.parentElement.className).not.toMatch(/\bpb-/);
+  const expectHeightFit = () => {
+    const { scale, y } = getTransform(content);
+    expect(IMAGE_HEIGHT * scale).toBeCloseTo(stageSize.height, 1);
+    expect(y).toBeCloseTo(0, 1);
+    expect(y + IMAGE_HEIGHT * scale).toBeCloseTo(stageSize.height, 1);
+  };
+  expectHeightFit();
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  fireEvent.keyDown(window, { key: "0" });
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expectHeightFit();
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expectHeightFit();
+});
+
+test("reports Fit again when reopening a viewer that was zoomed in", async () => {
+  const { wrapper } = await openViewer();
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(
+    screen.getByRole("button", { name: "Fit" }).getAttribute("aria-pressed"),
+  ).toBe("false");
+  fireEvent.keyDown(window, { key: "t" });
+  fireEvent.keyDown(window, { key: "t" });
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  const content = document.querySelector<HTMLElement>(
+    "[data-viewer-overlay] .react-transform-component",
+  );
+  if (!content) throw new Error("Reopened viewer did not mount");
+  expect(getTransform(content).scale).toBe(1);
+  expect(
+    screen.getByRole("button", { name: "Fit" }).getAttribute("aria-pressed"),
+  ).toBe("true");
 });
 
 test("keeps a new theater image centered after its content size changes", async () => {
@@ -277,7 +322,7 @@ test("keeps a new theater image centered after its content size changes", async 
     500,
   );
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(800);
-  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(564);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(500);
   const image = container.querySelector<HTMLImageElement>('img[alt="File 43"]');
   if (!image) throw new Error("Navigated image did not mount");
   fireEvent.load(image);
@@ -288,7 +333,7 @@ test("keeps a new theater image centered after its content size changes", async 
   const transform = getTransform(content);
   expect(transform.scale).toBe(1);
   expect(transform.x).toBeCloseTo((STAGE_WIDTH - 800) / 2, 1);
-  expect(transform.y).toBeCloseTo((STAGE_HEIGHT - 564) / 2, 1);
+  expect(transform.y).toBeCloseTo((STAGE_HEIGHT - 500) / 2, 1);
 });
 
 test("replaces the inline image directly without hiding or fading it during loading", () => {
