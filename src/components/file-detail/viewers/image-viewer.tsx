@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { motion } from "motion/react";
 import {
   IconArrowsMaximize,
   IconMaximize,
@@ -22,6 +23,9 @@ import {
   useTransformEffect,
 } from "react-zoom-pan-pinch";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
+import { ImageSwipePreview } from "./image-swipe-preview";
+import { useImageSwipe } from "./use-image-swipe";
+import type { ImageSwipeNavigation } from "./use-image-swipe";
 import type { ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { cn } from "@/lib/utils";
@@ -44,6 +48,7 @@ interface ImageViewerProps {
   blurhash?: string;
   onLoad: () => void;
   onError: () => void;
+  navigation?: ImageSwipeNavigation;
 }
 
 type ViewerMode = "inline" | "theater" | "fullscreen";
@@ -56,12 +61,18 @@ export function ImageViewer({
   blurhash,
   onLoad,
   onError,
+  navigation,
 }: ImageViewerProps) {
   const startExpanded = useFileViewerStartExpanded();
   const usesMousePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
   const [viewerMode, setViewerMode] = useState<ViewerMode>("inline");
   const [inlineExpanded, setInlineExpanded] = useState(startExpanded);
-  const [loaded, setLoaded] = useState(false);
+  const [loadedSource, setLoadedSource] = useState<{
+    fileId: number;
+    fileUrl: string;
+  } | null>(null);
+  const loaded =
+    loadedSource?.fileId === fileId && loadedSource.fileUrl === fileUrl;
   const [imageNaturalSize, setImageNaturalSize] = useState({
     width: 0,
     height: 0,
@@ -70,6 +81,7 @@ export function ImageViewer({
   const [isAt1x, setIsAt1x] = useState(false);
   const [modeChangeToken, setModeChangeToken] = useState(0);
   const overlayRootRef = useRef<HTMLDivElement>(null);
+  const inlineRootRef = useRef<HTMLDivElement>(null);
   const overlayStageRef = useRef<HTMLDivElement>(null);
   const currentScaleRef = useRef(1);
   const currentPositionRef = useRef({ x: 0, y: 0 });
@@ -117,6 +129,17 @@ export function ImageViewer({
     () => getCenteredPosition(overlaySize, imageNaturalSize, fitScale),
     [fitScale, imageNaturalSize, overlaySize],
   );
+  const swipe = useImageSwipe({
+    viewport: isOverlayActive ? overlayStageRef.current : inlineRootRef.current,
+    fileId,
+    loaded,
+    enabled: !isOverlayActive || isAtFit,
+    navigation,
+  });
+  const handleImageError = () => {
+    swipe.cancel();
+    onError();
+  };
 
   const { containerStyle, containerClassName, imageStyle, imageClassName } =
     useBackgroundStyles(
@@ -142,7 +165,7 @@ export function ImageViewer({
   const handleImageLoad = useCallback(
     (event: React.SyntheticEvent<HTMLImageElement>) => {
       const image = event.currentTarget;
-      setLoaded(true);
+      setLoadedSource({ fileId, fileUrl });
       setImageNaturalSize({
         width: image.naturalWidth,
         height: image.naturalHeight,
@@ -153,7 +176,7 @@ export function ImageViewer({
         onLoad();
       }
     },
-    [onLoad],
+    [fileId, fileUrl, onLoad],
   );
 
   const toggleInlineExpanded = useCallback(() => {
@@ -241,7 +264,6 @@ export function ImageViewer({
   }, []);
 
   useLayoutEffect(() => {
-    setLoaded(false);
     setImageNaturalSize({ width: 0, height: 0 });
     setIsAtFit(true);
     setIsAt1x(false);
@@ -551,6 +573,10 @@ export function ImageViewer({
   return (
     <>
       <InlineViewer
+        containerRef={inlineRootRef}
+        swipe={swipe}
+        swipeActive={!isOverlayActive}
+        hasNavigation={!!navigation}
         fileUrl={fileUrl}
         fileId={fileId}
         averageColor={averageColor}
@@ -564,7 +590,7 @@ export function ImageViewer({
         backgroundClass={containerClassName}
         onToggleZoom={toggleInlineExpanded}
         onLoad={handleImageLoad}
-        onError={onError}
+        onError={handleImageError}
         onToggleTheater={toggleTheater}
         onToggleFullscreen={toggleFullscreen}
         onCycleBackground={cycleImageBackground}
@@ -578,13 +604,15 @@ export function ImageViewer({
       >
         <div
           ref={overlayStageRef}
+          data-image-swipe={navigation ? "" : undefined}
+          onClickCapture={swipe.onClickCapture}
           style={overlayStageStyle}
           className={cn(
             "group relative h-full w-full overflow-hidden",
             // Prevent browser-native pinch zoom/scroll on touch; the transform
             // library handles gestures inside the overlay.
             "touch-none",
-            isPanning ? "cursor-grabbing" : "cursor-grab",
+            isPanning || swipe.session ? "cursor-grabbing" : "cursor-grab",
             overlayStageClassName,
           )}
         >
@@ -606,6 +634,7 @@ export function ImageViewer({
                   : { sizeX: 1000, sizeY: 1000 }
               }
               wheel={{ step: 0.0015 }}
+              panning={{ disabled: !!navigation && isAtFit }}
               doubleClick={{ disabled: true }}
               onWheelStart={() => {
                 isZoomingRef.current = true;
@@ -679,45 +708,57 @@ export function ImageViewer({
                     }}
                   />
 
-                  <TransformComponent
-                    wrapperStyle={{ width: "100%", height: "100%" }}
-                    wrapperProps={{
-                      onDoubleClick: (event) => {
-                        event.stopPropagation();
-                        const currentScale = getCurrentScale();
-                        const isZoomedIn =
-                          currentScale > fitScale * (1 + SCALE_TOLERANCE);
-
-                        if (isZoomedIn) {
-                          resetTransform();
-                          return;
-                        }
-                        const nearFit = fitScale >= 0.5;
-                        const targetScale = nearFit
-                          ? Math.min(MAX_ZOOM, fitScale * 2)
-                          : Math.min(MAX_ZOOM, 1);
-
-                        centerView(targetScale, 300, "easeOut");
-                      },
-                    }}
+                  <motion.div
+                    className="absolute inset-0"
+                    style={{ x: swipe.x }}
                   >
-                    <div className="inline-block pb-[calc(4rem+env(safe-area-inset-bottom))]">
-                      <img
-                        src={fileUrl}
-                        alt={`File ${fileId}`}
-                        style={imageStyle}
-                        className={cn(
-                          "block max-h-none max-w-none select-none",
-                          imageClassName,
-                        )}
-                        onLoad={handleImageLoad}
-                        onError={onError}
-                      />
-                    </div>
-                  </TransformComponent>
+                    <TransformComponent
+                      wrapperStyle={{ width: "100%", height: "100%" }}
+                      wrapperProps={{
+                        onDoubleClick: (event) => {
+                          event.stopPropagation();
+                          const currentScale = getCurrentScale();
+                          const isZoomedIn =
+                            currentScale > fitScale * (1 + SCALE_TOLERANCE);
+
+                          if (isZoomedIn) {
+                            resetTransform();
+                            return;
+                          }
+                          const nearFit = fitScale >= 0.5;
+                          const targetScale = nearFit
+                            ? Math.min(MAX_ZOOM, fitScale * 2)
+                            : Math.min(MAX_ZOOM, 1);
+
+                          centerView(targetScale, 300, "easeOut");
+                        },
+                      }}
+                    >
+                      <div className="inline-block pb-[calc(4rem+env(safe-area-inset-bottom))]">
+                        <img
+                          src={fileUrl}
+                          alt={`File ${fileId}`}
+                          style={imageStyle}
+                          className={cn(
+                            "block max-h-none max-w-none select-none",
+                            imageClassName,
+                          )}
+                          onLoad={handleImageLoad}
+                          onError={handleImageError}
+                        />
+                      </div>
+                    </TransformComponent>
+                  </motion.div>
                 </>
               )}
             </TransformWrapper>
+          )}
+          {isOverlayActive && (
+            <SwipePreviews
+              swipe={swipe}
+              imageBackground={effectiveImageBackground}
+              fillCanvasBackground={fillCanvasBackground}
+            />
           )}
         </div>
       </div>
@@ -725,7 +766,44 @@ export function ImageViewer({
   );
 }
 
+function SwipePreviews({
+  swipe,
+  imageBackground,
+  fillCanvasBackground,
+}: {
+  swipe: ReturnType<typeof useImageSwipe>;
+  imageBackground: ImageBackground;
+  fillCanvasBackground: boolean;
+}) {
+  return (
+    <>
+      {swipe.session?.previous && (
+        <ImageSwipePreview
+          key={`previous:${swipe.session.previous.fileId}`}
+          target={swipe.session.previous}
+          x={swipe.previousX}
+          imageBackground={imageBackground}
+          fillCanvasBackground={fillCanvasBackground}
+        />
+      )}
+      {swipe.session?.next && (
+        <ImageSwipePreview
+          key={`next:${swipe.session.next.fileId}`}
+          target={swipe.session.next}
+          x={swipe.nextX}
+          imageBackground={imageBackground}
+          fillCanvasBackground={fillCanvasBackground}
+        />
+      )}
+    </>
+  );
+}
+
 function InlineViewer({
+  containerRef,
+  swipe,
+  swipeActive,
+  hasNavigation,
   fileUrl,
   fileId,
   averageColor,
@@ -744,6 +822,10 @@ function InlineViewer({
   onToggleFullscreen,
   onCycleBackground,
 }: {
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  swipe: ReturnType<typeof useImageSwipe>;
+  swipeActive: boolean;
+  hasNavigation: boolean;
   fileUrl: string;
   fileId: number;
   averageColor: string | undefined;
@@ -765,7 +847,6 @@ function InlineViewer({
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(
     null,
   );
-  const containerRef = useRef<HTMLDivElement>(null);
   const bottomSentinelRef = useRef<HTMLDivElement>(null);
   const [isBottomVisible, setIsBottomVisible] = useState(true);
   const [isInView, setIsInView] = useState(true);
@@ -839,12 +920,24 @@ function InlineViewer({
   return (
     <div
       ref={containerRef}
-      style={backgroundStyle}
+      data-image-swipe={hasNavigation ? "" : undefined}
+      onClickCapture={swipe.onClickCapture}
+      style={{
+        ...backgroundStyle,
+        height: swipeActive && swipe.session ? swipe.session.height : undefined,
+      }}
       className={cn(
         "group relative flex items-center justify-center overflow-hidden",
+        hasNavigation && "touch-pan-y touch-pinch-zoom",
         isExpanded ? viewerMinHeight : viewerFixedHeight,
         backgroundClass,
-        isExpanded ? "cursor-zoom-out" : "cursor-zoom-in",
+        hasNavigation
+          ? swipeActive && swipe.session
+            ? "cursor-grabbing"
+            : "cursor-grab"
+          : isExpanded
+            ? "cursor-zoom-out"
+            : "cursor-zoom-in",
       )}
       onClick={onToggleZoom}
       onDoubleClick={(event) => {
@@ -863,14 +956,16 @@ function InlineViewer({
         />
       )}
 
-      <img
+      <motion.img
         src={fileUrl}
         alt={`File ${fileId}`}
-        style={imageStyle}
+        style={{ ...imageStyle, x: swipeActive ? swipe.x : 0 }}
         className={cn(
           "block select-none",
           loaded
-            ? "opacity-100 transition-opacity duration-200"
+            ? swipe.skipFadeIn
+              ? "opacity-100 transition-none"
+              : "opacity-100 transition-opacity duration-200"
             : "opacity-0 transition-none",
           imageClassName,
           isExpanded ? "max-w-full" : "max-h-full max-w-full object-contain",
@@ -878,6 +973,13 @@ function InlineViewer({
         onLoad={onLoad}
         onError={onError}
       />
+      {swipeActive && (
+        <SwipePreviews
+          swipe={swipe}
+          imageBackground={imageBackground}
+          fillCanvasBackground={fillCanvasBackground}
+        />
+      )}
 
       <div
         ref={bottomSentinelRef}
@@ -1120,7 +1222,7 @@ function OverlayTransformState({
   onFitChange: (value: boolean) => void;
   onOneXChange: (value: boolean) => void;
 }) {
-  const isAtFitRef = useRef(false);
+  const isAtFitRef = useRef(true);
   const isAtOneXRef = useRef(false);
 
   useTransformEffect(({ state }) => {

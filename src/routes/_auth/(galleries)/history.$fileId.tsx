@@ -23,14 +23,15 @@ function RouteComponent() {
 
   const buildParams = (fid: number) => ({ fileId: String(fid) });
 
-  const { navActions, shouldFallback } = useFileContextNavigation({
-    fileId: fileIdNum,
-    fileIds,
-    isLoading: false,
-    isError: false,
-    contextRoute: "/history/$fileId",
-    buildParams,
-  });
+  const { navActions, imageNavigation, shouldFallback } =
+    useFileContextNavigation({
+      fileId: fileIdNum,
+      fileIds,
+      isLoading: false,
+      isError: false,
+      contextRoute: "/history/$fileId",
+      buildParams,
+    });
 
   // While redirecting, show nothing (or could show loading)
   if (shouldFallback) {
@@ -41,6 +42,7 @@ function RouteComponent() {
     <FileDetail
       fileId={fileIdNum}
       prependActions={navActions}
+      imageNavigation={imageNavigation}
       trackLocalWatchHistory={false}
     />
   );

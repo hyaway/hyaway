@@ -8,6 +8,7 @@ import { viewerFixedHeight } from "./viewers/style-constants";
 import { UnsupportedFileViewer } from "./viewers/unsupported-file-viewer";
 import { VideoViewer } from "./viewers/video-viewer";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { ImageSwipeNavigation } from "./viewers/use-image-swipe";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import {
   RenderFormat,
@@ -25,7 +26,13 @@ export function FileViewerSkeleton() {
   );
 }
 
-export function FileViewer({ data }: { data: FileMetadata }) {
+export function FileViewer({
+  data,
+  imageNavigation,
+}: {
+  data: FileMetadata;
+  imageNavigation?: ImageSwipeNavigation;
+}) {
   // Check if this is an image project file (PSD, Krita) that needs rendering
   const projectFile = isImageProjectFile(data.mime);
 
@@ -64,6 +71,7 @@ export function FileViewer({ data }: { data: FileMetadata }) {
         blurhash={data.blurhash ?? undefined}
         onLoad={onLoad}
         onError={onError}
+        navigation={imageNavigation}
       />
     );
   }

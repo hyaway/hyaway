@@ -19,6 +19,7 @@ import { RatingsOverlay } from "./ratings-overlay";
 import { ViewingStatisticsTable } from "./viewing-statistics-table";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { ImageSwipeNavigation } from "./viewers/use-image-swipe";
 import { Alert, AlertTitle } from "@/components/ui-primitives/alert";
 import { PageError } from "@/components/page-shell/page-error";
 import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
@@ -39,6 +40,7 @@ export interface FileDetailProps {
   fileId: number;
   /** Additional actions to prepend (e.g., prev/next navigation) */
   prependActions?: Array<FloatingFooterAction>;
+  imageNavigation?: ImageSwipeNavigation;
   /** Whether to track this file view in history (default: true) */
   trackLocalWatchHistory?: boolean;
 }
@@ -46,6 +48,7 @@ export interface FileDetailProps {
 export function FileDetail({
   fileId,
   prependActions,
+  imageNavigation,
   trackLocalWatchHistory = true,
 }: FileDetailProps) {
   const { data, isLoading, isError, error } = useGetSingleFileMetadata(fileId, {
@@ -99,6 +102,7 @@ export function FileDetail({
       data={data}
       fileId={data.file_id}
       prependActions={prependActions}
+      imageNavigation={imageNavigation}
       trackLocalWatchHistory={trackLocalWatchHistory}
     />
   );
@@ -108,11 +112,13 @@ function FileDetailContent({
   data,
   fileId,
   prependActions,
+  imageNavigation,
   trackLocalWatchHistory,
 }: {
   data: FileMetadata;
   fileId: number;
   prependActions?: Array<FloatingFooterAction>;
+  imageNavigation?: ImageSwipeNavigation;
   trackLocalWatchHistory: boolean;
 }) {
   return (
@@ -125,7 +131,7 @@ function FileDetailContent({
 
       <div className="flex min-w-0 flex-1 flex-col gap-2 pb-12 sm:pb-16">
         <div className="relative -mx-4 sm:-mx-6">
-          <FileViewer data={data} />
+          <FileViewer data={data} imageNavigation={imageNavigation} />
           {/* Ratings overlay on file viewer */}
           <div className="pointer-events-none absolute top-2 right-2 z-10 sm:top-3 sm:right-3">
             <RatingsOverlay item={data} size="lg" />

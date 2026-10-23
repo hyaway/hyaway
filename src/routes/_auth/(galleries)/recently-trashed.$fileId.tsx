@@ -30,19 +30,26 @@ function RouteComponent() {
 
   const buildParams = (fid: number) => ({ fileId: String(fid) });
 
-  const { navActions, shouldFallback } = useFileContextNavigation({
-    fileId: fileIdNum,
-    fileIds,
-    isLoading,
-    isError,
-    contextRoute: "/recently-trashed/$fileId",
-    buildParams,
-  });
+  const { navActions, imageNavigation, shouldFallback } =
+    useFileContextNavigation({
+      fileId: fileIdNum,
+      fileIds,
+      isLoading,
+      isError,
+      contextRoute: "/recently-trashed/$fileId",
+      buildParams,
+    });
 
   // While redirecting, show nothing (or could show loading)
   if (shouldFallback) {
     return null;
   }
 
-  return <FileDetail fileId={fileIdNum} prependActions={navActions} />;
+  return (
+    <FileDetail
+      fileId={fileIdNum}
+      prependActions={navActions}
+      imageNavigation={imageNavigation}
+    />
+  );
 }

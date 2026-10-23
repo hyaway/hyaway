@@ -82,18 +82,25 @@ function RouteComponent() {
     fileId: String(fid),
   });
 
-  const { navActions, shouldFallback } = useFileContextNavigation({
-    fileId: fileIdNum,
-    fileIds,
-    isLoading,
-    isError,
-    contextRoute: "/search/$searchId/$fileId",
-    buildParams,
-  });
+  const { navActions, imageNavigation, shouldFallback } =
+    useFileContextNavigation({
+      fileId: fileIdNum,
+      fileIds,
+      isLoading,
+      isError,
+      contextRoute: "/search/$searchId/$fileId",
+      buildParams,
+    });
 
   if (shouldFallback) {
     return null;
   }
 
-  return <FileDetail fileId={fileIdNum} prependActions={navActions} />;
+  return (
+    <FileDetail
+      fileId={fileIdNum}
+      prependActions={navActions}
+      imageNavigation={imageNavigation}
+    />
+  );
 }

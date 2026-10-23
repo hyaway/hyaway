@@ -8,11 +8,24 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-10-23
+
+### Changed
+
+- Image slide navigation now also supports left-mouse dragging, while clicks, double-clicks, and zoomed-in panning keep their existing behavior
+
+### Fixed
+
+- Images no longer briefly disappear when a slide finishes and the incoming preview hands off to the loaded image
+
+---
+
 ## 2026-10-22
 
 ### Added
 
 - **Page navigation shortcuts** — Page Up and Page Down keep their native scrolling behavior and focus the topmost unobstructed thumbnail in the current column in a gallery
+- **Touch image navigation** — Drag images side by side to move between files, with snap-back for cancelled swipes. Works inline and at fit zoom in theater/fullscreen; zoomed images still pan
 
 ### Changed
 

@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import { toast } from "sonner";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
+import type { ImageSwipeNavigation } from "@/components/file-detail/viewers/use-image-swipe";
 import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
@@ -36,6 +37,7 @@ export interface FileContextNavigationOptions {
 export interface FileContextNavigationResult {
   /** Actions for prev/next navigation to add to footer */
   navActions: Array<FloatingFooterAction>;
+  imageNavigation: ImageSwipeNavigation;
   /** Whether we should redirect to the fallback route */
   shouldFallback: boolean;
   /** Current position in the list (1-indexed) */
@@ -139,6 +141,13 @@ export function useFileContextNavigation({
 
   useEffect(() => {
     const handleTouchStart = (event: TouchEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-image-swipe]")
+      ) {
+        touchStartRef.current = null;
+        return;
+      }
       // Don't swipe when in fullscreen mode (video player, image theater)
       if (document.fullscreenElement) {
         touchStartRef.current = null;
@@ -301,6 +310,16 @@ export function useFileContextNavigation({
 
   return {
     navActions,
+    imageNavigation: {
+      previous: prevId === null ? null : { fileId: prevId, metadata: prevData },
+      next: nextId === null ? null : { fileId: nextId, metadata: nextData },
+      navigate: (targetId) =>
+        navigate({
+          to: contextRoute,
+          params: buildParams(targetId),
+          replace: true,
+        }),
+    },
     shouldFallback,
     currentPosition: currentIndex >= 0 ? currentIndex + 1 : null,
     totalCount: fileIds?.length ?? 0,

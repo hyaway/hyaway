@@ -83,19 +83,26 @@ function FileDetailWithContext({
     fileId: String(fid),
   });
 
-  const { navActions, shouldFallback } = useFileContextNavigation({
-    fileId,
-    fileIds,
-    isLoading,
-    isError,
-    contextRoute: "/pages/$pageId/$fileId",
-    buildParams,
-  });
+  const { navActions, imageNavigation, shouldFallback } =
+    useFileContextNavigation({
+      fileId,
+      fileIds,
+      isLoading,
+      isError,
+      contextRoute: "/pages/$pageId/$fileId",
+      buildParams,
+    });
 
   // While redirecting, show nothing (or could show loading)
   if (shouldFallback) {
     return null;
   }
 
-  return <FileDetail fileId={fileId} prependActions={navActions} />;
+  return (
+    <FileDetail
+      fileId={fileId}
+      prependActions={navActions}
+      imageNavigation={imageNavigation}
+    />
+  );
 }
