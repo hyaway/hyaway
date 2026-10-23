@@ -20,24 +20,75 @@ The thumbnail gallery displays file thumbnails in a responsive masonry grid with
 
 ### `ThumbnailGallery`
 
-Main entry point. Pass file IDs, and it handles data fetching and rendering.
+The viewport consumes a `ThumbnailGalleryModel` and handles loading, errors,
+virtualization, and rendering. Routes create the model from their source file
+IDs and keep route-specific links outside the runtime.
 
 ```tsx
+import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailGalleryFloatingFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
 import { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-gallery";
+import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 
-<ThumbnailGallery
-  fileIds={[1, 2, 3, 4, 5]}
-  getFileLink={(fileId) => ({
-    to: "/file/$fileId",
-    params: { fileId: String(fileId) },
-  })}
-/>;
+const gallery = useThumbnailGalleryModel({ fileIds });
+
+<ThumbnailGalleryRoot model={gallery}>
+  <ThumbnailGallery
+    model={gallery}
+    getFileLink={(fileId) => ({
+      to: "/file/$fileId",
+      params: { fileId: String(fileId) },
+    })}
+  />
+  <ThumbnailGalleryFloatingFooter model={gallery} />
+</ThumbnailGalleryRoot>;
 ```
 
 **Props:**
 
-- `fileIds` - Array of Hydrus file IDs to display
+- `model` - Shared gallery state, actions, and metadata integration
 - `getFileLink` - Optional custom link builder for contextual navigation
+- `preserveCurrentScroll` - Preserve the current window position on remount
+- `aria-label` - Accessible gallery label
+
+### `useThumbnailGalleryModel`
+
+The route-facing runtime composes metadata loading, hidden-file projection,
+sorting, review ordering, and standard gallery actions behind one interface:
+
+- `state` contains source, hidden, and visible file IDs, the hidden-file label,
+  and the projected gallery view.
+- `actions` contains the load-all-metadata action and the optional
+  show-hidden-files action.
+- `meta` contains the metadata query, load-all state, and review source needed
+  by gallery internals.
+
+Routes retain ownership of the source query, heading and count presentation,
+empty and error wording, refetch behavior, contextual link builder, and
+route-specific footer actions. The runtime does not infer source behavior from
+the URL.
+
+### `ThumbnailGalleryRoot`
+
+The root derives item and review context from the model. It also accepts the
+genuinely variable presentation inputs `infoMode` and
+`localHistoryEntries`. Accessing gallery context outside a root throws instead
+of silently falling back to unrelated defaults.
+
+The review filmstrip is not a route-facing gallery runtime. It uses the
+lower-level item context adapter for the shared item frame while retaining its
+own horizontal metadata and virtualization behavior.
+
+### Gallery footer
+
+`ThumbnailGalleryFloatingFooter` combines review actions, model-owned standard
+actions, and route-provided actions. Routes explicitly place their actions
+before or after the standard action slot so existing footer and overflow order
+is preserved.
+
+`ThumbnailGalleryStandardFloatingFooter` uses the same model-owned action slot
+without adding review actions. It preserves pages whose footer intentionally
+did not previously expose review controls.
 
 ### `ThumbnailGalleryItem`
 
@@ -190,16 +241,22 @@ geometry.
 ## Data Flow
 
 ```
-fileIds (prop)
+route source query → fileIds
     │
     ▼
-useInfiniteGetFilesMetadata() → paginated FileMetadata[]
+useThumbnailGalleryModel()
+    ├─► metadata query
+    ├─► hidden-file projection
+    ├─► visible/sorted gallery view
+    └─► standard footer actions
     │
     ▼
-useGalleryResponsiveLanes() → { width, lanes }
+ThumbnailGalleryRoot
     │
     ▼
-useWindowVirtualizer() → virtual items
+ThumbnailGallery viewport
+    ├─► useGalleryResponsiveLanes() → { width, lanes }
+    └─► useWindowVirtualizer() → virtual items
     │
     ▼
 ThumbnailGalleryItem × N (only visible items)
@@ -279,6 +336,9 @@ See [CSS Patterns](../ui/css-patterns.md) for the full pattern documentation.
 | File                                                                              | Purpose                                 |
 | --------------------------------------------------------------------------------- | --------------------------------------- |
 | `src/components/thumbnail-gallery/thumbnail-gallery.tsx`                          | Main component with virtualization      |
+| `src/components/thumbnail-gallery/use-thumbnail-gallery-model.ts`                 | Route-facing gallery runtime            |
+| `src/components/thumbnail-gallery/thumbnail-gallery-context.tsx`                  | Model-backed item and review context    |
+| `src/components/thumbnail-gallery/thumbnail-gallery-floating-footer.tsx`          | Standard and review footer composition  |
 | `src/components/thumbnail-gallery/thumbnail-gallery-item.tsx`                     | Individual item with hover/context menu |
 | `src/components/thumbnail-gallery/thumbnail-gallery-item-frame.tsx`               | Shared item interaction layers          |
 | `src/components/thumbnail-gallery/thumbnail-gallery-skeleton.tsx`                 | Loading state                           |

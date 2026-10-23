@@ -6,10 +6,10 @@ import { IconTrashX } from "@tabler/icons-react";
 import { HistorySettingsPopover } from "./-components/history-settings-popover";
 import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 import { EmptyState } from "@/components/page-shell/empty-state";
-import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { PageHeading } from "@/components/page-shell/page-heading";
-import { ThumbnailGalleryProvider } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailGalleryStandardFloatingFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
 import { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-gallery";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 import { Button } from "@/components/ui-primitives/button";
@@ -29,12 +29,7 @@ function RouteComponent() {
   const entries = useWatchHistoryEntries();
   const enabled = useWatchHistoryEnabled();
   const { clearHistory, setEnabled } = useWatchHistoryActions();
-  const {
-    metadataQuery,
-    shouldLoadAllMetadata,
-    loadAllMetadataAction,
-    galleryView,
-  } = useThumbnailGalleryModel({ fileIds });
+  const gallery = useThumbnailGalleryModel({ fileIds });
 
   // Link builder for contextual navigation
   const getFileLink: FileLinkBuilder = (fileId) =>
@@ -73,19 +68,13 @@ function RouteComponent() {
           title={`Watch history (${fileIds.length} ${fileIds.length === 1 ? "file" : "files"})`}
         />
         {fileIds.length > 0 ? (
-          <ThumbnailGalleryProvider
+          <ThumbnailGalleryRoot
+            model={gallery}
             infoMode="lastViewedLocal"
             localHistoryEntries={entries}
-            reviewFileIds={galleryView.reviewFileIds}
           >
-            <ThumbnailGallery
-              sourceFileIds={fileIds}
-              metadataQuery={metadataQuery}
-              galleryView={galleryView}
-              loadAll={shouldLoadAllMetadata}
-              getFileLink={getFileLink}
-            />
-          </ThumbnailGalleryProvider>
+            <ThumbnailGallery model={gallery} getFileLink={getFileLink} />
+          </ThumbnailGalleryRoot>
         ) : (
           emptyContent
         )}
@@ -93,7 +82,10 @@ function RouteComponent() {
       <PageHeaderActions>
         <HistorySettingsPopover />
       </PageHeaderActions>
-      <PageFloatingFooter actions={[loadAllMetadataAction, clearAction]} />
+      <ThumbnailGalleryStandardFloatingFooter
+        model={gallery}
+        actionsAfterStandard={[clearAction]}
+      />
     </>
   );
 }

@@ -13,9 +13,12 @@ import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { PageHeading } from "@/components/page-shell/page-heading";
 import { PageLoading } from "@/components/page-shell/page-loading";
 import { RefetchButton } from "@/components/page-shell/refetch-button";
-import { ThumbnailGalleryFloatingFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
+import {
+  ThumbnailGalleryFloatingFooter,
+  ThumbnailGalleryStandardFloatingFooter,
+} from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
 import { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-gallery";
-import { ThumbnailGalleryProvider } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 import { useRecentlyInboxedFilesQuery } from "@/integrations/hydrus-api/queries/search";
 
@@ -35,26 +38,14 @@ function RouteComponent() {
     type: "predefinedSearch",
     key: "recentlyInboxed",
   } as const;
-  const {
-    metadataQuery,
-    shouldLoadAllMetadata,
-    loadAllMetadataAction,
-    visibleFileIds,
-    hiddenLabel,
-    showHiddenFilesAction,
-    galleryView,
-  } = useThumbnailGalleryModel({
+  const gallery = useThumbnailGalleryModel({
     fileIds,
     hiddenFileViewData: data,
     reviewSource,
   });
+  const { hiddenLabel, visibleFileIds } = gallery.state;
   const hasFiles = visibleFileIds.length > 0;
   const openSearchAction = useRecentlyInboxedSearchFooterAction();
-  const footerActions = [
-    ...(showHiddenFilesAction ? [showHiddenFilesAction] : []),
-    loadAllMetadataAction,
-    openSearchAction,
-  ];
 
   // Link builder for contextual navigation
   const getFileLink: FileLinkBuilder = (fileId) =>
@@ -117,22 +108,15 @@ function RouteComponent() {
           title={`Recently inboxed (${visibleFileIds.length} files${hiddenLabel ? `, ${hiddenLabel}` : ""})`}
         />
         {hasFiles ? (
-          <ThumbnailGalleryProvider
-            reviewFileIds={galleryView.reviewFileIds}
-            reviewSource={reviewSource}
-          >
-            <ThumbnailGallery
-              sourceFileIds={fileIds}
-              metadataQuery={metadataQuery}
-              galleryView={galleryView}
-              loadAll={shouldLoadAllMetadata}
-              getFileLink={getFileLink}
-            />
+          <ThumbnailGalleryRoot model={gallery}>
+            <ThumbnailGallery model={gallery} getFileLink={getFileLink} />
             <ThumbnailGalleryFloatingFooter
+              model={gallery}
               leftContent={refetchButton}
-              actions={footerActions}
+              standardActionOrder="showHiddenThenLoadAll"
+              actionsAfterStandard={[openSearchAction]}
             />
-          </ThumbnailGalleryProvider>
+          </ThumbnailGalleryRoot>
         ) : (
           <EmptyState message="No recently inboxed files found." />
         )}
@@ -141,9 +125,11 @@ function RouteComponent() {
         <RecentFilesSettingsPopover />
       </PageHeaderActions>
       {!hasFiles && (
-        <PageFloatingFooter
+        <ThumbnailGalleryStandardFloatingFooter
+          model={gallery}
           leftContent={refetchButton}
-          actions={footerActions}
+          standardActionOrder="showHiddenThenLoadAll"
+          actionsAfterStandard={[openSearchAction]}
         />
       )}
     </>

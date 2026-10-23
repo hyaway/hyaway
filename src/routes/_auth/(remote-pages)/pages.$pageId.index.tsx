@@ -11,14 +11,16 @@ import type { FloatingFooterAction } from "@/components/page-shell/page-floating
 import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageError } from "@/components/page-shell/page-error";
-import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { PageHeading } from "@/components/page-shell/page-heading";
 import { PageLoading } from "@/components/page-shell/page-loading";
 import { RefetchButton } from "@/components/page-shell/refetch-button";
-import { ThumbnailGalleryFloatingFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
+import {
+  ThumbnailGalleryFloatingFooter,
+  ThumbnailGalleryStandardFloatingFooter,
+} from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
 import { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-gallery";
-import { ThumbnailGalleryProvider } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import { ThumbnailGalleryDisplaySettingsPopover } from "@/components/thumbnail-gallery/thumbnail-gallery-display-settings-popover";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 import { PageState } from "@/integrations/hydrus-api/models";
@@ -104,19 +106,12 @@ function PageContent({
     type: "remotePage",
     pageKey: resolvedPageKey,
   } as const;
-  const {
-    metadataQuery,
-    shouldLoadAllMetadata,
-    loadAllMetadataAction,
-    visibleFileIds,
-    hiddenLabel,
-    showHiddenFilesAction,
-    galleryView,
-  } = useThumbnailGalleryModel({
+  const gallery = useThumbnailGalleryModel({
     fileIds,
     hiddenFileViewData: data,
     reviewSource,
   });
+  const { hiddenLabel, visibleFileIds } = gallery.state;
 
   useEffect(() => {
     setLatestOpenedPage({
@@ -159,7 +154,7 @@ function PageContent({
     />
   );
 
-  const overflowActions: Array<FloatingFooterAction> = [
+  const routeActions: Array<FloatingFooterAction> = [
     {
       id: "refresh-remote",
       label: "Refresh remote",
@@ -176,10 +171,7 @@ function PageContent({
       isPending: focusPageMutation.isPending,
       overflowOnly: true,
     },
-    loadAllMetadataAction,
-    ...(showHiddenFilesAction ? [showHiddenFilesAction] : []),
   ];
-
   if (isLoading || isInitializing) {
     const title = `Page: ${resolvedPageName}`;
     return (
@@ -188,9 +180,10 @@ function PageContent({
         <PageHeaderActions>
           <ThumbnailGalleryDisplaySettingsPopover />
         </PageHeaderActions>
-        <PageFloatingFooter
+        <ThumbnailGalleryStandardFloatingFooter
+          model={gallery}
           leftContent={refetchButton}
-          actions={overflowActions}
+          actionsBeforeStandard={routeActions}
         />
       </>
     );
@@ -209,9 +202,10 @@ function PageContent({
         <PageHeaderActions>
           <ThumbnailGalleryDisplaySettingsPopover />
         </PageHeaderActions>
-        <PageFloatingFooter
+        <ThumbnailGalleryStandardFloatingFooter
+          model={gallery}
           leftContent={refetchButton}
-          actions={overflowActions}
+          actionsBeforeStandard={routeActions}
         />
       </>
     );
@@ -225,22 +219,14 @@ function PageContent({
           eyebrow={pagePath}
         />
         {data?.page_info.media ? (
-          <ThumbnailGalleryProvider
-            reviewFileIds={galleryView.reviewFileIds}
-            reviewSource={reviewSource}
-          >
-            <ThumbnailGallery
-              sourceFileIds={data.page_info.media.hash_ids}
-              metadataQuery={metadataQuery}
-              galleryView={galleryView}
-              loadAll={shouldLoadAllMetadata}
-              getFileLink={getFileLink}
-            />
+          <ThumbnailGalleryRoot model={gallery}>
+            <ThumbnailGallery model={gallery} getFileLink={getFileLink} />
             <ThumbnailGalleryFloatingFooter
+              model={gallery}
               leftContent={refetchButton}
-              actions={overflowActions}
+              actionsBeforeStandard={routeActions}
             />
-          </ThumbnailGalleryProvider>
+          </ThumbnailGalleryRoot>
         ) : (
           <p>This page has no media.</p>
         )}
@@ -249,9 +235,10 @@ function PageContent({
         <ThumbnailGalleryDisplaySettingsPopover />
       </PageHeaderActions>
       {!data?.page_info.media && (
-        <PageFloatingFooter
+        <ThumbnailGalleryStandardFloatingFooter
+          model={gallery}
           leftContent={refetchButton}
-          actions={overflowActions}
+          actionsBeforeStandard={routeActions}
         />
       )}
     </>

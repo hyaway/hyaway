@@ -40,7 +40,9 @@ const IconCardsPlus: ComponentType<SVGProps<SVGSVGElement>> = (props) =>
  * Returns an array of FloatingFooterAction objects ready to pass to PageFloatingFooter.
  */
 export function useReviewActions(): Array<FloatingFooterAction> {
-  const { reviewFileIds = [], reviewSource } = useThumbnailGalleryContext();
+  const { state, meta } = useThumbnailGalleryContext();
+  const reviewFileIds = state.view.reviewFileIds;
+  const reviewSource = meta.reviewSource;
   const navigate = useNavigate();
   const { setQueue, addToQueue } = useReviewQueueActions();
   const queueRemaining = useReviewQueueRemaining();

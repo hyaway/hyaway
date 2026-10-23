@@ -21,8 +21,8 @@ import {
 import { ThumbnailGallerySkeleton } from "./thumbnail-gallery-skeleton";
 import type { FileLinkBuilder } from "./thumbnail-gallery-item";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import type { ThumbnailGalleryView } from "./use-thumbnail-gallery-view";
+import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
 import { ScrollPositionBadge } from "@/components/scroll-position-badge";
 import { ThumbnailGalleryTagsSidebar } from "@/components/tag/thumbnail-gallery-tags-sidebar";
 import { PageError } from "@/components/page-shell/page-error";
@@ -53,11 +53,7 @@ import { useImageBackground as useFileViewerImageBackground } from "@/stores/fil
 import { useSidebarIsTransitioning } from "@/stores/sidebar-store";
 
 export interface ThumbnailGalleryProps {
-  sourceFileIds: Array<number>;
-  metadataQuery: ReturnType<typeof useInfiniteGetFilesMetadata>;
-  galleryView: ThumbnailGalleryView;
-  /** Fetch every metadata page as soon as possible instead of waiting for scroll proximity. */
-  loadAll?: boolean;
+  model: ThumbnailGalleryModel;
   /** Custom link builder for contextual navigation */
   getFileLink?: FileLinkBuilder;
   /**
@@ -70,15 +66,14 @@ export interface ThumbnailGalleryProps {
 }
 
 export function ThumbnailGallery({
-  sourceFileIds,
-  metadataQuery,
-  galleryView,
-  loadAll,
+  model,
   getFileLink,
   preserveCurrentScroll,
   "aria-label": ariaLabel = "File gallery",
 }: ThumbnailGalleryProps) {
   const defaultDimensions = useThumbnailDimensions();
+  const { sourceFileIds, view } = model.state;
+  const { metadataQuery, shouldLoadAllMetadata } = model.meta;
 
   if (sourceFileIds.length === 0) {
     return <p>Page is empty.</p>;
@@ -104,8 +99,8 @@ export function ThumbnailGallery({
   return (
     <PureThumbnailGallery
       metadataQuery={metadataQuery}
-      galleryView={galleryView}
-      loadAll={loadAll}
+      galleryView={view}
+      loadAll={shouldLoadAllMetadata}
       defaultDimensions={defaultDimensions}
       getFileLink={getFileLink}
       preserveCurrentScroll={preserveCurrentScroll}
@@ -114,7 +109,7 @@ export function ThumbnailGallery({
   );
 }
 
-export function PureThumbnailGallery({
+function PureThumbnailGallery({
   metadataQuery,
   galleryView,
   loadAll,
@@ -123,7 +118,7 @@ export function PureThumbnailGallery({
   preserveCurrentScroll,
   "aria-label": ariaLabel,
 }: {
-  metadataQuery: ReturnType<typeof useInfiniteGetFilesMetadata>;
+  metadataQuery: ThumbnailGalleryModel["meta"]["metadataQuery"];
   galleryView: ThumbnailGalleryView;
   loadAll?: boolean;
   defaultDimensions: { width: number; height: number };

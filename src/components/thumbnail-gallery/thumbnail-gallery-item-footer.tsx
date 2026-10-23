@@ -13,7 +13,7 @@ import {
   IconVolume,
 } from "@tabler/icons-react";
 
-import { useThumbnailGalleryContext } from "./thumbnail-gallery-context";
+import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import {
   formatBytes,
@@ -28,7 +28,7 @@ interface ThumbnailGalleryItemFooterProps {
 export function ThumbnailGalleryItemFooter({
   item,
 }: ThumbnailGalleryItemFooterProps) {
-  const { infoMode, localHistoryEntries } = useThumbnailGalleryContext();
+  const { infoMode, localHistoryEntries } = useThumbnailGalleryItemContext();
   const infoContent = getInfoContent(item, infoMode, localHistoryEntries);
 
   return (
@@ -77,9 +77,9 @@ export function ThumbnailGalleryItemFooter({
 
 function getInfoContent(
   item: FileMetadata,
-  infoMode: ReturnType<typeof useThumbnailGalleryContext>["infoMode"],
+  infoMode: ReturnType<typeof useThumbnailGalleryItemContext>["infoMode"],
   localHistoryEntries:
-    | ReturnType<typeof useThumbnailGalleryContext>["localHistoryEntries"]
+    | ReturnType<typeof useThumbnailGalleryItemContext>["localHistoryEntries"]
     | undefined,
 ): React.ReactNode {
   switch (infoMode) {

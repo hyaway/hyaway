@@ -15,7 +15,8 @@ import { PageLoading } from "@/components/page-shell/page-loading";
 import { RefetchButton } from "@/components/page-shell/refetch-button";
 import { useRecentlyTrashedFilesQuery } from "@/integrations/hydrus-api/queries/search";
 import { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-gallery";
-import { ThumbnailGalleryProvider } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailGalleryStandardFloatingFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 
 export const Route = createFileRoute("/_auth/(galleries)/recently-trashed/")({
@@ -34,19 +35,12 @@ function RouteComponent() {
     type: "predefinedSearch",
     key: "recentlyTrashed",
   } as const;
-  const {
-    metadataQuery,
-    shouldLoadAllMetadata,
-    loadAllMetadataAction,
-    visibleFileIds,
-    hiddenLabel,
-    showHiddenFilesAction,
-    galleryView,
-  } = useThumbnailGalleryModel({
+  const gallery = useThumbnailGalleryModel({
     fileIds,
     hiddenFileViewData: data,
     reviewSource,
   });
+  const { hiddenLabel, visibleFileIds } = gallery.state;
 
   // Link builder for contextual navigation
   const getFileLink: FileLinkBuilder = (fileId) =>
@@ -109,18 +103,9 @@ function RouteComponent() {
           title={`Recently trashed (${visibleFileIds.length} files${hiddenLabel ? `, ${hiddenLabel}` : ""})`}
         />
         {visibleFileIds.length > 0 ? (
-          <ThumbnailGalleryProvider
-            reviewFileIds={galleryView.reviewFileIds}
-            reviewSource={reviewSource}
-          >
-            <ThumbnailGallery
-              sourceFileIds={fileIds}
-              metadataQuery={metadataQuery}
-              galleryView={galleryView}
-              loadAll={shouldLoadAllMetadata}
-              getFileLink={getFileLink}
-            />
-          </ThumbnailGalleryProvider>
+          <ThumbnailGalleryRoot model={gallery}>
+            <ThumbnailGallery model={gallery} getFileLink={getFileLink} />
+          </ThumbnailGalleryRoot>
         ) : (
           <EmptyState message="No recently trashed files found." />
         )}
@@ -128,13 +113,11 @@ function RouteComponent() {
       <PageHeaderActions>
         <RecentFilesSettingsPopover />
       </PageHeaderActions>
-      <PageFloatingFooter
+      <ThumbnailGalleryStandardFloatingFooter
+        model={gallery}
         leftContent={refetchButton}
-        actions={[
-          ...(showHiddenFilesAction ? [showHiddenFilesAction] : []),
-          loadAllMetadataAction,
-          openSearchAction,
-        ]}
+        standardActionOrder="showHiddenThenLoadAll"
+        actionsAfterStandard={[openSearchAction]}
       />
     </>
   );

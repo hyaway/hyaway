@@ -10,7 +10,7 @@ import {
   IconEyeOff,
 } from "@tabler/icons-react";
 
-import { useThumbnailGalleryContext } from "./thumbnail-gallery-context";
+import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
 import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
@@ -65,7 +65,7 @@ export function ThumbnailGalleryItemContextMenu({
   const { setQueue, addToQueue } = useReviewQueueActions();
   const queueRemaining = useReviewQueueRemaining();
   const { reviewFileIds, infoMode, reviewSource } =
-    useThumbnailGalleryContext();
+    useThumbnailGalleryItemContext();
 
   const clearViewtimeMutation = useClearFileViewtimeMutation();
   const clearViewsMutation = useClearFileViewsMutation();

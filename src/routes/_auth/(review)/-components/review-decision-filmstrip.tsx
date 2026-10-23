@@ -25,7 +25,7 @@ import {
   ThumbnailGalleryItemVisual,
 } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
 import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
-import { ThumbnailGalleryProvider } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailGalleryItemContextRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import { ScrollArea } from "@/components/ui-primitives/scroll-area";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";
@@ -290,7 +290,7 @@ export function ReviewDecisionFilmstrip({
   }
 
   return (
-    <ThumbnailGalleryProvider infoMode="filesize">
+    <ThumbnailGalleryItemContextRoot infoMode="filesize">
       <div
         className="group/gallery"
         data-image-bg={imageBackground}
@@ -352,7 +352,7 @@ export function ReviewDecisionFilmstrip({
           </div>
         </ScrollArea>
       </div>
-    </ThumbnailGalleryProvider>
+    </ThumbnailGalleryItemContextRoot>
   );
 }
 

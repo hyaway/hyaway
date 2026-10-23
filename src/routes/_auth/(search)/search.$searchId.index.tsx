@@ -39,13 +39,15 @@ import { copySearchCache } from "@/lib/search-entry-utils";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageError } from "@/components/page-shell/page-error";
-import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { PageHeading } from "@/components/page-shell/page-heading";
 import { RefetchButton } from "@/components/page-shell/refetch-button";
-import { ThumbnailGalleryFloatingFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
+import {
+  ThumbnailGalleryFloatingFooter,
+  ThumbnailGalleryStandardFloatingFooter,
+} from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
 import { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-gallery";
-import { ThumbnailGalleryProvider } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import { ThumbnailGallerySkeleton } from "@/components/thumbnail-gallery/thumbnail-gallery-skeleton";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 import { Button } from "@/components/ui-primitives/button";
@@ -120,23 +122,17 @@ function SearchPage() {
   const loadAllMetadataWhenNamespaceSort =
     useLoadAllMetadataWhenNamespaceSort();
   const reviewSource = { type: "searchPage", entryKey: searchId } as const;
-  const {
-    metadataQuery,
-    shouldLoadAllMetadata,
-    hasLoadedAllMetadata,
-    loadAllMetadataAction,
-    visibleFileIds,
-    hiddenLabel,
-    showHiddenFilesAction,
-    galleryView,
-  } = useThumbnailGalleryModel({
+  const gallery = useThumbnailGalleryModel({
     fileIds,
     hiddenFileViewData: data,
     reviewSource,
     namespaceSort,
     requestAllMetadata: !!namespaceSort && loadAllMetadataWhenNamespaceSort,
   });
-  const LoadAllMetadataIcon = loadAllMetadataAction.icon;
+  const { hiddenLabel, visibleFileIds } = gallery.state;
+  const { loadAllMetadata } = gallery.actions;
+  const { hasLoadedAllMetadata } = gallery.meta;
+  const LoadAllMetadataIcon = loadAllMetadata.icon;
   const fileCount = visibleFileIds.length;
   const hasFiles = fileCount > 0;
   const showNamespaceSortWarning =
@@ -224,78 +220,78 @@ function SearchPage() {
     [hydrusPageActions],
   );
 
-  const searchActions = useMemo((): Array<FloatingFooterAction> => {
-    const showDraftDefaultActions = !instantSearch && isDirty;
-    const defaultActions: Array<FloatingFooterAction> = !showDraftDefaultActions
-      ? [
-          {
-            id: "save-search-as-default",
-            label: "Save as default",
-            icon: IconDeviceFloppy,
-            onClick: handleSaveSearchAsDefault,
-            overflowOnly: true,
-          },
-        ]
-      : [
-          {
-            id: "save-pending-as-default",
-            label: "Save draft as default",
-            icon: IconDeviceFloppy,
-            onClick: handleSavePendingAsDefault,
-            overflowOnly: true,
-          },
-          {
-            id: "save-active-as-default",
-            label: "Save current as default",
-            icon: IconDeviceFloppy,
-            onClick: handleSaveActiveAsDefault,
-            disabled: !committed,
-            overflowOnly: true,
-          },
-        ];
+  const searchActionsBeforeStandard =
+    useMemo((): Array<FloatingFooterAction> => {
+      const showDraftDefaultActions = !instantSearch && isDirty;
+      const defaultActions: Array<FloatingFooterAction> =
+        !showDraftDefaultActions
+          ? [
+              {
+                id: "save-search-as-default",
+                label: "Save as default",
+                icon: IconDeviceFloppy,
+                onClick: handleSaveSearchAsDefault,
+                overflowOnly: true,
+              },
+            ]
+          : [
+              {
+                id: "save-pending-as-default",
+                label: "Save draft as default",
+                icon: IconDeviceFloppy,
+                onClick: handleSavePendingAsDefault,
+                overflowOnly: true,
+              },
+              {
+                id: "save-active-as-default",
+                label: "Save current as default",
+                icon: IconDeviceFloppy,
+                onClick: handleSaveActiveAsDefault,
+                disabled: !committed,
+                overflowOnly: true,
+              },
+            ];
 
-    return [
-      ...defaultActions,
-      {
-        id: isPinned ? "unpin-search" : "pin-search",
-        label: isPinned ? "Unpin" : "Pin",
-        icon: isPinned ? IconPinnedOff : IconPin,
-        onClick: handleTogglePinned,
-        overflowOnly: true,
-      },
-      {
-        id: "clone-search",
-        label: "Clone",
-        icon: IconCopy,
-        onClick: handleSaveAsNew,
-        overflowOnly: true,
-      },
-      ...hydrusPageActions,
-      loadAllMetadataAction,
-      ...(showHiddenFilesAction ? [showHiddenFilesAction] : []),
-      {
-        id: "delete-search",
-        label: "Delete",
-        icon: IconTrash,
-        onClick: handleDelete,
-        variant: "destructive" as const,
-        overflowOnly: true,
-      },
-    ];
-  }, [
-    instantSearch,
-    isDirty,
-    handleSavePendingAsDefault,
-    handleSaveActiveAsDefault,
-    handleSaveSearchAsDefault,
-    isPinned,
-    handleTogglePinned,
-    handleSaveAsNew,
-    hydrusPageActions,
-    loadAllMetadataAction,
-    showHiddenFilesAction,
-    handleDelete,
-  ]);
+      return [
+        ...defaultActions,
+        {
+          id: isPinned ? "unpin-search" : "pin-search",
+          label: isPinned ? "Unpin" : "Pin",
+          icon: isPinned ? IconPinnedOff : IconPin,
+          onClick: handleTogglePinned,
+          overflowOnly: true,
+        },
+        {
+          id: "clone-search",
+          label: "Clone",
+          icon: IconCopy,
+          onClick: handleSaveAsNew,
+          overflowOnly: true,
+        },
+        ...hydrusPageActions,
+      ];
+    }, [
+      instantSearch,
+      isDirty,
+      handleSavePendingAsDefault,
+      handleSaveActiveAsDefault,
+      handleSaveSearchAsDefault,
+      isPinned,
+      handleTogglePinned,
+      handleSaveAsNew,
+      hydrusPageActions,
+    ]);
+  const deleteSearchAction = useMemo(
+    (): FloatingFooterAction => ({
+      id: "delete-search",
+      label: "Delete",
+      icon: IconTrash,
+      onClick: handleDelete,
+      variant: "destructive",
+      overflowOnly: true,
+    }),
+    [handleDelete],
+  );
   const fileCountLabel = `${fileCount} ${fileCount === 1 ? "file" : "files"}`;
   const pageTitle =
     !isLoading && !isError
@@ -367,16 +363,16 @@ function SearchPage() {
                   size="sm"
                   variant="outline"
                   className="max-w-full min-w-0"
-                  onClick={loadAllMetadataAction.onClick}
-                  disabled={loadAllMetadataAction.disabled}
-                  title={loadAllMetadataAction.title}
+                  onClick={loadAllMetadata.onClick}
+                  disabled={loadAllMetadata.disabled}
+                  title={loadAllMetadata.title}
                 >
                   <LoadAllMetadataIcon className="size-4 shrink-0" />
                   <span className="min-w-0 truncate sm:hidden">
                     Load metadata
                   </span>
                   <span className="hidden min-w-0 truncate sm:inline">
-                    {loadAllMetadataAction.label}
+                    {loadAllMetadata.label}
                   </span>
                 </Button>
               </div>
@@ -413,23 +409,19 @@ function SearchPage() {
           </Alert>
         )}
         {showGallery && (
-          <ThumbnailGalleryProvider
-            reviewFileIds={galleryView.reviewFileIds}
-            reviewSource={reviewSource}
-          >
+          <ThumbnailGalleryRoot model={gallery}>
             <ThumbnailGallery
-              sourceFileIds={fileIds}
-              metadataQuery={metadataQuery}
-              galleryView={galleryView}
-              loadAll={shouldLoadAllMetadata}
+              model={gallery}
               getFileLink={getFileLink}
               preserveCurrentScroll={preserveCurrentScroll}
             />
             <ThumbnailGalleryFloatingFooter
+              model={gallery}
               leftContent={refetchButton}
-              actions={searchActions}
+              actionsBeforeStandard={searchActionsBeforeStandard}
+              actionsAfterStandard={[deleteSearchAction]}
             />
-          </ThumbnailGalleryProvider>
+          </ThumbnailGalleryRoot>
         )}
         {!isLoading && !isError && !hasFiles && searchTags.length > 0 && (
           <EmptyState message="No files found for the current search." />
@@ -448,9 +440,11 @@ function SearchPage() {
         <SearchSettingsPopover />
       </PageHeaderActions>
       {!showGallery && (
-        <PageFloatingFooter
+        <ThumbnailGalleryStandardFloatingFooter
+          model={gallery}
           leftContent={refetchButton}
-          actions={searchActions}
+          actionsBeforeStandard={searchActionsBeforeStandard}
+          actionsAfterStandard={[deleteSearchAction]}
         />
       )}
     </>
