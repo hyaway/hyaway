@@ -4,9 +4,16 @@ allowBuilds:
   esbuild: false
   msw: false
   unrs-resolver: false
-onlyBuiltDependencies:
-  - esbuild
 minimumReleaseAgeStrict: true
 minimumReleaseAgeExclude:
   - "@tanstack/react-virtual@3.14.22"
   - "@tanstack/virtual-core@3.19.7"
+permissions:
+  '@react-querybuilder/core':
+    skills: true
+  '@tanstack/devtools-vite':
+    skills: true
+  '@tanstack/router-plugin':
+    skills: true
+  react-querybuilder:
+    skills: true
