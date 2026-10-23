@@ -2,14 +2,38 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
 
-import { act, cleanup, render, renderHook } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  renderHook,
+  waitFor,
+} from "@testing-library/react";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import { useMotionValue } from "motion/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ImageSwipePreview } from "./image-swipe-preview";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+
+const { queryMetadata } = vi.hoisted(() => ({
+  queryMetadata: vi.fn<
+    (fileId: number) => {
+      data: FileMetadata | undefined;
+      isError: boolean;
+    }
+  >(() => ({ data: undefined, isError: false })),
+}));
+
+vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
+  useGetSingleFileMetadata: queryMetadata,
+}));
 
 vi.mock("@/components/file-detail/ratings-overlay", () => ({
   RatingsOverlay: () => null,
@@ -53,34 +77,102 @@ const metadata: FileMetadata = {
   blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
 };
 
+let queryClient: QueryClient;
+
+function usePreviewMetadata(fileId: number) {
+  return useQuery<FileMetadata>({
+    queryKey: ["getSingleFileMetadata", fileId],
+    queryFn: () => {
+      throw new Error("Preview tests must populate the metadata cache");
+    },
+    enabled: false,
+  });
+}
+
 function Preview({
   file = metadata,
   background = "average",
   fill = true,
   videoSizing,
+  includeMetadata = true,
 }: {
   file?: FileMetadata;
   background?: ImageBackground;
   fill?: boolean;
   videoSizing?: "natural" | "fill";
+  includeMetadata?: boolean;
 }) {
   const scale = useMotionValue(0.95);
   return (
-    <ImageSwipePreview
-      target={{ fileId: file.file_id, metadata: file }}
-      scale={scale}
-      imageBackground={background}
-      fillCanvasBackground={fill}
-      videoSizing={videoSizing}
-    />
+    <QueryClientProvider client={queryClient}>
+      <ImageSwipePreview
+        target={{
+          fileId: file.file_id,
+          metadata: includeMetadata ? file : undefined,
+        }}
+        scale={scale}
+        imageBackground={background}
+        fillCanvasBackground={fill}
+        videoSizing={videoSizing}
+      />
+    </QueryClientProvider>
   );
 }
 
+beforeEach(() => {
+  queryClient = new QueryClient();
+  queryMetadata.mockReset();
+  queryMetadata.mockImplementation(usePreviewMetadata);
+});
+
 afterEach(() => {
   cleanup();
+  queryClient.clear();
   const { result, unmount } = renderHook(useFileViewerSettingsActions);
   act(() => result.current.reset());
   unmount();
+});
+
+test("fits an interim thumbnail to the canvas while target metadata is loading", () => {
+  const { container } = render(<Preview includeMetadata={false} />);
+  const image = container.querySelector("img");
+  expect(image?.getAttribute("src")).toBe("/thumbnail.png");
+  expect(image?.style.width).toBe("100%");
+  expect(image?.style.height).toBe("100%");
+  expect(image?.className).toContain("object-contain");
+});
+
+test.each([
+  { mime: "image/png", source: "/file.png" },
+  { mime: "application/x-krita", source: "/render.webp" },
+])(
+  "resolves a $mime preview after a buffered swipe captured a target without metadata",
+  async ({ mime, source }) => {
+    const { container } = render(<Preview includeMetadata={false} />);
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(
+      "/thumbnail.png",
+    );
+    act(() => {
+      queryClient.setQueryData(["getSingleFileMetadata", metadata.file_id], {
+        ...metadata,
+        mime,
+      });
+    });
+    await waitFor(() =>
+      expect(container.querySelector("img")?.getAttribute("src")).toBe(source),
+    );
+    expect(queryMetadata).toHaveBeenCalledWith(metadata.file_id);
+    expect(
+      container.querySelector<HTMLElement>("[data-swipe-preview]")?.style
+        .backgroundColor,
+    ).toBe(getAverageColorFromBlurhash(metadata.blurhash ?? undefined));
+  },
+);
+
+test("reports unavailable preview metadata rather than leaving a thumbnail as the final preview", () => {
+  queryMetadata.mockReturnValue({ data: undefined, isError: true });
+  const { getByText } = render(<Preview includeMetadata={false} />);
+  expect(getByText("Preview unavailable")).toBeTruthy();
 });
 
 test.each([

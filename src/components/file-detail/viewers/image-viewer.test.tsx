@@ -18,6 +18,9 @@ import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-stor
 vi.mock("@/components/file-detail/ratings-overlay", () => ({
   RatingsOverlay: () => null,
 }));
+vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
+  useGetSingleFileMetadata: () => ({ data: undefined, isError: false }),
+}));
 
 const STAGE_WIDTH = 1516;
 const STAGE_HEIGHT = 1001;

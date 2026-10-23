@@ -26,6 +26,7 @@ All notable changes to hyAway are documented here.
 
 ### Fixed
 
+- Rapid swipes no longer leave an undersized thumbnail on screen before the full-size image appears
 - Theater and fullscreen keep fitting images centered after double-click zoom resets and file navigation
 - Images no longer briefly disappear when a slide finishes and the incoming preview hands off to the loaded image
 - Theater and fullscreen controls remain visible and clickable above image cards

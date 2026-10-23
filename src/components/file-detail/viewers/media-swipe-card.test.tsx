@@ -38,6 +38,9 @@ vi.mock("motion/react", async (importOriginal) => ({
 }));
 
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
+  useGetSingleFileMetadata: () => ({ data: undefined, isError: false }),
+}));
 vi.mock("@/hooks/use-url-with-api-key", () => {
   const media = () => ({
     url: "/preview.png",

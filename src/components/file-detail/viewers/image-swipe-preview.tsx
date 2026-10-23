@@ -17,6 +17,7 @@ import { isImageProjectFile } from "@/lib/mime-utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
 import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
+import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 
 export function ImageSwipePreview({
   target,
@@ -31,15 +32,18 @@ export function ImageSwipePreview({
   fillCanvasBackground: boolean;
   videoSizing?: "natural" | "fill";
 }) {
+  const { data: fetchedMetadata, isError } = useGetSingleFileMetadata(
+    target.fileId,
+  );
+  const metadata = fetchedMetadata ?? target.metadata;
   const full = useFullFileIdUrl(target.fileId);
   const rendered = useRenderFileIdUrl(target.fileId, {
     renderFormat: RenderFormat.WEBP,
     renderQuality: 95,
-    width: target.metadata?.width,
-    height: target.metadata?.height,
+    width: metadata?.width,
+    height: metadata?.height,
   });
   const thumbnail = useThumbnailUrl(target.fileId);
-  const metadata = target.metadata;
   const isVideo = metadata?.mime.startsWith("video/") ?? false;
   const isAudio = metadata?.mime.startsWith("audio/") ?? false;
   const videoStartExpanded = useVideoStartExpanded();
@@ -51,6 +55,7 @@ export function ImageSwipePreview({
         ? full
         : thumbnail;
   const [failed, setFailed] = useState(false);
+  const unavailable = failed || (!metadata && isError);
   const averageColor = getAverageColorFromBlurhash(
     metadata?.blurhash ?? undefined,
   );
@@ -86,18 +91,20 @@ export function ImageSwipePreview({
         className={cn(
           "block max-h-full max-w-full object-contain select-none",
           !isVideo && !fillCanvasBackground && backgroundClass,
-          failed && "invisible",
+          unavailable && "invisible",
         )}
         style={{
           scale,
-          ...(isVideo
-            ? {
-                width: fillVideo ? "100%" : metadata?.width,
-                height: fillVideo ? "100%" : metadata?.height,
-              }
-            : !fillCanvasBackground
-              ? background
-              : undefined),
+          ...(!metadata
+            ? { width: "100%", height: "100%" }
+            : isVideo
+              ? {
+                  width: fillVideo ? "100%" : metadata.width,
+                  height: fillVideo ? "100%" : metadata.height,
+                }
+              : !fillCanvasBackground
+                ? background
+                : undefined),
         }}
         onLoad={() => {
           setFailed(false);
@@ -108,7 +115,7 @@ export function ImageSwipePreview({
           media.onError();
         }}
       />
-      {failed && (
+      {unavailable && (
         <span className="text-muted-foreground absolute text-sm">
           Preview unavailable
         </span>
