@@ -173,8 +173,8 @@ importers:
         specifier: ^5.3.0
         version: 5.3.0
       '@react-querybuilder/core':
-        specifier: 8.16.1
-        version: 8.16.1
+        specifier: 8.25.0
+        version: 8.25.0
       '@tabler/icons-react':
         specifier: ^3.49.0
         version: 3.49.0(react@19.3.1)
@@ -1524,32 +1524,6 @@ packages:
       '@types/react':
         optional: true
 
-  '@react-querybuilder/core@8.16.1':
-    resolution: {integrity: sha512-G1cvdEaG9+EgjYC/Cx9Bd2edlaTJmF1P9EgtMAmLOecRfHLEjh0Wnm6v2sJP+zP2bXz8c4YAm5rOuupd4oHXjg==}
-    peerDependencies:
-      '@traqula/parser-sparql-1-2': '>=0.1.0'
-      chevrotain: '>=11'
-      drizzle-orm: '>=0.38.0'
-      json-logic-js: '>=2'
-      jsonata: '>=2'
-      sequelize: '>=6'
-      spel2js: '>=0.2.0'
-    peerDependenciesMeta:
-      '@traqula/parser-sparql-1-2':
-        optional: true
-      chevrotain:
-        optional: true
-      drizzle-orm:
-        optional: true
-      json-logic-js:
-        optional: true
-      jsonata:
-        optional: true
-      sequelize:
-        optional: true
-      spel2js:
-        optional: true
-
   '@react-querybuilder/core@8.25.0':
     resolution: {integrity: sha512-2k/J2MaQKtcxVOhWUUjgmivh0QlyEzWsobYCC27uqQ0XzW6a8d6N9wLMN13AB/EMwcbL3aJu2lLtU7FLI257Zw==}
     peerDependencies:
@@ -2372,14 +2346,8 @@ packages:
   '@ts-jison/common@0.4.1-alpha.4':
     resolution: {integrity: sha512-3P2x2i/sIh8mVeAY+lu9/NqpuLm4V+McGPce3k/1Zf5pw6fQPa/ideqNu5A5331UEEdMYlQFpP8fJDdAytY/9g==}
 
-  '@ts-jison/lexer@0.4.1-alpha.1':
-    resolution: {integrity: sha512-5C1Wr+wixAzn2MOFtgy7KbT6N6j9mhmbjAtyvOqZKsikKtNOQj22MM5HxT+ooRexG2NbtxnDSXYdhHR1Lg58ow==}
-
   '@ts-jison/lexer@0.4.1-alpha.4':
     resolution: {integrity: sha512-OkmxoZJIAmU6wTQfEeqey+4C62cehwfhV9gx4Hbge2dhdNtZkUbNkrYyuSdUbsIx3E4w6bwVOp+8kQAFblpVrQ==}
-
-  '@ts-jison/parser@0.4.1-alpha.1':
-    resolution: {integrity: sha512-xNj+qOez/7dju44LlYiTlCjxMzW5oek9EckUAElfln/GBK9vgMSk0swWcnacMr0TYbGjUQuXvL2wEgmDf5WajQ==}
 
   '@ts-jison/parser@0.4.1-alpha.4':
     resolution: {integrity: sha512-GD+AGlG/Nc7zF/rLtsM695G7Pff6UFBLYuMRC4KD4K9pDGGNMKjCE0/+XGh/1lyo89eb9bLcN7pezRk/JENmPw==}
@@ -6418,13 +6386,6 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.0
 
-  '@react-querybuilder/core@8.16.1':
-    dependencies:
-      '@ts-jison/lexer': 0.4.1-alpha.1
-      '@ts-jison/parser': 0.4.1-alpha.1
-      immer: 11.2.3
-      numeric-quantity: 3.3.3
-
   '@react-querybuilder/core@8.25.0':
     dependencies:
       '@ts-jison/lexer': 0.4.1-alpha.4
@@ -7194,18 +7155,9 @@ snapshots:
 
   '@ts-jison/common@0.4.1-alpha.4': {}
 
-  '@ts-jison/lexer@0.4.1-alpha.1':
-    dependencies:
-      '@ts-jison/common': 0.4.1-alpha.4
-
   '@ts-jison/lexer@0.4.1-alpha.4':
     dependencies:
       '@ts-jison/common': 0.4.1-alpha.4
-
-  '@ts-jison/parser@0.4.1-alpha.1':
-    dependencies:
-      '@ts-jison/common': 0.4.1-alpha.4
-      '@ts-jison/lexer': 0.4.1-alpha.1
 
   '@ts-jison/parser@0.4.1-alpha.4':
     dependencies:

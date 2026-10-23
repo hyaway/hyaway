@@ -41,7 +41,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@react-querybuilder/core": "8.16.1",
+    "@react-querybuilder/core": "8.25.0",
     "@tabler/icons-react": "^3.49.0",
     "@tanstack/react-devtools": "^0.10.13",
     "@tanstack/react-form": "1.33.0",
