@@ -8,6 +8,14 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-10-22
+
+### Security
+
+- **Node.js security update** — Development and source builds now require Node.js 24.22.1+ (24.x LTS), addressing vulnerabilities including the Brotli decoder remote code execution issue (CVE-2026-111497)
+
+---
+
 ## 2026-09-26
 
 ### Added

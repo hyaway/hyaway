@@ -100,11 +100,11 @@ Or with the Docker CLI directly:
 ::: code-group
 
 ```bash [One line]
-docker build -f docker/Dockerfile --build-arg VITE_HYDRUS_ENDPOINT=http://127.0.0.1:45869 --build-arg VITE_HYDRUS_ACCESS_KEY=your-64-character-access-key-here -t hyaway .
+docker build --pull -f docker/Dockerfile --build-arg VITE_HYDRUS_ENDPOINT=http://127.0.0.1:45869 --build-arg VITE_HYDRUS_ACCESS_KEY=your-64-character-access-key-here -t hyaway .
 ```
 
 ```bash [Multi-line (bash/zsh)]
-docker build \
+docker build --pull \
   -f docker/Dockerfile \
   --build-arg VITE_HYDRUS_ENDPOINT=http://127.0.0.1:45869 \
   --build-arg VITE_HYDRUS_ACCESS_KEY=your-64-character-access-key-here \
@@ -113,7 +113,7 @@ docker build \
 ```
 
 ```powershell [Multi-line (PowerShell)]
-docker build `
+docker build --pull `
   -f docker/Dockerfile `
   --build-arg VITE_HYDRUS_ENDPOINT=http://127.0.0.1:45869 `
   --build-arg VITE_HYDRUS_ACCESS_KEY=your-64-character-access-key-here `

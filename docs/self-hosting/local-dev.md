@@ -12,7 +12,7 @@ Set up a local development environment to customize hyAway for your needs.
 
 ## Prerequisites
 
-- **Node.js 20+** — [Download](https://nodejs.org/)
+- **Node.js 24.22.1+ (24.x LTS)** — [Download](https://nodejs.org/)
 - **pnpm** — Install with `corepack enable` or `npm install -g pnpm`
 - **Git** — [Download](https://git-scm.com/)
 

@@ -81,7 +81,7 @@ Before self-hosting, make sure:
 
 1. **Hydrus Client API is enabled** — See [Getting Started](../getting-started#enable-the-hydrus-client-api)
 2. **CORS is enabled** — Required for browser-to-API communication
-3. **Docker is installed** (for Docker deployment) or **Node.js 20+** (for local development)
+3. **Docker is installed** (for Docker deployment) or **Node.js 24.22.1+ in the 24.x LTS line** (for local development)
 
 ---
 

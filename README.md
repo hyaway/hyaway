@@ -10,7 +10,7 @@ hyAway is a web UI for browsing files from a hydrus network client via the Hydru
 
 ### Requirements
 
-- Node.js (project uses `pnpm`)
+- Node.js 24.22.1+ (24.x LTS; project uses `pnpm`)
 - A Hydrus client with the Client API enabled
 
 ### Quick start

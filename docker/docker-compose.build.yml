@@ -5,6 +5,7 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+      pull: true
       # Optional build args (sourced from your environment / .env)
       #
       # - VITE_APP_URL: public URL for OG tags/canonical URLs.

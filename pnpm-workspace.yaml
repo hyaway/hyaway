@@ -1,4 +1,5 @@
 blockExoticSubdeps: true
+engineStrict: true
 allowBuilds:
   esbuild: false
   msw: false
@@ -6,5 +7,5 @@ allowBuilds:
 onlyBuiltDependencies:
   - esbuild
 minimumReleaseAgeExclude:
-  - '@tanstack/react-virtual@3.14.22'
-  - '@tanstack/virtual-core@3.19.7'
+  - "@tanstack/react-virtual@3.14.22"
+  - "@tanstack/virtual-core@3.19.7"
