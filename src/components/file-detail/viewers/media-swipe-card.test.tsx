@@ -210,6 +210,11 @@ test.each(["video", "audio"] as const)(
     expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
     expect(preview?.style.transform).toBe("scale(0.95)");
     expect(preview?.querySelector("img")?.style.transform).toBe("");
+    const backdrop = container.querySelector<HTMLElement>(
+      "[data-swipe-backdrop]",
+    );
+    expect(preview?.parentElement).toBe(backdrop);
+    expect(backdrop?.style.transform).toBe("");
     expect(screen.queryByText("Next", { exact: true })).toBeNull();
     expect(card?.querySelector(".bg-primary\\/15")).toBeNull();
     expect(
@@ -258,8 +263,10 @@ test("keeps the incoming card visible while changing media type until the new pl
   expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
   rerender(viewer("audio", 43, navigate));
   expect(container.querySelector('[data-swipe-preview="43"]')).not.toBeNull();
+  expect(container.querySelector('[data-swipe-backdrop="43"]')).not.toBeNull();
   fireEvent.canPlay(screen.getByTestId("player"));
   expect(container.querySelector("[data-swipe-preview]")).toBeNull();
+  expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
   expect(container.querySelector("[data-swipe-tint]")).toBeNull();
   expect(
     container.querySelector<HTMLElement>("[data-swipe-card]")?.style.opacity,

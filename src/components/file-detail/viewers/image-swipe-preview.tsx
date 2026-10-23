@@ -73,60 +73,72 @@ export function ImageSwipePreview({
         : undefined;
 
   return (
-    <motion.div
+    <div
       aria-hidden="true"
-      data-swipe-preview={target.fileId}
-      className={cn(
-        "bg-background pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden",
-        isVideo ? "bg-black" : fillCanvasBackground && backgroundClass,
-      )}
-      style={{
-        scale,
-        ...(!isVideo && fillCanvasBackground ? background : undefined),
-      }}
+      data-swipe-backdrop={target.fileId}
+      className="bg-background pointer-events-none absolute inset-0 z-0"
+      style={
+        background && !isVideo
+          ? {
+              backgroundColor: `color-mix(in oklab, var(--background) 90%, ${background.backgroundColor} 10%)`,
+            }
+          : undefined
+      }
     >
-      <img
-        src={media.url}
-        alt=""
-        draggable={false}
-        width={isVideo ? metadata?.width : undefined}
-        height={isVideo ? metadata?.height : undefined}
+      <motion.div
+        data-swipe-preview={target.fileId}
         className={cn(
-          "block max-h-full max-w-full object-contain select-none",
-          !isVideo && !fillCanvasBackground && backgroundClass,
-          unavailable && "invisible",
+          "bg-background pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden",
+          isVideo ? "bg-black" : fillCanvasBackground && backgroundClass,
         )}
-        style={
-          !metadata
-            ? { width: "100%", height: "100%" }
-            : isVideo
-              ? {
-                  width: fillVideo ? "100%" : metadata.width,
-                  height: fillVideo ? "100%" : metadata.height,
-                }
-              : !fillCanvasBackground
-                ? background
-                : undefined
-        }
-        onLoad={() => {
-          setFailed(false);
-          media.onLoad();
+        style={{
+          scale,
+          ...(!isVideo && fillCanvasBackground ? background : undefined),
         }}
-        onError={() => {
-          setFailed(true);
-          media.onError();
-        }}
-      />
-      {unavailable && (
-        <span className="text-muted-foreground absolute text-sm">
-          Preview unavailable
-        </span>
-      )}
-      {metadata && (
-        <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
-          <RatingsOverlay item={metadata} size="lg" />
-        </div>
-      )}
-    </motion.div>
+      >
+        <img
+          src={media.url}
+          alt=""
+          draggable={false}
+          width={isVideo ? metadata?.width : undefined}
+          height={isVideo ? metadata?.height : undefined}
+          className={cn(
+            "block max-h-full max-w-full object-contain select-none",
+            !isVideo && !fillCanvasBackground && backgroundClass,
+            unavailable && "invisible",
+          )}
+          style={
+            !metadata
+              ? { width: "100%", height: "100%" }
+              : isVideo
+                ? {
+                    width: fillVideo ? "100%" : metadata.width,
+                    height: fillVideo ? "100%" : metadata.height,
+                  }
+                : !fillCanvasBackground
+                  ? background
+                  : undefined
+          }
+          onLoad={() => {
+            setFailed(false);
+            media.onLoad();
+          }}
+          onError={() => {
+            setFailed(true);
+            media.onError();
+          }}
+        />
+        {unavailable && (
+          <span className="text-muted-foreground absolute text-sm">
+            Preview unavailable
+          </span>
+        )}
+        {metadata && (
+          <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
+            <RatingsOverlay item={metadata} size="lg" />
+          </div>
+        )}
+      </motion.div>
+    </div>
   );
 }

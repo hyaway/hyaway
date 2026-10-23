@@ -195,6 +195,10 @@ test.each([
     expect(preview?.style.backgroundColor).toBe("");
     expect(image?.className).not.toContain("checkerboard");
     expect(image?.style.backgroundColor).toBe("");
+    expect(
+      container.querySelector<HTMLElement>("[data-swipe-backdrop]")?.style
+        .backgroundColor,
+    ).toBe("");
   },
 );
 
@@ -218,7 +222,15 @@ test.each([
     expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
     expect(preview?.style.transform).toBe("scale(0.95)");
     expect(image?.style.transform).toBe("");
-    expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
+    const backdrop = container.querySelector<HTMLElement>(
+      '[data-swipe-backdrop="42"]',
+    );
+    expect(preview?.parentElement).toBe(backdrop);
+    expect(backdrop?.className).toContain("absolute inset-0");
+    expect(backdrop?.style.transform).toBe("");
+    expect(backdrop?.style.backgroundColor).toBe(
+      `color-mix(in oklab, var(--background) 90%, ${color} 10%)`,
+    );
     expect(preview?.style.backgroundColor).toBe(fill ? color : "");
     expect(image?.style.backgroundColor).toBe(fill ? "" : color);
     expect(image?.style.width).toBe("");
@@ -253,6 +265,12 @@ test.each([
       background === "checkerboard" && !fill,
     );
     expect(preview?.style.backgroundColor).toBe("");
+    const backdrop = container.querySelector<HTMLElement>(
+      "[data-swipe-backdrop]",
+    );
+    expect(backdrop?.classList.contains("bg-background")).toBe(true);
+    expect(backdrop?.className).not.toContain("checkerboard");
+    expect(backdrop?.style.backgroundColor).toBe("");
   },
 );
 
@@ -275,9 +293,16 @@ test("updates the canvas background when the underlying target changes and falls
     getAverageColorFromBlurhash(next.blurhash),
   );
   expect(preview?.style.backgroundColor).not.toBe(firstColor);
+  const backdrop = container.querySelector<HTMLElement>(
+    '[data-swipe-backdrop="43"]',
+  );
+  expect(backdrop?.style.backgroundColor).toBe(
+    `color-mix(in oklab, var(--background) 90%, ${getAverageColorFromBlurhash(next.blurhash)} 10%)`,
+  );
   rerender(<Preview file={{ ...next, blurhash: null }} />);
   expect(preview?.classList.contains("bg-background")).toBe(true);
   expect(preview?.style.backgroundColor).toBe("");
+  expect(backdrop?.style.backgroundColor).toBe("");
 });
 
 test("uses video metadata dimensions instead of native thumbnail dimensions", () => {
