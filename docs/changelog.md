@@ -10,17 +10,9 @@ All notable changes to hyAway are documented here.
 
 ## 2026-10-22
 
-### Security
-
-- **Node.js security update** — Development and source builds now require Node.js 24.22.1+ (24.x LTS), addressing vulnerabilities including the Brotli decoder remote code execution issue (CVE-2026-111497)
-
----
-
-## 2026-09-26
-
 ### Added
 
-- **Page navigation shortcuts** — Page Up and Page Down keep their native scrolling behavior and focus the topmost unobstructed thumbnail in the current column
+- **Page navigation shortcuts** — Page Up and Page Down keep their native scrolling behavior and focus the topmost unobstructed thumbnail in the current column in a gallery
 
 ### Changed
 
@@ -36,6 +28,12 @@ All notable changes to hyAway are documented here.
 - Programmatically focused thumbnails now reliably show their keyboard focus ring
 - Temporary gallery focus during virtual navigation no longer draws a border around the entire grid
 - Thumbnail hover zoom no longer activates from touch presses and is limited to devices with fine-pointer hover
+- Images no longer jump to the top-left corner when rapidly zooming out in fullscreen or theater mode
+- Inline images no longer briefly flash before loading when navigating between files
+
+### Security
+
+- **Node.js security update** — Development and source builds now require Node.js 24.22.1+ (24.x LTS). Regenerating packaged docker containers.
 
 ---
 

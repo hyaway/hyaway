@@ -868,8 +868,10 @@ function InlineViewer({
         alt={`File ${fileId}`}
         style={imageStyle}
         className={cn(
-          "block transition-opacity duration-300 select-none",
-          loaded ? "opacity-100" : "opacity-0",
+          "block select-none",
+          loaded
+            ? "opacity-100 transition-opacity duration-300"
+            : "opacity-0 transition-none",
           imageClassName,
           isExpanded ? "max-w-full" : "max-h-full max-w-full object-contain",
         )}
@@ -1165,7 +1167,6 @@ function OverlayAxisCentering({
   isPanningRef: React.MutableRefObject<boolean>;
 }) {
   const { setTransform } = useControls();
-  const lastAppliedRef = useRef({ x: Number.NaN, y: Number.NaN, scale: 1 });
   const epsilon = 0.5;
 
   useTransformEffect(({ state }) => {
@@ -1201,15 +1202,6 @@ function OverlayAxisCentering({
       return;
     }
 
-    if (
-      Math.abs(lastAppliedRef.current.x - nextX) < epsilon &&
-      Math.abs(lastAppliedRef.current.y - nextY) < epsilon &&
-      Math.abs(lastAppliedRef.current.scale - state.scale) < 0.0001
-    ) {
-      return;
-    }
-
-    lastAppliedRef.current = { x: nextX, y: nextY, scale: state.scale };
     setTransform(nextX, nextY, state.scale, 0, "linear");
   });
 
