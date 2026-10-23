@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, renderHook } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import { useFileContextNavigation } from "./use-file-context-navigation";
+import { act, cleanup, fireEvent, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  KEYBOARD_NAVIGATION_INTERVAL_MS,
+  useFileContextNavigation,
+} from "./use-file-context-navigation";
 
 const { navigate } = vi.hoisted(() => ({
   navigate: vi.fn().mockResolvedValue(undefined),
@@ -17,21 +20,53 @@ vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
   useGetSingleFileMetadata: () => ({ data: undefined }),
 }));
 
+const frames = new Map<number, FrameRequestCallback>();
+let frameId = 0;
+beforeEach(() => {
+  frames.clear();
+  frameId = 0;
+  vi.stubGlobal(
+    "requestAnimationFrame",
+    vi.fn((callback: FrameRequestCallback) => {
+      frames.set(++frameId, callback);
+      return frameId;
+    }),
+  );
+  vi.stubGlobal(
+    "cancelAnimationFrame",
+    vi.fn((id: number) => {
+      frames.delete(id);
+    }),
+  );
+});
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
+function renderFrame() {
+  act(() => {
+    const callbacks = [...frames.values()];
+    frames.clear();
+    for (const callback of callbacks) callback(performance.now());
+  });
+}
+
 function setup(fileId = 2) {
-  return renderHook(() =>
-    useFileContextNavigation({
-      fileId,
-      fileIds: [1, 2, 3],
-      isLoading: false,
-      isError: false,
-      contextRoute: "/history/$fileId",
-      buildParams: (id) => ({ fileId: String(id) }),
-    }),
+  return renderHook(
+    ({ id }) =>
+      useFileContextNavigation({
+        fileId: id,
+        fileIds: [1, 2, 3],
+        isLoading: false,
+        isError: false,
+        contextRoute: "/history/$fileId",
+        buildParams: (targetId) => ({ fileId: String(targetId) }),
+      }),
+    { initialProps: { id: fileId } },
   );
 }
 
@@ -58,12 +93,163 @@ test("exposes a null target at the beginning and end", () => {
 test("keeps keyboard and button navigation unchanged", () => {
   const { result } = setup();
   fireEvent.keyDown(window, { key: "[" });
+  renderFrame();
   result.current.navActions[1].onClick();
   expect(navigate.mock.calls.map(([options]) => options.params.fileId)).toEqual(
     ["1", "3"],
   );
 });
 
+test.each(["[", "]", "{", "}"])(
+  "throttles held %s repeats to one navigation per configured interval",
+  (key) => {
+    let time = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => time);
+    setup();
+    const interval = KEYBOARD_NAVIGATION_INTERVAL_MS * 2;
+    for (const timestamp of [
+      0,
+      interval / 4,
+      interval / 2,
+      interval - 1,
+      interval,
+      interval + 1,
+      2 * interval - 1,
+      2 * interval,
+    ]) {
+      time = timestamp;
+      fireEvent.keyDown(window, { key, repeat: timestamp !== 0 });
+      renderFrame();
+    }
+    expect(navigate).toHaveBeenCalledTimes(3);
+  },
+);
+
+test("throttles rapid separate presses and direction changes in the same time window", () => {
+  let time = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => time);
+  setup();
+  const interval = KEYBOARD_NAVIGATION_INTERVAL_MS;
+  for (const [timestamp, key] of [
+    [0, "]"],
+    [interval / 5, "["],
+    [(interval * 2) / 5, "]"],
+    [(interval * 4) / 5, "["],
+    [interval, "["],
+    [interval * 1.2, "]"],
+    [interval * 2 - 1, "["],
+    [interval * 2, "]"],
+  ] as const) {
+    time = timestamp;
+    fireEvent.keyDown(window, { key });
+    renderFrame();
+  }
+  expect(navigate.mock.calls.map(([options]) => options.params.fileId)).toEqual(
+    ["3", "1", "3"],
+  );
+});
+
+test("retains the repeat throttle across navigation rerenders", () => {
+  vi.spyOn(performance, "now").mockReturnValue(0);
+  const { rerender } = setup();
+  fireEvent.keyDown(window, { key: "]" });
+  renderFrame();
+  rerender({ id: 2 });
+  fireEvent.keyDown(window, { key: "]", repeat: true });
+  expect(navigate).toHaveBeenCalledTimes(1);
+});
+
+test("does not throttle footer buttons or leave a trailing navigation after release", () => {
+  vi.spyOn(performance, "now").mockReturnValue(0);
+  const setTimeoutSpy = vi.spyOn(window, "setTimeout");
+  const { result } = setup();
+  setTimeoutSpy.mockClear();
+  fireEvent.keyDown(window, { key: "]" });
+  renderFrame();
+  fireEvent.keyDown(window, { key: "]", repeat: true });
+  fireEvent.keyUp(window, { key: "]" });
+  result.current.navActions[1].onClick();
+  result.current.navActions[1].onClick();
+  expect(navigate).toHaveBeenCalledTimes(3);
+  expect(setTimeoutSpy).not.toHaveBeenCalled();
+  expect(frames.size).toBe(0);
+});
+
+test("coalesces keys within one animation frame into the latest direction", () => {
+  setup();
+  fireEvent.keyDown(window, { key: "]" });
+  fireEvent.keyDown(window, { key: "[" });
+  expect(navigate).not.toHaveBeenCalled();
+  expect(frames.size).toBe(1);
+  renderFrame();
+  expect(navigate).toHaveBeenCalledExactlyOnceWith({
+    to: "/history/$fileId",
+    params: { fileId: "1" },
+    replace: true,
+  });
+  expect(frames.size).toBe(0);
+});
+
+test("measures the throttle from the navigation frame, not the earlier key event", () => {
+  let time = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => time);
+  setup();
+  fireEvent.keyDown(window, { key: "]" });
+  time = 16;
+  renderFrame();
+  time = KEYBOARD_NAVIGATION_INTERVAL_MS;
+  fireEvent.keyDown(window, { key: "[" });
+  expect(frames.size).toBe(0);
+  time += 16;
+  fireEvent.keyDown(window, { key: "[" });
+  renderFrame();
+  expect(navigate).toHaveBeenCalledTimes(2);
+});
+
+test("cancels pending keyboard navigation on unmount", () => {
+  const { unmount } = setup();
+  fireEvent.keyDown(window, { key: "]" });
+  unmount();
+  renderFrame();
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+test("keeps a pending frame across a rerender of the same file", () => {
+  const { rerender } = setup();
+  fireEvent.keyDown(window, { key: "]" });
+  rerender({ id: 2 });
+  expect(frames.size).toBe(1);
+  renderFrame();
+  expect(navigate).toHaveBeenCalledTimes(1);
+});
+
+test("cancels a pending frame when another navigation changes the current file", () => {
+  const { rerender } = setup();
+  fireEvent.keyDown(window, { key: "]" });
+  rerender({ id: 1 });
+  renderFrame();
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+test("does not let a pending keyboard frame override a footer button", () => {
+  const { result } = setup();
+  fireEvent.keyDown(window, { key: "]" });
+  result.current.navActions[0].onClick();
+  renderFrame();
+  expect(navigate.mock.calls.map(([options]) => options.params.fileId)).toEqual(
+    ["1"],
+  );
+});
+
+test("does not let a pending keyboard frame override swipe navigation", async () => {
+  const { result } = setup();
+  fireEvent.keyDown(window, { key: "]" });
+  await result.current.imageNavigation.navigate(1);
+  renderFrame();
+  expect(navigate.mock.calls.map(([options]) => options.params.fileId)).toEqual(
+    ["1"],
+  );
+});
 test("does not let the old global swipe handler navigate image-managed surfaces", () => {
   setup();
   const image = document.createElement("div");

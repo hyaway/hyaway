@@ -178,16 +178,17 @@ function ImageViewerContent({
 
   const overlayReady =
     isOverlayActive &&
-    loaded &&
     fitScale > 0 &&
     overlaySize.width > 0 &&
     overlaySize.height > 0;
-  const overlayStageStyle = overlayReady
-    ? containerStyle
-    : getFillCanvasPlaceholderStyle(effectiveImageBackground, averageColor);
-  const overlayStageClassName = overlayReady
-    ? containerClassName
-    : getFillCanvasPlaceholderClassName(effectiveImageBackground);
+  const overlayStageStyle =
+    loaded || !fillCanvasBackground
+      ? containerStyle
+      : getFillCanvasPlaceholderStyle(effectiveImageBackground, averageColor);
+  const overlayStageClassName =
+    loaded || !fillCanvasBackground
+      ? containerClassName
+      : getFillCanvasPlaceholderClassName(effectiveImageBackground);
 
   const handleImageLoad = useCallback(
     (event: React.SyntheticEvent<HTMLImageElement>) => {
@@ -292,18 +293,12 @@ function ImageViewerContent({
   }, []);
 
   useLayoutEffect(() => {
-    setImageNaturalSize({ width: 0, height: 0 });
-    setIsAtFit(true);
-    setIsAt1x(false);
-    currentScaleRef.current = 1;
-    currentPositionRef.current = { x: 0, y: 0 };
     zoomIntentRef.current = "fit";
     hasNotifiedLoadRef.current = false;
     isZoomingRef.current = false;
     isPanningRef.current = false;
     setIsPanning(false);
-    bumpModeToken();
-  }, [bumpModeToken, fileId, fileUrl]);
+  }, [fileId, fileUrl]);
 
   const returnInline = useCallback(() => {
     if (document.fullscreenElement) {
@@ -663,13 +658,14 @@ function ImageViewerContent({
             {overlayReady && (
               <TransformWrapper
                 ref={transformRef}
-                key={`${fileId}:${modeChangeToken}`}
+                key={modeChangeToken}
                 minScale={minScale}
                 maxScale={MAX_ZOOM}
                 initialScale={fitScale}
                 initialPositionX={fitPosition.x}
                 initialPositionY={fitPosition.y}
                 centerOnInit={false}
+                centerZoomedOut={true}
                 limitToBounds={true}
                 disablePadding={usesMousePointer}
                 autoAlignment={
@@ -721,10 +717,10 @@ function ImageViewerContent({
 
                     <OverlayFitReset
                       fitScale={fitScale}
-                      modeChangeToken={modeChangeToken}
+                      resetToken={`${fileId}:${modeChangeToken}:${imageNaturalSize.width}:${imageNaturalSize.height}`}
                       onScaleChange={setCurrentScale}
                       onZoomIntentChange={setZoomIntent}
-                      isReady={overlayReady}
+                      isReady={loaded}
                     />
 
                     <OverlayResizeClamp
@@ -782,7 +778,7 @@ function ImageViewerContent({
                 <MediaSwipeTint />
                 {children}
                 <OverlayControls
-                  isReady={overlayReady}
+                  isReady={overlayReady && loaded}
                   isAtFit={isAtFit}
                   isAt1x={isAt1x}
                   isTheater={isTheater}
@@ -1004,12 +1000,7 @@ function InlineViewer({
           alt={`File ${fileId}`}
           style={imageStyle}
           className={cn(
-            "block select-none",
-            loaded
-              ? swipe.skipFadeIn
-                ? "opacity-100 transition-none"
-                : "opacity-100 transition-opacity duration-200"
-              : "opacity-0 transition-none",
+            "relative block select-none",
             imageClassName,
             isExpanded ? "max-w-full" : "max-h-full max-w-full object-contain",
           )}
@@ -1341,20 +1332,20 @@ function OverlayAxisCentering({
 
 function OverlayFitReset({
   fitScale,
-  modeChangeToken,
+  resetToken,
   onScaleChange,
   onZoomIntentChange,
   isReady,
 }: {
   fitScale: number;
-  modeChangeToken: number;
+  resetToken: string;
   onScaleChange: (scale: number) => void;
   onZoomIntentChange: (intent: ZoomIntent) => void;
   isReady: boolean;
 }) {
   const { centerView } = useControls();
   const centerViewRef = useRef(centerView);
-  const lastTokenRef = useRef<number | null>(null);
+  const lastTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     centerViewRef.current = centerView;
@@ -1362,14 +1353,14 @@ function OverlayFitReset({
 
   useLayoutEffect(() => {
     if (!isReady || fitScale <= 0) return;
-    if (lastTokenRef.current === modeChangeToken) return;
+    if (lastTokenRef.current === resetToken) return;
 
-    lastTokenRef.current = modeChangeToken;
+    lastTokenRef.current = resetToken;
 
     onZoomIntentChange("fit");
     onScaleChange(fitScale);
     centerViewRef.current(fitScale, 0, "linear");
-  }, [fitScale, isReady, modeChangeToken, onScaleChange, onZoomIntentChange]);
+  }, [fitScale, isReady, resetToken, onScaleChange, onZoomIntentChange]);
 
   return null;
 }
@@ -1533,7 +1524,7 @@ function useBackgroundStyles(
   }, [imageBackground, fillCanvasBackground, loaded]);
 
   const imageClassName = useMemo(() => {
-    if (fillCanvasBackground || !loaded) return "";
+    if (fillCanvasBackground) return "";
     switch (imageBackground) {
       case "checkerboard":
         return "bg-(image:--checkerboard-bg) bg-size-[20px_20px]";
@@ -1544,11 +1535,10 @@ function useBackgroundStyles(
       default:
         return "bg-background";
     }
-  }, [imageBackground, fillCanvasBackground, loaded]);
+  }, [imageBackground, fillCanvasBackground]);
 
   const imageStyle = useMemo(() => {
     if (
-      loaded &&
       !fillCanvasBackground &&
       imageBackground === "average" &&
       averageColor
@@ -1556,7 +1546,7 @@ function useBackgroundStyles(
       return { backgroundColor: averageColor };
     }
     return {};
-  }, [loaded, fillCanvasBackground, imageBackground, averageColor]);
+  }, [fillCanvasBackground, imageBackground, averageColor]);
 
   return { containerStyle, containerClassName, imageStyle, imageClassName };
 }

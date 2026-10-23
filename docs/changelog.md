@@ -19,9 +19,13 @@ All notable changes to hyAway are documented here.
 - Video thumbnails now fade into playback after the first frame is presented, keeping the preview visible while the video loads
 - Audio players now retain their swipe-preview artwork and background, with stationary artwork and playback controls fading in below it
 - Audio artwork uses the default background instead of checkerboard when that image setting is selected
+- Previous/next keyboard shortcuts use a leading-edge throttle, including rapid taps and direction changes, without queued navigation after release
+- Keyboard navigation is batched into one animation-frame callback, using the latest direction when multiple inputs arrive before a frame
+- Button and keyboard image navigation now swaps images directly without fading; theater and fullscreen keep the image mounted during key-repeat
 
 ### Fixed
 
+- Theater and fullscreen keep fitting images centered after double-click zoom resets and file navigation
 - Images no longer briefly disappear when a slide finishes and the incoming preview hands off to the loaded image
 - Theater and fullscreen controls remain visible and clickable above image cards
 - Image viewer controls no longer blink when navigating between files

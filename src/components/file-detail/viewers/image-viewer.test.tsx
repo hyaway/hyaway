@@ -25,9 +25,11 @@ const IMAGE_WIDTH = 1100;
 const IMAGE_HEIGHT = 770;
 let stageSize = { width: STAGE_WIDTH, height: STAGE_HEIGHT };
 let viewerSettings: ReturnType<typeof useFileViewerSettingsActions>;
+const resizeCallbacks: Array<() => void> = [];
 
 beforeEach(() => {
   stageSize = { width: STAGE_WIDTH, height: STAGE_HEIGHT };
+  resizeCallbacks.length = 0;
   vi.useFakeTimers();
   vi.stubGlobal(
     "matchMedia",
@@ -40,6 +42,9 @@ beforeEach(() => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
+      constructor(callback: () => void) {
+        resizeCallbacks.push(callback);
+      }
       observe() {}
       unobserve() {}
       disconnect() {}
@@ -152,6 +157,77 @@ async function openViewer(navigation?: ImageSwipeNavigation) {
   return { wrapper, content, container, rerender };
 }
 
+test("does not remove the theater image during rapid source changes", async () => {
+  const { wrapper, container, rerender } = await openViewer();
+  const image = wrapper.querySelector("img");
+  for (const fileId of [43, 44, 45]) {
+    rerender(
+      <ImageViewer
+        fileId={fileId}
+        fileUrl={`/image-${fileId}.png`}
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    expect(
+      container.querySelector("[data-viewer-overlay] .react-transform-wrapper"),
+    ).toBe(wrapper);
+    expect(wrapper.querySelector("img")).toBe(image);
+    expect(image?.getAttribute("src")).toBe(`/image-${fileId}.png`);
+  }
+});
+
+test.each(["inline", "theater"] as const)(
+  "keeps the selected canvas fill while changing the %s image without a fade",
+  async (mode) => {
+    act(() => {
+      viewerSettings.setImageBackground("average");
+      viewerSettings.setFillCanvasBackground(true);
+    });
+    const renderImage = (fileId: number) => (
+      <ImageViewer
+        fileId={fileId}
+        fileUrl={`/image-${fileId}.png`}
+        blurhash="LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+      />
+    );
+    const { container, rerender } = render(renderImage(42));
+    fireEvent.load(screen.getByAltText("File 42"));
+    if (mode === "theater") {
+      fireEvent.keyDown(window, { key: "t" });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    }
+    const selector =
+      mode === "inline"
+        ? "[data-swipe-card]"
+        : "[data-viewer-overlay] [data-swipe-card]";
+    const card = container.querySelector<HTMLElement>(selector);
+    if (!card) throw new Error("Image card did not mount");
+    const color = card.style.backgroundColor;
+    expect(color).not.toBe("");
+    rerender(renderImage(43));
+    if (mode === "inline") {
+      const placeholder = card.querySelector<HTMLElement>(
+        ".pointer-events-none.absolute.inset-0",
+      );
+      expect(placeholder?.style.backgroundColor).toBe(color);
+      expect(card.querySelector("img")?.classList.contains("relative")).toBe(
+        true,
+      );
+    } else {
+      expect(card.style.backgroundColor).toBe(color);
+    }
+    fireEvent.load(screen.getAllByAltText("File 43")[0]);
+    expect(card.style.backgroundColor).toBe(color);
+    expect(card.querySelector("img")?.className).not.toContain("opacity-0");
+    expect(card.querySelector("img")?.className).not.toContain(
+      "transition-opacity",
+    );
+  },
+);
+
 function getTransform(content: HTMLElement) {
   const match = content.style.transform.match(
     /translate\(([-\d.e]+)px, ([-\d.e]+)px\) scale\(([-\d.e]+)\)/,
@@ -168,7 +244,51 @@ function expectCentered(content: HTMLElement) {
   expect(y).toBeCloseTo((stageSize.height - IMAGE_HEIGHT * scale) / 2, 1);
 }
 
-test("hides the next inline image immediately and only fades it in after loading", () => {
+test("double-clicking back to 1x does not clamp a fitting image to the top-left", async () => {
+  const { wrapper, content } = await openViewer();
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(getTransform(content).scale).toBe(2);
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  const transform = getTransform(content);
+  expect(transform.scale).toBe(1);
+  expect(transform.x).toBeCloseTo((STAGE_WIDTH - IMAGE_WIDTH) / 2, 1);
+  expect(transform.y).toBeCloseTo((STAGE_HEIGHT - IMAGE_HEIGHT - 64) / 2, 1);
+});
+
+test("keeps a new theater image centered after its content size changes", async () => {
+  const { container, content, rerender } = await openViewer();
+  rerender(
+    <ImageViewer
+      fileId={43}
+      fileUrl="/43.png"
+      onLoad={vi.fn()}
+      onError={vi.fn()}
+    />,
+  );
+  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+    800,
+  );
+  vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(
+    500,
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(564);
+  const image = container.querySelector<HTMLImageElement>('img[alt="File 43"]');
+  if (!image) throw new Error("Navigated image did not mount");
+  fireEvent.load(image);
+  act(() => {
+    for (const callback of resizeCallbacks) callback();
+  });
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  const transform = getTransform(content);
+  expect(transform.scale).toBe(1);
+  expect(transform.x).toBeCloseTo((STAGE_WIDTH - 800) / 2, 1);
+  expect(transform.y).toBeCloseTo((STAGE_HEIGHT - 564) / 2, 1);
+});
+
+test("replaces the inline image directly without hiding or fading it during loading", () => {
   const onLoad = vi.fn();
   const onError = vi.fn();
   const { rerender } = render(
@@ -181,7 +301,8 @@ test("hides the next inline image immediately and only fades it in after loading
   );
   const firstImage = screen.getByAltText("File 42");
   fireEvent.load(firstImage);
-  expect(firstImage.className).toContain("opacity-100");
+  expect(firstImage.className).not.toContain("opacity-0");
+  expect(firstImage.className).not.toContain("transition-opacity");
 
   rerender(
     <ImageViewer
@@ -193,12 +314,13 @@ test("hides the next inline image immediately and only fades it in after loading
   );
   const nextImage = screen.getByAltText("File 43");
   expect(nextImage).toBe(firstImage);
-  expect(nextImage.className).toContain("opacity-0");
+  expect(nextImage.getAttribute("src")).toBe("/next-image.png");
+  expect(nextImage.className).not.toContain("opacity-0");
   expect(nextImage.className).not.toContain("transition-opacity");
 
   fireEvent.load(nextImage);
-  expect(nextImage.className).toContain("opacity-100");
-  expect(nextImage.className).toContain("transition-opacity");
+  expect(nextImage.className).not.toContain("opacity-0");
+  expect(nextImage.className).not.toContain("transition-opacity");
   expect(onLoad).toHaveBeenCalledTimes(2);
 });
 
@@ -426,14 +548,14 @@ test.each(["inline", "theater"])(
     expect(container.querySelector('[data-swipe-preview="43"]')).not.toBeNull();
 
     rerender(<ImageViewer {...props} fileId={43} fileUrl="/next-image.png" />);
-    const nextImage = screen.getByAltText("File 43");
-    expect(nextImage.classList.contains("opacity-0")).toBe(true);
+    const nextImage = screen.getAllByAltText("File 43")[0];
+    expect(nextImage.classList.contains("opacity-0")).toBe(false);
     expect(container.querySelector('[data-swipe-preview="43"]')).not.toBeNull();
 
     fireEvent.load(nextImage);
     expect(container.querySelector("[data-swipe-preview]")).toBeNull();
-    expect(nextImage.classList.contains("opacity-100")).toBe(true);
-    expect(nextImage.classList.contains("transition-none")).toBe(true);
+    expect(nextImage.classList.contains("opacity-0")).toBe(false);
+    expect(nextImage.classList.contains("transition-opacity")).toBe(false);
     expect(props.onLoad).toHaveBeenCalledTimes(2);
   },
 );
@@ -525,7 +647,7 @@ test("keeps the same overlay controls mounted while the next image loads", async
   expect(oneX.disabled).toBe(true);
   expect(exit.disabled).toBe(false);
 
-  fireEvent.load(screen.getByAltText("File 43"));
+  fireEvent.load(screen.getAllByAltText("File 43")[0]);
   expect(container.querySelector('[title="Fit to screen (0)"]')).toBe(fit);
   expect(fit.disabled).toBe(false);
   expect(oneX.disabled).toBe(false);

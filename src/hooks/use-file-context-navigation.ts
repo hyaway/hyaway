@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
@@ -9,6 +9,8 @@ import type { ImageSwipeNavigation } from "@/components/file-detail/viewers/use-
 import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
+
+export const KEYBOARD_NAVIGATION_INTERVAL_MS = 50;
 
 export interface FileContextNavigationOptions {
   /** The current file ID being viewed */
@@ -52,6 +54,21 @@ export function useFileContextNavigation({
   buildParams,
 }: FileContextNavigationOptions): FileContextNavigationResult {
   const navigate = useNavigate();
+  const lastKeyboardNavigationRef = useRef<number | null>(null);
+  const keyboardFrameRef = useRef<number | null>(null);
+  const keyboardTargetRef = useRef<number | null>(null);
+  const cancelKeyboardFrame = useCallback(() => {
+    if (keyboardFrameRef.current !== null) {
+      cancelAnimationFrame(keyboardFrameRef.current);
+      keyboardFrameRef.current = null;
+    }
+    keyboardTargetRef.current = null;
+  }, []);
+
+  useEffect(
+    () => cancelKeyboardFrame,
+    [cancelKeyboardFrame, contextRoute, fileId],
+  );
 
   // O(1) lookup instead of O(n) indexOf on every render
   const indexMap = useMemo(() => {
@@ -94,26 +111,40 @@ export function useFileContextNavigation({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (shouldIgnoreKeyboardEvent(event)) return;
 
-      if (event.key === "[" || event.key === "{") {
-        if (prevId === null) return;
-        event.preventDefault();
-        navigate({
-          to: contextRoute,
-          params: buildParams(prevId),
-          replace: true,
-        });
+      const direction =
+        event.key === "[" || event.key === "{"
+          ? "previous"
+          : event.key === "]" || event.key === "}"
+            ? "next"
+            : null;
+      if (!direction) return;
+      const targetId = direction === "previous" ? prevId : nextId;
+      if (targetId === null) return;
+      event.preventDefault();
+      if (keyboardFrameRef.current !== null) {
+        keyboardTargetRef.current = targetId;
         return;
       }
-
-      if (event.key === "]" || event.key === "}") {
-        if (nextId === null) return;
-        event.preventDefault();
+      const time = performance.now();
+      const last = lastKeyboardNavigationRef.current;
+      if (
+        last !== null &&
+        time - last < KEYBOARD_NAVIGATION_INTERVAL_MS + (event.repeat ? 20 : 0)
+      )
+        return;
+      keyboardTargetRef.current = targetId;
+      keyboardFrameRef.current = requestAnimationFrame(() => {
+        keyboardFrameRef.current = null;
+        const pendingTarget = keyboardTargetRef.current;
+        keyboardTargetRef.current = null;
+        if (pendingTarget === null) return;
+        lastKeyboardNavigationRef.current = performance.now();
         navigate({
           to: contextRoute,
-          params: buildParams(nextId),
+          params: buildParams(pendingTarget),
           replace: true,
         });
-      }
+      });
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -136,6 +167,7 @@ export function useFileContextNavigation({
       title: "Previous file ( [ )",
       onClick: () => {
         if (prevId !== null) {
+          cancelKeyboardFrame();
           navigate({
             to: contextRoute,
             params: buildParams(prevId),
@@ -152,6 +184,7 @@ export function useFileContextNavigation({
       title: "Next file ( ] )",
       onClick: () => {
         if (nextId !== null) {
+          cancelKeyboardFrame();
           navigate({
             to: contextRoute,
             params: buildParams(nextId),
@@ -168,12 +201,14 @@ export function useFileContextNavigation({
     imageNavigation: {
       previous: prevId === null ? null : { fileId: prevId, metadata: prevData },
       next: nextId === null ? null : { fileId: nextId, metadata: nextData },
-      navigate: (targetId) =>
-        navigate({
+      navigate: (targetId) => {
+        cancelKeyboardFrame();
+        return navigate({
           to: contextRoute,
           params: buildParams(targetId),
           replace: true,
-        }),
+        });
+      },
     },
     shouldFallback,
     currentPosition: currentIndex >= 0 ? currentIndex + 1 : null,
