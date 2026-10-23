@@ -1,0 +1,151 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+
+import { act, cleanup, render, renderHook } from "@testing-library/react";
+import { useMotionValue } from "motion/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { ImageSwipePreview } from "./image-swipe-preview";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { ImageBackground } from "@/stores/file-viewer-settings-store";
+import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
+
+vi.mock("@/components/file-detail/ratings-overlay", () => ({
+  RatingsOverlay: () => null,
+}));
+vi.mock("@/hooks/use-url-with-api-key", () => ({
+  RenderFormat: { WEBP: 33 },
+  useFullFileIdUrl: () => ({
+    url: "/file.png",
+    onLoad: vi.fn(),
+    onError: vi.fn(),
+  }),
+  useRenderFileIdUrl: () => ({
+    url: "/render.webp",
+    onLoad: vi.fn(),
+    onError: vi.fn(),
+  }),
+  useThumbnailUrl: () => ({
+    url: "/thumbnail.png",
+    onLoad: vi.fn(),
+    onError: vi.fn(),
+  }),
+}));
+
+const metadata: FileMetadata = {
+  file_id: 42,
+  mime: "video/mp4",
+  width: 640,
+  height: 360,
+  thumbnail_width: 200,
+  thumbnail_height: 112,
+  duration: 1000,
+  ext: "mp4",
+  filetype_enum: 1,
+  filetype_forced: false,
+  filetype_human: "video",
+  has_audio: true,
+  hash: "test-hash",
+  num_frames: 30,
+  num_words: null,
+  size: 1000,
+  blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+};
+
+function Preview({
+  file = metadata,
+  background = "average",
+  fill = true,
+  videoSizing,
+}: {
+  file?: FileMetadata;
+  background?: ImageBackground;
+  fill?: boolean;
+  videoSizing?: "natural" | "fill";
+}) {
+  const scale = useMotionValue(1);
+  const y = useMotionValue(0);
+  return (
+    <ImageSwipePreview
+      target={{ fileId: file.file_id, metadata: file }}
+      scale={scale}
+      y={y}
+      imageBackground={background}
+      fillCanvasBackground={fill}
+      videoSizing={videoSizing}
+    />
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  const { result, unmount } = renderHook(useFileViewerSettingsActions);
+  act(() => result.current.reset());
+  unmount();
+});
+
+test.each([
+  { background: "average", fill: true },
+  { background: "average", fill: false },
+  { background: "checkerboard", fill: true },
+  { background: "checkerboard", fill: false },
+] as const)(
+  "uses black for video previews with $background and fill=$fill",
+  ({ background, fill }) => {
+    const { container } = render(
+      <Preview background={background} fill={fill} />,
+    );
+    const preview = container.querySelector<HTMLElement>(
+      "[data-swipe-preview]",
+    );
+    const image = container.querySelector("img");
+    expect(preview?.classList.contains("bg-black")).toBe(true);
+    expect(preview?.className).not.toContain("checkerboard");
+    expect(preview?.style.backgroundColor).toBe("");
+    expect(image?.className).not.toContain("checkerboard");
+    expect(image?.style.backgroundColor).toBe("");
+  },
+);
+
+test("uses video metadata dimensions instead of native thumbnail dimensions", () => {
+  const { container } = render(<Preview videoSizing="natural" />);
+  const image = container.querySelector("img");
+  expect(image?.getAttribute("src")).toBe("/thumbnail.png");
+  expect(image?.getAttribute("width")).toBe("640");
+  expect(image?.getAttribute("height")).toBe("360");
+  expect(image?.style.width).toBe("640px");
+  expect(image?.style.height).toBe("360px");
+  expect(image?.className).toContain("object-contain");
+  expect(image?.className).toContain("max-h-full");
+  expect(image?.className).toContain("max-w-full");
+});
+
+test("fills the available area when zoom-to-fill is active", () => {
+  const { container } = render(<Preview videoSizing="fill" />);
+  const image = container.querySelector("img");
+  expect(image?.style.width).toBe("100%");
+  expect(image?.style.height).toBe("100%");
+  expect(image?.className).toContain("object-contain");
+});
+
+test("uses the video start-expanded preference when there is no active video sizing override", () => {
+  const { result } = renderHook(useFileViewerSettingsActions);
+  act(() => result.current.setVideoStartExpanded(true));
+  const { container, rerender } = render(<Preview />);
+  expect(container.querySelector("img")?.style.width).toBe("100%");
+  rerender(<Preview videoSizing="natural" />);
+  expect(container.querySelector("img")?.style.width).toBe("640px");
+});
+
+test("preserves image background and sizing behavior", () => {
+  const { container } = render(
+    <Preview file={{ ...metadata, mime: "image/png" }} />,
+  );
+  const preview = container.querySelector<HTMLElement>("[data-swipe-preview]");
+  const image = container.querySelector("img");
+  expect(preview?.classList.contains("bg-black")).toBe(false);
+  expect(preview?.style.backgroundColor).not.toBe("");
+  expect(image?.getAttribute("src")).toBe("/file.png");
+  expect(image?.style.width).toBe("");
+  expect(image?.style.height).toBe("");
+});

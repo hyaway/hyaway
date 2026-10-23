@@ -7,6 +7,8 @@ import { ImageViewer } from "./viewers/image-viewer";
 import { viewerFixedHeight } from "./viewers/style-constants";
 import { UnsupportedFileViewer } from "./viewers/unsupported-file-viewer";
 import { VideoViewer } from "./viewers/video-viewer";
+import { MediaSwipeBoundary } from "./viewers/media-swipe-card";
+import { RatingsOverlay } from "./ratings-overlay";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageSwipeNavigation } from "./viewers/use-image-swipe";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
@@ -18,10 +20,22 @@ import {
 import { isImageProjectFile } from "@/lib/mime-utils";
 import { cn } from "@/lib/utils";
 
-export function FileViewerSkeleton() {
+export function FileViewerSkeleton({
+  hasNavigation = false,
+}: {
+  hasNavigation?: boolean;
+}) {
   return (
     <div className={cn("flex items-center justify-center", viewerFixedHeight)}>
-      <Skeleton className="h-full w-full max-w-4xl rounded" />
+      <div
+        className={cn(
+          "relative flex h-full w-full items-center justify-center overflow-hidden",
+          hasNavigation &&
+            "bg-background inset-ring-border rounded-lg shadow-lg inset-ring-1",
+        )}
+      >
+        <Skeleton className="h-full w-full max-w-4xl rounded" />
+      </div>
     </div>
   );
 }
@@ -52,9 +66,19 @@ export function FileViewer({
   const { url: fileUrl, onLoad, onError } = projectFile ? renderUrl : fullUrl;
 
   const isDeleted = data.is_deleted && !data.is_trashed;
+  const ratings = (
+    <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
+      <RatingsOverlay item={data} size="lg" />
+    </div>
+  );
 
   if (isDeleted) {
-    return <DeletedFileViewer data={data} />;
+    return (
+      <div className="relative">
+        <DeletedFileViewer data={data} />
+        {ratings}
+      </div>
+    );
   }
 
   // Determine file type from MIME
@@ -63,42 +87,53 @@ export function FileViewer({
   const isVideo = data.mime.startsWith("video/");
   const isAudio = data.mime.startsWith("audio/");
 
-  if (isImage) {
-    return (
-      <ImageViewer
-        fileUrl={fileUrl}
-        fileId={data.file_id}
-        blurhash={data.blurhash ?? undefined}
-        onLoad={onLoad}
-        onError={onError}
-        navigation={imageNavigation}
-      />
-    );
-  }
+  const content = isImage ? (
+    <ImageViewer
+      fileUrl={fileUrl}
+      fileId={data.file_id}
+      blurhash={data.blurhash ?? undefined}
+      onLoad={onLoad}
+      onError={onError}
+      navigation={imageNavigation}
+    >
+      {ratings}
+    </ImageViewer>
+  ) : isVideo ? (
+    <VideoViewer
+      fileUrl={fileUrl}
+      fileId={data.file_id}
+      mime={data.mime}
+      width={data.width}
+      height={data.height}
+      onLoad={onLoad}
+      onError={onError}
+    >
+      {ratings}
+    </VideoViewer>
+  ) : isAudio ? (
+    <AudioViewer
+      fileUrl={fileUrl}
+      fileId={data.file_id}
+      mime={data.mime}
+      onLoad={onLoad}
+      onError={onError}
+    >
+      {ratings}
+    </AudioViewer>
+  ) : (
+    <div className="relative">
+      <UnsupportedFileViewer fileUrl={fileUrl} mime={data.mime} />
+      {ratings}
+    </div>
+  );
 
-  if (isVideo) {
-    return (
-      <VideoViewer
-        fileUrl={fileUrl}
-        fileId={data.file_id}
-        mime={data.mime}
-        onLoad={onLoad}
-        onError={onError}
-      />
-    );
-  }
-
-  if (isAudio) {
-    return (
-      <AudioViewer
-        fileUrl={fileUrl}
-        fileId={data.file_id}
-        mime={data.mime}
-        onLoad={onLoad}
-        onError={onError}
-      />
-    );
-  }
-
-  return <UnsupportedFileViewer fileUrl={fileUrl} mime={data.mime} />;
+  return (
+    <MediaSwipeBoundary
+      fileId={data.file_id}
+      fileUrl={fileUrl}
+      navigation={imageNavigation}
+    >
+      {content}
+    </MediaSwipeBoundary>
+  );
 }

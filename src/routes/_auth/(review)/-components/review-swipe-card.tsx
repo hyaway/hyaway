@@ -25,20 +25,24 @@ import {
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
 import { cn } from "@/lib/utils";
+import {
+  SWIPE_CARD_DRAG_ELASTIC as DRAG_ELASTIC,
+  SWIPE_CARD_MAX_ROTATION as MAX_ROTATION,
+  SWIPE_CARD_INTENT_START as OVERLAY_START,
+  SWIPE_CARD_EXIT_DURATION,
+  SWIPE_CARD_RETURN_DURATION,
+  SWIPE_CARD_ROTATION_DISTANCE,
+  SWIPE_CARD_STACK_OFFSET,
+  SWIPE_CARD_STACK_SCALE_STEP,
+} from "@/lib/swipe-card-constants";
 
 // Re-export SwipeDirection for consumers that import from this file
 export type { SwipeDirection } from "@/stores/review-settings-store";
 
-/** Distance before overlay starts appearing (as fraction of threshold) */
-const OVERLAY_START = 0.4;
 /** Vertical overlay starts later and ramps faster (higher = later start) */
 const VERTICAL_OVERLAY_START = 0.6;
-/** Max rotation angle in degrees */
-const MAX_ROTATION = 12;
 /** Touch movement (px) before we start a swipe drag */
 const TOUCH_SWIPE_START_DISTANCE = 6;
-/** Drag elasticity - how much the card follows the finger (0-1) */
-const DRAG_ELASTIC = 0.9;
 
 /**
  * CSS selector for interactive elements that should block swipe initiation.
@@ -270,7 +274,7 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
   // Calculate rotation based on horizontal drag
   const rotate = useTransform(
     x,
-    [-200, 0, 200],
+    [-SWIPE_CARD_ROTATION_DISTANCE, 0, SWIPE_CARD_ROTATION_DISTANCE],
     [-MAX_ROTATION, 0, MAX_ROTATION],
   );
 
@@ -297,8 +301,8 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
   };
 
   // Scale for stacked cards (cards behind are slightly smaller)
-  const stackScale = 1 - stackIndex * 0.05;
-  const stackY = stackIndex * 8;
+  const stackScale = 1 - stackIndex * SWIPE_CARD_STACK_SCALE_STEP;
+  const stackY = stackIndex * SWIPE_CARD_STACK_OFFSET;
 
   const handleDragEnd = (
     _event: MouseEvent | TouchEvent | PointerEvent,
@@ -528,8 +532,8 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
           skipAnimationRef.current
             ? { duration: 0 }
             : isExiting
-              ? { duration: 0.2 }
-              : { duration: 0.25, ease: "easeOut" }
+              ? { duration: SWIPE_CARD_EXIT_DURATION }
+              : { duration: SWIPE_CARD_RETURN_DURATION, ease: "easeOut" }
         }
       >
         {/* Card content */}

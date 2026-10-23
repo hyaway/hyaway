@@ -18,6 +18,12 @@ import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
 import { viewerFixedHeight } from "./style-constants";
 import { VidstackZoomButton } from "./vidstack-zoom-button";
+import {
+  MediaSwipeSurface,
+  MediaSwipeUnderCard,
+  MediaSwipeViewport,
+  useMediaSwipe,
+} from "./media-swipe-card";
 import type { VideoMimeType } from "@vidstack/react";
 import { useActiveTheme } from "@/stores/theme-store";
 import { cn } from "@/lib/utils";
@@ -32,8 +38,11 @@ interface VideoViewerProps {
   fileUrl: string;
   fileId: number;
   mime: string;
+  width?: number;
+  height?: number;
   onLoad: () => void;
   onError: () => void;
+  children?: React.ReactNode;
 }
 
 // Vidstack control button for theater mode toggle
@@ -119,9 +128,13 @@ export function VideoViewer({
   fileUrl,
   fileId,
   mime,
+  width,
+  height,
   onLoad,
   onError,
+  children,
 }: VideoViewerProps) {
+  const { onReady, swipe } = useMediaSwipe();
   const activeTheme = useActiveTheme();
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -187,8 +200,12 @@ export function VideoViewer({
           }}
           playsInline
           crossOrigin={true}
-          onCanPlay={onLoad}
+          onCanPlay={() => {
+            onReady();
+            onLoad();
+          }}
           onError={(error) => {
+            swipe.cancel();
             // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
             if (error.code === 2 || error.code === 4) {
               onError();
@@ -196,24 +213,35 @@ export function VideoViewer({
           }}
           autoPlay={initialSettings.autoPlay}
           muted={initialSettings.muted}
-          className={cn(zoomFill && "h-full w-full", "max-h-full max-w-full")}
+          className="h-full max-h-full w-full max-w-full"
         >
-          <MediaProvider
-            mediaProps={{
-              className: cn(
-                zoomFill
-                  ? "h-full! w-full! object-contain"
-                  : "max-h-full! max-w-full! object-contain",
-              ),
-            }}
-          />
-          <VideoPlayerInner
-            zoomFill={zoomFill}
-            isTheater={isTheater}
-            onZoomToggle={toggleZoom}
-            onTheaterToggle={toggleTheater}
-            activeTheme={activeTheme}
-          />
+          <MediaSwipeViewport>
+            <MediaSwipeUnderCard videoSizing={zoomFill ? "fill" : "natural"} />
+            <MediaSwipeSurface className="flex items-center justify-center bg-black">
+              <MediaProvider
+                className="justify-center"
+                mediaProps={{
+                  style: {
+                    width: zoomFill ? "100%" : width,
+                    height: zoomFill ? "100%" : height,
+                  },
+                  className: cn(
+                    zoomFill
+                      ? "h-full! w-full! object-contain"
+                      : "max-h-full! max-w-full! object-contain",
+                  ),
+                }}
+              />
+              <VideoPlayerInner
+                zoomFill={zoomFill}
+                isTheater={isTheater}
+                onZoomToggle={toggleZoom}
+                onTheaterToggle={toggleTheater}
+                activeTheme={activeTheme}
+              />
+              {children}
+            </MediaSwipeSurface>
+          </MediaSwipeViewport>
         </MediaPlayer>
       </div>
     </div>

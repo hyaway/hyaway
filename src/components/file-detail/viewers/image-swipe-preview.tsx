@@ -6,6 +6,7 @@ import { motion } from "motion/react";
 import type { MotionValue } from "motion/react";
 import type { ImageSwipeTarget } from "./use-image-swipe";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
+import { useVideoStartExpanded } from "@/stores/file-viewer-settings-store";
 import {
   RenderFormat,
   useFullFileIdUrl,
@@ -15,17 +16,22 @@ import {
 import { isImageProjectFile } from "@/lib/mime-utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
+import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 
 export function ImageSwipePreview({
   target,
-  x,
+  scale,
+  y,
   imageBackground,
   fillCanvasBackground,
+  videoSizing,
 }: {
   target: ImageSwipeTarget;
-  x: MotionValue<number>;
+  scale: MotionValue<number>;
+  y: MotionValue<number>;
   imageBackground: ImageBackground;
   fillCanvasBackground: boolean;
+  videoSizing?: "natural" | "fill";
 }) {
   const full = useFullFileIdUrl(target.fileId);
   const rendered = useRenderFileIdUrl(target.fileId, {
@@ -36,6 +42,9 @@ export function ImageSwipePreview({
   });
   const thumbnail = useThumbnailUrl(target.fileId);
   const metadata = target.metadata;
+  const isVideo = metadata?.mime.startsWith("video/") ?? false;
+  const videoStartExpanded = useVideoStartExpanded();
+  const fillVideo = videoSizing ? videoSizing === "fill" : videoStartExpanded;
   const media =
     metadata && isImageProjectFile(metadata.mime)
       ? rendered
@@ -62,21 +71,36 @@ export function ImageSwipePreview({
       aria-hidden="true"
       data-swipe-preview={target.fileId}
       className={cn(
-        "pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden",
-        fillCanvasBackground && backgroundClass,
+        "bg-background inset-ring-border pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden rounded-lg shadow-lg inset-ring-1",
+        isVideo ? "bg-black" : fillCanvasBackground && backgroundClass,
       )}
-      style={{ x, ...(fillCanvasBackground ? background : undefined) }}
+      style={{
+        scale,
+        y,
+        ...(!isVideo && fillCanvasBackground ? background : undefined),
+      }}
     >
       <img
         src={media.url}
         alt=""
         draggable={false}
+        width={isVideo ? metadata?.width : undefined}
+        height={isVideo ? metadata?.height : undefined}
         className={cn(
           "block max-h-full max-w-full object-contain select-none",
-          !fillCanvasBackground && backgroundClass,
+          !isVideo && !fillCanvasBackground && backgroundClass,
           failed && "invisible",
         )}
-        style={!fillCanvasBackground ? background : undefined}
+        style={
+          isVideo
+            ? {
+                width: fillVideo ? "100%" : metadata?.width,
+                height: fillVideo ? "100%" : metadata?.height,
+              }
+            : !fillCanvasBackground
+              ? background
+              : undefined
+        }
         onLoad={() => {
           setFailed(false);
           media.onLoad();
@@ -90,6 +114,11 @@ export function ImageSwipePreview({
         <span className="text-muted-foreground absolute text-sm">
           Preview unavailable
         </span>
+      )}
+      {metadata && (
+        <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
+          <RatingsOverlay item={metadata} size="lg" />
+        </div>
       )}
     </motion.div>
   );

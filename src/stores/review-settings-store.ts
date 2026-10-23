@@ -21,6 +21,7 @@ import {
   normalizeOptimizeSizeThresholdMB,
 } from "@/lib/optimize-image-settings";
 import { getNextUniqueName } from "@/lib/unique-name";
+import { SWIPE_CARD_HORIZONTAL_THRESHOLD_PERCENT } from "@/lib/swipe-card-constants";
 
 // #region Types
 
@@ -187,7 +188,8 @@ export type ReviewBindingProfiles = Record<string, ReviewBindingProfile>;
 // #region Defaults
 
 /** Default threshold as percentage of card dimension for left/right swipe */
-export const DEFAULT_HORIZONTAL_THRESHOLD = 20;
+export const DEFAULT_HORIZONTAL_THRESHOLD =
+  SWIPE_CARD_HORIZONTAL_THRESHOLD_PERCENT;
 /** Default threshold as percentage of card dimension for up/down swipe */
 export const DEFAULT_VERTICAL_THRESHOLD = 15;
 /** Minimum threshold percentage for swipe gestures */

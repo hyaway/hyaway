@@ -21,11 +21,13 @@ export interface FileDetailSkeletonProps {
   fileId: number;
   /** Navigation actions to show during loading (e.g., prev/next) */
   prependActions?: Array<FloatingFooterAction>;
+  hasImageNavigation?: boolean;
 }
 
 export function FileDetailSkeleton({
   fileId,
   prependActions,
+  hasImageNavigation = false,
 }: FileDetailSkeletonProps) {
   return (
     <>
@@ -33,7 +35,9 @@ export function FileDetailSkeleton({
         <TagsSidebarSkeleton />
       </RightSidebarPortal>
       <div className="flex min-w-0 flex-1 flex-col gap-2 pb-12 sm:pb-16">
-        <FileViewerSkeleton />
+        <div className="relative -mx-4 sm:-mx-6">
+          <FileViewerSkeleton hasNavigation={hasImageNavigation} />
+        </div>
         <FilePageHeader fileId={fileId} />
         <Separator className="my-2" />
         <div className="flex items-center justify-between gap-2">

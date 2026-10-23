@@ -13,10 +13,19 @@ All notable changes to hyAway are documented here.
 ### Changed
 
 - Image slide navigation now also supports left-mouse dragging, while clicks, double-clicks, and zoomed-in panning keep their existing behavior
+- Image navigation now uses review-style cards with diagonal dragging and tilt, revealing a single previous or next image underneath according to drag direction
+- Media cards now move together with their viewer buttons, player controls, and ratings, with the same release-to-navigate behavior for images, video, and audio
+- Media-card navigation uses Review's saved left/right swipe sensitivities, with a very subtle color tint only when the navigation threshold is crossed and no text or arrows
 
 ### Fixed
 
 - Images no longer briefly disappear when a slide finishes and the incoming preview hands off to the loaded image
+- Theater and fullscreen controls remain visible and clickable above image cards
+- Image viewer controls no longer blink when navigating between files
+- Seeking, adjusting volume, and using player controls no longer trigger accidental file navigation
+- Rapid consecutive card swipes no longer lose a drag that starts while the previous card is still exiting
+- Exposed space around dragged image cards now shows the page background instead of the outgoing image's background color or checkerboard
+- Video card previews now use a black background and display thumbnails at the video's expected size rather than thumbnail size
 
 ---
 

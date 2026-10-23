@@ -15,7 +15,6 @@ import { FileStatusBadges } from "./file-status-badges";
 import { FileUrlsSection } from "./file-urls-section";
 import { FileViewer } from "./file-viewer";
 import { FileViewerSettingsPopover } from "./file-viewer-settings-popover";
-import { RatingsOverlay } from "./ratings-overlay";
 import { ViewingStatisticsTable } from "./viewing-statistics-table";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
@@ -57,7 +56,11 @@ export function FileDetail({
 
   if (isLoading) {
     return (
-      <FileDetailSkeleton fileId={fileId} prependActions={prependActions} />
+      <FileDetailSkeleton
+        fileId={fileId}
+        prependActions={prependActions}
+        hasImageNavigation={!!imageNavigation}
+      />
     );
   }
 
@@ -132,10 +135,6 @@ function FileDetailContent({
       <div className="flex min-w-0 flex-1 flex-col gap-2 pb-12 sm:pb-16">
         <div className="relative -mx-4 sm:-mx-6">
           <FileViewer data={data} imageNavigation={imageNavigation} />
-          {/* Ratings overlay on file viewer */}
-          <div className="pointer-events-none absolute top-2 right-2 z-10 sm:top-3 sm:right-3">
-            <RatingsOverlay item={data} size="lg" />
-          </div>
         </div>
         <FilePageHeader fileId={fileId} />
         <Separator className="my-2" />

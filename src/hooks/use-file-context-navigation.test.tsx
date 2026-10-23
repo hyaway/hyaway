@@ -79,3 +79,22 @@ test("does not let the old global swipe handler navigate image-managed surfaces"
   image.remove();
   expect(navigate).not.toHaveBeenCalled();
 });
+
+test.each(["vds-controls", "vds-slider", "file-metadata"])(
+  "does not immediately navigate swipes outside cards on %s",
+  (className) => {
+    setup();
+    const element = document.createElement("div");
+    element.className = className;
+    document.body.append(element);
+    fireEvent.touchStart(element, {
+      touches: [{ clientX: 250, clientY: 100, identifier: 1 }],
+    });
+    fireEvent.touchMove(element, {
+      touches: [{ clientX: 100, clientY: 100, identifier: 1 }],
+    });
+    fireEvent.touchEnd(element);
+    element.remove();
+    expect(navigate).not.toHaveBeenCalled();
+  },
+);
