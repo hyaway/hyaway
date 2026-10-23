@@ -870,7 +870,7 @@ function InlineViewer({
         className={cn(
           "block select-none",
           loaded
-            ? "opacity-100 transition-opacity duration-300"
+            ? "opacity-100 transition-opacity duration-200"
             : "opacity-0 transition-none",
           imageClassName,
           isExpanded ? "max-w-full" : "max-h-full max-w-full object-contain",
