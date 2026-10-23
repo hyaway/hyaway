@@ -6,6 +6,7 @@ allowBuilds:
   unrs-resolver: false
 onlyBuiltDependencies:
   - esbuild
+minimumReleaseAgeStrict: true
 minimumReleaseAgeExclude:
   - "@tanstack/react-virtual@3.14.22"
   - "@tanstack/virtual-core@3.19.7"
