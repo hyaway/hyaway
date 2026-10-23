@@ -208,7 +208,8 @@ test.each(["video", "audio"] as const)(
     );
     expect(preview?.className).toContain("absolute inset-0");
     expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
-    expect(preview?.style.transform).toBe("");
+    expect(preview?.style.transform).toBe("scale(0.95)");
+    expect(preview?.querySelector("img")?.style.transform).toBe("");
     expect(screen.queryByText("Next", { exact: true })).toBeNull();
     expect(card?.querySelector(".bg-primary\\/15")).toBeNull();
     expect(

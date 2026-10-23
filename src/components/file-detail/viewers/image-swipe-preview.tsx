@@ -73,16 +73,19 @@ export function ImageSwipePreview({
         : undefined;
 
   return (
-    <div
+    <motion.div
       aria-hidden="true"
       data-swipe-preview={target.fileId}
       className={cn(
         "bg-background pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden",
         isVideo ? "bg-black" : fillCanvasBackground && backgroundClass,
       )}
-      style={!isVideo && fillCanvasBackground ? background : undefined}
+      style={{
+        scale,
+        ...(!isVideo && fillCanvasBackground ? background : undefined),
+      }}
     >
-      <motion.img
+      <img
         src={media.url}
         alt=""
         draggable={false}
@@ -93,9 +96,8 @@ export function ImageSwipePreview({
           !isVideo && !fillCanvasBackground && backgroundClass,
           unavailable && "invisible",
         )}
-        style={{
-          scale,
-          ...(!metadata
+        style={
+          !metadata
             ? { width: "100%", height: "100%" }
             : isVideo
               ? {
@@ -104,8 +106,8 @@ export function ImageSwipePreview({
                 }
               : !fillCanvasBackground
                 ? background
-                : undefined),
-        }}
+                : undefined
+        }
         onLoad={() => {
           setFailed(false);
           media.onLoad();
@@ -125,6 +127,6 @@ export function ImageSwipePreview({
           <RatingsOverlay item={metadata} size="lg" />
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

@@ -204,7 +204,7 @@ test.each([
   { mime: "audio/mpeg", fill: true },
   { mime: "audio/mpeg", fill: false },
 ])(
-  "uses a full-size stationary $mime canvas and preserves background placement, fill=$fill",
+  "scales the entire $mime card and preserves background placement, fill=$fill",
   ({ mime, fill }) => {
     const { container } = render(
       <Preview file={{ ...metadata, mime }} fill={fill} />,
@@ -216,8 +216,8 @@ test.each([
     const color = getAverageColorFromBlurhash(metadata.blurhash ?? undefined);
     expect(preview?.className).toContain("absolute inset-0");
     expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
-    expect(preview?.style.transform).toBe("");
-    expect(image?.style.transform).toBe("scale(0.95)");
+    expect(preview?.style.transform).toBe("scale(0.95)");
+    expect(image?.style.transform).toBe("");
     expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
     expect(preview?.style.backgroundColor).toBe(fill ? color : "");
     expect(image?.style.backgroundColor).toBe(fill ? "" : color);
