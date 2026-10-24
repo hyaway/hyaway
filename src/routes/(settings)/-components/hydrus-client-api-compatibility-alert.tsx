@@ -21,7 +21,7 @@ const CLIENT_API_COMPATIBILITY_WARNINGS = [
     label:
       "Your version of Hydrus can be exploited through the Client API. Update to version 692 or newer.",
     link: {
-      href: "https://github.com/hydrusnetwork/hydrus/releases/tag/v692",
+      href: "https://hydrusnetwork.github.io/hydrus/getting_started_installing.html#v691_vuln",
       label: "Read the v692 security notice",
     },
   },
