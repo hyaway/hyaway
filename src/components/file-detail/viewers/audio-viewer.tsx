@@ -61,31 +61,33 @@ export function AudioViewer({
 
   return (
     <div className={cn("flex items-center justify-center", viewerFixedHeight)}>
-      <MediaPlayer
-        title={`🎵${fileId}`}
-        src={{ src: fileUrl, type: mime as AudioMimeType }}
-        playsInline
-        crossOrigin={true}
-        onCanPlay={() => {
-          setControlsSource(fileUrl);
-          onReady();
-          onLoad();
-        }}
-        onError={(error) => {
-          setControlsSource(fileUrl);
-          swipe.cancel();
-          // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
-          if (error.code === 2 || error.code === 4) {
-            onError();
-          }
-        }}
-        autoPlay={initialSettings.autoPlay}
-        muted={initialSettings.muted}
-        className="h-full w-full"
-      >
-        <MediaSwipeViewport>
-          <MediaSwipeUnderCard />
-          <MediaSwipeSurface className="flex items-center justify-center">
+      <MediaSwipeViewport>
+        <MediaSwipeUnderCard />
+        <MediaSwipeSurface className="flex items-center justify-center">
+          <MediaPlayer
+            title={`🎵${fileId}`}
+            src={{ src: fileUrl, type: mime as AudioMimeType }}
+            playsInline
+            crossOrigin={true}
+            onCanPlay={() => {
+              if (!swipe.isActiveCard(swipe.key)) return;
+              setControlsSource(fileUrl);
+              onReady();
+              onLoad();
+            }}
+            onError={(error) => {
+              if (!swipe.isActiveCard(swipe.key)) return;
+              setControlsSource(fileUrl);
+              swipe.cancel();
+              // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
+              if (error.code === 2 || error.code === 4) {
+                onError();
+              }
+            }}
+            autoPlay={initialSettings.autoPlay}
+            muted={initialSettings.muted}
+            className="h-full w-full"
+          >
             <MediaProvider />
             <AudioPlayerLayout
               fileId={fileId}
@@ -99,9 +101,9 @@ export function AudioViewer({
               />
             </AudioPlayerLayout>
             {children}
-          </MediaSwipeSurface>
-        </MediaSwipeViewport>
-      </MediaPlayer>
+          </MediaPlayer>
+        </MediaSwipeSurface>
+      </MediaSwipeViewport>
     </div>
   );
 }

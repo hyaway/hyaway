@@ -12,6 +12,7 @@ import {
 import { isStaticImage } from "@/lib/mime-utils";
 import {
   MB_IN_BYTES,
+  getOptimizedRenderDimensions,
   normalizeOptimizeSizeThresholdMB,
 } from "@/lib/optimize-image-settings";
 import { cn } from "@/lib/utils";
@@ -152,6 +153,8 @@ function OptimizedImage({ renderQuality, ...props }: OptimizedImageProps) {
   const renderDimensions = getOptimizedRenderDimensions(
     props.width,
     props.height,
+    Math.round(window.screen.width * window.devicePixelRatio),
+    Math.round(window.screen.height * window.devicePixelRatio),
   );
 
   if (!renderDimensions) {
@@ -239,25 +242,4 @@ function GalleryImageElement({
       height={height}
     />
   );
-}
-
-function getOptimizedRenderDimensions(
-  width: number | undefined,
-  height: number | undefined,
-) {
-  if (!width || !height) return undefined;
-
-  const screenWidth = Math.round(window.screen.width * window.devicePixelRatio);
-  const screenHeight = Math.round(
-    window.screen.height * window.devicePixelRatio,
-  );
-
-  if (width <= screenWidth && height <= screenHeight) return undefined;
-
-  const scale = Math.min(screenWidth / width, screenHeight / height);
-
-  return {
-    width: Math.round(width * scale),
-    height: Math.round(height * scale),
-  };
 }

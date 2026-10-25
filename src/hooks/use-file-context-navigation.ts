@@ -6,7 +6,10 @@ import { useNavigate } from "@tanstack/react-router";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import type { ImageSwipeNavigation } from "@/components/file-detail/viewers/use-image-swipe";
-import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
+import {
+  usePrefetchFileImage,
+  usePrefetchFileThumbnail,
+} from "@/hooks/use-url-with-api-key";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 
@@ -151,6 +154,8 @@ export function useFileContextNavigation({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [buildParams, contextRoute, navigate, nextId, prevId]);
 
+  usePrefetchFileThumbnail(prevId);
+  usePrefetchFileThumbnail(nextId);
   // Prefetch metadata for adjacent files so navigation feels instant
   const { data: prevData } = useGetSingleFileMetadata(prevId ?? 0);
   const { data: nextData } = useGetSingleFileMetadata(nextId ?? 0);
@@ -201,6 +206,22 @@ export function useFileContextNavigation({
     imageNavigation: {
       previous: prevId === null ? null : { fileId: prevId, metadata: prevData },
       next: nextId === null ? null : { fileId: nextId, metadata: nextData },
+      getAdjacent: (sourceId, direction) => {
+        const index = indexMap?.get(sourceId);
+        if (index === undefined || !fileIds) return null;
+        const adjacentIndex = index + (direction === "previous" ? -1 : 1);
+        if (adjacentIndex < 0 || adjacentIndex >= fileIds.length) return null;
+        const adjacentId = fileIds[adjacentIndex];
+        return {
+          fileId: adjacentId,
+          metadata:
+            adjacentId === prevId
+              ? prevData
+              : adjacentId === nextId
+                ? nextData
+                : undefined,
+        };
+      },
       navigate: (targetId) => {
         cancelKeyboardFrame();
         return navigate({

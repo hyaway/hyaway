@@ -2,14 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, renderHook } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useImageSwipe } from "./use-image-swipe";
 import type { ImageSwipeNavigation } from "./use-image-swipe";
 import type * as MotionModule from "motion/react";
 import {
+  MEDIA_SWIPE_BOUNDARY_MAX_PULL,
+  MEDIA_SWIPE_INTENT_START,
+  MEDIA_SWIPE_MAX_ROTATION,
+  MEDIA_SWIPE_PIVOT_HEIGHT,
   SWIPE_CARD_DRAG_ELASTIC,
-  SWIPE_CARD_MAX_ROTATION,
+  SWIPE_CARD_STACK_SCALE_STEP,
 } from "@/lib/swipe-card-constants";
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
 
@@ -55,15 +65,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup({ enabled = true, next = true } = {}) {
+function setup({ enabled = true, previous = true, next = true } = {}) {
   const viewport = document.createElement("div");
   vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(
     new DOMRect(0, 0, 400, 300),
   );
   const navigate = vi.fn().mockResolvedValue(undefined);
   const navigation: ImageSwipeNavigation = {
-    previous: { fileId: 11 },
+    previous: previous ? { fileId: 11 } : null,
     next: next ? { fileId: 13 } : null,
+    getAdjacent: (id, direction) =>
+      (direction === "next" && !next && id >= 12) ||
+      (direction === "previous" && !previous && id <= 12)
+        ? null
+        : { fileId: id + (direction === "previous" ? -1 : 1) },
     navigate,
   };
   const hook = renderHook(
@@ -96,6 +111,81 @@ function end(viewport: HTMLElement, x: number) {
   fireEvent.touchEnd(viewport, { touches: [], changedTouches: [point(x)] });
 }
 
+test.each(["mouse", "touch"])(
+  "selects on release and lets the next %s drag move immediately without a route or image-load acknowledgement",
+  async (input) => {
+    const viewport = document.createElement("div");
+    vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 400, 300),
+    );
+    const navigate = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() =>
+      useImageSwipe({
+        viewport,
+        fileId: 12,
+        loaded: true,
+        enabled: true,
+        navigation: {
+          previous: { fileId: 11 },
+          next: { fileId: 13 },
+          getAdjacent: (id: number, direction: "previous" | "next") => ({
+            fileId: id + (direction === "previous" ? -1 : 1),
+          }),
+          navigate,
+        },
+      }),
+    );
+    const down = () =>
+      input === "touch"
+        ? start(viewport)
+        : fireEvent.mouseDown(viewport, {
+            clientX: 250,
+            clientY: 100,
+            button: 0,
+            buttons: 1,
+          });
+    const drag = (endX: number) =>
+      input === "touch"
+        ? move(viewport, endX)
+        : fireEvent.mouseMove(window, {
+            clientX: endX,
+            clientY: 100,
+            buttons: 1,
+          });
+    const up = (endX: number) =>
+      input === "touch"
+        ? end(viewport, endX)
+        : fireEvent.mouseUp(window, {
+            clientX: endX,
+            clientY: 100,
+            button: 0,
+          });
+    down();
+    drag(130);
+    up(130);
+    expect(result.current.activeTarget?.fileId).toBe(13);
+    expect(result.current.x.get()).toBe(0);
+    down();
+    drag(130);
+    expect(result.current.x.get()).toBe(-108);
+    expect(result.current.session?.sourceId).toBe(13);
+    expect(result.current.session?.target?.fileId).toBe(14);
+    up(130);
+    expect(result.current.activeTarget?.fileId).toBe(14);
+    expect(result.current.exits.map((exit) => exit.fileId)).toEqual([12, 13]);
+    expect(result.current.exits[0].pose.x.get()).toBe(-108);
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(navigate.mock.calls.map(([id]) => id)).toEqual([14]);
+    down();
+    drag(370);
+    expect(result.current.session?.sourceId).toBe(14);
+    expect(result.current.session?.target?.fileId).toBe(13);
+    up(370);
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(navigate.mock.calls.map(([id]) => id)).toEqual([14, 13]);
+  },
+);
+
 test.each([
   { endX: 130, target: 13, offset: -120 },
   { endX: 370, target: 11, offset: 120 },
@@ -107,25 +197,31 @@ test.each([
     move(viewport, endX);
     expect(result.current.x.get()).toBe(offset * SWIPE_CARD_DRAG_ELASTIC);
     expect(result.current.session?.target?.fileId).toBe(target);
-    expect(result.current.previewScale.get()).toBe(0.95);
+    const exitDistance =
+      400 + 300 * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180);
+    expect(result.current.previewScale.get()).toBeCloseTo(
+      1 -
+        SWIPE_CARD_STACK_SCALE_STEP +
+        SWIPE_CARD_STACK_SCALE_STEP *
+          ((Math.abs(offset) * SWIPE_CARD_DRAG_ELASTIC) / exitDistance) ** 2,
+      5,
+    );
     expect(navigate).not.toHaveBeenCalled();
     end(viewport, endX);
+    expect(result.current.x.get()).toBe(0);
+    expect(result.current.activeTarget?.fileId).toBe(target);
     await act(() => vi.advanceTimersByTimeAsync(220));
     expect(navigate).toHaveBeenCalledExactlyOnceWith(target);
-    expect(Math.abs(result.current.x.get())).toBeGreaterThan(400);
-    expect(Math.sign(result.current.x.get())).toBe(Math.sign(offset));
-    expect(result.current.previewScale.get()).toBe(1);
-    const settled = result.current.x.get();
-
     rerender({ fileId: target, loaded: false, enabled: true });
-    expect(result.current.session?.pendingId).toBe(target);
-    expect(result.current.x.get()).toBe(settled);
+    expect(result.current.activeTarget?.fileId).toBe(target);
+    expect(result.current.x.get()).toBe(0);
     rerender({ fileId: target, loaded: true, enabled: true });
     expect(result.current.session).toBeNull();
     expect(result.current.x.get()).toBe(0);
     expect(result.current.tintOpacity.get()).toBe(0);
-    expect(result.current.previewScale.get()).toBe(0.95);
-    expect(result.current.skipFadeIn).toBe(true);
+    expect(result.current.previewScale.get()).toBe(
+      1 - SWIPE_CARD_STACK_SCALE_STEP,
+    );
   },
 );
 
@@ -163,6 +259,130 @@ test("picks up sensitivity changes without interrupting the current drag", async
   expect(navigate).toHaveBeenCalledExactlyOnceWith(13);
 });
 
+test.each([230, 210, 205, 130, 320, 390, 406, -300])(
+  "grows the underneath card toward the full exit distance at x=%s, independently of swipe sensitivity",
+  (endX) => {
+    act(() => {
+      settings.setThreshold("left", 10);
+      settings.setThreshold("right", 35);
+    });
+    const { viewport, result } = setup();
+    start(viewport);
+    move(viewport, endX);
+    const exitDistance =
+      400 + 300 * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180);
+    const progress = Math.min(
+      1,
+      (Math.abs(endX - 250) * SWIPE_CARD_DRAG_ELASTIC) / exitDistance,
+    );
+    expect(result.current.previewScale.get()).toBeCloseTo(
+      1 -
+        SWIPE_CARD_STACK_SCALE_STEP +
+        SWIPE_CARD_STACK_SCALE_STEP * progress ** 2,
+      5,
+    );
+  },
+);
+
+test.each([
+  { progress: 0.25, growth: 0.0625 },
+  { progress: 0.5, growth: 0.25 },
+  { progress: 0.75, growth: 0.5625 },
+  { progress: 1, growth: 1 },
+])(
+  "accelerates incoming growth at exit progress $progress",
+  ({ progress, growth }) => {
+    const { viewport, result } = setup();
+    const exitDistance =
+      400 + 300 * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180);
+    start(viewport);
+    move(viewport, 250 - (progress * exitDistance) / SWIPE_CARD_DRAG_ELASTIC);
+    expect(result.current.previewScale.get()).toBeCloseTo(
+      1 - SWIPE_CARD_STACK_SCALE_STEP + SWIPE_CARD_STACK_SCALE_STEP * growth,
+      5,
+    );
+  },
+);
+
+test("shrinks the underneath card again when pulling back or reversing direction", () => {
+  const { viewport, result } = setup();
+  start(viewport);
+  move(viewport, 130);
+  const fartherScale = result.current.previewScale.get();
+  expect(fartherScale).toBeGreaterThan(1 - SWIPE_CARD_STACK_SCALE_STEP);
+  expect(fartherScale).toBeLessThan(1);
+  move(viewport, 210);
+  const closerScale = result.current.previewScale.get();
+  expect(closerScale).toBeLessThan(fartherScale);
+  move(viewport, 290);
+  expect(result.current.session?.target?.fileId).toBe(11);
+  expect(result.current.previewScale.get()).toBeCloseTo(closerScale, 5);
+});
+
+test.each(["left", "right"] as const)(
+  "ramps intent toward the saved %s threshold and reverses with the drag",
+  (direction) => {
+    act(() => {
+      settings.setThreshold("left", 10);
+      settings.setThreshold("right", 35);
+    });
+    const { viewport, result, navigate } = setup();
+    const sign = direction === "left" ? -1 : 1;
+    const threshold = direction === "left" ? 40 : 140;
+    const midpoint = (1 + MEDIA_SWIPE_INTENT_START) / 2;
+    start(viewport);
+    for (const [fraction, opacity] of [
+      [MEDIA_SWIPE_INTENT_START / 2, 0],
+      [MEDIA_SWIPE_INTENT_START, 0],
+      [midpoint, 0.5],
+      [1, 1],
+      [1.5, 1],
+      [midpoint, 0.5],
+      [MEDIA_SWIPE_INTENT_START / 2, 0],
+    ]) {
+      move(
+        viewport,
+        250 + (sign * threshold * fraction) / SWIPE_CARD_DRAG_ELASTIC,
+      );
+      expect(result.current.tintOpacity.get()).toBeCloseTo(opacity);
+    }
+    const oppositeThreshold = direction === "left" ? 140 : 40;
+    move(
+      viewport,
+      250 - (sign * oppositeThreshold * midpoint) / SWIPE_CARD_DRAG_ELASTIC,
+    );
+    expect(result.current.tintOpacity.get()).toBeCloseTo(0.5);
+    expect(navigate).not.toHaveBeenCalled();
+  },
+);
+
+test("continues from the dragged scale on the same timeline as the outgoing exit", async () => {
+  const { viewport, result } = setup();
+  start(viewport);
+  move(viewport, 130);
+  const scale = result.current.previewScale.get();
+  expect(result.current.tintOpacity.get()).toBe(1);
+  expect(scale).toBeLessThan(1);
+  end(viewport, 130);
+  expect(result.current.entry?.scale).toBe(scale);
+  expect(result.current.entry?.startTime).toBe(
+    result.current.exits[0].startTime,
+  );
+  const entry = result.current.entry;
+  const activePose = result.current.key;
+  expect(result.current.activeTarget?.fileId).toBe(13);
+  expect(result.current.previewScale.get()).toBe(
+    1 - SWIPE_CARD_STACK_SCALE_STEP,
+  );
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(result.current.entry).toBe(entry);
+  expect(result.current.key).toBe(activePose);
+  expect(result.current.x.get()).toBe(0);
+  expect(result.current.previewScale.get()).toBe(
+    1 - SWIPE_CARD_STACK_SCALE_STEP,
+  );
+});
+
 test("uses the final direction's sensitivity after reversing the drag", async () => {
   act(() => {
     settings.setThreshold("left", 5);
@@ -179,16 +399,9 @@ test("uses the final direction's sensitivity after reversing the drag", async ()
   expect(navigate).not.toHaveBeenCalled();
 });
 
-test.each([
-  { offset: -20, opacity: 0 },
-  { offset: 20, opacity: 0 },
-  { offset: -44, opacity: 0 },
-  { offset: 155, opacity: 0 },
-  { offset: -45, opacity: 1 },
-  { offset: 160, opacity: 1 },
-])(
-  "shows the slight tint only past the saved threshold at offset $offset",
-  ({ offset, opacity }) => {
+test.each([-10, -20, 20, -44, 155, -45, 160])(
+  "ramps the slight tint toward the saved threshold at offset %s",
+  (offset) => {
     act(() => {
       settings.setThreshold("left", 10);
       settings.setThreshold("right", 35);
@@ -196,11 +409,21 @@ test.each([
     const { viewport, result } = setup();
     start(viewport);
     move(viewport, 250 + offset);
+    const threshold = offset < 0 ? 40 : 140;
+    const opacity = Math.max(
+      0,
+      Math.min(
+        1,
+        ((Math.abs(offset) * SWIPE_CARD_DRAG_ELASTIC) / threshold -
+          MEDIA_SWIPE_INTENT_START) /
+          (1 - MEDIA_SWIPE_INTENT_START),
+      ),
+    );
     expect(result.current.tintOpacity.get()).toBeCloseTo(opacity);
   },
 );
 
-test("removes the tint when dragging back below the threshold or reversing direction", () => {
+test("removes the tint when dragging back below its intent start or reversing direction", () => {
   act(() => {
     settings.setThreshold("left", 10);
     settings.setThreshold("right", 35);
@@ -209,11 +432,17 @@ test("removes the tint when dragging back below the threshold or reversing direc
   start(viewport);
   move(viewport, 205);
   expect(result.current.tintOpacity.get()).toBe(1);
-  move(viewport, 230);
+  move(
+    viewport,
+    250 - (40 * MEDIA_SWIPE_INTENT_START) / (2 * SWIPE_CARD_DRAG_ELASTIC),
+  );
   expect(result.current.tintOpacity.get()).toBe(0);
   move(viewport, 410);
   expect(result.current.tintOpacity.get()).toBe(1);
-  move(viewport, 350);
+  move(
+    viewport,
+    250 + (140 * MEDIA_SWIPE_INTENT_START) / (2 * SWIPE_CARD_DRAG_ELASTIC),
+  );
   expect(result.current.tintOpacity.get()).toBe(0);
 });
 
@@ -253,6 +482,9 @@ test.each(["touch", "mouse"])(
           navigation: {
             previous: { fileId: fileId - 1 },
             next: { fileId: fileId + 1 },
+            getAdjacent: (id: number, direction: "previous" | "next") => ({
+              fileId: id + (direction === "previous" ? -1 : 1),
+            }),
             navigate,
           },
         }),
@@ -283,8 +515,9 @@ test.each(["touch", "mouse"])(
     moveDrag();
     endDrag();
     beginDrag();
+    expect(result.current.activeTarget?.fileId).toBe(13);
     moveDrag();
-    await act(() => vi.advanceTimersByTimeAsync(220));
+    await act(() => vi.advanceTimersByTimeAsync(500));
     expect(navigate).toHaveBeenCalledExactlyOnceWith(13);
     rerender({ fileId: 13, loaded: true });
     expect(result.current.x.get()).toBe(-120 * SWIPE_CARD_DRAG_ELASTIC);
@@ -298,53 +531,6 @@ test.each(["touch", "mouse"])(
     endDrag();
     await act(() => vi.advanceTimersByTimeAsync(220));
     expect(navigate.mock.calls.map(([id]) => id)).toEqual([13, 14, 15]);
-  },
-);
-
-test.each(["complete", "multitouch", "blur"])(
-  "handles a buffered flick during exit: %s",
-  async (outcome) => {
-    const viewport = document.createElement("div");
-    vi.spyOn(viewport, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 400, 300),
-    );
-    const navigate = vi.fn().mockResolvedValue(undefined);
-    const { rerender } = renderHook(
-      ({ fileId, loaded }) =>
-        useImageSwipe({
-          viewport,
-          fileId,
-          loaded,
-          enabled: true,
-          navigation: {
-            previous: { fileId: fileId - 1 },
-            next: { fileId: fileId + 1 },
-            navigate,
-          },
-        }),
-      { initialProps: { fileId: 12, loaded: true } },
-    );
-    start(viewport);
-    move(viewport, 130);
-    end(viewport, 130);
-    start(viewport);
-    move(viewport, 130);
-    end(viewport, 130);
-    if (outcome === "multitouch")
-      fireEvent.touchStart(viewport, {
-        touches: [point(150), point(350, 100, 2)],
-      });
-    if (outcome === "blur") fireEvent.blur(window);
-    await act(() => vi.advanceTimersByTimeAsync(220));
-    expect(navigate).toHaveBeenCalledExactlyOnceWith(13);
-    rerender({ fileId: 13, loaded: false });
-    await act(() => vi.advanceTimersByTimeAsync(300));
-    expect(navigate).toHaveBeenCalledExactlyOnceWith(13);
-    rerender({ fileId: 13, loaded: true });
-    await act(() => vi.advanceTimersByTimeAsync(220));
-    expect(navigate.mock.calls.map(([id]) => id)).toEqual(
-      outcome === "complete" ? [13, 14] : [13],
-    );
   },
 );
 
@@ -365,6 +551,9 @@ test("keeps a repeat drag through a viewport change during the hand-off", async 
         navigation: {
           previous: { fileId: fileId - 1 },
           next: { fileId: fileId + 1 },
+          getAdjacent: (id: number, direction: "previous" | "next") => ({
+            fileId: id + (direction === "previous" ? -1 : 1),
+          }),
           navigate,
         },
       }),
@@ -405,17 +594,144 @@ test("uses the review-card distance threshold instead of a short flick shortcut"
   expect(navigate).not.toHaveBeenCalled();
 });
 
-test("resists a boundary and reports it without navigating", async () => {
+test("rubber-bands at a boundary without a toast or navigation", async () => {
   const { viewport, navigate, result } = setup({ next: false });
   start(viewport);
   move(viewport, 150);
-  expect(result.current.x.get()).toBeCloseTo(-20 * SWIPE_CARD_DRAG_ELASTIC);
+  expect(result.current.x.get()).toBeLessThan(0);
+  expect(Math.abs(result.current.x.get())).toBeLessThan(18);
   end(viewport, 150);
   await act(() => vi.advanceTimersByTimeAsync(250));
-  expect(notify).toHaveBeenCalledWith("No next file", { duration: 1500 });
+  expect(notify).not.toHaveBeenCalled();
   expect(result.current.x.get()).toBe(0);
   expect(navigate).not.toHaveBeenCalled();
 });
+
+test.each([
+  { input: "mouse", direction: "previous", sign: 1 },
+  { input: "touch", direction: "previous", sign: 1 },
+  { input: "mouse", direction: "next", sign: -1 },
+  { input: "touch", direction: "next", sign: -1 },
+] as const)(
+  "caps $input pulls beyond the $direction edge without a toast",
+  async ({ input, direction, sign }) => {
+    const { viewport, result, navigate } = setup({
+      previous: direction !== "previous",
+      next: direction !== "next",
+    });
+    if (input === "touch") start(viewport);
+    else
+      fireEvent.mouseDown(viewport, {
+        clientX: 250,
+        clientY: 100,
+        button: 0,
+        buttons: 1,
+      });
+    let previousPull = 0;
+    for (const distance of [100, 1000, 10000]) {
+      const clientX = 250 + sign * distance,
+        clientY = 100 + distance / 2;
+      if (input === "touch") move(viewport, clientX, clientY);
+      else fireEvent.mouseMove(window, { clientX, clientY, buttons: 1 });
+      const pull = Math.hypot(result.current.x.get(), result.current.y.get());
+      expect(pull).toBeGreaterThan(previousPull);
+      expect(pull).toBeLessThan(MEDIA_SWIPE_BOUNDARY_MAX_PULL);
+      expect(Math.sign(result.current.x.get())).toBe(sign);
+      expect(Math.abs(result.current.rotate.get())).toBeLessThanOrEqual(
+        Math.min(
+          1,
+          MEDIA_SWIPE_BOUNDARY_MAX_PULL /
+            (400 + 300 * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180)),
+        ) * MEDIA_SWIPE_MAX_ROTATION,
+      );
+      expect(result.current.session?.target).toBeNull();
+      expect(result.current.tintOpacity.get()).toBe(0);
+      previousPull = pull;
+    }
+    expect(notify).not.toHaveBeenCalled();
+    if (input === "touch") end(viewport, 250 + sign * 10000);
+    else
+      fireEvent.mouseUp(window, {
+        clientX: 250 + sign * 10000,
+        clientY: 5100,
+        button: 0,
+      });
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(result.current.x.get()).toBe(0);
+    expect(result.current.y.get()).toBe(0);
+    expect(result.current.rotate.get()).toBe(0);
+    expect(result.current.exits).toHaveLength(0);
+    expect(result.current.activeTarget).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  },
+);
+
+test.each(["previous", "next"] as const)(
+  "immediately restores normal dragging when reversing away from the %s edge",
+  async (direction) => {
+    const { viewport, result, navigate } = setup({
+      previous: direction !== "previous",
+      next: direction !== "next",
+    });
+    const sign = direction === "previous" ? 1 : -1;
+    start(viewport);
+    move(viewport, 250 + sign * 1000);
+    expect(Math.abs(result.current.x.get())).toBeLessThan(
+      MEDIA_SWIPE_BOUNDARY_MAX_PULL,
+    );
+    move(viewport, 250 - sign * 130);
+    expect(result.current.x.get()).toBe(-sign * 117);
+    expect(result.current.session?.target?.fileId).toBe(
+      direction === "previous" ? 13 : 11,
+    );
+    expect(result.current.tintOpacity.get()).toBe(1);
+    end(viewport, 250 - sign * 130);
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(
+      direction === "previous" ? 13 : 11,
+    );
+    expect(notify).not.toHaveBeenCalled();
+  },
+);
+
+test("rubber-bands in both directions for a single-card context", async () => {
+  const { viewport, result, navigate } = setup({
+    previous: false,
+    next: false,
+  });
+  start(viewport);
+  for (const x of [1250, -750]) {
+    move(viewport, x);
+    expect(result.current.session?.target).toBeNull();
+    expect(Math.abs(result.current.x.get())).toBeLessThan(
+      MEDIA_SWIPE_BOUNDARY_MAX_PULL,
+    );
+  }
+  expect(notify).not.toHaveBeenCalled();
+  end(viewport, -750);
+  await act(() => vi.advanceTimersByTimeAsync(300));
+  expect(result.current.x.get()).toBe(0);
+  expect(navigate).not.toHaveBeenCalled();
+  expect(notify).not.toHaveBeenCalled();
+});
+
+test.each(["previous", "next"] as const)(
+  "does not toast for a small nudge past the %s edge",
+  async (direction) => {
+    const { viewport, navigate } = setup({
+      previous: direction !== "previous",
+      next: direction !== "next",
+    });
+    const endX = 250 + (direction === "previous" ? 20 : -20);
+    start(viewport);
+    move(viewport, endX);
+    end(viewport, endX);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(notify).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
+  },
+);
 
 test.each(["touchcancel", "multitouch", "resize"])(
   "cancels on %s",
@@ -465,6 +781,30 @@ test("ignores touch and mouse drags starting on controls", () => {
   expect(navigate).not.toHaveBeenCalled();
 });
 
+test("suppresses the drag's click but accepts a fresh press on the incoming image or its controls", () => {
+  const { viewport, result } = setup();
+  render(
+    <div onClickCapture={result.current.onClickCapture}>
+      <button type="button">Control</button>
+    </div>,
+    { container: viewport },
+  );
+  const button = viewport.querySelector("button");
+  if (!button) throw new Error("Control did not mount");
+  start(viewport);
+  move(viewport, 130);
+  end(viewport, 130);
+  expect(fireEvent.click(button)).toBe(false);
+  fireEvent.mouseDown(button, {
+    button: 0,
+    buttons: 1,
+    clientX: 100,
+    clientY: 100,
+  });
+  fireEvent.mouseUp(window, { button: 0, clientX: 100, clientY: 100 });
+  expect(fireEvent.click(button)).toBe(true);
+});
+
 test("a different navigation cancels an in-flight slide", async () => {
   const { viewport, navigate, result, rerender } = setup();
   start(viewport);
@@ -475,6 +815,7 @@ test("a different navigation cancels an in-flight slide", async () => {
   expect(navigate).not.toHaveBeenCalled();
   expect(result.current.session).toBeNull();
   expect(result.current.x.get()).toBe(0);
+  expect(result.current.entry).toBeNull();
 });
 
 test("surfaces failed navigation and restores the current image", async () => {
@@ -489,7 +830,7 @@ test("surfaces failed navigation and restores the current image", async () => {
   });
   expect(result.current.session).toBeNull();
   expect(result.current.x.get()).toBe(0);
-  expect(result.current.skipFadeIn).toBe(false);
+  expect(result.current.activeTarget).toBeNull();
 });
 
 test("respects reduced motion for settling", async () => {
@@ -498,13 +839,17 @@ test("respects reduced motion for settling", async () => {
   start(viewport);
   move(viewport, 150);
   expect(result.current.previewScale.get()).toBe(1);
+  expect(result.current.y.get()).toBe(0);
+  expect(result.current.rotate.get()).toBe(0);
   end(viewport, 150);
-  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(result.current.entry).toBeNull();
+  expect(result.current.exits).toHaveLength(0);
+  await act(() => vi.advanceTimersByTimeAsync(20));
   expect(navigate).toHaveBeenCalledExactlyOnceWith(13);
   expect(result.current.previewScale.get()).toBe(1);
 });
 
-test("ignores additional swipes while a navigation is settling or loading", async () => {
+test("accepts additional swipes while previous images are loading", async () => {
   const { viewport, navigate, result } = setup();
   start(viewport);
   move(viewport, 150);
@@ -517,15 +862,14 @@ test("ignores additional swipes while a navigation is settling or loading", asyn
   move(viewport, 370);
   end(viewport, 370);
   await act(() => vi.advanceTimersByTimeAsync(500));
-  expect(navigate).toHaveBeenCalledExactlyOnceWith(13);
-  expect(result.current.session?.pendingId).toBe(13);
+  expect(navigate.mock.calls.map(([id]) => id)).toEqual([12, 11]);
+  expect(result.current.activeTarget?.fileId).toBe(11);
 });
 
 test("cancels an unfinished slide on unmount", async () => {
   const { viewport, navigate, unmount } = setup();
   start(viewport);
   move(viewport, 150);
-  end(viewport, 150);
   unmount();
   await act(() => vi.advanceTimersByTimeAsync(500));
   expect(navigate).not.toHaveBeenCalled();
@@ -635,17 +979,130 @@ test("leaves normal mouse clicks and zoomed mouse panning alone", async () => {
 });
 
 test.each([
-  { endX: 130, endY: 160, rotation: (-108 / 200) * SWIPE_CARD_MAX_ROTATION },
-  { endX: -1000, endY: 200, rotation: -SWIPE_CARD_MAX_ROTATION },
+  { endX: 130, endY: 160 },
+  { endX: -1000, endY: 200 },
 ])(
-  "follows diagonal movement with review elasticity and tilt $rotation",
-  ({ endX, endY, rotation }) => {
+  "derives a lower-pivot arc from horizontal movement to $endX",
+  ({ endX, endY }) => {
     const { viewport, result } = setup();
     start(viewport);
     move(viewport, endX, endY);
+    const distance =
+      400 + 300 * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180);
+    const rotation =
+      Math.max(
+        -1,
+        Math.min(1, ((endX - 250) * SWIPE_CARD_DRAG_ELASTIC) / distance),
+      ) * MEDIA_SWIPE_MAX_ROTATION;
     expect(result.current.x.get()).toBe((endX - 250) * SWIPE_CARD_DRAG_ELASTIC);
-    expect(result.current.y.get()).toBe((endY - 100) * SWIPE_CARD_DRAG_ELASTIC);
+    expect(result.current.y.get()).toBeCloseTo(
+      300 *
+        MEDIA_SWIPE_PIVOT_HEIGHT *
+        (1 - Math.cos((rotation * Math.PI) / 180)),
+    );
     expect(result.current.rotate.get()).toBeCloseTo(rotation);
+  },
+);
+
+test.each(["mouse", "touch"])(
+  "ignores vertical %s movement and mirrors the lower-pivot arc on reversal",
+  (input) => {
+    const { viewport, result, navigate } = setup();
+    if (input === "touch") start(viewport);
+    else
+      fireEvent.mouseDown(viewport, {
+        clientX: 250,
+        clientY: 100,
+        button: 0,
+        buttons: 1,
+      });
+    const moveTo = (clientX: number, clientY: number) => {
+      if (input === "touch") move(viewport, clientX, clientY);
+      else fireEvent.mouseMove(window, { clientX, clientY, buttons: 1 });
+    };
+    moveTo(130, 140);
+    const arcY = result.current.y.get();
+    expect(arcY).toBeGreaterThan(0);
+    moveTo(130, -200);
+    expect(result.current.y.get()).toBe(arcY);
+    moveTo(250, 100);
+    expect(result.current.x.get()).toBe(0);
+    expect(result.current.y.get()).toBe(0);
+    expect(result.current.rotate.get()).toBe(0);
+    moveTo(370, 0);
+    expect(result.current.y.get()).toBe(arcY);
+    moveTo(-50, 200);
+    expect(result.current.x.get()).toBe(-270);
+    const rotation =
+      (270 /
+        (400 + 300 * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180))) *
+      MEDIA_SWIPE_MAX_ROTATION;
+    const arcAt270 =
+      300 *
+      MEDIA_SWIPE_PIVOT_HEIGHT *
+      (1 - Math.cos((rotation * Math.PI) / 180));
+    expect(result.current.y.get()).toBeCloseTo(arcAt270);
+    expect(result.current.rotate.get()).toBeCloseTo(-rotation);
+    moveTo(550, 0);
+    expect(result.current.x.get()).toBe(270);
+    expect(result.current.y.get()).toBeCloseTo(arcAt270);
+    expect(result.current.rotate.get()).toBeCloseTo(rotation);
+    expect(navigate).not.toHaveBeenCalled();
+  },
+);
+
+test("caps the whole arc at a navigation boundary without following vertical movement", () => {
+  const { viewport, result } = setup({ next: false });
+  start(viewport);
+  move(viewport, 150, 150);
+  const rotation =
+    (18 / (400 + 300 * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180))) *
+    MEDIA_SWIPE_MAX_ROTATION;
+  const verticalPull =
+    300 * MEDIA_SWIPE_PIVOT_HEIGHT * (1 - Math.cos((rotation * Math.PI) / 180));
+  const damping =
+    MEDIA_SWIPE_BOUNDARY_MAX_PULL /
+    (MEDIA_SWIPE_BOUNDARY_MAX_PULL + Math.hypot(18, verticalPull));
+  expect(result.current.x.get()).toBeCloseTo(-18 * damping);
+  expect(result.current.y.get()).toBeCloseTo(verticalPull * damping);
+  expect(result.current.rotate.get()).toBeCloseTo(-rotation * damping);
+  move(viewport, 150, -500);
+  expect(result.current.x.get()).toBeCloseTo(-18 * damping);
+  expect(result.current.y.get()).toBeCloseTo(verticalPull * damping);
+});
+
+test.each([-1, 1])(
+  "continues rotation past the navigation threshold to the exit in direction %s",
+  (sign) => {
+    const { viewport, result } = setup();
+    const distance =
+      400 + 300 * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180);
+    start(viewport);
+    let previousRotation = 0;
+    for (const x of [100, 200, 300, distance]) {
+      move(viewport, 250 + (sign * x) / SWIPE_CARD_DRAG_ELASTIC);
+      const rotation = result.current.rotate.get();
+      expect(Math.abs(rotation)).toBeGreaterThan(previousRotation);
+      expect(rotation).toBeCloseTo(
+        (sign * x * MEDIA_SWIPE_MAX_ROTATION) / distance,
+      );
+      previousRotation = Math.abs(rotation);
+    }
+    expect(result.current.rotate.get()).toBeCloseTo(
+      sign * MEDIA_SWIPE_MAX_ROTATION,
+    );
+    move(viewport, 250 + sign * 120);
+    const releasedRotation = result.current.rotate.get();
+    const releasedY = result.current.y.get();
+    end(viewport, 250 + sign * 120);
+    const exit = result.current.exits[0];
+    expect(exit.pose.rotate.get()).toBe(releasedRotation);
+    expect(exit.targetRotate).toBe(sign * MEDIA_SWIPE_MAX_ROTATION);
+    expect(Math.abs(exit.targetRotate)).toBeGreaterThan(
+      Math.abs(releasedRotation),
+    );
+    expect(exit.targetY).toBeGreaterThan(releasedY);
+    expect(exit.targetX).toBe(sign * distance);
   },
 );
 
@@ -664,8 +1121,11 @@ test("vertical movement after horizontal intent cannot trigger navigation", asyn
   const { viewport, result, navigate } = setup();
   start(viewport);
   move(viewport, 230);
+  const arcY = result.current.y.get();
+  move(viewport, 230, 400);
+  expect(result.current.y.get()).toBe(arcY);
   move(viewport, 220, 400);
-  expect(result.current.y.get()).toBe(300 * SWIPE_CARD_DRAG_ELASTIC);
+  expect(result.current.y.get()).toBeGreaterThan(arcY);
   end(viewport, 220);
   await act(() => vi.advanceTimersByTimeAsync(250));
   expect(navigate).not.toHaveBeenCalled();

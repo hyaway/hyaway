@@ -8,6 +8,37 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-10-25
+
+### Changed
+
+- Upcoming image cards use optimized screen-sized renders for eligible large images, while the active viewer keeps its original quality
+- Image-viewer menu buttons stay in place while swiping between images
+- Incoming media cards hold near their starting size longer and accelerate to full size with a quadratic ease-in curve
+- Image-card backgrounds stay opaque during swipes, while the swipe-intent tint remains
+- File-viewer drags follow a shallow lower-pivot arc instead of drifting with vertical pointer movement, with restrained tilt that continues through the full exit rather than stopping near the swipe threshold; Review's four-direction gestures are unchanged
+- Dragging past the first or last file now gives a small rubber-band pull and returns to the same card, without a boundary toast
+
+### Fixed
+
+- Loaded swipe images no longer drop back to thumbnail quality on release or when revisiting a cached image
+- Swiping into a loading image now shows its thumbnail until the full image is ready, without pausing navigation or changing the fitted size
+- The viewer section uses the full image average color and keeps it through swipe release, incoming-card growth, and loading
+- Incoming image previews reserve their size before loading, preventing the colored image area from appearing only after a first-time swipe
+- Switching images in theater or fullscreen no longer shows an automatic zoom-level notification; manual zoom feedback is preserved
+
+---
+
+## 2026-10-24
+
+### Fixed
+
+- Incoming images no longer pause and snap to full size on release while navigation is rendering
+- Media swipes now use independently keyed cards like Review: outgoing cards finish their animation without blocking the next image or drag, including while navigation or loading is still catching up
+- The underneath media card grows early with a front-loaded curve, then gently settles to full size as the outgoing card leaves; swipe sensitivity still controls when navigation commits
+
+---
+
 ## 2026-10-23
 
 ### Changed

@@ -7,17 +7,31 @@ import {
   useContext,
   useImperativeHandle,
   useLayoutEffect,
+  useRef,
   useState,
 } from "react";
-import { motion } from "motion/react";
+import { motion, useMotionTemplate, useMotionValue } from "motion/react";
 import { useImageSwipe } from "./use-image-swipe";
 import { ImageSwipePreview } from "./image-swipe-preview";
-import type { ImageSwipeNavigation } from "./use-image-swipe";
+import type { ImageSwipeNavigation, MediaSwipeExit } from "./use-image-swipe";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { cn } from "@/lib/utils";
+import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
+import {
+  MEDIA_SWIPE_TINT_MAX_OPACITY,
+  SWIPE_CARD_EXIT_DURATION,
+  SWIPE_CARD_GROWTH_EASING,
+} from "@/lib/swipe-card-constants";
+
+const EXIT_TIMING = {
+  duration: SWIPE_CARD_EXIT_DURATION * 1000,
+  easing: "cubic-bezier(0, 0, 0.58, 1)",
+  fill: "both",
+} satisfies KeyframeAnimationOptions;
 
 interface MediaSwipeState {
   swipe: ReturnType<typeof useImageSwipe>;
@@ -27,6 +41,8 @@ interface MediaSwipeState {
   onReady: () => void;
   imageBackground: ImageBackground;
   cycleImageBackground: () => void;
+  activePreview: ImageSwipeNavigation["previous"];
+  viewportStyle: CSSProperties;
 }
 
 const MediaSwipeContext = createContext<MediaSwipeState | null>(null);
@@ -74,6 +90,8 @@ function MediaSwipeProvider({
     fileId: number;
     fileUrl: string;
   } | null>(null);
+  const sourceRef = useRef({ fileId, fileUrl });
+  sourceRef.current = { fileId, fileUrl };
   const swipe = useImageSwipe({
     viewport,
     fileId,
@@ -81,15 +99,33 @@ function MediaSwipeProvider({
     enabled,
     loaded: ready?.fileId === fileId && ready.fileUrl === fileUrl,
   });
-  const onReady = useCallback(
-    () =>
-      setReady((current) =>
-        current?.fileId === fileId && current.fileUrl === fileUrl
-          ? current
-          : { fileId, fileUrl },
-      ),
-    [fileId, fileUrl],
+  const backgroundTarget = swipe.session?.target ?? swipe.activeTarget;
+  const { data: backgroundMetadata } = useGetSingleFileMetadata(
+    backgroundTarget?.fileId ?? fileId,
   );
+  const metadata = backgroundMetadata ?? backgroundTarget?.metadata;
+  const averageColor = metadata?.mime.startsWith("video/")
+    ? undefined
+    : getAverageColorFromBlurhash(metadata?.blurhash ?? undefined);
+  const viewportStyle: CSSProperties =
+    imageBackground === "average" && averageColor
+      ? {
+          backgroundColor: averageColor,
+        }
+      : {};
+  const onReady = useCallback(() => {
+    if (
+      !swipe.isActiveCard(swipe.key) ||
+      sourceRef.current.fileId !== fileId ||
+      sourceRef.current.fileUrl !== fileUrl
+    )
+      return;
+    setReady((current) =>
+      current?.fileId === fileId && current.fileUrl === fileUrl
+        ? current
+        : { fileId, fileUrl },
+    );
+  }, [fileId, fileUrl, swipe.key, swipe.isActiveCard]);
   return (
     <MediaSwipeContext
       value={{
@@ -100,6 +136,14 @@ function MediaSwipeProvider({
         onReady,
         imageBackground,
         cycleImageBackground,
+        viewportStyle,
+        activePreview:
+          swipe.activeTarget &&
+          (swipe.activeTarget.fileId !== fileId ||
+            ready?.fileId !== fileId ||
+            ready.fileUrl !== fileUrl)
+            ? swipe.activeTarget
+            : null,
       }}
     >
       {children}
@@ -145,15 +189,17 @@ export function MediaSwipeViewport({
   children: ReactNode;
   className?: string;
 }) {
-  const { swipe, navigation, setViewport, setEnabled } = useMediaSwipe();
+  const { swipe, navigation, setViewport, setEnabled, viewportStyle } =
+    useMediaSwipe();
   useLayoutEffect(() => setEnabled(true), [setEnabled]);
   return (
     <div
       ref={setViewport}
       data-media-swipe=""
       onClickCapture={swipe.onClickCapture}
+      style={viewportStyle}
       className={cn(
-        "group relative h-full w-full overflow-hidden",
+        "bg-background group relative h-full w-full overflow-hidden",
         navigation && "touch-pan-y touch-pinch-zoom",
         swipe.session ? "cursor-grabbing" : navigation && "cursor-grab",
         className,
@@ -173,10 +219,9 @@ export function MediaSwipeSurface({
   className?: string;
   style?: CSSProperties;
 }) {
-  const { swipe, navigation } = useMediaSwipe();
+  const { navigation } = useMediaSwipe();
   return (
-    <motion.div
-      data-swipe-card=""
+    <MediaSwipeCard
       className={cn(
         "bg-background relative z-10 h-full w-full overflow-hidden",
         navigation && "inset-ring-border rounded-lg shadow-lg inset-ring-1",
@@ -184,14 +229,220 @@ export function MediaSwipeSurface({
       )}
       style={{
         ...style,
-        x: swipe.x,
-        y: swipe.y,
-        rotate: swipe.rotate,
       }}
     >
-      {children}
+      <MediaSwipeContent>{children}</MediaSwipeContent>
       <MediaSwipeTint />
+    </MediaSwipeCard>
+  );
+}
+
+interface CardFrame {
+  key: number;
+  entry: MediaSwipeState["swipe"]["entry"];
+  state: MediaSwipeState;
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}
+
+export function MediaSwipeCard({
+  children,
+  className,
+  style,
+  active = true,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+  active?: boolean;
+}) {
+  const state = useMediaSwipe();
+  const { swipe } = state;
+  const [frames, setFrames] = useState<Array<CardFrame>>(() => [
+    {
+      key: swipe.key,
+      entry: active ? swipe.entry : null,
+      state,
+      children,
+      className,
+      style,
+    },
+  ]);
+  const current = frames.at(-1);
+  if (
+    current?.key !== swipe.key ||
+    current.state !== state ||
+    current.children !== children ||
+    current.className !== className ||
+    current.style !== style ||
+    current.entry !== (active ? swipe.entry : null)
+  ) {
+    setFrames([
+      ...frames.filter(
+        (frame) =>
+          active && swipe.exits.some((exit) => exit.pose.key === frame.key),
+      ),
+      {
+        key: swipe.key,
+        entry: active ? swipe.entry : null,
+        state,
+        children,
+        className,
+        style,
+      },
+    ]);
+  }
+  return frames.map((frame) => (
+    <MediaSwipeCardFrame
+      key={frame.key}
+      frame={frame}
+      exit={
+        active
+          ? swipe.exits.find((exit) => exit.pose.key === frame.key)
+          : undefined
+      }
+      onExitComplete={swipe.removeExit}
+    />
+  ));
+}
+
+function MediaSwipeCardFrame({
+  frame,
+  exit,
+  onExitComplete,
+}: {
+  frame: CardFrame;
+  exit?: MediaSwipeExit;
+  onExitComplete: (key: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const entryAnimationRef = useRef<Animation | null>(null);
+  const { swipe } = frame.state;
+  const translate = useMotionTemplate`${swipe.x}px ${swipe.y}px`;
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    // MotionStyle omits native translate; keep it separate from rotation.
+    node.style.translate = translate.get();
+    return translate.on("change", (value) => {
+      node.style.translate = value;
+    });
+  }, [translate]);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    const entry = frame.entry;
+    if (!node || !entry || entry.scale >= 1) return;
+    const animation = node.animate(
+      [
+        {
+          scale: String(entry.scale),
+          easing: `cubic-bezier(${SWIPE_CARD_GROWTH_EASING.join(",")})`,
+        },
+        { scale: "1" },
+      ],
+      EXIT_TIMING,
+    );
+    animation.startTime = entry.startTime;
+    entryAnimationRef.current = animation;
+    animation.addEventListener(
+      "finish",
+      () => {
+        if (entryAnimationRef.current !== animation) return;
+        animation.cancel();
+        entryAnimationRef.current = null;
+      },
+      { once: true },
+    );
+    return () => {
+      animation.cancel();
+      if (entryAnimationRef.current === animation)
+        entryAnimationRef.current = null;
+    };
+  }, [frame.entry]);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node || !exit) return;
+    for (const media of node.querySelectorAll("video, audio")) {
+      if (media instanceof HTMLMediaElement && !media.paused) media.pause();
+    }
+    const pose = exit.pose;
+    const from = `${pose.x.get()}px ${pose.y.get()}px`;
+    const to = `${exit.targetX}px ${exit.targetY}px`;
+    const animation = node.animate(
+      [
+        { translate: from, transform: `rotate(${pose.rotate.get()}deg)` },
+        { translate: to, transform: `rotate(${exit.targetRotate}deg)` },
+      ],
+      EXIT_TIMING,
+    );
+    animation.startTime = exit.startTime;
+    animation.addEventListener("finish", () => onExitComplete(frame.key), {
+      once: true,
+    });
+    return () => {
+      animation.cancel();
+      onExitComplete(frame.key);
+    };
+  }, [exit, frame.key, onExitComplete]);
+  return (
+    <motion.div
+      ref={ref}
+      data-swipe-card={exit ? undefined : ""}
+      data-swipe-exit={exit ? exit.fileId : undefined}
+      aria-hidden={exit ? true : undefined}
+      inert={!!exit}
+      className={cn(frame.className, exit && "pointer-events-none")}
+      style={{
+        ...frame.style,
+        rotate: swipe.rotate,
+        ...(exit
+          ? {
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              zIndex: 20,
+              pointerEvents: "none",
+            }
+          : undefined),
+      }}
+    >
+      <MediaSwipeContext value={frame.state}>
+        {frame.children}
+      </MediaSwipeContext>
     </motion.div>
+  );
+}
+
+export function MediaSwipeContent({ children }: { children: ReactNode }) {
+  const { activePreview, imageBackground } = useMediaSwipe();
+  const fillCanvasBackground = useFillCanvasBackground();
+  const scale = useMotionValue(1);
+  return (
+    <>
+      <div
+        className={cn("contents", activePreview && "invisible")}
+        inert={!!activePreview}
+      >
+        {children}
+      </div>
+      {activePreview && (
+        <div
+          className="pointer-events-none absolute inset-0 z-10"
+          data-swipe-active=""
+        >
+          <ImageSwipePreview
+            key={activePreview.fileId}
+            target={activePreview}
+            kind="active"
+            scale={scale}
+            imageBackground={imageBackground}
+            fillCanvasBackground={fillCanvasBackground}
+          />
+        </div>
+      )}
+    </>
   );
 }
 
@@ -202,8 +453,13 @@ export function MediaSwipeTint() {
     <motion.div
       aria-hidden="true"
       data-swipe-tint=""
-      className="bg-primary/5 pointer-events-none absolute inset-0 z-10"
-      style={{ opacity: swipe.tintOpacity } as CSSProperties}
+      className="pointer-events-none absolute inset-0 z-10"
+      style={
+        {
+          opacity: swipe.tintOpacity,
+          backgroundColor: `color-mix(in oklab, var(--primary) ${MEDIA_SWIPE_TINT_MAX_OPACITY * 100}%, transparent)`,
+        } as CSSProperties
+      }
     />
   );
 }

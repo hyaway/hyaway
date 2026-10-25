@@ -13,7 +13,19 @@ import {
   HYDRUS_API_HEADER_ACCESS_KEY,
   HYDRUS_API_HEADER_SESSION_KEY,
 } from "@/integrations/hydrus-api/models";
-import { isStaticImage } from "@/lib/mime-utils";
+import {
+  isImageProjectFile,
+  isRenderableImage,
+  isStaticImage,
+} from "@/lib/mime-utils";
+import {
+  MB_IN_BYTES,
+  getOptimizedRenderDimensions,
+} from "@/lib/optimize-image-settings";
+import {
+  useGalleryOptimizeSizeThresholdMB,
+  useGalleryRenderQuality,
+} from "@/stores/gallery-settings-store";
 import { refreshSessionKey } from "@/integrations/hydrus-api/clients/session-key-client";
 
 // Shared probe state to avoid hundreds of HEAD requests when many images fail at once
@@ -107,21 +119,32 @@ const useMediaUrlWithRetry = (baseUrl: string) => {
 };
 
 /**
- * Hook that prefetches a static image into the browser cache.
- * No-ops for non-image MIME types or when metadata is undefined.
+ * Prefetch the same source used by an incoming image card.
+ * No-ops for non-renderable files or when metadata is undefined.
  */
 export function usePrefetchFileImage(metadata: FileMetadata | undefined): void {
-  const apiEndpoint = useApiEndpoint();
-  const url = useUrlWithApiKey(
-    `${apiEndpoint}/get_files/file?file_id=${metadata?.file_id ?? 0}`,
-  );
+  const { url } = useImagePreviewUrl(metadata?.file_id ?? 0, metadata);
 
   useEffect(() => {
-    if (!metadata || !isStaticImage(metadata.mime)) return;
+    if (!metadata || !isRenderableImage(metadata.mime)) return;
     const img = new Image();
     img.fetchPriority = "low";
     img.src = url;
   }, [metadata, url]);
+}
+
+export function usePrefetchFileThumbnail(fileId: number | null): void {
+  const apiEndpoint = useApiEndpoint();
+  const url = useUrlWithApiKey(
+    `${apiEndpoint}/get_files/thumbnail?file_id=${fileId ?? 0}`,
+  );
+
+  useEffect(() => {
+    if (!fileId) return;
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = url;
+  }, [fileId, url]);
 }
 
 export const useFullFileIdUrl = (fileId: number) => {
@@ -211,6 +234,41 @@ export const useRenderFileIdUrl = (
 
   return useMediaUrlWithRetry(`${apiEndpoint}/get_files/render?${params}`);
 };
+
+export function useImagePreviewUrl(
+  fileId: number,
+  metadata: FileMetadata | undefined,
+) {
+  const renderQuality = useGalleryRenderQuality();
+  const sizeThresholdMB = useGalleryOptimizeSizeThresholdMB();
+  const renderDimensions = getOptimizedRenderDimensions(
+    metadata?.width,
+    metadata?.height,
+    Math.round(window.screen.width * window.devicePixelRatio),
+    Math.round(window.screen.height * window.devicePixelRatio),
+  );
+  const projectFile = !!metadata && isImageProjectFile(metadata.mime);
+  const optimize =
+    !!metadata &&
+    isStaticImage(metadata.mime) &&
+    (metadata.num_frames ?? 0) <= 1 &&
+    metadata.size != null &&
+    metadata.size > sizeThresholdMB * MB_IN_BYTES &&
+    !!renderDimensions;
+  const useRenderedImage = projectFile || optimize;
+  const projectDimensions =
+    projectFile && metadata.width && metadata.height
+      ? { width: metadata.width, height: metadata.height }
+      : undefined;
+  const full = useFullFileIdUrl(fileId);
+  const rendered = useRenderFileIdUrl(fileId, {
+    renderFormat: RenderFormat.WEBP,
+    renderQuality: useRenderedImage && renderDimensions ? renderQuality : 95,
+    ...(useRenderedImage ? (renderDimensions ?? projectDimensions) : undefined),
+  });
+
+  return useRenderedImage ? rendered : full;
+}
 
 /**
  * Get a static rendered file URL (non-reactive, single use).

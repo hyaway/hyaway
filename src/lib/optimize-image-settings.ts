@@ -5,6 +5,30 @@ export const MB_IN_BYTES = 1024 * 1024;
 export const MIN_OPTIMIZE_SIZE_THRESHOLD_MB = 0;
 export const MAX_OPTIMIZE_SIZE_THRESHOLD_MB = 20;
 
+export function getOptimizedRenderDimensions(
+  width: number | undefined,
+  height: number | undefined,
+  maxWidth: number,
+  maxHeight: number,
+) {
+  if (
+    !width ||
+    !height ||
+    width < 0 ||
+    height < 0 ||
+    maxWidth <= 0 ||
+    maxHeight <= 0
+  )
+    return undefined;
+  if (width <= maxWidth && height <= maxHeight) return undefined;
+
+  const scale = Math.min(maxWidth / width, maxHeight / height);
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
 export function normalizeOptimizeSizeThresholdMB(sizeMB: number) {
   const clamped = Math.min(
     MAX_OPTIMIZE_SIZE_THRESHOLD_MB,

@@ -16,6 +16,7 @@ import {
 import { IconArrowsMaximize, IconArrowsMinimize } from "@tabler/icons-react";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
+import { toast } from "sonner";
 import { viewerFixedHeight } from "./style-constants";
 import { VidstackZoomButton } from "./vidstack-zoom-button";
 import { VideoPoster } from "./video-poster";
@@ -25,7 +26,7 @@ import {
   MediaSwipeViewport,
   useMediaSwipe,
 } from "./media-swipe-card";
-import type { VideoMimeType } from "@vidstack/react";
+import type { MediaPlayerInstance, VideoMimeType } from "@vidstack/react";
 import { useActiveTheme } from "@/stores/theme-store";
 import { cn } from "@/lib/utils";
 import { getVideoPlayerMimeType } from "@/lib/mime-utils";
@@ -139,6 +140,17 @@ export function VideoViewer({
   const activeTheme = useActiveTheme();
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<MediaPlayerInstance | null>(null);
+  const syncFullscreen = useCallback(() => {
+    playerRef.current?.dispatch("fullscreen-change", {
+      detail: document.fullscreenElement === containerRef.current,
+    });
+  }, []);
+  useEffect(() => {
+    document.addEventListener("fullscreenchange", syncFullscreen);
+    return () =>
+      document.removeEventListener("fullscreenchange", syncFullscreen);
+  }, [syncFullscreen]);
 
   // Theater mode (null = normal view)
   const [isTheater, setIsTheater] = useState(false);
@@ -189,36 +201,70 @@ export function VideoViewer({
       className={cn(
         "group relative flex items-center justify-center overflow-hidden",
         getContainerClass(),
+        "[&:fullscreen]:h-dvh [&:fullscreen]:w-dvw",
       )}
       data-video-theater={isTheater || undefined}
     >
       <div className={cn("flex h-full w-full items-center justify-center")}>
-        <MediaPlayer
-          title={`🎞️${fileId}`}
-          src={{
-            src: fileUrl,
-            type: getVideoPlayerMimeType(mime) as VideoMimeType,
-          }}
-          playsInline
-          crossOrigin={true}
-          onCanPlay={() => {
-            onReady();
-            onLoad();
-          }}
-          onError={(error) => {
-            swipe.cancel();
-            // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
-            if (error.code === 2 || error.code === 4) {
-              onError();
-            }
-          }}
-          autoPlay={initialSettings.autoPlay}
-          muted={initialSettings.muted}
-          className="h-full max-h-full w-full max-w-full"
-        >
-          <MediaSwipeViewport>
-            <MediaSwipeUnderCard videoSizing={zoomFill ? "fill" : "natural"} />
-            <MediaSwipeSurface className="flex items-center justify-center bg-black">
+        <MediaSwipeViewport>
+          <MediaSwipeUnderCard videoSizing={zoomFill ? "fill" : "natural"} />
+          <MediaSwipeSurface className="flex items-center justify-center bg-black">
+            <MediaPlayer
+              ref={(player) => {
+                if (!player) return;
+                playerRef.current = player;
+                syncFullscreen();
+                return () => {
+                  if (playerRef.current === player) playerRef.current = null;
+                };
+              }}
+              title={`🎞️${fileId}`}
+              src={{
+                src: fileUrl,
+                type: getVideoPlayerMimeType(mime) as VideoMimeType,
+              }}
+              playsInline
+              crossOrigin={true}
+              onCanPlay={() => {
+                if (!swipe.isActiveCard(swipe.key)) return;
+                onReady();
+                onLoad();
+              }}
+              onMediaEnterFullscreenRequest={(target, event) => {
+                if (target === "provider") return;
+                if (!containerRef.current?.requestFullscreen) return;
+                event.preventDefault();
+                void containerRef.current
+                  .requestFullscreen()
+                  .catch((error: unknown) => {
+                    toast.error("Could not enter fullscreen", {
+                      description:
+                        error instanceof Error ? error.message : String(error),
+                    });
+                  });
+              }}
+              onMediaExitFullscreenRequest={(_target, event) => {
+                if (document.fullscreenElement !== containerRef.current) return;
+                event.preventDefault();
+                void document.exitFullscreen().catch((error: unknown) => {
+                  toast.error("Could not exit fullscreen", {
+                    description:
+                      error instanceof Error ? error.message : String(error),
+                  });
+                });
+              }}
+              onError={(error) => {
+                if (!swipe.isActiveCard(swipe.key)) return;
+                swipe.cancel();
+                // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
+                if (error.code === 2 || error.code === 4) {
+                  onError();
+                }
+              }}
+              autoPlay={initialSettings.autoPlay}
+              muted={initialSettings.muted}
+              className="h-full max-h-full w-full max-w-full"
+            >
               <MediaProvider
                 className="justify-center"
                 mediaProps={{
@@ -248,9 +294,9 @@ export function VideoViewer({
                 activeTheme={activeTheme}
               />
               {children}
-            </MediaSwipeSurface>
-          </MediaSwipeViewport>
-        </MediaPlayer>
+            </MediaPlayer>
+          </MediaSwipeSurface>
+        </MediaSwipeViewport>
       </div>
     </div>
   );

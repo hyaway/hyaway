@@ -10,18 +10,21 @@ import {
 } from "react";
 import {
   animate,
+  cubicBezier,
+  motionValue,
   useMotionValue,
   useReducedMotion,
-  useTransform,
 } from "motion/react";
 import { toast } from "sonner";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import {
+  MEDIA_SWIPE_BOUNDARY_MAX_PULL,
+  MEDIA_SWIPE_INTENT_START,
+  MEDIA_SWIPE_MAX_ROTATION,
+  MEDIA_SWIPE_PIVOT_HEIGHT,
   SWIPE_CARD_DRAG_ELASTIC,
-  SWIPE_CARD_EXIT_DURATION,
-  SWIPE_CARD_MAX_ROTATION,
+  SWIPE_CARD_GROWTH_EASING,
   SWIPE_CARD_RETURN_DURATION,
-  SWIPE_CARD_ROTATION_DISTANCE,
   SWIPE_CARD_STACK_SCALE_STEP,
 } from "@/lib/swipe-card-constants";
 import { useReviewThreshold } from "@/stores/review-settings-store";
@@ -31,9 +34,15 @@ export interface ImageSwipeTarget {
   metadata?: FileMetadata;
 }
 
+type Direction = "previous" | "next";
+
 export interface ImageSwipeNavigation {
   previous: ImageSwipeTarget | null;
   next: ImageSwipeTarget | null;
+  getAdjacent?: (
+    fileId: number,
+    direction: Direction,
+  ) => ImageSwipeTarget | null;
   navigate: (fileId: number) => Promise<void>;
 }
 
@@ -42,8 +51,7 @@ interface SwipeSession {
   previous: ImageSwipeTarget | null;
   next: ImageSwipeTarget | null;
   target: ImageSwipeTarget | null;
-  direction: "previous" | "next";
-  pendingId: number | null;
+  direction: Direction;
   width: number;
   height: number;
 }
@@ -56,23 +64,66 @@ interface SwipeOptions {
   navigation?: ImageSwipeNavigation;
 }
 
-interface DeferredGesture {
+interface SwipeGesture {
   x: number;
   y: number;
-  currentX: number;
-  currentY: number;
   identifier: number | null;
   locked: boolean;
   rejected: boolean;
+  navigation: ImageSwipeNavigation;
+  session: SwipeSession;
+}
+
+interface MediaSwipeEntry {
+  scale: number;
+  startTime: number;
+}
+
+function createPose(key: number, entry: MediaSwipeEntry | null = null) {
+  return {
+    key,
+    entry,
+    x: motionValue(0),
+    y: motionValue(0),
+    rotate: motionValue(0),
+    tintOpacity: motionValue(0),
+  };
+}
+
+export interface MediaSwipeExit {
+  pose: ReturnType<typeof createPose>;
+  fileId: number;
+  targetX: number;
+  targetY: number;
+  targetRotate: number;
+  startTime: number;
+}
+
+function getExitDistance(width: number, height: number) {
+  return width + height * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180);
+}
+
+function getRotation(x: number, distance: number) {
+  return Math.max(-1, Math.min(1, x / distance)) * MEDIA_SWIPE_MAX_ROTATION;
+}
+
+function getArcY(rotation: number, height: number) {
+  return (
+    height *
+    MEDIA_SWIPE_PIVOT_HEIGHT *
+    (1 - Math.cos((rotation * Math.PI) / 180))
+  );
 }
 
 const INTERACTIVE_SELECTOR =
   ".vds-controls, .vds-slider, .vds-button, .vds-menu, button, a, input, textarea, select, [role='button'], [role='slider'], [role='menu'], [contenteditable='true']";
 const DRAG_START_DISTANCE = 8;
+const growthEase = cubicBezier(...SWIPE_CARD_GROWTH_EASING);
 
 export function useImageSwipe(options: SwipeOptions) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
+  const [pose, setPose] = useState(() => createPose(0));
+  const poseRef = useRef(pose);
+  const [exits, setExits] = useState<Array<MediaSwipeExit>>([]);
   const leftThreshold = useReviewThreshold("left");
   const rightThreshold = useReviewThreshold("right");
   const thresholdsRef = useRef({ left: leftThreshold, right: rightThreshold });
@@ -80,118 +131,110 @@ export function useImageSwipe(options: SwipeOptions) {
   const previewScale = useMotionValue(
     reducedMotion ? 1 : 1 - SWIPE_CARD_STACK_SCALE_STEP,
   );
-  const tintOpacity = useMotionValue(0);
-  const rotate = useTransform(() =>
-    reducedMotion
-      ? 0
-      : Math.max(-1, Math.min(1, x.get() / SWIPE_CARD_ROTATION_DISTANCE)) *
-        SWIPE_CARD_MAX_ROTATION,
-  );
   const [session, setSession] = useState<SwipeSession | null>(null);
-  const [swipedFileId, setSwipedFileId] = useState<number | null>(null);
+  const [activeTarget, setActiveTarget] = useState<ImageSwipeTarget | null>(
+    null,
+  );
+  const [activeHeight, setActiveHeight] = useState<number | undefined>();
   const sessionRef = useRef<SwipeSession | null>(null);
+  const activeFileRef = useRef(options.fileId);
+  const expectedFilesRef = useRef(new Set<number>());
   const optionsRef = useRef(options);
   const animationRefs = useRef<Array<ReturnType<typeof animate>>>([]);
-  const busyRef = useRef(false);
+  const navigationFrameRef = useRef<number | null>(null);
+  const navigationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressClickUntilRef = useRef(0);
   const generationRef = useRef(0);
-  const deferredGestureRef = useRef<DeferredGesture | null>(null);
-  const queuedGesturesRef = useRef<Array<DeferredGesture>>([]);
-  const resumeGesturesRef = useRef<(() => void) | null>(null);
   const clearStartRef = useRef<(() => void) | null>(null);
+  const gestureRef = useRef<SwipeGesture | null>(null);
 
   useLayoutEffect(() => {
     optionsRef.current = options;
     thresholdsRef.current = { left: leftThreshold, right: rightThreshold };
   });
 
-  const reset = useCallback(
-    (keepGestures = false) => {
-      generationRef.current++;
-      for (const animation of animationRefs.current) animation.stop();
-      animationRefs.current = [];
-      busyRef.current = false;
-      clearStartRef.current?.();
-      if (!keepGestures) {
-        deferredGestureRef.current = null;
-        queuedGesturesRef.current = [];
-      }
-      sessionRef.current = null;
-      x.set(0);
-      y.set(0);
-      previewScale.set(reducedMotion ? 1 : 1 - SWIPE_CARD_STACK_SCALE_STEP);
-      tintOpacity.set(0);
-      setSession(null);
-    },
-    [previewScale, reducedMotion, tintOpacity, x, y],
+  const resetDrag = useCallback(() => {
+    clearStartRef.current?.();
+    for (const animation of animationRefs.current) animation.stop();
+    animationRefs.current = [];
+    sessionRef.current = null;
+    const current = poseRef.current;
+    current.x.set(0);
+    current.y.set(0);
+    current.rotate.set(0);
+    previewScale.set(reducedMotion ? 1 : 1 - SWIPE_CARD_STACK_SCALE_STEP);
+    current.tintOpacity.set(0);
+    setSession(null);
+  }, [previewScale, reducedMotion]);
+
+  const cancel = useCallback(() => {
+    generationRef.current++;
+    if (navigationFrameRef.current !== null)
+      cancelAnimationFrame(navigationFrameRef.current);
+    if (navigationTimerRef.current !== null)
+      clearTimeout(navigationTimerRef.current);
+    navigationFrameRef.current = null;
+    navigationTimerRef.current = null;
+    resetDrag();
+    setExits([]);
+    const current = { ...poseRef.current, entry: null };
+    poseRef.current = current;
+    setPose(current);
+    expectedFilesRef.current.clear();
+    activeFileRef.current = optionsRef.current.fileId;
+    setActiveTarget(null);
+    setActiveHeight(undefined);
+  }, [resetDrag]);
+  const removeExit = useCallback((key: number) => {
+    setExits((current) =>
+      current.some((exit) => exit.pose.key === key)
+        ? current.filter((exit) => exit.pose.key !== key)
+        : current,
+    );
+  }, []);
+  const isActiveCard = useCallback(
+    (key: number) => poseRef.current.key === key,
+    [],
   );
 
   useLayoutEffect(() => {
-    const active = sessionRef.current;
-    if (!active) return;
-    if (active.pendingId === options.fileId && options.loaded) {
-      reset(true);
-      resumeGesturesRef.current?.();
-    } else if (
-      options.fileId !== active.sourceId &&
-      options.fileId !== active.pendingId
-    ) {
-      reset();
+    if (options.fileId === activeFileRef.current) {
+      if (options.loaded) expectedFilesRef.current.clear();
+      return;
     }
-  }, [options.fileId, options.loaded, reset]);
+    if (!expectedFilesRef.current.has(options.fileId)) cancel();
+  }, [options.fileId, options.loaded, cancel]);
+
+  useEffect(() => () => cancel(), [cancel]);
 
   useEffect(() => {
     const viewport = options.viewport;
     if (!viewport) return;
-    let start: {
-      x: number;
-      y: number;
-      identifier: number | null;
-      locked: boolean;
-      rejected: boolean;
-      navigation: ImageSwipeNavigation;
-      session: SwipeSession;
-    } | null = null;
+    let start = gestureRef.current;
     clearStartRef.current = () => {
       start = null;
+      gestureRef.current = null;
     };
 
-    const animateCard = (
-      targetX: number,
-      exiting: boolean,
-      onComplete: () => void,
-    ) => {
+    const settleBack = () => {
       for (const animation of animationRefs.current) animation.stop();
       const transition = {
-        duration: reducedMotion
-          ? 0
-          : exiting
-            ? SWIPE_CARD_EXIT_DURATION
-            : SWIPE_CARD_RETURN_DURATION,
+        duration: reducedMotion ? 0 : SWIPE_CARD_RETURN_DURATION,
         ease: "easeOut" as const,
       };
       animationRefs.current = [
-        animate(y, 0, transition),
+        animate(poseRef.current.y, 0, transition),
+        animate(poseRef.current.rotate, 0, transition),
         animate(
           previewScale,
-          exiting || reducedMotion ? 1 : 1 - SWIPE_CARD_STACK_SCALE_STEP,
+          reducedMotion ? 1 : 1 - SWIPE_CARD_STACK_SCALE_STEP,
           transition,
         ),
-        animate(tintOpacity, exiting && !reducedMotion ? 1 : 0, transition),
-        animate(x, targetX, { ...transition, onComplete }),
+        animate(poseRef.current.tintOpacity, 0, transition),
+        animate(poseRef.current.x, 0, { ...transition, onComplete: resetDrag }),
       ];
     };
-    const settleBack = () => {
-      busyRef.current = true;
-      animateCard(0, false, () => {
-        reset(true);
-        resumeGesturesRef.current?.();
-      });
-    };
-
-    const cancel = () => {
-      deferredGestureRef.current = null;
-      queuedGesturesRef.current = [];
+    const cancelGesture = () => {
       if (start?.locked) settleBack();
       start = null;
     };
@@ -202,33 +245,25 @@ export function useImageSwipe(options: SwipeOptions) {
       target: EventTarget | null,
     ) => {
       const current = optionsRef.current;
-      if (
-        !current.enabled ||
-        !current.navigation ||
-        start ||
-        deferredGestureRef.current
-      )
-        return false;
+      if (!current.enabled || !current.navigation || start) return false;
       if (target instanceof Element && target.closest(INTERACTIVE_SELECTOR))
         return false;
-
-      if (busyRef.current) {
-        if (!sessionRef.current) return false;
-        deferredGestureRef.current = {
-          x: point.clientX,
-          y: point.clientY,
-          currentX: point.clientX,
-          currentY: point.clientY,
-          identifier,
-          locked: false,
-          rejected: false,
-        };
-        return true;
-      }
-      if (!current.loaded) return false;
-
+      if (
+        !current.loaded &&
+        activeFileRef.current === current.fileId &&
+        !expectedFilesRef.current.size
+      )
+        return false;
       const size = viewport.getBoundingClientRect();
       if (size.width <= 0) return false;
+      resetDrag();
+      const sourceId = activeFileRef.current;
+      const adjacent = (direction: Direction) =>
+        current.navigation?.getAdjacent
+          ? current.navigation.getAdjacent(sourceId, direction)
+          : sourceId === current.fileId
+            ? (current.navigation?.[direction] ?? null)
+            : null;
       start = {
         x: point.clientX,
         y: point.clientY,
@@ -237,19 +272,17 @@ export function useImageSwipe(options: SwipeOptions) {
         rejected: false,
         navigation: current.navigation,
         session: {
-          sourceId: current.fileId,
-          previous: current.navigation.previous,
-          next: current.navigation.next,
+          sourceId,
+          previous: adjacent("previous"),
+          next: adjacent("next"),
           target: null,
           direction: "next",
-          pendingId: null,
           width: size.width,
           height: size.height,
         },
       };
       return true;
     };
-
     const selectTarget = (base: SwipeSession, dx: number) => {
       const direction = dx > 0 ? "previous" : "next";
       const target = direction === "previous" ? base.previous : base.next;
@@ -260,14 +293,13 @@ export function useImageSwipe(options: SwipeOptions) {
       }
       return target;
     };
-
     const update = (
       point: { clientX: number; clientY: number },
-      event?: Event,
+      event: Event,
     ) => {
       if (!start || start.rejected) return;
       if (!optionsRef.current.enabled) {
-        cancel();
+        cancelGesture();
         return;
       }
       const dx = point.clientX - start.x;
@@ -275,208 +307,165 @@ export function useImageSwipe(options: SwipeOptions) {
       if (!start.locked) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_START_DISTANCE) return;
         if (Math.abs(dy) >= Math.abs(dx)) {
-          if (start.identifier === null) {
-            start.rejected = true;
-          } else {
-            start = null;
-          }
+          if (start.identifier === null) start.rejected = true;
+          else start = null;
           return;
         }
         start.locked = true;
       }
-      if (event?.cancelable) event.preventDefault();
-      event?.stopPropagation();
+      if (event.cancelable) event.preventDefault();
+      event.stopPropagation();
       const target = selectTarget(start.session, dx);
-      const elasticity = SWIPE_CARD_DRAG_ELASTIC * (target ? 1 : 0.2);
-      x.set(dx * elasticity);
-      y.set(dy * elasticity);
+      const boundaryElasticity = target ? 1 : 0.2;
+      const elasticity = SWIPE_CARD_DRAG_ELASTIC * boundaryElasticity;
+      const pullX = dx * elasticity;
+      const distance = getExitDistance(
+        start.session.width,
+        start.session.height,
+      );
+      // Lower-pivot arc, with horizontal pivot travel compensated to keep tracking the pointer.
+      const pullY = reducedMotion
+        ? 0
+        : getArcY(getRotation(pullX, distance), start.session.height);
+      const resistance = target
+        ? 1
+        : MEDIA_SWIPE_BOUNDARY_MAX_PULL /
+          (MEDIA_SWIPE_BOUNDARY_MAX_PULL + Math.hypot(pullX, pullY));
+      const visualX = pullX * resistance;
+      const currentPose = poseRef.current;
+      currentPose.x.set(visualX);
+      currentPose.y.set(pullY * resistance);
+      currentPose.rotate.set(
+        reducedMotion ? 0 : getRotation(visualX, distance),
+      );
       const thresholdPercent =
         dx < 0 ? thresholdsRef.current.left : thresholdsRef.current.right;
       const threshold = (start.session.width * thresholdPercent) / 100;
-      tintOpacity.set(
-        !reducedMotion && target && Math.abs(dx * elasticity) >= threshold
+      const intentStart = threshold * MEDIA_SWIPE_INTENT_START;
+      const intentRange = threshold - intentStart;
+      const intent =
+        Math.abs(visualX) <= intentStart
+          ? 0
+          : intentRange <= 0
+            ? 1
+            : Math.min(1, (Math.abs(visualX) - intentStart) / intentRange);
+      const progress = target ? Math.min(1, Math.abs(visualX) / distance) : 0;
+      previewScale.set(
+        reducedMotion
           ? 1
-          : 0,
+          : 1 -
+              SWIPE_CARD_STACK_SCALE_STEP +
+              SWIPE_CARD_STACK_SCALE_STEP * growthEase(progress),
       );
+      currentPose.tintOpacity.set(!reducedMotion && target ? intent : 0);
     };
-
     const finish = (
       point: { clientX: number; clientY: number },
-      event?: Event,
+      event: Event,
     ) => {
       if (!start) return;
       const gesture = start;
       start = null;
       if (!gesture.locked) {
-        if (gesture.rejected) {
+        if (gesture.rejected)
           suppressClickUntilRef.current = performance.now() + 500;
-        }
         return;
       }
-      if (event?.cancelable) event.preventDefault();
-      event?.stopPropagation();
+      if (event.cancelable) event.preventDefault();
+      event.stopPropagation();
       suppressClickUntilRef.current = performance.now() + 500;
       const dx = point.clientX - gesture.x;
       const target = selectTarget(gesture.session, dx);
       const thresholdPercent =
         dx < 0 ? thresholdsRef.current.left : thresholdsRef.current.right;
-      const shouldNavigate =
-        Math.abs(dx) * SWIPE_CARD_DRAG_ELASTIC >=
-        (gesture.session.width * thresholdPercent) / 100;
       if (
-        !shouldNavigate ||
+        Math.abs(dx) * SWIPE_CARD_DRAG_ELASTIC <
+          (gesture.session.width * thresholdPercent) / 100 ||
         !optionsRef.current.enabled ||
-        gesture.session.sourceId !== optionsRef.current.fileId
+        gesture.session.sourceId !== activeFileRef.current
       ) {
         settleBack();
         return;
       }
       if (!target) {
-        toast(dx > 0 ? "No previous file" : "No next file", { duration: 1500 });
         settleBack();
         return;
       }
-
-      busyRef.current = true;
       const generation = ++generationRef.current;
-      const exitDistance =
-        gesture.session.width +
-        gesture.session.height *
-          Math.sin((SWIPE_CARD_MAX_ROTATION * Math.PI) / 180);
-      animateCard(dx > 0 ? exitDistance : -exitDistance, true, () => {
-        if (generation !== generationRef.current) return;
-        const pending: SwipeSession = {
-          ...gesture.session,
-          direction: dx > 0 ? "previous" : "next",
-          target,
-          pendingId: target.fileId,
+      const startTime = performance.now();
+      const entry = reducedMotion
+        ? null
+        : { scale: previewScale.get(), startTime };
+      for (const animation of animationRefs.current) animation.stop();
+      animationRefs.current = [];
+      if (!reducedMotion) {
+        const distance = getExitDistance(
+          gesture.session.width,
+          gesture.session.height,
+        );
+        const targetRotate = (dx > 0 ? 1 : -1) * MEDIA_SWIPE_MAX_ROTATION;
+        const exit: MediaSwipeExit = {
+          pose: poseRef.current,
+          fileId: gesture.session.sourceId,
+          targetX: dx > 0 ? distance : -distance,
+          targetY: getArcY(targetRotate, gesture.session.height),
+          targetRotate,
+          startTime,
         };
-        sessionRef.current = pending;
-        setSession(pending);
-        setSwipedFileId(target.fileId);
-        void (async () => {
-          try {
-            await gesture.navigation.navigate(target.fileId);
-          } catch (error) {
-            if (generation !== generationRef.current) return;
-            toast.error("Could not open file", {
-              description:
-                error instanceof Error ? error.message : String(error),
-            });
-            setSwipedFileId(null);
-            reset();
-          }
-        })();
+        setExits((current) => [...current, exit]);
+      }
+      expectedFilesRef.current.add(optionsRef.current.fileId);
+      expectedFilesRef.current.add(target.fileId);
+      activeFileRef.current = target.fileId;
+      const nextPose = createPose(poseRef.current.key + 1, entry);
+      poseRef.current = nextPose;
+      setPose(nextPose);
+      resetDrag();
+      setActiveTarget(target);
+      setActiveHeight(gesture.session.height);
+      if (navigationFrameRef.current !== null)
+        cancelAnimationFrame(navigationFrameRef.current);
+      if (navigationTimerRef.current !== null)
+        clearTimeout(navigationTimerRef.current);
+      // Paint the interactive image and start the compositor exit before route work.
+      navigationFrameRef.current = requestAnimationFrame(() => {
+        navigationFrameRef.current = null;
+        navigationTimerRef.current = setTimeout(() => {
+          navigationTimerRef.current = null;
+          void (async () => {
+            try {
+              await gesture.navigation.navigate(target.fileId);
+            } catch (error) {
+              if (generation !== generationRef.current) return;
+              toast.error("Could not open file", {
+                description:
+                  error instanceof Error ? error.message : String(error),
+              });
+              cancel();
+            }
+          })();
+        }, 0);
       });
     };
 
-    const updateDeferred = (
-      gesture: DeferredGesture,
-      point: { clientX: number; clientY: number },
-      event: Event,
-    ) => {
-      gesture.currentX = point.clientX;
-      gesture.currentY = point.clientY;
-      if (gesture.rejected) return;
-      const dx = Math.abs(point.clientX - gesture.x);
-      const dy = Math.abs(point.clientY - gesture.y);
-      if (!gesture.locked) {
-        if (Math.max(dx, dy) < DRAG_START_DISTANCE) return;
-        if (dy >= dx) {
-          gesture.rejected = true;
-          return;
-        }
-        gesture.locked = true;
-      }
-      if (event.cancelable) event.preventDefault();
-      event.stopPropagation();
-    };
-
-    const finishDeferred = (
-      gesture: DeferredGesture,
-      point: { clientX: number; clientY: number },
-      event: Event,
-    ) => {
-      updateDeferred(gesture, point, event);
-      deferredGestureRef.current = null;
-      if (gesture.rejected && gesture.identifier === null) {
-        suppressClickUntilRef.current = performance.now() + 500;
-      }
-      if (!gesture.locked || gesture.rejected) return;
-      suppressClickUntilRef.current = performance.now() + 500;
-      queuedGesturesRef.current.push(gesture);
-      resumeGesturesRef.current?.();
-    };
-
-    const resumeGestures = () => {
-      if (optionsRef.current.viewport !== viewport) return;
-      while (
-        !busyRef.current &&
-        optionsRef.current.loaded &&
-        optionsRef.current.enabled
-      ) {
-        const ended = queuedGesturesRef.current.length > 0;
-        const gesture = ended
-          ? queuedGesturesRef.current.shift()
-          : deferredGestureRef.current;
-        if (!gesture) return;
-        if (!ended) deferredGestureRef.current = null;
-        if (gesture.rejected) continue;
-        const heldGesture = deferredGestureRef.current;
-        deferredGestureRef.current = null;
-        const started = begin(
-          { clientX: gesture.x, clientY: gesture.y },
-          gesture.identifier,
-          null,
-        );
-        deferredGestureRef.current = heldGesture;
-        if (!started) return;
-        const point = { clientX: gesture.currentX, clientY: gesture.currentY };
-        update(point);
-        if (!ended) return;
-        finish(point);
-      }
-    };
-    resumeGesturesRef.current = resumeGestures;
-    resumeGestures();
-
     const handleStart = (event: TouchEvent) => {
       if (event.touches.length !== 1) {
-        cancel();
+        cancelGesture();
         return;
       }
+      suppressClickUntilRef.current = 0;
       const touch = event.touches[0];
       begin(touch, touch.identifier, event.target);
     };
     const handleMove = (event: TouchEvent) => {
-      const deferred = deferredGestureRef.current;
-      if (deferred && deferred.identifier !== null) {
-        const touch = Array.from(event.touches).find(
-          (t) => t.identifier === deferred.identifier,
-        );
-        if (event.touches.length !== 1 || !touch) cancel();
-        else updateDeferred(deferred, touch, event);
-        return;
-      }
       if (!start || start.identifier === null) return;
       const touch = Array.from(event.touches).find(
         (t) => t.identifier === start?.identifier,
       );
-      if (event.touches.length !== 1 || !touch) {
-        cancel();
-        return;
-      }
-      update(touch, event);
+      if (event.touches.length !== 1 || !touch) cancelGesture();
+      else update(touch, event);
     };
     const handleEnd = (event: TouchEvent) => {
-      const deferred = deferredGestureRef.current;
-      if (deferred && deferred.identifier !== null) {
-        const touch = Array.from(event.changedTouches).find(
-          (t) => t.identifier === deferred.identifier,
-        );
-        if (touch) finishDeferred(deferred, touch, event);
-        return;
-      }
       if (!start || start.identifier === null) return;
       const touch = Array.from(event.changedTouches).find(
         (t) => t.identifier === start?.identifier,
@@ -484,47 +473,24 @@ export function useImageSwipe(options: SwipeOptions) {
       if (touch) finish(touch, event);
     };
     const handleMouseDown = (event: MouseEvent) => {
-      if (event.button !== 0) return;
-      if (begin(event, null, event.target)) event.preventDefault();
-    };
-    const handleMouseMove = (event: MouseEvent) => {
-      const deferred = deferredGestureRef.current;
-      if (deferred?.identifier === null) {
-        if ((event.buttons & 1) === 0) cancel();
-        else updateDeferred(deferred, event, event);
-        return;
-      }
-      if (!start || start.identifier !== null) return;
-      if ((event.buttons & 1) === 0) {
-        cancel();
-        return;
-      }
-      update(event, event);
-    };
-    const handleMouseUp = (event: MouseEvent) => {
-      if (
-        event.button === 0 &&
-        deferredGestureRef.current?.identifier === null
-      ) {
-        finishDeferred(deferredGestureRef.current, event, event);
-        return;
-      }
-      if (event.button === 0 && start?.identifier === null) {
-        finish(event, event);
-      }
-    };
-    const handleDragStart = (event: DragEvent) => {
-      if (
-        start?.identifier === null ||
-        deferredGestureRef.current?.identifier === null
-      )
+      if (event.button === 0) suppressClickUntilRef.current = 0;
+      if (event.button === 0 && begin(event, null, event.target))
         event.preventDefault();
     };
-    const handleCancel = () => cancel();
-    const handleResize = () => {
-      start = null;
-      reset();
+    const handleMouseMove = (event: MouseEvent) => {
+      if (!start || start.identifier !== null) return;
+      if ((event.buttons & 1) === 0) cancelGesture();
+      else update(event, event);
     };
+    const handleMouseUp = (event: MouseEvent) => {
+      if (event.button === 0 && start?.identifier === null)
+        finish(event, event);
+    };
+    const handleDragStart = (event: DragEvent) => {
+      if (start?.identifier === null) event.preventDefault();
+    };
+    const handleCancel = () => cancelGesture();
+    const handleResize = () => cancel();
     viewport.addEventListener("touchstart", handleStart, {
       passive: true,
       capture: true,
@@ -560,16 +526,10 @@ export function useImageSwipe(options: SwipeOptions) {
       window.removeEventListener("mouseup", handleMouseUp, true);
       window.removeEventListener("blur", handleCancel);
       window.removeEventListener("resize", handleResize);
-      resumeGesturesRef.current = null;
+      gestureRef.current = start;
       clearStartRef.current = null;
-      if (!sessionRef.current?.pendingId) {
-        reset(
-          deferredGestureRef.current !== null ||
-            queuedGesturesRef.current.length > 0,
-        );
-      }
     };
-  }, [options.viewport, previewScale, reducedMotion, reset, tintOpacity, x, y]);
+  }, [options.viewport, cancel, reducedMotion, previewScale, resetDrag]);
 
   const onClickCapture = useCallback((event: React.MouseEvent) => {
     if (performance.now() < suppressClickUntilRef.current) {
@@ -579,14 +539,15 @@ export function useImageSwipe(options: SwipeOptions) {
   }, []);
 
   return {
-    x,
-    y,
-    rotate,
-    tintOpacity,
+    ...pose,
+    exits,
+    removeExit,
+    isActiveCard,
     previewScale,
     session,
-    skipFadeIn: swipedFileId === options.fileId,
+    activeTarget,
+    activeHeight,
     onClickCapture,
-    cancel: reset,
+    cancel,
   };
 }

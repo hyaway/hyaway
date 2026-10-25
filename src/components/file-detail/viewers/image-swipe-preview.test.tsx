@@ -5,6 +5,7 @@
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   renderHook,
   waitFor,
@@ -22,7 +23,12 @@ import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 
-const { queryMetadata } = vi.hoisted(() => ({
+const { queryMetadata, sources } = vi.hoisted(() => ({
+  sources: {
+    full: "/file.png",
+    rendered: "/render.webp",
+    thumbnail: "/thumbnail.png",
+  },
   queryMetadata: vi.fn<
     (fileId: number) => {
       data: FileMetadata | undefined;
@@ -39,19 +45,24 @@ vi.mock("@/components/file-detail/ratings-overlay", () => ({
   RatingsOverlay: () => null,
 }));
 vi.mock("@/hooks/use-url-with-api-key", () => ({
+  useImagePreviewUrl: (_fileId: number, file: FileMetadata | undefined) => ({
+    url: file?.mime === "application/x-krita" ? sources.rendered : sources.full,
+    onLoad: vi.fn(),
+    onError: vi.fn(),
+  }),
   RenderFormat: { WEBP: 33 },
   useFullFileIdUrl: () => ({
-    url: "/file.png",
+    url: sources.full,
     onLoad: vi.fn(),
     onError: vi.fn(),
   }),
   useRenderFileIdUrl: () => ({
-    url: "/render.webp",
+    url: sources.rendered,
     onLoad: vi.fn(),
     onError: vi.fn(),
   }),
   useThumbnailUrl: () => ({
-    url: "/thumbnail.png",
+    url: sources.thumbnail,
     onLoad: vi.fn(),
     onError: vi.fn(),
   }),
@@ -95,12 +106,14 @@ function Preview({
   fill = true,
   videoSizing,
   includeMetadata = true,
+  kind,
 }: {
   file?: FileMetadata;
   background?: ImageBackground;
   fill?: boolean;
   videoSizing?: "natural" | "fill";
   includeMetadata?: boolean;
+  kind?: "neighbor" | "active";
 }) {
   const scale = useMotionValue(0.95);
   return (
@@ -114,12 +127,16 @@ function Preview({
         imageBackground={background}
         fillCanvasBackground={fill}
         videoSizing={videoSizing}
+        kind={kind}
       />
     </QueryClientProvider>
   );
 }
 
 beforeEach(() => {
+  sources.full = "/file.png";
+  sources.rendered = "/render.webp";
+  sources.thumbnail = "/thumbnail.png";
   queryClient = new QueryClient();
   queryMetadata.mockReset();
   queryMetadata.mockImplementation(usePreviewMetadata);
@@ -127,11 +144,263 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   queryClient.clear();
   const { result, unmount } = renderHook(useFileViewerSettingsActions);
   act(() => result.current.reset());
   unmount();
 });
+
+test.each([
+  { kind: "neighbor", mime: "image/png", source: "/file.png" },
+  { kind: "active", mime: "image/png", source: "/file.png" },
+  { kind: "neighbor", mime: "application/x-krita", source: "/render.webp" },
+  { kind: "active", mime: "application/x-krita", source: "/render.webp" },
+] as const)(
+  "keeps a thumbnail in the fitted $kind $mime box until full-image decoding completes",
+  async ({ kind, mime, source }) => {
+    let finishDecode: (() => void) | undefined;
+    const decoded = new Promise<void>((resolve) => {
+      finishDecode = resolve;
+    });
+    Object.defineProperty(HTMLImageElement.prototype, "decode", {
+      configurable: true,
+      value: vi.fn(() => decoded),
+    });
+    try {
+      const { container } = render(
+        <Preview file={{ ...metadata, mime }} fill={false} kind={kind} />,
+      );
+      const image = container.querySelector<HTMLImageElement>("img");
+      const thumbnail = container.querySelector<HTMLImageElement>(
+        "[data-swipe-thumbnail]",
+      );
+      if (!image || !thumbnail)
+        throw new Error("Progressive preview did not mount both sources");
+      expect(image.getAttribute("src")).toBe(source);
+      expect(thumbnail.getAttribute("src")).toBe("/thumbnail.png");
+      const placeholder = thumbnail.parentElement;
+      expect(placeholder?.style.width).toBe(image.style.width);
+      expect(placeholder?.style.height).toBe(image.style.height);
+      expect(placeholder?.style.backgroundColor).toBe(
+        getAverageColorFromBlurhash(metadata.blurhash ?? undefined),
+      );
+      expect(image.style.backgroundColor).toBe("");
+      expect(image.classList.contains("z-10")).toBe(true);
+      expect(placeholder?.classList.contains("z-0")).toBe(true);
+      fireEvent.load(thumbnail);
+      fireEvent.load(image);
+      expect(container.querySelector("[data-swipe-thumbnail]")).toBe(thumbnail);
+      expect(image.classList.contains("invisible")).toBe(false);
+      await act(() => {
+        finishDecode?.();
+        return decoded;
+      });
+      await waitFor(() =>
+        expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull(),
+      );
+      expect(image.classList.contains("invisible")).toBe(false);
+      expect(image.className).not.toMatch(/transition-opacity|opacity-0/);
+    } finally {
+      Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+    }
+  },
+);
+
+test("retains the thumbnail and surfaces an error when the full preview fails", () => {
+  const { container, getByText } = render(
+    <Preview file={{ ...metadata, mime: "image/png" }} />,
+  );
+  const image = container.querySelector("img");
+  if (!image) throw new Error("Full preview did not mount");
+  fireEvent.error(image);
+  expect(getByText("Preview unavailable")).toBeTruthy();
+  expect(container.querySelector("[data-swipe-thumbnail]")).not.toBeNull();
+});
+
+test("does not flash a thumbnail after a cached full image is ready", async () => {
+  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+    640,
+  );
+  const decode = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(HTMLImageElement.prototype, "decode", {
+    configurable: true,
+    value: decode,
+  });
+  try {
+    const { container } = render(
+      <Preview file={{ ...metadata, mime: "image/png" }} />,
+    );
+    await waitFor(() =>
+      expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull(),
+    );
+    expect(
+      container.querySelector("img")?.classList.contains("invisible"),
+    ).toBe(false);
+    expect(decode).toHaveBeenCalledTimes(1);
+  } finally {
+    Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+  }
+});
+
+test("does not hide cached full pixels while a new decode call is pending", async () => {
+  let finishDecode: (() => void) | undefined;
+  const decoded = new Promise<void>((resolve) => {
+    finishDecode = resolve;
+  });
+  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+    640,
+  );
+  Object.defineProperty(HTMLImageElement.prototype, "decode", {
+    configurable: true,
+    value: () => decoded,
+  });
+  try {
+    const { container } = render(
+      <Preview file={{ ...metadata, mime: "image/png" }} />,
+    );
+    const image = container.querySelector("img");
+    expect(image?.classList.contains("invisible")).toBe(false);
+  } finally {
+    await act(() => {
+      finishDecode?.();
+      return decoded;
+    });
+    Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+  }
+});
+
+test("ignores a previous source's decode completion after the preview changes", async () => {
+  const finishDecodes: Array<() => void> = [];
+  const decoded: Array<Promise<void>> = [];
+  Object.defineProperty(HTMLImageElement.prototype, "decode", {
+    configurable: true,
+    value: () => {
+      const promise = new Promise<void>((resolve) =>
+        finishDecodes.push(resolve),
+      );
+      decoded.push(promise);
+      return promise;
+    },
+  });
+  try {
+    const { container, rerender } = render(
+      <Preview file={{ ...metadata, mime: "image/png" }} />,
+    );
+    const previous = container.querySelector("img");
+    if (!previous) throw new Error("Previous image did not mount");
+    fireEvent.load(previous);
+    sources.full = "/next-file.png";
+    sources.thumbnail = "/next-thumbnail.png";
+    rerender(
+      <Preview file={{ ...metadata, file_id: 43, mime: "image/png" }} />,
+    );
+    const current = container.querySelector("img");
+    if (!current) throw new Error("Next image did not mount");
+    expect(current).not.toBe(previous);
+    await act(() => {
+      finishDecodes[0]();
+      return decoded[0];
+    });
+    expect(current.classList.contains("invisible")).toBe(false);
+    expect(container.querySelector("[data-swipe-placeholder]")).not.toBeNull();
+    expect(
+      container.querySelector("[data-swipe-thumbnail]")?.getAttribute("src"),
+    ).toBe("/next-thumbnail.png");
+    fireEvent.load(current);
+    await act(() => {
+      finishDecodes[1]();
+      return decoded[1];
+    });
+    expect(current.classList.contains("invisible")).toBe(false);
+    expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull();
+  } finally {
+    Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+  }
+});
+
+test("keeps the thumbnail and reports a full-image decode failure", async () => {
+  Object.defineProperty(HTMLImageElement.prototype, "decode", {
+    configurable: true,
+    value: () =>
+      Promise.reject(new DOMException("Image decode failed", "EncodingError")),
+  });
+  try {
+    const { container, getByText } = render(
+      <Preview file={{ ...metadata, mime: "image/png" }} />,
+    );
+    const image = container.querySelector("img");
+    if (!image) throw new Error("Full image did not mount");
+    fireEvent.load(image);
+    await waitFor(() => expect(getByText("Preview unavailable")).toBeTruthy());
+    expect(container.querySelector("[data-swipe-thumbnail]")).not.toBeNull();
+  } finally {
+    Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+  }
+});
+
+test("still shows the full image if its thumbnail fails to load", () => {
+  const { container, queryByText } = render(
+    <Preview file={{ ...metadata, mime: "image/png" }} fill={false} />,
+  );
+  const image = container.querySelector("img");
+  const thumbnail = container.querySelector("[data-swipe-thumbnail]");
+  if (!image || !thumbnail)
+    throw new Error("Progressive preview sources did not mount");
+  fireEvent.error(thumbnail);
+  expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull();
+  expect(
+    container.querySelector<HTMLElement>("[data-swipe-placeholder]")?.style
+      .backgroundColor,
+  ).toBe(getAverageColorFromBlurhash(metadata.blurhash ?? undefined));
+  fireEvent.load(image);
+  expect(image.classList.contains("invisible")).toBe(false);
+  expect(queryByText("Preview unavailable")).toBeNull();
+});
+
+test.each(["average", "checkerboard"] as const)(
+  "keeps the %s image-only background behind the thumbnail until the full source decodes",
+  (background) => {
+    const { container } = render(
+      <Preview
+        file={{ ...metadata, mime: "image/png" }}
+        background={background}
+        fill={false}
+      />,
+    );
+    const image = container.querySelector("img");
+    const placeholder = container.querySelector<HTMLElement>(
+      "[data-swipe-placeholder]",
+    );
+    if (!image || !placeholder)
+      throw new Error("Progressive image box did not mount");
+    expect(image.style.backgroundColor).toBe("");
+    expect(image.className).not.toContain("checkerboard");
+    if (background === "average")
+      expect(placeholder.style.backgroundColor).toBe(
+        getAverageColorFromBlurhash(metadata.blurhash ?? undefined),
+      );
+    else expect(placeholder.className).toContain("checkerboard");
+    fireEvent.load(image);
+    expect(container.querySelector("[data-swipe-placeholder]")).toBeNull();
+    if (background === "average")
+      expect(image.style.backgroundColor).toBe(
+        getAverageColorFromBlurhash(metadata.blurhash ?? undefined),
+      );
+    else expect(image.className).toContain("checkerboard");
+  },
+);
+
+test.each(["video/mp4", "audio/mpeg"])(
+  "leaves %s thumbnail previews as a single source",
+  (mime) => {
+    const { container } = render(<Preview file={{ ...metadata, mime }} />);
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull();
+  },
+);
 
 test("fits an interim thumbnail to the canvas while target metadata is loading", () => {
   const { container } = render(<Preview includeMetadata={false} />);
@@ -140,6 +409,58 @@ test("fits an interim thumbnail to the canvas while target metadata is loading",
   expect(image?.style.width).toBe("100%");
   expect(image?.style.height).toBe("100%");
   expect(image?.className).toContain("object-contain");
+});
+
+test.each([
+  { kind: "neighbor", mime: "image/png", source: "/file.png" },
+  { kind: "active", mime: "image/png", source: "/file.png" },
+  { kind: "neighbor", mime: "image/gif", source: "/file.png" },
+  { kind: "active", mime: "image/gif", source: "/file.png" },
+  { kind: "neighbor", mime: "application/x-krita", source: "/render.webp" },
+  { kind: "active", mime: "application/x-krita", source: "/render.webp" },
+] as const)(
+  "reserves metadata dimensions for a cold $kind $mime preview before load",
+  ({ kind, mime, source }) => {
+    const { container } = render(
+      <Preview
+        file={{ ...metadata, mime, width: 800, height: 1200 }}
+        background="average"
+        fill={false}
+        kind={kind}
+      />,
+    );
+    const image = container.querySelector("img");
+    if (!image) throw new Error("Preview image did not mount");
+    expect(image.getAttribute("src")).toBe(source);
+    expect(image.naturalWidth).toBe(0);
+    expect(image.getAttribute("width")).toBe("800");
+    expect(image.getAttribute("height")).toBe("1200");
+    expect(image.style.width).toBe(
+      `min(800px, 100cqw, ${(800 / 1200) * 100}cqh)`,
+    );
+    expect(image.style.height).toBe("min(1200px, 100cqh, 150cqw)");
+    expect(image.parentElement?.classList.contains("@container-size")).toBe(
+      true,
+    );
+    expect(
+      container.querySelector<HTMLElement>("[data-swipe-placeholder]")?.style
+        .backgroundColor,
+    ).toBe(getAverageColorFromBlurhash(metadata.blurhash ?? undefined));
+    fireEvent.load(image);
+    expect(image.getAttribute("width")).toBe("800");
+    expect(image.getAttribute("height")).toBe("1200");
+  },
+);
+
+test("keeps intrinsic image sizing when metadata dimensions are unavailable", () => {
+  const { container } = render(
+    <Preview file={{ ...metadata, mime: "image/png", width: 0, height: 0 }} />,
+  );
+  const image = container.querySelector("img");
+  expect(image?.hasAttribute("width")).toBe(false);
+  expect(image?.hasAttribute("height")).toBe(false);
+  expect(image?.style.width).toBe("");
+  expect(image?.style.height).toBe("");
 });
 
 test.each([
@@ -161,10 +482,15 @@ test.each([
     await waitFor(() =>
       expect(container.querySelector("img")?.getAttribute("src")).toBe(source),
     );
-    expect(queryMetadata).toHaveBeenCalledWith(metadata.file_id);
     expect(
-      container.querySelector<HTMLElement>("[data-swipe-preview]")?.style
-        .backgroundColor,
+      container.querySelector("[data-swipe-thumbnail]")?.getAttribute("src"),
+    ).toBe("/thumbnail.png");
+    expect(queryMetadata).toHaveBeenCalledWith(metadata.file_id);
+    expect(container.querySelector("img")?.getAttribute("width")).toBe("640");
+    expect(container.querySelector("img")?.getAttribute("height")).toBe("360");
+    expect(
+      container.querySelector<HTMLElement>("[data-swipe-card-background]")
+        ?.style.backgroundColor,
     ).toBe(getAverageColorFromBlurhash(metadata.blurhash ?? undefined));
   },
 );
@@ -195,10 +521,7 @@ test.each([
     expect(preview?.style.backgroundColor).toBe("");
     expect(image?.className).not.toContain("checkerboard");
     expect(image?.style.backgroundColor).toBe("");
-    expect(
-      container.querySelector<HTMLElement>("[data-swipe-backdrop]")?.style
-        .backgroundColor,
-    ).toBe("");
+    expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
   },
 );
 
@@ -218,24 +541,36 @@ test.each([
     );
     const image = container.querySelector("img");
     const color = getAverageColorFromBlurhash(metadata.blurhash ?? undefined);
+    const canvasBackground =
+      mime === "image/png"
+        ? preview?.querySelector<HTMLElement>("[data-swipe-card-background]")
+        : preview;
+    expect(canvasBackground).not.toBeNull();
     expect(preview?.className).toContain("absolute inset-0");
     expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
     expect(preview?.style.transform).toBe("scale(0.95)");
     expect(image?.style.transform).toBe("");
     expect(image?.style.top).toBe("");
-    const backdrop = container.querySelector<HTMLElement>(
-      '[data-swipe-backdrop="42"]',
+    expect(preview?.parentElement).toBe(container);
+    expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
+    expect(canvasBackground?.style.backgroundColor).toBe(fill ? color : "");
+    if (mime === "image/png") {
+      expect(canvasBackground?.style.opacity).toBe("");
+      expect(preview?.style.backgroundColor).toBe("");
+      expect(preview?.style.opacity).toBe("");
+      expect(image?.style.opacity).toBe("");
+    }
+    const imageBackground =
+      mime === "image/png"
+        ? preview?.querySelector<HTMLElement>("[data-swipe-placeholder]")
+        : image;
+    expect(imageBackground?.style.backgroundColor).toBe(fill ? "" : color);
+    expect(image?.style.width).toBe(
+      mime === "image/png" ? `min(640px, 100cqw, ${(640 / 360) * 100}cqh)` : "",
     );
-    expect(preview?.parentElement).toBe(backdrop);
-    expect(backdrop?.className).toContain("absolute inset-0");
-    expect(backdrop?.style.transform).toBe("");
-    expect(backdrop?.style.backgroundColor).toBe(
-      `color-mix(in oklab, var(--background) 90%, ${color} 10%)`,
+    expect(image?.style.height).toBe(
+      mime === "image/png" ? "min(360px, 100cqh, 56.25cqw)" : "",
     );
-    expect(preview?.style.backgroundColor).toBe(fill ? color : "");
-    expect(image?.style.backgroundColor).toBe(fill ? "" : color);
-    expect(image?.style.width).toBe("");
-    expect(image?.style.height).toBe("");
   },
 );
 
@@ -258,20 +593,22 @@ test.each([
       "[data-swipe-preview]",
     );
     const image = container.querySelector("img");
-    expect(preview?.classList.contains("bg-background")).toBe(true);
-    expect(preview?.className.includes("checkerboard")).toBe(
+    const layer = preview?.querySelector<HTMLElement>(
+      "[data-swipe-card-background]",
+    );
+    expect(layer?.classList.contains("bg-background")).toBe(true);
+    expect(layer?.style.opacity).toBe("");
+    expect(layer?.className.includes("checkerboard")).toBe(
       background === "checkerboard" && fill,
     );
-    expect(image?.className.includes("checkerboard")).toBe(
-      background === "checkerboard" && !fill,
-    );
+    expect(
+      preview
+        ?.querySelector("[data-swipe-placeholder]")
+        ?.className.includes("checkerboard"),
+    ).toBe(background === "checkerboard" && !fill);
+    expect(image?.className.includes("checkerboard")).toBe(false);
     expect(preview?.style.backgroundColor).toBe("");
-    const backdrop = container.querySelector<HTMLElement>(
-      "[data-swipe-backdrop]",
-    );
-    expect(backdrop?.classList.contains("bg-background")).toBe(true);
-    expect(backdrop?.className).not.toContain("checkerboard");
-    expect(backdrop?.style.backgroundColor).toBe("");
+    expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
   },
 );
 
@@ -279,7 +616,7 @@ test("updates the canvas background when the underlying target changes and falls
   const first = { ...metadata, mime: "image/png" };
   const { container, rerender } = render(<Preview file={first} />);
   const firstColor = container.querySelector<HTMLElement>(
-    "[data-swipe-preview]",
+    "[data-swipe-card-background]",
   )?.style.backgroundColor;
   const next = {
     ...first,
@@ -290,20 +627,17 @@ test("updates the canvas background when the underlying target changes and falls
   const preview = container.querySelector<HTMLElement>(
     '[data-swipe-preview="43"]',
   );
-  expect(preview?.style.backgroundColor).toBe(
+  const layer = preview?.querySelector<HTMLElement>(
+    "[data-swipe-card-background]",
+  );
+  expect(layer?.style.backgroundColor).toBe(
     getAverageColorFromBlurhash(next.blurhash),
   );
-  expect(preview?.style.backgroundColor).not.toBe(firstColor);
-  const backdrop = container.querySelector<HTMLElement>(
-    '[data-swipe-backdrop="43"]',
-  );
-  expect(backdrop?.style.backgroundColor).toBe(
-    `color-mix(in oklab, var(--background) 90%, ${getAverageColorFromBlurhash(next.blurhash)} 10%)`,
-  );
+  expect(layer?.style.backgroundColor).not.toBe(firstColor);
   rerender(<Preview file={{ ...next, blurhash: null }} />);
-  expect(preview?.classList.contains("bg-background")).toBe(true);
-  expect(preview?.style.backgroundColor).toBe("");
-  expect(backdrop?.style.backgroundColor).toBe("");
+  expect(layer?.classList.contains("bg-background")).toBe(true);
+  expect(layer?.style.backgroundColor).toBe("");
+  expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
 });
 
 test("uses video metadata dimensions instead of native thumbnail dimensions", () => {
@@ -343,10 +677,15 @@ test("preserves image background and sizing behavior", () => {
   const preview = container.querySelector<HTMLElement>("[data-swipe-preview]");
   const image = container.querySelector("img");
   expect(preview?.classList.contains("bg-black")).toBe(false);
-  expect(preview?.style.backgroundColor).not.toBe("");
+  expect(
+    preview?.querySelector<HTMLElement>("[data-swipe-card-background]")?.style
+      .backgroundColor,
+  ).not.toBe("");
   expect(image?.getAttribute("src")).toBe("/file.png");
-  expect(image?.style.width).toBe("");
-  expect(image?.style.height).toBe("");
+  expect(image?.style.width).toBe(
+    `min(640px, 100cqw, ${(640 / 360) * 100}cqh)`,
+  );
+  expect(image?.style.height).toBe("min(360px, 100cqh, 56.25cqw)");
 });
 
 test.each([true, false])(
@@ -364,6 +703,8 @@ test.each([true, false])(
     expect(preview?.className).not.toContain("checkerboard");
     expect(image?.className).not.toContain("checkerboard");
     expect(image?.getAttribute("src")).toBe("/thumbnail.png");
+    expect(image?.hasAttribute("width")).toBe(false);
+    expect(image?.hasAttribute("height")).toBe(false);
   },
 );
 
@@ -374,7 +715,40 @@ test("preserves checkerboard backgrounds for image previews", () => {
       background="checkerboard"
     />,
   );
-  expect(container.querySelector("[data-swipe-preview]")?.className).toContain(
-    "checkerboard",
-  );
+  expect(
+    container.querySelector("[data-swipe-card-background]")?.className,
+  ).toContain("checkerboard");
 });
+
+test("renders active image previews without a separate stationary backdrop", () => {
+  const { container } = render(
+    <Preview file={{ ...metadata, mime: "image/png" }} kind="active" />,
+  );
+  const preview = container.querySelector<HTMLElement>(
+    "[data-swipe-active-preview]",
+  );
+  expect(preview?.parentElement).toBe(container);
+  expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
+  expect(
+    preview?.querySelectorAll("[data-swipe-card-background]"),
+  ).toHaveLength(1);
+  expect(
+    preview?.querySelector<HTMLElement>("[data-swipe-card-background]")?.style
+      .opacity,
+  ).toBe("");
+});
+
+test.each(["active", "neighbor"] as const)(
+  "keeps the %s preview background opaque",
+  (kind) => {
+    const { container } = render(
+      <Preview file={{ ...metadata, mime: "image/png" }} kind={kind} />,
+    );
+    const layer = container.querySelector<HTMLElement>(
+      "[data-swipe-card-background]",
+    );
+    expect(layer).not.toBeNull();
+    expect(layer?.style.opacity).toBe("");
+    expect(layer?.className).not.toMatch(/opacity-/);
+  },
+);

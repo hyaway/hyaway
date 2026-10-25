@@ -17,10 +17,27 @@ import { AudioViewer } from "./audio-viewer";
 import { ImageViewer } from "./image-viewer";
 import type { CSSProperties, ReactNode } from "react";
 import type * as MotionModule from "motion/react";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import {
   useFileViewerSettingsActions,
   useImageBackground,
 } from "@/stores/file-viewer-settings-store";
+import {
+  MEDIA_SWIPE_INTENT_START,
+  MEDIA_SWIPE_MAX_ROTATION,
+  MEDIA_SWIPE_PIVOT_HEIGHT,
+  MEDIA_SWIPE_TINT_MAX_OPACITY,
+  SWIPE_CARD_DRAG_ELASTIC,
+  SWIPE_CARD_GROWTH_EASING,
+} from "@/lib/swipe-card-constants";
+import { useReviewSettingsActions } from "@/stores/review-settings-store";
+import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+
+const { queryMetadata } = vi.hoisted(() => ({
+  queryMetadata: vi.fn<
+    (fileId: number) => { data: FileMetadata | undefined; isError: boolean }
+  >(() => ({ data: undefined, isError: false })),
+}));
 
 vi.mock("motion/react", async (importOriginal) => ({
   ...(await importOriginal<typeof MotionModule>()),
@@ -38,8 +55,11 @@ vi.mock("motion/react", async (importOriginal) => ({
 }));
 
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/components/file-detail/ratings-overlay", () => ({
+  RatingsOverlay: () => null,
+}));
 vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
-  useGetSingleFileMetadata: () => ({ data: undefined, isError: false }),
+  useGetSingleFileMetadata: queryMetadata,
 }));
 vi.mock("@/hooks/use-url-with-api-key", () => {
   const media = () => ({
@@ -48,7 +68,8 @@ vi.mock("@/hooks/use-url-with-api-key", () => {
     onError: vi.fn(),
   });
   return {
-    useFullFileIdUrl: media,
+    useFullFileIdUrl: () => ({ ...media(), url: "/full-preview.png" }),
+    useImagePreviewUrl: () => ({ ...media(), url: "/full-preview.png" }),
     useRenderFileIdUrl: media,
     useThumbnailUrl: media,
     RenderFormat: { WEBP: 33 },
@@ -114,7 +135,42 @@ vi.mock("@vidstack/react/player/layouts/default", () => {
 });
 
 let viewerSettings: ReturnType<typeof useFileViewerSettingsActions>;
+const previewMetadata: FileMetadata = {
+  file_id: 43,
+  mime: "image/png",
+  width: 800,
+  height: 1200,
+  blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+  duration: null,
+  ext: "png",
+  filetype_enum: 1,
+  filetype_forced: false,
+  filetype_human: "image",
+  has_audio: false,
+  hash: "test",
+  num_frames: null,
+  num_words: null,
+  size: 1000,
+};
+
 beforeEach(() => {
+  queryMetadata.mockReset();
+  queryMetadata.mockReturnValue({ data: undefined, isError: false });
+  Object.defineProperty(document, "timeline", {
+    configurable: true,
+    value: { currentTime: 0 },
+  });
+  Object.defineProperty(HTMLElement.prototype, "animate", {
+    configurable: true,
+    value: () => {
+      const animation = new EventTarget();
+      const timer = setTimeout(
+        () => animation.dispatchEvent(new Event("finish")),
+        200,
+      );
+      return Object.assign(animation, { cancel: () => clearTimeout(timer) });
+    },
+  });
   vi.useFakeTimers();
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
@@ -142,9 +198,12 @@ beforeEach(() => {
   viewerSettings = renderHook(useFileViewerSettingsActions).result.current;
   act(() => viewerSettings.reset());
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
+  Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  Reflect.deleteProperty(document, "timeline");
   act(() => viewerSettings.reset());
+  await act(() => vi.runOnlyPendingTimersAsync());
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -163,6 +222,9 @@ function viewer(
       navigation={{
         previous: { fileId: fileId - 1 },
         next: { fileId: fileId + 1 },
+        getAdjacent: (id, direction) => ({
+          fileId: id + (direction === "previous" ? -1 : 1),
+        }),
         navigate,
       }}
     >
@@ -192,6 +254,403 @@ function mouseDrag(target: Element, end = false) {
   if (end) fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
 }
 
+test("does not downgrade a decoded neighbor to its thumbnail when it becomes the active card", async () => {
+  const finishDecodes: Array<() => void> = [];
+  const decodes: Array<Promise<void>> = [];
+  Object.defineProperty(HTMLImageElement.prototype, "decode", {
+    configurable: true,
+    value: () => {
+      const decode = new Promise<void>((resolve) =>
+        finishDecodes.push(resolve),
+      );
+      decodes.push(decode);
+      return decode;
+    },
+  });
+  try {
+    const { container } = render(
+      <ImageViewer
+        fileId={42}
+        fileUrl="/42"
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+        navigation={{
+          previous: null,
+          next: { fileId: 43, metadata: previewMetadata },
+          navigate: vi.fn().mockResolvedValue(undefined),
+        }}
+      />,
+    );
+    fireEvent.load(screen.getByAltText("File 42"));
+    const viewport = container.querySelector<HTMLElement>("[data-image-swipe]");
+    if (!viewport) throw new Error("Image viewport did not mount");
+    mouseDrag(viewport);
+    const neighbor = viewport.querySelector<HTMLImageElement>(
+      "[data-swipe-preview] img",
+    );
+    if (!neighbor) throw new Error("Neighbor image did not mount");
+    fireEvent.load(neighbor);
+    await act(() => {
+      finishDecodes[0]();
+      return decodes[0];
+    });
+    expect(neighbor.classList.contains("invisible")).toBe(false);
+    expect(viewport.querySelector("[data-swipe-thumbnail]")).toBeNull();
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(
+      true,
+    );
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+      800,
+    );
+    fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
+    const active = viewport.querySelector<HTMLImageElement>(
+      "[data-swipe-active-preview] img",
+    );
+    if (!active) throw new Error("Active preview did not mount");
+    expect(active).not.toBe(neighbor);
+    expect(active.getAttribute("src")).toBe(neighbor.getAttribute("src"));
+    expect(active.classList.contains("invisible")).toBe(false);
+    expect(active.classList.contains("z-10")).toBe(true);
+    expect(
+      viewport
+        .querySelector("[data-swipe-placeholder]")
+        ?.classList.contains("z-0"),
+    ).toBe(true);
+    expect(active.style.backgroundColor).toBe("");
+  } finally {
+    await act(async () => {
+      for (const finish of finishDecodes) finish();
+      await Promise.all(decodes);
+    });
+    Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+  }
+});
+
+test.each(["inline", "theater"])(
+  "keeps the %s viewport color through release, loading, and rapid growth transitions",
+  async (mode) => {
+    const metadata = previewMetadata;
+    const props = {
+      fileId: 42,
+      fileUrl: "/42",
+      onLoad: vi.fn(),
+      onError: vi.fn(),
+      navigation: {
+        previous: null,
+        next: { fileId: 43, metadata },
+        getAdjacent: (fileId: number, direction: "previous" | "next") => {
+          const adjacentId = fileId + (direction === "next" ? 1 : -1);
+          return {
+            fileId: adjacentId,
+            metadata: {
+              ...metadata,
+              file_id: adjacentId,
+              blurhash:
+                adjacentId === 44
+                  ? "LKO2?U%2Tw=w]~RBVZRi};RPxuwH"
+                  : metadata.blurhash,
+            },
+          };
+        },
+        navigate: vi.fn().mockResolvedValue(undefined),
+      },
+    };
+    const { container, rerender } = render(<ImageViewer {...props} />);
+    fireEvent.load(screen.getByAltText("File 42"));
+    if (mode === "theater") {
+      fireEvent.keyDown(window, { key: "t" });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    }
+    const viewport = container.querySelector<HTMLElement>(
+      mode === "inline"
+        ? "[data-image-swipe]"
+        : "[data-viewer-overlay] [data-image-swipe]",
+    );
+    if (!viewport) throw new Error("Image viewport did not mount");
+    mouseDrag(viewport);
+    const color = viewport.style.backgroundColor;
+    expect(color).toBe(
+      getAverageColorFromBlurhash(metadata.blurhash ?? undefined),
+    );
+    fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
+    expect(viewport.style.backgroundColor).toBe(color);
+    expect(viewport.querySelector("[data-swipe-preview]")).toBeNull();
+    expect(viewport.querySelector("[data-swipe-backdrop]")).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    rerender(<ImageViewer {...props} fileId={43} fileUrl="/43" />);
+    fireEvent.load(screen.getAllByAltText("File 43")[0]);
+    expect(viewport.querySelector("[data-swipe-active-preview]")).toBeNull();
+    expect(viewport.style.backgroundColor).toBe(color);
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(viewport.style.backgroundColor).toBe(color);
+    mouseDrag(viewport, true);
+    const nextColor = viewport.style.backgroundColor;
+    expect(nextColor).not.toBe(color);
+    expect(viewport.querySelector("[data-swipe-backdrop]")).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(viewport.querySelector('[data-swipe-exit="42"]')).toBeNull();
+    expect(viewport.style.backgroundColor).toBe(nextColor);
+    await act(() => vi.advanceTimersByTimeAsync(120));
+    expect(viewport.style.backgroundColor).toBe(nextColor);
+    expect(viewport.querySelector("[data-swipe-exit]")).toBeNull();
+  },
+);
+
+test.each([
+  { mime: "image/png", background: "average", tinted: true },
+  { mime: "image/png", background: "checkerboard", tinted: false },
+  { mime: "image/png", background: "solid", tinted: false },
+  { mime: "video/mp4", background: "average", tinted: false },
+  { mime: "audio/mpeg", background: "average", tinted: true },
+] as const)(
+  "paints the stationary $mime $background viewport rather than a preview backdrop",
+  ({ mime, background, tinted }) => {
+    act(() => viewerSettings.setImageBackground(background));
+    queryMetadata.mockReturnValue({
+      data: { ...previewMetadata, file_id: 42, mime },
+      isError: false,
+    });
+    const navigate = vi.fn().mockResolvedValue(undefined);
+    const { container } = render(
+      mime.startsWith("image/") ? (
+        <ImageViewer
+          fileId={42}
+          fileUrl="/42"
+          onLoad={vi.fn()}
+          onError={vi.fn()}
+        />
+      ) : (
+        viewer(mime.startsWith("video/") ? "video" : "audio", 42, navigate)
+      ),
+    );
+    const viewport =
+      container.querySelector<HTMLElement>("[data-swipe-card]")?.parentElement;
+    expect(viewport).toBeDefined();
+    expect(viewport?.style.backgroundColor).toBe(
+      tinted
+        ? getAverageColorFromBlurhash(previewMetadata.blurhash ?? undefined)
+        : "",
+    );
+    expect(viewport?.style.transform).toBe("");
+    expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
+  },
+);
+
+test("updates viewport color on metadata arrival, reversal, cancellation, settings, and direct navigation", async () => {
+  const current = { ...previewMetadata, file_id: 42 };
+  const next = { ...previewMetadata, blurhash: "LKO2?U%2Tw=w]~RBVZRi};RPxuwH" };
+  let nextReady = false;
+  queryMetadata.mockImplementation((id) => ({
+    data: id === 42 ? current : id === 43 && nextReady ? next : undefined,
+    isError: false,
+  }));
+  const props = {
+    fileId: 42,
+    fileUrl: "/42",
+    onLoad: vi.fn(),
+    onError: vi.fn(),
+    navigation: {
+      previous: { fileId: 41, metadata: { ...current, file_id: 41 } },
+      next: { fileId: 43 },
+      navigate: vi.fn().mockResolvedValue(undefined),
+    },
+  };
+  const { container, rerender } = render(<ImageViewer {...props} />);
+  fireEvent.load(screen.getByAltText("File 42"));
+  const viewport = container.querySelector<HTMLElement>("[data-image-swipe]");
+  if (!viewport) throw new Error("Image viewport did not mount");
+  const currentColor = viewport.style.backgroundColor;
+  expect(currentColor).toBe(
+    getAverageColorFromBlurhash(current.blurhash ?? undefined),
+  );
+  mouseDrag(viewport);
+  expect(viewport.style.backgroundColor).toBe("");
+  nextReady = true;
+  rerender(<ImageViewer {...props} />);
+  const nextColor = viewport.style.backgroundColor;
+  expect(nextColor).toBe(getAverageColorFromBlurhash(next.blurhash));
+  expect(nextColor).not.toBe(currentColor);
+  fireEvent.mouseMove(window, { clientX: 380, clientY: 125, buttons: 1 });
+  expect(viewport.style.backgroundColor).toBe(currentColor);
+  fireEvent.mouseMove(window, { clientX: 120, clientY: 125, buttons: 1 });
+  expect(viewport.style.backgroundColor).toBe(nextColor);
+  fireEvent.blur(window);
+  await act(() => vi.advanceTimersByTimeAsync(300));
+  expect(viewport.style.backgroundColor).toBe(currentColor);
+  act(() => viewerSettings.setImageBackground("checkerboard"));
+  expect(viewport.style.backgroundColor).toBe("");
+  act(() => viewerSettings.setImageBackground("average"));
+  expect(viewport.style.backgroundColor).toBe(currentColor);
+  rerender(<ImageViewer {...props} fileId={44} fileUrl="/44" />);
+  expect(viewport.style.backgroundColor).toBe("");
+});
+
+test.each([
+  { mode: "inline", input: "mouse" },
+  { mode: "inline", input: "touch" },
+  { mode: "theater", input: "mouse" },
+  { mode: "theater", input: "touch" },
+])(
+  "keeps $mode backgrounds opaque and controls stationary while $input swipes ramp the tint",
+  async ({ mode, input }) => {
+    const review = renderHook(useReviewSettingsActions).result.current;
+    act(() => {
+      review.setThreshold("left", 10);
+      review.setThreshold("right", 35);
+    });
+    try {
+      const navigate = vi.fn().mockResolvedValue(undefined);
+      const { container } = render(
+        <ImageViewer
+          fileId={42}
+          fileUrl="/42"
+          onLoad={vi.fn()}
+          onError={vi.fn()}
+          navigation={{
+            previous: { fileId: 41 },
+            next: { fileId: 43 },
+            getAdjacent: (id, direction) => ({
+              fileId: id + (direction === "next" ? 1 : -1),
+            }),
+            navigate,
+          }}
+        />,
+      );
+      fireEvent.load(screen.getByAltText("File 42"));
+      if (mode === "theater") {
+        fireEvent.keyDown(window, { key: "t" });
+        await act(() => vi.advanceTimersByTimeAsync(100));
+      }
+      const viewport = container.querySelector<HTMLElement>(
+        mode === "inline"
+          ? "[data-image-swipe]"
+          : "[data-viewer-overlay] [data-image-swipe]",
+      );
+      if (!viewport) throw new Error("Image swipe viewport did not mount");
+      const controls = viewport.querySelector<HTMLElement>(
+        "[data-viewer-controls]",
+      );
+      if (!controls) throw new Error("Image viewer controls did not mount");
+      expect(controls.parentElement).toBe(viewport);
+      expect(
+        controls.closest("[data-swipe-card], [data-swipe-exit]"),
+      ).toBeNull();
+      const background = () =>
+        viewport.querySelector<HTMLElement>(
+          "[data-swipe-active-preview] [data-swipe-card-background]",
+        ) ??
+        viewport.querySelector<HTMLElement>(
+          "[data-swipe-card] [data-swipe-card-background]",
+        );
+      const tint = () =>
+        viewport.querySelector<HTMLElement>(
+          "[data-swipe-card] [data-swipe-tint]",
+        );
+      const point = (x: number) => ({
+        clientX: x,
+        clientY: 100,
+        identifier: 1,
+      });
+      const down = () =>
+        input === "touch"
+          ? fireEvent.touchStart(viewport, { touches: [point(250)] })
+          : fireEvent.mouseDown(viewport, {
+              ...point(250),
+              button: 0,
+              buttons: 1,
+            });
+      const move = async (x: number) => {
+        if (input === "touch")
+          fireEvent.touchMove(viewport, { touches: [point(x)] });
+        else fireEvent.mouseMove(window, { ...point(x), buttons: 1 });
+        await act(() => vi.advanceTimersByTimeAsync(20));
+      };
+      const dragX = (direction: "left" | "right", progress: number) =>
+        250 +
+        ((direction === "left" ? -40 : 140) * progress) /
+          SWIPE_CARD_DRAG_ELASTIC;
+      const midpoint = (1 + MEDIA_SWIPE_INTENT_START) / 2;
+      const releaseX = dragX("left", 1.1);
+      expect(background()?.style.opacity).toBe("");
+      down();
+      await move(dragX("left", MEDIA_SWIPE_INTENT_START / 2));
+      expect(background()?.style.opacity).toBe("");
+      expect(Number(tint()?.style.opacity)).toBe(0);
+      await move(dragX("left", midpoint));
+      expect(background()?.style.opacity).toBe("");
+      expect(Number(tint()?.style.opacity)).toBeCloseTo(0.5);
+      await move(releaseX);
+      expect(background()?.style.opacity).toBe("");
+      expect(Number(tint()?.style.opacity)).toBe(1);
+      expect(viewport.querySelector("[data-viewer-controls]")).toBe(controls);
+      expect(
+        viewport.querySelector<HTMLElement>(
+          "[data-swipe-preview] [data-swipe-card-background]",
+        )?.style.opacity,
+      ).toBe("");
+      await move(dragX("left", MEDIA_SWIPE_INTENT_START / 2));
+      expect(background()?.style.opacity).toBe("");
+      expect(Number(tint()?.style.opacity)).toBe(0);
+      await move(dragX("right", MEDIA_SWIPE_INTENT_START / 2));
+      expect(background()?.style.opacity).toBe("");
+      expect(Number(tint()?.style.opacity)).toBe(0);
+      await move(dragX("right", midpoint));
+      expect(background()?.style.opacity).toBe("");
+      expect(Number(tint()?.style.opacity)).toBeCloseTo(0.5);
+      await move(dragX("right", 1.1));
+      expect(background()?.style.opacity).toBe("");
+      expect(Number(tint()?.style.opacity)).toBe(1);
+      await move(releaseX);
+      const outgoingBackground = background();
+      if (input === "touch")
+        fireEvent.touchEnd(viewport, {
+          touches: [],
+          changedTouches: [point(releaseX)],
+        });
+      else fireEvent.mouseUp(window, { ...point(releaseX), button: 0 });
+      await act(() => vi.advanceTimersByTimeAsync(20));
+      expect(outgoingBackground?.style.opacity).toBe("");
+      expect(background()?.style.opacity).toBe("");
+      expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
+      expect(viewport.querySelectorAll("[data-viewer-controls]")).toHaveLength(
+        1,
+      );
+      expect(viewport.querySelector("[data-viewer-controls]")).toBe(controls);
+      const exitingCard =
+        viewport.querySelector<HTMLElement>("[data-swipe-exit]");
+      expect(exitingCard).not.toBeNull();
+      expect(exitingCard?.contains(controls)).toBe(false);
+      expect(
+        Number(controls.className.match(/\bz-(\d+)\b/)?.[1]),
+      ).toBeGreaterThan(Number(exitingCard?.style.zIndex));
+      if (mode === "theater") {
+        expect(
+          controls.querySelector<HTMLButtonElement>(
+            '[title="Fit to screen (0)"]',
+          )?.disabled,
+        ).toBe(true);
+        expect(
+          controls.querySelector<HTMLButtonElement>(
+            '[title="Exit viewer (Esc)"]',
+          )?.disabled,
+        ).toBe(false);
+      }
+      down();
+      await move(releaseX);
+      expect(background()?.style.opacity).toBe("");
+      expect(Number(tint()?.style.opacity)).toBe(1);
+      fireEvent.blur(window);
+      await act(() => vi.advanceTimersByTimeAsync(300));
+      expect(background()?.style.opacity).toBe("");
+      expect(tint()).toBeNull();
+      expect(navigate).toHaveBeenCalledTimes(1);
+      expect(viewport.querySelector("[data-viewer-controls]")).toBe(controls);
+    } finally {
+      act(() => review.resetControlsSettings());
+    }
+  },
+);
+
 test.each(["video", "audio"] as const)(
   "moves the entire %s card, including controls and ratings, and only navigates on release",
   async (kind) => {
@@ -208,24 +667,101 @@ test.each(["video", "audio"] as const)(
     );
     expect(preview?.className).toContain("absolute inset-0");
     expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
-    expect(preview?.style.transform).toBe("scale(0.95)");
+    expect(preview?.style.transform).toMatch(/^scale\(0\.9/);
     expect(preview?.querySelector("img")?.style.transform).toBe("");
-    const backdrop = container.querySelector<HTMLElement>(
-      "[data-swipe-backdrop]",
-    );
-    expect(preview?.parentElement).toBe(backdrop);
-    expect(backdrop?.style.transform).toBe("");
+    expect(preview?.parentElement?.hasAttribute("data-media-swipe")).toBe(true);
+    expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
     expect(screen.queryByText("Next", { exact: true })).toBeNull();
     expect(card?.querySelector(".bg-primary\\/15")).toBeNull();
     expect(
-      card
-        ?.querySelector("[data-swipe-tint]")
-        ?.classList.contains("bg-primary/5"),
-    ).toBe(true);
+      card?.querySelector<HTMLElement>("[data-swipe-tint]")?.style
+        .backgroundColor,
+    ).toBe(
+      `color-mix(in oklab, var(--primary) ${MEDIA_SWIPE_TINT_MAX_OPACITY * 100}%, transparent)`,
+    );
     expect(navigate).not.toHaveBeenCalled();
     fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
     await act(() => vi.advanceTimersByTimeAsync(500));
     expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
+  },
+);
+
+test.each(["video", "audio"] as const)(
+  "retains the actual outgoing %s card as a passive layer while the incoming card is draggable",
+  async (kind) => {
+    const nativeAnimations = vi.spyOn(HTMLElement.prototype, "animate");
+    const navigate = vi.fn().mockResolvedValue(undefined);
+    const { container } = render(viewer(kind, 42, navigate));
+    fireEvent.canPlay(screen.getByTestId("player"));
+    const oldCard = container.querySelector<HTMLElement>("[data-swipe-card]");
+    const oldPlayer = screen.getByTestId("player");
+    const distance =
+      400 + 300 * Math.sin((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180);
+    const rotation = (-117 / distance) * MEDIA_SWIPE_MAX_ROTATION;
+    const arcY =
+      300 *
+      MEDIA_SWIPE_PIVOT_HEIGHT *
+      (1 - Math.cos((rotation * Math.PI) / 180));
+    const targetY =
+      300 *
+      MEDIA_SWIPE_PIVOT_HEIGHT *
+      (1 - Math.cos((MEDIA_SWIPE_MAX_ROTATION * Math.PI) / 180));
+    mouseDrag(screen.getByTestId("media"), true);
+    expect(oldCard?.isConnected).toBe(true);
+    expect(oldCard?.getAttribute("data-swipe-exit")).toBe("42");
+    expect(oldCard?.contains(oldPlayer)).toBe(true);
+    expect(oldCard?.hasAttribute("inert")).toBe(true);
+    expect(oldCard?.style.pointerEvents).toBe("none");
+    const activeCard =
+      container.querySelector<HTMLElement>("[data-swipe-card]");
+    if (!activeCard) throw new Error("Incoming card did not mount");
+    expect(activeCard).not.toBe(oldCard);
+    expect(activeCard.style.transform).not.toContain("scale");
+    const entryIndex = nativeAnimations.mock.contexts.indexOf(activeCard);
+    const exitIndex = nativeAnimations.mock.contexts.indexOf(oldCard);
+    expect(nativeAnimations.mock.calls[entryIndex]?.[0]).toEqual([
+      {
+        scale: expect.stringMatching(/^0\.9/),
+        easing: `cubic-bezier(${SWIPE_CARD_GROWTH_EASING.join(",")})`,
+      },
+      { scale: "1" },
+    ]);
+    expect(nativeAnimations.mock.calls[entryIndex]?.[1]).toMatchObject({
+      duration: 200,
+      easing: "cubic-bezier(0, 0, 0.58, 1)",
+    });
+    expect(nativeAnimations.mock.calls[entryIndex]?.[1]).not.toMatchObject({
+      composite: "add",
+    });
+    expect(nativeAnimations.mock.calls[exitIndex]?.[0]).toEqual([
+      { translate: `-117px ${arcY}px`, transform: `rotate(${rotation}deg)` },
+      {
+        translate: `${-distance}px ${targetY}px`,
+        transform: `rotate(${-MEDIA_SWIPE_MAX_ROTATION}deg)`,
+      },
+    ]);
+    expect(nativeAnimations.mock.calls[exitIndex]?.[1]).not.toMatchObject({
+      composite: "add",
+    });
+    const entryAnimation = nativeAnimations.mock.results[entryIndex];
+    const exitAnimation = nativeAnimations.mock.results[exitIndex];
+    if (entryAnimation.type !== "return" || exitAnimation.type !== "return")
+      throw new Error("Entry and exit animations did not start");
+    expect(entryAnimation.value.startTime).toBe(exitAnimation.value.startTime);
+    mouseDrag(activeCard);
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(activeCard.style.translate).toBe(`-117px ${arcY}px`);
+    expect(
+      nativeAnimations.mock.contexts.filter((node) => node === activeCard),
+    ).toHaveLength(1);
+    expect(container.querySelector('[data-swipe-preview="44"]')).not.toBeNull();
+    expect(oldCard?.isConnected).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(220));
+    expect(oldCard?.isConnected).toBe(false);
+    expect(container.querySelector("[data-swipe-card]")).toBe(activeCard);
+    fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(navigate.mock.calls.map(([id]) => id)).toEqual([43, 44]);
   },
 );
 
@@ -262,10 +798,12 @@ test("keeps the incoming card visible while changing media type until the new pl
   await act(() => vi.advanceTimersByTimeAsync(500));
   expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
   rerender(viewer("audio", 43, navigate));
-  expect(container.querySelector('[data-swipe-preview="43"]')).not.toBeNull();
-  expect(container.querySelector('[data-swipe-backdrop="43"]')).not.toBeNull();
+  expect(
+    container.querySelector('[data-swipe-active-preview="43"]'),
+  ).not.toBeNull();
   fireEvent.canPlay(screen.getByTestId("player"));
   expect(container.querySelector("[data-swipe-preview]")).toBeNull();
+  expect(container.querySelector("[data-swipe-active-preview]")).toBeNull();
   expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
   expect(container.querySelector("[data-swipe-tint]")).toBeNull();
   expect(
@@ -358,8 +896,9 @@ test("preserves the viewer's background choice from image to audio and back", ()
   fireEvent.load(screen.getByAltText("File 42"));
   fireEvent.keyDown(window, { key: "b" });
   expect(
-    container.querySelector<HTMLElement>("[data-swipe-card]")?.style
-      .backgroundColor,
+    container.querySelector<HTMLElement>(
+      "[data-swipe-card] [data-swipe-card-background]",
+    )?.style.backgroundColor,
   ).not.toBe("");
   rerender(renderMedia("audio"));
   expect(
@@ -369,17 +908,20 @@ test("preserves the viewer's background choice from image to audio and back", ()
   rerender(renderMedia("image"));
   fireEvent.load(screen.getByAltText("File 42"));
   expect(
-    container.querySelector<HTMLElement>("[data-swipe-card]")?.style
-      .backgroundColor,
+    container.querySelector<HTMLElement>(
+      "[data-swipe-card] [data-swipe-card-background]",
+    )?.style.backgroundColor,
   ).not.toBe("");
-  expect(container.querySelector("[data-swipe-card]")?.className).not.toContain(
-    "checkerboard",
-  );
+  expect(
+    container.querySelector("[data-swipe-card] [data-swipe-card-background]")
+      ?.className,
+  ).not.toContain("checkerboard");
   const { result } = renderHook(useImageBackground);
   expect(result.current).toBe("checkerboard");
   act(() => viewerSettings.setImageBackground("solid"));
   expect(
-    container.querySelector<HTMLElement>("[data-swipe-card]")?.style
-      .backgroundColor,
+    container.querySelector<HTMLElement>(
+      "[data-swipe-card] [data-swipe-card-background]",
+    )?.style.backgroundColor,
   ).toBe("");
 });

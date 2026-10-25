@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { motion } from "motion/react";
 import {
   IconArrowsMaximize,
   IconMaximize,
@@ -23,8 +22,11 @@ import {
   useTransformEffect,
 } from "react-zoom-pan-pinch";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
+import { ImageSwipeBackground } from "./image-swipe-preview";
 import {
   MediaSwipeBoundary,
+  MediaSwipeCard,
+  MediaSwipeContent,
   MediaSwipeTint,
   MediaSwipeUnderCard,
   useMediaSwipe,
@@ -90,6 +92,8 @@ function ImageViewerContent({
     onReady,
     imageBackground: effectiveImageBackground,
     cycleImageBackground,
+    activePreview,
+    viewportStyle,
   } = useMediaSwipe();
   navigation = contextNavigation ?? navigation;
   const startExpanded = useFileViewerStartExpanded();
@@ -116,6 +120,8 @@ function ImageViewerContent({
   const currentPositionRef = useRef({ x: 0, y: 0 });
   const zoomIntentRef = useRef<ZoomIntent>("fit");
   const hasNotifiedLoadRef = useRef(false);
+  const currentSourceRef = useRef({ fileId, fileUrl });
+  currentSourceRef.current = { fileId, fileUrl };
   const isZoomingRef = useRef(false);
   const isPanningRef = useRef(false);
   const [isPanning, setIsPanning] = useState(false);
@@ -124,6 +130,11 @@ function ImageViewerContent({
   const isOverlayActive = viewerMode !== "inline";
   const isTheater = viewerMode === "theater";
   const isFullscreen = viewerMode === "fullscreen";
+  const zoomFeedbackSource = `${fileId}:${swipe.key}:${modeChangeToken}:${fileUrl}`;
+  const requestedZoomFeedbackRef = useRef<string | null>(null);
+  const requestZoomFeedback = useCallback(() => {
+    requestedZoomFeedbackRef.current = zoomFeedbackSource;
+  }, [zoomFeedbackSource]);
 
   const averageColor = useMemo(
     () => getAverageColorFromBlurhash(blurhash),
@@ -167,6 +178,7 @@ function ImageViewerContent({
     isAtFit,
   );
   const handleImageError = () => {
+    if (!swipe.isActiveCard(swipe.key)) return;
     swipe.cancel();
     onError();
   };
@@ -195,6 +207,12 @@ function ImageViewerContent({
 
   const handleImageLoad = useCallback(
     (event: React.SyntheticEvent<HTMLImageElement>) => {
+      if (
+        !swipe.isActiveCard(swipe.key) ||
+        currentSourceRef.current.fileId !== fileId ||
+        currentSourceRef.current.fileUrl !== fileUrl
+      )
+        return;
       const image = event.currentTarget;
       onReady();
       setLoadedSource({ fileId, fileUrl });
@@ -208,7 +226,7 @@ function ImageViewerContent({
         onLoad();
       }
     },
-    [fileId, fileUrl, onLoad, onReady],
+    [fileId, fileUrl, onLoad, onReady, swipe.key, swipe.isActiveCard],
   );
 
   const toggleInlineExpanded = useCallback(() => {
@@ -418,19 +436,23 @@ function ImageViewerContent({
         case "+":
         case "=":
           event.preventDefault();
+          requestZoomFeedback();
           controls.zoomIn(0.2, 150, "easeOut");
           return;
         case "-":
           event.preventDefault();
+          requestZoomFeedback();
           controls.zoomOut(0.2, 150, "easeOut");
           return;
         case "0":
           event.preventDefault();
+          requestZoomFeedback();
           controls.centerView(fitScale, 0, "linear");
           return;
         case "z":
         case "Z": {
           event.preventDefault();
+          requestZoomFeedback();
           const nearOneX = isNearScale(currentScale, 1);
           const targetScale = nearOneX
             ? fitScale
@@ -569,6 +591,7 @@ function ImageViewerContent({
     fitScale,
     getVerticalBoundY,
     isOverlayActive,
+    requestZoomFeedback,
     toggleFullscreen,
     toggleTheater,
   ]);
@@ -635,6 +658,7 @@ function ImageViewerContent({
           ref={overlayViewportRef}
           data-image-swipe={navigation ? "" : undefined}
           onClickCapture={swipe.onClickCapture}
+          style={viewportStyle}
           className={cn(
             "bg-background group relative h-full w-full overflow-hidden",
             // Prevent browser-native pinch zoom/scroll on touch; the transform
@@ -643,174 +667,190 @@ function ImageViewerContent({
             isPanning || swipe.session ? "cursor-grabbing" : "cursor-grab",
           )}
         >
-          <motion.div
-            data-swipe-card=""
+          <MediaSwipeCard
+            active={isOverlayActive}
             className={cn(
-              "bg-background absolute inset-0 z-10 overflow-hidden",
+              "absolute inset-0 isolate z-10 overflow-hidden",
               navigation &&
                 "inset-ring-border rounded-lg shadow-lg inset-ring-1",
-              overlayStageClassName,
             )}
-            style={{
-              ...overlayStageStyle,
-              x: swipe.x,
-              y: swipe.y,
-              rotate: swipe.rotate,
-            }}
           >
-            {overlayReady && (
-              <TransformWrapper
-                ref={transformRef}
-                key={modeChangeToken}
-                minScale={minScale}
-                maxScale={MAX_ZOOM}
-                initialScale={fitScale}
-                initialPositionX={fitPosition.x}
-                initialPositionY={fitPosition.y}
-                centerOnInit={false}
-                centerZoomedOut={true}
-                limitToBounds={true}
-                disablePadding={usesMousePointer}
-                autoAlignment={
-                  usesMousePointer
-                    ? { sizeX: 0, sizeY: 0 }
-                    : { sizeX: 1000, sizeY: 1000 }
-                }
-                wheel={{ step: 0.0015 }}
-                panning={{ disabled: !!navigation && isAtFit }}
-                doubleClick={{ disabled: true }}
-                onWheelStart={() => {
-                  isZoomingRef.current = true;
-                }}
-                onWheelStop={() => {
-                  isZoomingRef.current = false;
-                }}
-                onPinchStart={() => {
-                  isZoomingRef.current = true;
-                }}
-                onPinchStop={() => {
-                  isZoomingRef.current = false;
-                }}
-                onPanningStart={() => {
-                  isPanningRef.current = true;
-                  setIsPanning(true);
-                }}
-                onPanningStop={() => {
-                  isPanningRef.current = false;
-                  setIsPanning(false);
-                }}
-              >
-                {({ centerView, resetTransform }) => (
-                  <>
-                    <OverlayTransformState
-                      fitScale={fitScale}
-                      onScaleChange={setCurrentScale}
-                      onPositionChange={setCurrentPosition}
-                      onZoomIntentChange={setZoomIntent}
-                      onFitChange={setIsAtFit}
-                      onOneXChange={setIsAt1x}
-                    />
-
-                    <OverlayAxisCentering
-                      containerSize={overlaySize}
-                      imageNaturalSize={imageNaturalSize}
-                      isZoomingRef={isZoomingRef}
-                      isPanningRef={isPanningRef}
-                    />
-
-                    <OverlayFitReset
-                      fitScale={fitScale}
-                      resetToken={`${fileId}:${modeChangeToken}:${imageNaturalSize.width}:${imageNaturalSize.height}`}
-                      onScaleChange={setCurrentScale}
-                      onZoomIntentChange={setZoomIntent}
-                      isReady={loaded}
-                    />
-
-                    <OverlayResizeClamp
-                      fitScale={fitScale}
-                      containerSize={overlaySize}
-                      getCurrentScale={getCurrentScale}
-                      onZoomIntentChange={setZoomIntent}
-                      isReady={overlayReady}
-                    />
-
-                    <ZoomBadge />
-
-                    <TransformComponent
-                      wrapperStyle={{ width: "100%", height: "100%" }}
-                      wrapperProps={{
-                        onDoubleClick: (event) => {
-                          event.stopPropagation();
-                          const currentScale = getCurrentScale();
-                          const isZoomedIn =
-                            currentScale > fitScale * (1 + SCALE_TOLERANCE);
-
-                          if (isZoomedIn) {
-                            resetTransform();
-                            return;
-                          }
-                          const nearFit = fitScale >= 0.5;
-                          const targetScale = nearFit
-                            ? Math.min(MAX_ZOOM, fitScale * 2)
-                            : Math.min(MAX_ZOOM, 1);
-
-                          centerView(targetScale, 300, "easeOut");
-                        },
-                      }}
-                    >
-                      <div className="inline-block">
-                        <img
-                          src={fileUrl}
-                          alt={`File ${fileId}`}
-                          style={imageStyle}
-                          className={cn(
-                            "block max-h-none max-w-none select-none",
-                            imageClassName,
-                          )}
-                          onLoad={handleImageLoad}
-                          onError={handleImageError}
-                        />
-                      </div>
-                    </TransformComponent>
-                  </>
-                )}
-              </TransformWrapper>
-            )}
-            {isOverlayActive && (
-              <>
-                <MediaSwipeTint />
-                {children}
-                <OverlayControls
-                  isReady={overlayReady && loaded}
-                  isAtFit={isAtFit}
-                  isAt1x={isAt1x}
-                  isTheater={isTheater}
-                  isFullscreen={isFullscreen}
-                  onToggleTheater={toggleTheater}
-                  onToggleFullscreen={toggleFullscreen}
-                  onCycleBackground={cycleImageBackground}
-                  onExit={returnInline}
-                  onFit={() => {
-                    setZoomIntent("fit");
-                    transformRef.current?.centerView(fitScale, 0, "linear");
+            <MediaSwipeContent>
+              <ImageSwipeBackground
+                className={overlayStageClassName}
+                style={overlayStageStyle}
+              />
+              {overlayReady && (
+                <TransformWrapper
+                  ref={(instance) => {
+                    if (!instance) return;
+                    transformRef.current = instance;
+                    return () => {
+                      if (transformRef.current === instance)
+                        transformRef.current = null;
+                    };
                   }}
-                  onOneX={() => {
-                    setZoomIntent("1x");
-                    transformRef.current?.centerView(
-                      Math.min(MAX_ZOOM, Math.max(fitScale, 1)),
-                      0,
-                      "linear",
-                    );
+                  key={modeChangeToken}
+                  minScale={minScale}
+                  maxScale={MAX_ZOOM}
+                  initialScale={fitScale}
+                  initialPositionX={fitPosition.x}
+                  initialPositionY={fitPosition.y}
+                  centerOnInit={false}
+                  centerZoomedOut={true}
+                  limitToBounds={true}
+                  disablePadding={usesMousePointer}
+                  autoAlignment={
+                    usesMousePointer
+                      ? { sizeX: 0, sizeY: 0 }
+                      : { sizeX: 1000, sizeY: 1000 }
+                  }
+                  wheel={{ step: 0.0015 }}
+                  panning={{ disabled: !!navigation && isAtFit }}
+                  doubleClick={{ disabled: true }}
+                  onWheelStart={() => {
+                    requestZoomFeedback();
+                    isZoomingRef.current = true;
                   }}
-                />
-              </>
-            )}
-          </motion.div>
+                  onWheelStop={() => {
+                    isZoomingRef.current = false;
+                  }}
+                  onPinchStart={() => {
+                    requestZoomFeedback();
+                    isZoomingRef.current = true;
+                  }}
+                  onPinchStop={() => {
+                    isZoomingRef.current = false;
+                  }}
+                  onPanningStart={() => {
+                    isPanningRef.current = true;
+                    setIsPanning(true);
+                  }}
+                  onPanningStop={() => {
+                    isPanningRef.current = false;
+                    setIsPanning(false);
+                  }}
+                >
+                  {({ centerView, resetTransform }) => (
+                    <>
+                      <OverlayTransformState
+                        fitScale={fitScale}
+                        onScaleChange={setCurrentScale}
+                        onPositionChange={setCurrentPosition}
+                        onZoomIntentChange={setZoomIntent}
+                        onFitChange={setIsAtFit}
+                        onOneXChange={setIsAt1x}
+                      />
+
+                      <OverlayAxisCentering
+                        containerSize={overlaySize}
+                        imageNaturalSize={imageNaturalSize}
+                        isZoomingRef={isZoomingRef}
+                        isPanningRef={isPanningRef}
+                      />
+
+                      <OverlayFitReset
+                        fitScale={fitScale}
+                        resetToken={`${fileId}:${modeChangeToken}:${imageNaturalSize.width}:${imageNaturalSize.height}`}
+                        onScaleChange={setCurrentScale}
+                        onZoomIntentChange={setZoomIntent}
+                        isReady={loaded}
+                      />
+
+                      <OverlayResizeClamp
+                        fitScale={fitScale}
+                        containerSize={overlaySize}
+                        getCurrentScale={getCurrentScale}
+                        onZoomIntentChange={setZoomIntent}
+                        isReady={overlayReady}
+                      />
+
+                      <ZoomBadge
+                        source={zoomFeedbackSource}
+                        requestedSourceRef={requestedZoomFeedbackRef}
+                      />
+
+                      <TransformComponent
+                        wrapperStyle={{ width: "100%", height: "100%" }}
+                        wrapperProps={{
+                          onDoubleClick: (event) => {
+                            event.stopPropagation();
+                            requestZoomFeedback();
+                            const currentScale = getCurrentScale();
+                            const isZoomedIn =
+                              currentScale > fitScale * (1 + SCALE_TOLERANCE);
+
+                            if (isZoomedIn) {
+                              resetTransform();
+                              return;
+                            }
+                            const nearFit = fitScale >= 0.5;
+                            const targetScale = nearFit
+                              ? Math.min(MAX_ZOOM, fitScale * 2)
+                              : Math.min(MAX_ZOOM, 1);
+
+                            centerView(targetScale, 300, "easeOut");
+                          },
+                        }}
+                      >
+                        <div className="inline-block">
+                          <img
+                            src={fileUrl}
+                            alt={`File ${fileId}`}
+                            style={imageStyle}
+                            className={cn(
+                              "block max-h-none max-w-none select-none",
+                              imageClassName,
+                            )}
+                            onLoad={handleImageLoad}
+                            onError={handleImageError}
+                          />
+                        </div>
+                      </TransformComponent>
+                    </>
+                  )}
+                </TransformWrapper>
+              )}
+              {isOverlayActive && (
+                <>
+                  <MediaSwipeTint />
+                  {children}
+                </>
+              )}
+            </MediaSwipeContent>
+          </MediaSwipeCard>
           {isOverlayActive && (
-            <MediaSwipeUnderCard
-              imageBackground={effectiveImageBackground}
-              fillCanvasBackground={fillCanvasBackground}
-            />
+            <>
+              <MediaSwipeUnderCard
+                imageBackground={effectiveImageBackground}
+                fillCanvasBackground={fillCanvasBackground}
+              />
+              <OverlayControls
+                isReady={overlayReady && loaded && !activePreview}
+                isAtFit={isAtFit}
+                isAt1x={isAt1x}
+                isTheater={isTheater}
+                isFullscreen={isFullscreen}
+                onToggleTheater={toggleTheater}
+                onToggleFullscreen={toggleFullscreen}
+                onCycleBackground={cycleImageBackground}
+                onExit={returnInline}
+                onFit={() => {
+                  requestZoomFeedback();
+                  setZoomIntent("fit");
+                  transformRef.current?.centerView(fitScale, 0, "linear");
+                }}
+                onOneX={() => {
+                  requestZoomFeedback();
+                  setZoomIntent("1x");
+                  transformRef.current?.centerView(
+                    Math.min(MAX_ZOOM, Math.max(fitScale, 1)),
+                    0,
+                    "linear",
+                  );
+                }}
+              />
+            </>
           )}
         </div>
       </div>
@@ -939,6 +979,7 @@ function InlineViewer({
     () => getFillCanvasPlaceholderStyle(imageBackground, averageColor),
     [averageColor, imageBackground],
   );
+  const { activePreview, viewportStyle } = useMediaSwipe();
 
   return (
     <div
@@ -946,7 +987,11 @@ function InlineViewer({
       data-image-swipe={hasNavigation ? "" : undefined}
       onClickCapture={swipe.onClickCapture}
       style={{
-        height: swipeActive && swipe.session ? swipe.session.height : undefined,
+        ...viewportStyle,
+        height: swipeActive
+          ? (swipe.session?.height ??
+            (activePreview ? swipe.activeHeight : undefined))
+          : undefined,
       }}
       className={cn(
         "bg-background group relative flex items-center justify-center overflow-hidden",
@@ -973,58 +1018,58 @@ function InlineViewer({
           fillCanvasBackground={fillCanvasBackground}
         />
       )}
-      <motion.div
-        data-swipe-card=""
+      <MediaSwipeCard
+        active={swipeActive}
         className={cn(
-          "bg-background relative z-10 flex w-full items-center justify-center self-stretch overflow-hidden",
+          "relative isolate z-10 flex w-full items-center justify-center self-stretch overflow-hidden",
           !isExpanded && "h-full",
           hasNavigation &&
             "inset-ring-border rounded-lg shadow-lg inset-ring-1",
-          backgroundClass,
         )}
-        style={{
-          ...backgroundStyle,
-          x: swipeActive ? swipe.x : 0,
-          y: swipeActive ? swipe.y : 0,
-          rotate: swipeActive ? swipe.rotate : 0,
-        }}
       >
-        {!loaded && fillCanvasBackground && (
-          <div
-            style={fillCanvasPlaceholderStyle}
-            className={cn(
-              "pointer-events-none absolute inset-0",
-              getFillCanvasPlaceholderClassName(imageBackground),
-            )}
+        <MediaSwipeContent>
+          <ImageSwipeBackground
+            style={
+              !loaded && fillCanvasBackground
+                ? fillCanvasPlaceholderStyle
+                : backgroundStyle
+            }
+            className={
+              !loaded && fillCanvasBackground
+                ? getFillCanvasPlaceholderClassName(imageBackground)
+                : backgroundClass
+            }
           />
-        )}
-        <img
-          src={fileUrl}
-          alt={`File ${fileId}`}
-          style={imageStyle}
-          className={cn(
-            "relative block select-none",
-            imageClassName,
-            isExpanded ? "max-w-full" : "max-h-full max-w-full object-contain",
-          )}
-          onLoad={onLoad}
-          onError={onError}
-        />
-        {swipeActive && <MediaSwipeTint />}
-        {children}
-        <div
-          ref={bottomSentinelRef}
-          className="absolute right-0 bottom-0 h-px w-px"
-        />
-        <InlineModeControls
-          isExpanded={isExpanded}
-          isBottomVisible={isBottomVisible}
-          isInView={isInView}
-          onToggleTheater={onToggleTheater}
-          onToggleFullscreen={onToggleFullscreen}
-          onCycleBackground={onCycleBackground}
-        />
-      </motion.div>
+          <img
+            src={fileUrl}
+            alt={`File ${fileId}`}
+            style={imageStyle}
+            className={cn(
+              "relative block select-none",
+              imageClassName,
+              isExpanded
+                ? "max-w-full"
+                : "max-h-full max-w-full object-contain",
+            )}
+            onLoad={onLoad}
+            onError={onError}
+          />
+          {swipeActive && <MediaSwipeTint />}
+          {children}
+        </MediaSwipeContent>
+      </MediaSwipeCard>
+      <div
+        ref={bottomSentinelRef}
+        className="absolute right-0 bottom-0 h-px w-px"
+      />
+      <InlineModeControls
+        isExpanded={isExpanded}
+        isBottomVisible={isBottomVisible}
+        isInView={isInView}
+        onToggleTheater={onToggleTheater}
+        onToggleFullscreen={onToggleFullscreen}
+        onCycleBackground={onCycleBackground}
+      />
     </div>
   );
 }
@@ -1048,8 +1093,9 @@ function InlineModeControls({
 
   return (
     <div
+      data-viewer-controls="inline"
       className={cn(
-        "bottom-4 z-10 flex gap-1 opacity-50 transition-opacity hover:opacity-100",
+        "bottom-4 z-30 flex gap-1 opacity-50 transition-opacity hover:opacity-100",
         isExpanded
           ? isBottomVisible
             ? "short:bottom-8 absolute right-0"
@@ -1136,7 +1182,10 @@ function OverlayControls({
   onOneX: () => void;
 }) {
   return (
-    <div className="bg-card/90 pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 cursor-default gap-1 rounded-md border p-1 opacity-100 shadow-lg backdrop-blur-sm transition-opacity">
+    <div
+      data-viewer-controls="overlay"
+      className="bg-card/90 pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 cursor-default gap-1 rounded-md border p-1 opacity-100 shadow-lg backdrop-blur-sm transition-opacity"
+    >
       <Toggle
         variant="outline"
         size="sm"
@@ -1443,10 +1492,19 @@ function OverlayResizeClamp({
   return null;
 }
 
-function ZoomBadge() {
-  const [isVisible, setIsVisible] = useState(false);
-  const [scale, setScale] = useState<number | null>(null);
-  const lastScaleRef = useRef(Number.NaN);
+function ZoomBadge({
+  source,
+  requestedSourceRef,
+}: {
+  source: string;
+  requestedSourceRef: React.RefObject<string | null>;
+}) {
+  const { state: transformState } = useControls();
+  const [notification, setNotification] = useState<{
+    source: string;
+    scale: number;
+  } | null>(null);
+  const lastScaleRef = useRef(transformState.scale);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     return () => {
@@ -1457,29 +1515,28 @@ function ZoomBadge() {
   }, []);
 
   useTransformEffect(({ state }) => {
-    const isFirstUpdate = Number.isNaN(lastScaleRef.current);
     const hasMeaningfulChange =
       Math.abs(state.scale - lastScaleRef.current) >= 0.01;
-    if (!isFirstUpdate && !hasMeaningfulChange) return;
+    if (!hasMeaningfulChange) return;
 
     lastScaleRef.current = state.scale;
-    setScale(state.scale);
-    setIsVisible(true);
+    if (requestedSourceRef.current !== source) return;
+    setNotification({ source, scale: state.scale });
 
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
     timeoutRef.current = setTimeout(() => {
-      setIsVisible(false);
+      setNotification(null);
     }, 1000);
   });
 
-  if (!isVisible || scale === null) return null;
+  if (!notification || notification.source !== source) return null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center pb-[15vh]">
       <div className="bg-card/90 text-foreground rounded-md px-3 py-2 text-sm font-medium tabular-nums shadow-lg">
-        {scale.toFixed(2)}×
+        {notification.scale.toFixed(2)}×
       </div>
     </div>
   );

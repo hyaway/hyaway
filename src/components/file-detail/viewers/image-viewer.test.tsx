@@ -14,6 +14,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ImageViewer } from "./image-viewer";
 import type { ImageSwipeNavigation } from "./use-image-swipe";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
+import { MEDIA_SWIPE_TINT_MAX_OPACITY } from "@/lib/swipe-card-constants";
 
 vi.mock("@/components/file-detail/ratings-overlay", () => ({
   RatingsOverlay: () => null,
@@ -31,6 +32,21 @@ let viewerSettings: ReturnType<typeof useFileViewerSettingsActions>;
 const resizeCallbacks: Array<() => void> = [];
 
 beforeEach(() => {
+  Object.defineProperty(document, "timeline", {
+    configurable: true,
+    value: { currentTime: 0 },
+  });
+  Object.defineProperty(HTMLElement.prototype, "animate", {
+    configurable: true,
+    value: () => {
+      const animation = new EventTarget();
+      const timer = setTimeout(
+        () => animation.dispatchEvent(new Event("finish")),
+        200,
+      );
+      return Object.assign(animation, { cancel: () => clearTimeout(timer) });
+    },
+  });
   stageSize = { width: STAGE_WIDTH, height: STAGE_HEIGHT };
   resizeCallbacks.length = 0;
   vi.useFakeTimers();
@@ -84,6 +100,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+  Reflect.deleteProperty(document, "timeline");
   act(() => viewerSettings.reset());
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -93,8 +112,10 @@ afterEach(() => {
 test.each([
   { mode: "inline", background: "average" },
   { mode: "inline", background: "checkerboard" },
+  { mode: "inline", background: "solid" },
   { mode: "theater", background: "average" },
   { mode: "theater", background: "checkerboard" },
+  { mode: "theater", background: "solid" },
 ] as const)(
   "keeps $background on the moving card, not the $mode viewport",
   async ({ mode, background }) => {
@@ -130,9 +151,19 @@ test.each([
     expect(viewport.style.backgroundColor).toBe("");
     expect(viewport.classList.contains("bg-background")).toBe(true);
     expect(viewport.className).not.toContain("checkerboard");
+    const layer = card.querySelector<HTMLElement>(
+      "[data-swipe-card-background]",
+    );
+    expect(layer?.style.opacity).toBe("");
+    expect(card.className).not.toContain("bg-background");
+    expect(card.style.backgroundColor).toBe("");
+    expect(card.style.opacity).toBe("");
+    expect(card.querySelector("img")?.style.opacity).toBe("");
     if (background === "average")
-      expect(card.style.backgroundColor).not.toBe("");
-    else expect(card.className).toContain("checkerboard");
+      expect(layer?.style.backgroundColor).not.toBe("");
+    else if (background === "checkerboard")
+      expect(layer?.className).toContain("checkerboard");
+    else expect(layer?.classList.contains("bg-background")).toBe(true);
   },
 );
 
@@ -180,6 +211,122 @@ test("does not remove the theater image during rapid source changes", async () =
   }
 });
 
+test.each([
+  { mode: "theater", badgeVisible: false },
+  { mode: "theater", badgeVisible: true },
+  { mode: "fullscreen", badgeVisible: false },
+  { mode: "fullscreen", badgeVisible: true },
+])(
+  "silently fits the next $mode image when the previous zoom badge is visible=$badgeVisible",
+  async ({ mode, badgeVisible }) => {
+    const { container, rerender } = await openViewer();
+    if (mode === "fullscreen") {
+      Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+        configurable: true,
+        value: vi.fn().mockResolvedValue(undefined),
+      });
+      fireEvent.keyDown(window, { key: "f" });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(
+        container
+          .querySelector(
+            '[data-viewer-controls="overlay"] [title="Fullscreen (F)"]',
+          )
+          ?.getAttribute("aria-pressed"),
+      ).toBe("true");
+    }
+    const currentWrapper = container.querySelector<HTMLElement>(
+      "[data-viewer-overlay] .react-transform-wrapper",
+    );
+    const currentContent = container.querySelector<HTMLElement>(
+      "[data-viewer-overlay] .react-transform-component",
+    );
+    if (!currentWrapper || !currentContent)
+      throw new Error("Overlay image did not mount");
+    fireEvent.doubleClick(currentWrapper);
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(screen.queryByText(/^\d+\.\d{2}×$/)).not.toBeNull();
+    if (!badgeVisible) {
+      await act(() => vi.advanceTimersByTimeAsync(1100));
+      expect(screen.queryByText(/^\d+\.\d{2}×$/)).toBeNull();
+    }
+    rerender(
+      <ImageViewer
+        fileId={43}
+        fileUrl="/next-image.png"
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+      IMAGE_WIDTH * 2,
+    );
+    vi.spyOn(
+      HTMLImageElement.prototype,
+      "naturalHeight",
+      "get",
+    ).mockReturnValue(IMAGE_HEIGHT * 2);
+    const image =
+      container.querySelector<HTMLImageElement>('img[alt="File 43"]');
+    if (!image) throw new Error("Navigated image did not mount");
+    fireEvent.load(image);
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(getTransform(currentContent).scale).toBeLessThan(1);
+    expect(screen.queryByText(/^\d+\.\d{2}×$/)).toBeNull();
+    fireEvent.doubleClick(currentWrapper);
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(screen.queryByText(/^\d+\.\d{2}×$/)).not.toBeNull();
+  },
+);
+
+test.each(["wheel", "pinch", "double click", "+", "-", "0", "z", "Fit", "1x"])(
+  "still shows zoom feedback for manual %s zoom",
+  async (action) => {
+    stageSize.height = 500;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, stageSize.width, stageSize.height),
+    );
+    const { wrapper, content } = await openViewer();
+    expect(screen.queryByText(/^\d+\.\d{2}×$/)).toBeNull();
+    if (["-", "0", "Fit"].includes(action)) {
+      fireEvent.doubleClick(wrapper);
+      await act(() => vi.advanceTimersByTimeAsync(1500));
+      expect(screen.queryByText(/^\d+\.\d{2}×$/)).toBeNull();
+    }
+    const previousScale = getTransform(content).scale;
+    if (action === "wheel") {
+      fireEvent.wheel(wrapper, { deltaY: -500, clientX: 700, clientY: 300 });
+    } else if (action === "pinch") {
+      const touch = (clientX: number, identifier: number) => ({
+        clientX,
+        clientY: 300,
+        pageX: clientX,
+        pageY: 300,
+        identifier,
+      });
+      fireEvent.touchStart(wrapper, {
+        touches: [touch(600, 1), touch(800, 2)],
+      });
+      fireEvent.touchMove(wrapper, { touches: [touch(500, 1), touch(900, 2)] });
+      fireEvent.touchEnd(wrapper, {
+        touches: [],
+        changedTouches: [touch(500, 1), touch(900, 2)],
+      });
+    } else if (action === "double click") {
+      fireEvent.doubleClick(wrapper);
+    } else if (action === "Fit" || action === "1x") {
+      fireEvent.click(screen.getByRole("button", { name: action }));
+    } else {
+      fireEvent.keyDown(window, { key: action });
+    }
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(
+      Math.abs(getTransform(content).scale - previousScale),
+    ).toBeGreaterThan(0.01);
+    expect(screen.queryByText(/^\d+\.\d{2}×$/)).not.toBeNull();
+  },
+);
+
 test.each(["inline", "theater"] as const)(
   "keeps the selected canvas fill while changing the %s image without a fade",
   async (mode) => {
@@ -208,22 +355,25 @@ test.each(["inline", "theater"] as const)(
         : "[data-viewer-overlay] [data-swipe-card]";
     const card = container.querySelector<HTMLElement>(selector);
     if (!card) throw new Error("Image card did not mount");
-    const color = card.style.backgroundColor;
+    const layer = card.querySelector<HTMLElement>(
+      "[data-swipe-card-background]",
+    );
+    const color = layer?.style.backgroundColor;
+    expect(layer).not.toBeNull();
     expect(color).not.toBe("");
     rerender(renderImage(43));
+    expect(layer?.style.backgroundColor).toBe(color);
+    expect(card.querySelectorAll("[data-swipe-card-background]")).toHaveLength(
+      1,
+    );
+    expect(layer?.style.opacity).toBe("");
     if (mode === "inline") {
-      const placeholder = card.querySelector<HTMLElement>(
-        ".pointer-events-none.absolute.inset-0",
-      );
-      expect(placeholder?.style.backgroundColor).toBe(color);
       expect(card.querySelector("img")?.classList.contains("relative")).toBe(
         true,
       );
-    } else {
-      expect(card.style.backgroundColor).toBe(color);
     }
     fireEvent.load(screen.getAllByAltText("File 43")[0]);
-    expect(card.style.backgroundColor).toBe(color);
+    expect(layer?.style.backgroundColor).toBe(color);
     expect(card.querySelector("img")?.className).not.toContain("opacity-0");
     expect(card.querySelector("img")?.className).not.toContain(
       "transition-opacity",
@@ -593,15 +743,21 @@ test.each(["inline", "theater"])(
     fireEvent.mouseUp(window, { clientX: 400, clientY: 500, button: 0 });
     await act(() => vi.advanceTimersByTimeAsync(500));
     expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
-    expect(container.querySelector('[data-swipe-preview="43"]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-swipe-active-preview="43"]'),
+    ).not.toBeNull();
 
     rerender(<ImageViewer {...props} fileId={43} fileUrl="/next-image.png" />);
     const nextImage = screen.getAllByAltText("File 43")[0];
     expect(nextImage.classList.contains("opacity-0")).toBe(false);
-    expect(container.querySelector('[data-swipe-preview="43"]')).not.toBeNull();
+    expect(
+      container.querySelector('[data-swipe-active-preview="43"]'),
+    ).not.toBeNull();
 
     fireEvent.load(nextImage);
-    expect(container.querySelector("[data-swipe-preview]")).toBeNull();
+    expect(container.querySelector("[data-swipe-active-preview]")).toBeNull();
+    if (mode === "theater")
+      expect(screen.queryByText(/^\d+\.\d{2}×$/)).toBeNull();
     expect(nextImage.classList.contains("opacity-0")).toBe(false);
     expect(nextImage.classList.contains("transition-opacity")).toBe(false);
     expect(props.onLoad).toHaveBeenCalledTimes(2);
@@ -635,10 +791,11 @@ test("renders one stationary under-card and replaces it when direction reverses"
   expect(screen.queryByText("Next", { exact: true })).toBeNull();
   expect(container.querySelector(".bg-primary\\/15")).toBeNull();
   expect(
-    container
-      .querySelector("[data-swipe-tint]")
-      ?.classList.contains("bg-primary/5"),
-  ).toBe(true);
+    container.querySelector<HTMLElement>("[data-swipe-tint]")?.style
+      .backgroundColor,
+  ).toBe(
+    `color-mix(in oklab, var(--primary) ${MEDIA_SWIPE_TINT_MAX_OPACITY * 100}%, transparent)`,
+  );
   const underCard = container.querySelector<HTMLElement>(
     '[data-swipe-preview="43"]',
   );
@@ -706,7 +863,7 @@ test("keeps the same overlay controls mounted while the next image loads", async
   expect(container.querySelector("[data-viewer-overlay]")).toBeNull();
 });
 
-test("includes viewer buttons and ratings in the moving image card in both modes", async () => {
+test("keeps viewer menus stationary while ratings stay on the moving image card in both modes", async () => {
   const { container } = render(
     <ImageViewer
       fileId={42}
@@ -720,15 +877,27 @@ test("includes viewer buttons and ratings in the moving image card in both modes
   fireEvent.load(screen.getByAltText("File 42"));
   const inline = container.querySelector("[data-swipe-card]");
   expect(inline?.contains(screen.getByTestId("ratings"))).toBe(true);
-  expect(inline?.querySelector('[title="Theater mode (T)"]')).not.toBeNull();
+  expect(inline?.querySelector('[title="Theater mode (T)"]')).toBeNull();
+  const inlineControls = container.querySelector(
+    '[data-viewer-controls="inline"]',
+  );
+  expect(inlineControls?.parentElement).toBe(inline?.parentElement);
+  expect(
+    inlineControls?.querySelector('[title="Theater mode (T)"]'),
+  ).not.toBeNull();
   fireEvent.keyDown(window, { key: "t" });
   await act(() => vi.advanceTimersByTimeAsync(100));
   const overlayCard = container.querySelector(
     "[data-viewer-overlay] [data-swipe-card]",
   );
   expect(overlayCard?.querySelector('[data-testid="ratings"]')).not.toBeNull();
+  expect(overlayCard?.querySelector('[title="Fit to screen (0)"]')).toBeNull();
+  const overlayControls = container.querySelector(
+    '[data-viewer-controls="overlay"]',
+  );
+  expect(overlayControls?.parentElement).toBe(overlayCard?.parentElement);
   expect(
-    overlayCard?.querySelector('[title="Fit to screen (0)"]'),
+    overlayControls?.querySelector('[title="Fit to screen (0)"]'),
   ).not.toBeNull();
 });
 
@@ -746,6 +915,9 @@ test("accepts the next touch drag before the previous image hand-off finishes", 
       navigation={{
         previous: { fileId: fileId - 1 },
         next: { fileId: fileId + 1 },
+        getAdjacent: (id, direction) => ({
+          fileId: id + (direction === "previous" ? -1 : 1),
+        }),
         navigate,
       }}
     />
@@ -757,8 +929,13 @@ test("accepts the next touch drag before the previous image hand-off finishes", 
   fireEvent.touchStart(first, { touches: [touch(800)] });
   fireEvent.touchMove(first, { touches: [touch(400)] });
   fireEvent.touchEnd(first, { touches: [], changedTouches: [touch(400)] });
-  fireEvent.touchStart(first, { touches: [touch(800)] });
-  fireEvent.touchMove(first, { touches: [touch(400)] });
+  const activeCard = container.querySelector(
+    "[data-image-swipe] [data-swipe-card]",
+  );
+  if (!activeCard) throw new Error("Incoming card did not become interactive");
+  fireEvent.touchStart(activeCard, { touches: [touch(800)] });
+  fireEvent.touchMove(activeCard, { touches: [touch(400)] });
+  expect(container.querySelector('[data-swipe-preview="44"]')).not.toBeNull();
   await act(() => vi.advanceTimersByTimeAsync(500));
   expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
   rerender(renderImage(43));

@@ -71,6 +71,39 @@ import { FileViewer } from "@/components/file-detail/file-viewer";
 | `DeletedFileViewer`     | Shows deletion info                                      |
 | `UnsupportedFileViewer` | Download link for unknown types                          |
 
+Media swipe cards use the same lifecycle as Review: the active card changes on release, while the actual outgoing card stays mounted and non-interactive until its exit finishes. Each card owns its transform state. The incoming preview accepts gestures while route metadata or media is loading; route updates are scheduled after the first paint rather than after animation completion.
+
+Image and rendered-project previews reserve their metadata width and height before the media loads. This keeps the fitted image box and its image-only background visible and stable on a cold first swipe, rather than collapsing to zero size and popping into place after load. Audio thumbnails retain their native sizing; video previews keep their existing natural/fill behavior.
+
+Upcoming image cards automatically use screen-sized WebP renders for static images above the gallery's optimization size threshold and larger than the physical screen bounds. This is independent of the gallery's Thumbnail/Optimized/Full-size source toggle, but reuses its quality and size-threshold settings and shared screen-fit dimension calculation. Renderable project previews are also bounded to the screen when oversized. Small or animated images retain their original source. This policy applies to both neighbor previews and the temporary active preview during handoff; the actual active viewer still uses its original/full-size project source and keeps its existing zoom behavior.
+
+Image and rendered-project swipe previews progressively load from a thumbnail underlay to the full/rendered source in that same fitted box. The full image is never hidden merely while awaiting decode: available pixels paint above the thumbnail immediately, including when an already decoded neighbor becomes a newly mounted active preview. Decode completion only removes the underlay; it cannot downgrade a full image to thumbnail quality. Image-only backgrounds sit on the fitted underlay while loading so they do not cover the thumbnail, then move back to the full image when the underlay is removed. Readiness is tracked per source, not by whether a card has been visited; cached full images are checked when mounted, and late decode completions from replaced sources are ignored. A failed full source keeps its thumbnail with the existing unavailable message, while a failed thumbnail leaves the fitted background and does not prevent the full source from appearing. Audio and video keep their single thumbnail/poster behavior.
+
+The immediate previous and next thumbnails are warmed as soon as their file IDs are known, independently of metadata loading. Once metadata is available, adjacent image prefetching uses the exact same source selection as the upcoming card, including the same optimized render URL instead of unnecessarily fetching a huge original. No wider metadata window or unbounded visited-image cache is added.
+
+**Stationary toolbars:** Image-viewer menus are viewport-anchored siblings of the swipe cards in inline, theater, and fullscreen modes. They stay mounted above active and retiring cards instead of translating, rotating, or scaling with an image. Ratings still move with the card, and audio/video player controls are unchanged. Fit and 1x stay disabled while the logically selected image is still showing a loading preview; background and mode controls remain available.
+
+Zoom-level badges are enabled by explicit wheel, pinch, double-click, keyboard, or toolbar zoom actions for the current image, swipe card, and viewer mode. Automatic fitting on entry or image navigation stays silent, and feedback from the previous image is not carried onto its replacement.
+
+Viewer navigation keeps Review's left/right sensitivities and horizontal elasticity. Horizontal tilt supplies a shallow downward arc around a virtual pivot 1.5 viewer-heights below the card's center; vertical pointer movement does not move the card after horizontal intent locks. Horizontal pivot travel is compensated to preserve pointer tracking, and the scale origin stays centered so incoming growth does not shift. Tilt progresses over the full exit distance, not the navigation threshold; outgoing cards continue rotating and descending to the end of the exit on the same native animation as their horizontal movement. Reduced motion disables the arc and tilt. Review retains its wider four-direction motion.
+
+At the first or last file, dragging toward a missing neighbor gives a softly capped rubber-band pull and settles back without navigation, threshold tint, or a toast. Reversing toward an available neighbor restores normal dragging immediately.
+
+The underneath card scales from `1 - SWIPE_CARD_STACK_SCALE_STEP` to full size with a quadratic ease-in over the outgoing card's full exit distance, independently of the navigation threshold. It holds near its starting size longer, then accelerates toward full size. Pulling back reverses the growth. On release, entry scaling and outgoing movement share the same Web Animations timeline and exit easing; the entry keyframe applies the selected growth curve to the remaining scale change. Independent CSS `translate` and `scale` properties keep movement and growth compositor-eligible without interfering with each other.
+
+The stationary viewer section owns its background color through `viewportStyle` in the shared media-swipe context. It uses the upcoming target's metadata while dragging, the committed logical selection after release, and the current file when no swipe selection is active. Metadata is observed from the existing query cache with captured target metadata as a fallback. In average-color mode, the full average color is used directly without mixing it with the page background, and stays in place through loading and growth, independent of retiring-card cleanup. Cancelling returns to the current selection's color, and a new target updates it. Checkerboard, solid, video, and missing-color metadata use the neutral viewer background. Both image viewport modes and the shared audio/video viewport apply the same style; preview media no longer renders a separate stationary backdrop or a backdrop-only mode.
+
+Image-card backgrounds stay opaque throughout dragging, cancellation, and exit, including solid, average-color, and checkerboard fills and loading previews. Only the subtle tint follows Review's intent ramp: it starts at 40% of the saved directional threshold, increases linearly, and reaches its maximum at the threshold. Pulling back or cancelling removes the tint; boundaries and reduced motion suppress it. Retiring cards retain their intent state, while new cards and neighbor previews start untinted. Image-only backgrounds when canvas fill is disabled, the stationary swipe backdrop, and audio/video backgrounds are unchanged.
+
+Tune media-only appearance in [swipe-card-constants.ts](../../../src/lib/swipe-card-constants.ts) without changing Review:
+
+| Constant                       | Default | Meaning                                                                    |
+| ------------------------------ | ------- | -------------------------------------------------------------------------- |
+| `MEDIA_SWIPE_INTENT_START`     | `0.4`   | Fraction of the directional threshold where tint begins (0 to less than 1) |
+| `MEDIA_SWIPE_TINT_MAX_OPACITY` | `0.05`  | Tint strength at the threshold (0 = off, 1 = fully opaque)                 |
+
+Video fullscreen targets the persistent viewer container so retiring a player cannot close fullscreen. The active player's fullscreen state follows that container.
+
 ## Hooks
 
 ### `useFileContextNavigation`

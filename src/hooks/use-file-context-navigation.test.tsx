@@ -8,6 +8,7 @@ import {
   KEYBOARD_NAVIGATION_INTERVAL_MS,
   useFileContextNavigation,
 } from "./use-file-context-navigation";
+import { usePrefetchFileThumbnail } from "@/hooks/use-url-with-api-key";
 
 const { navigate } = vi.hoisted(() => ({
   navigate: vi.fn().mockResolvedValue(undefined),
@@ -15,6 +16,7 @@ const { navigate } = vi.hoisted(() => ({
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@/hooks/use-url-with-api-key", () => ({
   usePrefetchFileImage: vi.fn(),
+  usePrefetchFileThumbnail: vi.fn(),
 }));
 vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
   useGetSingleFileMetadata: () => ({ data: undefined }),
@@ -82,12 +84,37 @@ test("exposes adjacent targets and navigates in the same context", async () => {
   });
 });
 
+test("warms only adjacent thumbnails before their metadata has loaded", () => {
+  const { rerender } = setup(1);
+  expect(usePrefetchFileThumbnail).toHaveBeenCalledWith(null);
+  expect(usePrefetchFileThumbnail).toHaveBeenCalledWith(2);
+  vi.mocked(usePrefetchFileThumbnail).mockClear();
+  rerender({ id: 2 });
+  expect(usePrefetchFileThumbnail).toHaveBeenCalledWith(1);
+  expect(usePrefetchFileThumbnail).toHaveBeenCalledWith(3);
+  expect(usePrefetchFileThumbnail).toHaveBeenCalledTimes(2);
+});
 test("exposes a null target at the beginning and end", () => {
   const first = setup(1);
   expect(first.result.current.imageNavigation.previous).toBeNull();
   first.unmount();
   const last = setup(3);
   expect(last.result.current.imageNavigation.next).toBeNull();
+});
+
+test("resolves neighbors of a newly displayed file before the route rerenders", () => {
+  const { result } = setup(1);
+  expect(result.current.imageNavigation.getAdjacent?.(2, "next")?.fileId).toBe(
+    3,
+  );
+  expect(
+    result.current.imageNavigation.getAdjacent?.(2, "previous")?.fileId,
+  ).toBe(1);
+  expect(result.current.imageNavigation.getAdjacent?.(3, "next")).toBeNull();
+  expect(
+    result.current.imageNavigation.getAdjacent?.(1, "previous"),
+  ).toBeNull();
+  expect(result.current.imageNavigation.getAdjacent?.(99, "next")).toBeNull();
 });
 
 test("keeps keyboard and button navigation unchanged", () => {

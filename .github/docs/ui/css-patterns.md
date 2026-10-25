@@ -128,6 +128,14 @@ className="transition-transform duration-(--gallery-reflow-duration)"
 className={duration > 0 ? "transition-transform" : "transition-none"}
 ```
 
+### Decorative Transforms During Gestures
+
+Use independent CSS `translate` and `scale` properties for pointer-driven movement and decorative growth, leaving rotation on `transform`. Avoid additive `transform` animations here: Chromium falls them back to the main thread, which can pause growth during routing. Synchronized incoming/outgoing media cards share a start time, duration, and easing. Cancel animations on cleanup and respect reduced motion.
+
+### Reserving Contained Media Size
+
+For a fixed-size media preview, `@container-size` on the preview canvas exposes both `cqw` and `cqh`. Given metadata dimensions `w` and `h`, reserve a contained image box before loading with `width: min(wpx, 100cqw, (w / h * 100)cqh)` and `height: min(hpx, 100cqh, (h / w * 100)cqw)`. This preserves aspect ratio, avoids upscaling, and keeps image-only backgrounds from collapsing before decode. Use size containment only on a canvas whose width and height are already determined; audio thumbnails and video natural/fill layouts retain their existing sizing.
+
 ### Entry Animations with `starting:`
 
 Use Tailwind's `starting:` variant for entry animations instead of raw CSS `@starting-style`. This applies initial styles that animate to final values when the element enters the DOM.
