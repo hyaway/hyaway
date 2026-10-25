@@ -313,9 +313,22 @@ test.each(["theater", "fullscreen"])(
     expect(image.style.height).toBe(`${props.height}px`);
     await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(originals).toHaveLength(0);
+    expect(
+      screen.queryByRole("status", { name: "Loading full-size image" }),
+    ).toBeNull();
     fireEvent.doubleClick(wrapper);
     await act(() => vi.advanceTimersByTimeAsync(400));
     expect(originals).toHaveLength(1);
+    const loading = screen.getByRole("status", {
+      name: "Loading full-size image",
+    });
+    expect(loading.closest("[data-viewer-overlay]")).not.toBeNull();
+    expect(loading.closest("[data-viewer-controls]")).toBeNull();
+    expect(loading.classList.contains("absolute")).toBe(true);
+    expect(content.contains(loading)).toBe(false);
+    expect(
+      screen.getAllByRole("status", { name: "Loading full-size image" }),
+    ).toHaveLength(1);
     expect(getTransform(content).scale).toBeCloseTo(1);
     expect(image.getAttribute("src")).toBe("/optimized.webp");
     fireEvent.mouseDown(wrapper, {
@@ -329,6 +342,9 @@ test.each(["theater", "fullscreen"])(
     await act(() => vi.advanceTimersByTimeAsync(500));
     const before = getTransform(content);
     await finishOriginal();
+    expect(
+      screen.queryByRole("status", { name: "Loading full-size image" }),
+    ).toBeNull();
     expect(content.querySelector("img")).toBe(image);
     expect(image.getAttribute("src")).toBe("/original.png");
     fireEvent.load(image);
@@ -407,8 +423,20 @@ test.each(["click", "keyboard", "default"])(
     expect(stageSize.width).toBeLessThan(2200);
     expect(originals).toHaveLength(1);
     expect(image.getAttribute("src")).toBe("/optimized.webp");
+    const loading = screen.getByRole("status", {
+      name: "Loading full-size image",
+    });
+    expect(loading.closest("[data-viewer-overlay]")).toBeNull();
+    expect(loading.closest("[data-viewer-controls]")).toBeNull();
+    expect(loading.classList.contains("fixed")).toBe(true);
+    expect(
+      screen.getAllByRole("status", { name: "Loading full-size image" }),
+    ).toHaveLength(1);
     const style = image.getAttribute("style");
     await finishOriginal();
+    expect(
+      screen.queryByRole("status", { name: "Loading full-size image" }),
+    ).toBeNull();
     fireEvent.load(image);
     expect(image.getAttribute("src")).toBe("/original.png");
     expect(image.getAttribute("style")).toBe(style);
@@ -431,6 +459,20 @@ test("requests the next original when navigating with inline expansion active", 
   expect(originals).toHaveLength(2);
   expect(originals[0].getAttribute("src")).toBeNull();
   expect(originals[1].getAttribute("src")).toBe("/next.png");
+  expect(
+    screen.getAllByRole("status", { name: "Loading full-size image" }),
+  ).toHaveLength(1);
+  rerender(
+    <ImageViewer
+      {...props}
+      fileId={44}
+      fileUrl="/ordinary.png"
+      optimizedImage={undefined}
+    />,
+  );
+  expect(
+    screen.queryByRole("status", { name: "Loading full-size image" }),
+  ).toBeNull();
 });
 
 test("keeps expanded inline portrait geometry stable while loading its original", async () => {
@@ -463,6 +505,9 @@ test("keeps an optimized image usable when the requested original fails", async 
   fireEvent.keyDown(window, { key: "z" });
   expect(originals).toHaveLength(1);
   fireEvent.error(originals[0]);
+  expect(
+    screen.queryByRole("status", { name: "Loading full-size image" }),
+  ).toBeNull();
   expect(props.onError).toHaveBeenCalledOnce();
   expect(notifyError).toHaveBeenCalledWith(
     "Could not load original image",

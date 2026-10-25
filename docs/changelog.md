@@ -12,6 +12,7 @@ All notable changes to hyAway are documented here.
 
 ### Changed
 
+- Review and file viewers show a thin indeterminate loading line along the bottom for full-size images instead of a persistent Original control in Review
 - Any zoom on a Review card and expanded inline ("large") mode on file pages now load full-size detail immediately, while theater/fullscreen Fit remains optimized
 - Review now loads images automatically from thumbnails to optimized previews and original detail on zoom; O loads the original without toggling modes, and legacy Original preferences migrate to maximum preview quality and optimization size threshold
 - Large images progressively load from thumbnails to quality-100 optimized renders; originals load on zoom/detail demand without changing scale or pan, using the configured optimization file-size threshold independently of the gallery's quality setting

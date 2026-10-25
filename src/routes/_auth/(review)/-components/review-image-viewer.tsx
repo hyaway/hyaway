@@ -12,9 +12,7 @@ import {
 import {
   IconArrowsMaximize,
   IconArrowsMinimize,
-  IconLoader2,
   IconPalette,
-  IconPhoto,
 } from "@tabler/icons-react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { toast } from "sonner";
@@ -43,8 +41,8 @@ import {
 import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
+import { FullSizeImageLoadingIndicator } from "@/components/file-detail/viewers/full-size-image-loading-indicator";
 import { Toggle } from "@/components/ui-primitives/toggle";
-import { Button } from "@/components/ui-primitives/button";
 
 // Tolerance for matching fit scale (±2%)
 const SCALE_TOLERANCE = 0.02;
@@ -1083,12 +1081,6 @@ export function ReviewImageViewer({
         minWidth: "auto",
         minHeight: "auto",
       };
-  const originalLabel = imageSource.originalReady
-    ? "Original image loaded"
-    : imageSource.isOriginalLoading
-      ? "Loading original image..."
-      : "Load original image (O)";
-
   return (
     <div
       ref={containerRef}
@@ -1208,6 +1200,10 @@ export function ReviewImageViewer({
         </div>
       )}
 
+      {isTop && imageSource.isOriginalLoading && (
+        <FullSizeImageLoadingIndicator />
+      )}
+
       {/* Zoom level indicator - positioned at lower third */}
       {isTop && isZooming && !isAtFit && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex h-1/3 items-end justify-center pb-8">
@@ -1236,29 +1232,6 @@ export function ReviewImageViewer({
           >
             <IconPalette aria-hidden="true" className="size-4" />
           </Toggle>
-
-          {optimizedSource && (
-            <Button
-              size="icon-sm"
-              onClick={imageSource.requestOriginal}
-              aria-label={originalLabel}
-              title={originalLabel}
-              disabled={
-                imageSource.originalReady || imageSource.isOriginalLoading
-              }
-              variant="ghost"
-              className="bg-card"
-            >
-              {imageSource.isOriginalLoading ? (
-                <IconLoader2
-                  aria-hidden="true"
-                  className="size-4 animate-spin"
-                />
-              ) : (
-                <IconPhoto aria-hidden="true" className="size-4" />
-              )}
-            </Button>
-          )}
 
           {/* Theater mode toggle */}
           <Toggle

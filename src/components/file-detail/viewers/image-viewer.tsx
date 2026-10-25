@@ -24,6 +24,7 @@ import {
 import { toast } from "sonner";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
 import { ImageSwipeBackground } from "./image-swipe-preview";
+import { FullSizeImageLoadingIndicator } from "./full-size-image-loading-indicator";
 import {
   MediaSwipeBoundary,
   MediaSwipeCard,
@@ -177,6 +178,10 @@ function ImageViewerContent({
   const loaded =
     loadedSource?.fileId === fileId &&
     (loadedSource.fileUrl === imageSource.url || imageSource.originalReady);
+  const isOriginalLoading =
+    imageSource.isOriginalLoading &&
+    swipe.isActiveCard(swipe.key) &&
+    (!activePreview || activePreview.fileId === fileId);
   useLayoutEffect(() => {
     if (loaded) onReady();
   }, [loaded, onReady]);
@@ -704,6 +709,7 @@ function ImageViewerContent({
         fileId={fileId}
         averageColor={averageColor}
         loaded={loaded}
+        isOriginalLoading={isOriginalLoading && !isOverlayActive}
         isExpanded={inlineExpanded}
         imageBackground={effectiveImageBackground}
         fillCanvasBackground={fillCanvasBackground}
@@ -904,6 +910,7 @@ function ImageViewerContent({
                 imageBackground={effectiveImageBackground}
                 fillCanvasBackground={fillCanvasBackground}
               />
+              {isOriginalLoading && <FullSizeImageLoadingIndicator />}
               <OverlayControls
                 isReady={overlayReady && loaded && !activePreview}
                 isAtFit={isAtFit}
@@ -947,6 +954,7 @@ function InlineViewer({
   fileId,
   averageColor,
   loaded,
+  isOriginalLoading,
   isExpanded,
   imageBackground,
   fillCanvasBackground,
@@ -972,6 +980,7 @@ function InlineViewer({
   fileId: number;
   averageColor: string | undefined;
   loaded: boolean;
+  isOriginalLoading: boolean;
   isExpanded: boolean;
   imageBackground: ImageBackground;
   fillCanvasBackground: boolean;
@@ -1148,6 +1157,9 @@ function InlineViewer({
           {children}
         </MediaSwipeContent>
       </MediaSwipeCard>
+      {isOriginalLoading && isInView && (
+        <FullSizeImageLoadingIndicator fixed={isExpanded} />
+      )}
       <div
         ref={bottomSentinelRef}
         className="absolute right-0 bottom-0 h-px w-px"

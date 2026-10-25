@@ -350,32 +350,43 @@ test("does not snap a large image back to fit while still noticeably zoomed in",
   expect(root.dataset.panMode).toBeUndefined();
 });
 
-test("makes O and the original button upgrade-only rather than toggles", async () => {
-  const { image } = setup();
+test("keeps O upgrade-only and shows only transient original loading feedback", async () => {
+  const { root, image } = setup();
   fireEvent.load(image);
   await tick();
-  const button = screen.getByRole("button", {
-    name: "Load original image (O)",
-  });
-  expect(button.hasAttribute("aria-pressed")).toBe(false);
-  fireEvent.click(button);
+  expect(
+    screen.queryByRole("button", { name: "Load original image (O)" }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("status", { name: "Loading full-size image" }),
+  ).toBeNull();
+  fireEvent.keyDown(window, { key: "o" });
   fireEvent.keyDown(window, { key: "o" });
   expect(originals).toHaveLength(1);
   expect(
-    screen
-      .getByRole("button", { name: "Loading original image..." })
-      .hasAttribute("disabled"),
-  ).toBe(true);
+    screen.getAllByRole("status", { name: "Loading full-size image" }),
+  ).toHaveLength(1);
+  const loading = screen.getByRole("status", {
+    name: "Loading full-size image",
+  });
+  expect(loading.parentElement).toBe(root);
+  expect(loading.classList.contains("absolute")).toBe(true);
+  expect(loading.classList.contains("pointer-events-none")).toBe(true);
+  expect(loading.classList.contains("bottom-0")).toBe(true);
+  expect(loading.classList.contains("h-0.5")).toBe(true);
+  expect(loading.children).toHaveLength(0);
+  expect(loading.getAttribute("aria-valuenow")).toBeNull();
   await finishOriginal();
   fireEvent.load(image);
   fireEvent.keyDown(window, { key: "o" });
   expect(originals).toHaveLength(1);
   expect(image.getAttribute("src")).toBe("/original/42.png");
   expect(
-    screen
-      .getByRole("button", { name: "Original image loaded" })
-      .hasAttribute("disabled"),
-  ).toBe(true);
+    screen.queryByRole("status", { name: "Loading full-size image" }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Original image loaded" }),
+  ).toBeNull();
 });
 
 test("does not request originals for background cards and cancels unfinished upgrades on demotion", async () => {
@@ -391,9 +402,15 @@ test("does not request originals for background cards and cancels unfinished upg
   rerender(<ReviewImageViewer {...props} isTop={true} />);
   await tick();
   fireEvent.keyDown(window, { key: "o" });
+  expect(
+    screen.getByRole("status", { name: "Loading full-size image" }),
+  ).not.toBeNull();
   fireEvent.load(originals[0]);
   rerender(<ReviewImageViewer {...props} isTop={false} />);
   expect(originals[0].getAttribute("src")).toBeNull();
+  expect(
+    screen.queryByRole("status", { name: "Loading full-size image" }),
+  ).toBeNull();
   await act(() => {
     finishDecodes[0]();
     return decodes[0];
@@ -493,12 +510,16 @@ test("keeps an optimized card usable after an original fails and allows O to ret
   expect(props.onError).not.toHaveBeenCalled();
   expect(image.getAttribute("src")).toContain("/render/");
   expect(
-    screen
-      .getByRole("button", { name: "Load original image (O)" })
-      .hasAttribute("disabled"),
-  ).toBe(false);
+    screen.queryByRole("status", { name: "Loading full-size image" }),
+  ).toBeNull();
   fireEvent.keyDown(window, { key: "o" });
   expect(originals).toHaveLength(2);
+  expect(
+    screen.getByRole("status", { name: "Loading full-size image" }),
+  ).not.toBeNull();
   await finishOriginal(1);
   expect(image.getAttribute("src")).toBe("/original/42.png");
+  expect(
+    screen.queryByRole("status", { name: "Loading full-size image" }),
+  ).toBeNull();
 });
