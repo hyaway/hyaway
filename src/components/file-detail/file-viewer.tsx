@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui-primitives/skeleton";
 import {
   RenderFormat,
   useFullFileIdUrl,
+  useImagePreviewUrl,
   useRenderFileIdUrl,
 } from "@/hooks/use-url-with-api-key";
 import { isImageProjectFile } from "@/lib/mime-utils";
@@ -64,6 +65,8 @@ export function FileViewer({
 
   // Use render URL for project files, full URL otherwise
   const { url: fileUrl, onLoad, onError } = projectFile ? renderUrl : fullUrl;
+  const preview = useImagePreviewUrl(data.file_id, data);
+  const optimizedImage = preview.deferOriginal ? preview : undefined;
 
   const isDeleted = data.is_deleted && !data.is_trashed;
   const ratings = (
@@ -91,6 +94,9 @@ export function FileViewer({
     <ImageViewer
       fileUrl={fileUrl}
       fileId={data.file_id}
+      width={data.width}
+      height={data.height}
+      optimizedImage={optimizedImage}
       blurhash={data.blurhash ?? undefined}
       onLoad={onLoad}
       onError={onError}
@@ -133,6 +139,9 @@ export function FileViewer({
       fileId={data.file_id}
       fileUrl={fileUrl}
       navigation={imageNavigation}
+      initialPreview={
+        optimizedImage ? { fileId: data.file_id, metadata: data } : undefined
+      }
     >
       {content}
     </MediaSwipeBoundary>

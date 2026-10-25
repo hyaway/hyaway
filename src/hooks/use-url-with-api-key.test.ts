@@ -8,6 +8,7 @@ import {
   useImagePreviewUrl,
   usePrefetchFileImage,
   usePrefetchFileThumbnail,
+  useRenderFileIdUrl,
 } from "./use-url-with-api-key";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import {
@@ -129,7 +130,7 @@ test("uses a screen-sized WebP for large background images without consulting th
   expect(url.pathname).toBe("/get_files/render");
   expect(url.searchParams.get("file_id")).toBe("42");
   expect(url.searchParams.get("render_format")).toBe("33");
-  expect(url.searchParams.get("render_quality")).toBe("90");
+  expect(url.searchParams.get("render_quality")).toBe("100");
   expect(url.searchParams.get("width")).toBe("1920");
   expect(url.searchParams.get("height")).toBe("960");
 });
@@ -141,6 +142,34 @@ test("uses physical-screen dimensions for high-DPI previews", () => {
   expect(url.searchParams.get("width")).toBe("3840");
   expect(url.searchParams.get("height")).toBe("1920");
 });
+
+test.each([
+  { sizeMB: 0.5, cutoff: 0, defer: true },
+  { sizeMB: 0.5, cutoff: 0.5, defer: false },
+  { sizeMB: 0.75, cutoff: 0.5, defer: true },
+  { sizeMB: 0.5, cutoff: 1, defer: false },
+  { sizeMB: 1, cutoff: 1, defer: false },
+  { sizeMB: 1.5, cutoff: 1, defer: true },
+  { sizeMB: 2, cutoff: 2, defer: false },
+  { sizeMB: 3, cutoff: 2, defer: true },
+])(
+  "defers the active original at the configured $cutoff MiB cutoff for a $sizeMB MiB image",
+  ({ sizeMB, cutoff, defer }) => {
+    renderSettings.thresholdMB = cutoff;
+    const { result } = renderHook(() =>
+      useImagePreviewUrl(42, {
+        ...largeImage,
+        size: sizeMB * 1024 * 1024,
+      }),
+    );
+    expect(result.current.deferOriginal).toBe(defer);
+    expect(result.current.width).toBe(defer ? 1920 : largeImage.width);
+    expect(result.current.height).toBe(defer ? 960 : largeImage.height);
+    expect(new URL(result.current.url).pathname).toBe(
+      defer ? "/get_files/render" : "/get_files/file",
+    );
+  },
+);
 
 test.each([
   { name: "unknown file size", file: { ...largeImage, size: null } },
@@ -167,14 +196,16 @@ test.each([
   expect(new URL(result.current.url).pathname).toBe("/get_files/file");
 });
 
-test("honors changes to optimization quality and size threshold", () => {
+test("keeps viewer quality at 100 independently of gallery quality while honoring its size threshold", () => {
   const file = { ...largeImage, size: 10 * 1024 * 1024 };
   const { result, rerender } = renderHook(() => useImagePreviewUrl(42, file));
+  const initialUrl = result.current.url;
   renderSettings.quality = 72;
   rerender();
   expect(new URL(result.current.url).searchParams.get("render_quality")).toBe(
-    "72",
+    "100",
   );
+  expect(result.current.url).toBe(initialUrl);
   renderSettings.thresholdMB = 20;
   rerender();
   expect(new URL(result.current.url).pathname).toBe("/get_files/file");
@@ -192,13 +223,15 @@ test("renders project previews within screen bounds while preserving full-size r
   let url = new URL(result.current.url);
   expect(url.pathname).toBe("/get_files/render");
   expect(url.searchParams.get("width")).toBe("1920");
-  expect(url.searchParams.get("render_quality")).toBe("90");
+  expect(url.searchParams.get("render_quality")).toBe("100");
+  expect(result.current.deferOriginal).toBe(true);
   rerender({ metadata: { ...file, width: 800, height: 600 } });
   url = new URL(result.current.url);
   expect(url.pathname).toBe("/get_files/render");
   expect(url.searchParams.get("width")).toBe("800");
   expect(url.searchParams.get("height")).toBe("600");
   expect(url.searchParams.get("render_quality")).toBe("95");
+  expect(result.current.deferOriginal).toBe(false);
 });
 
 test("prefetches exactly the source used by a background card instead of its original", () => {
@@ -207,8 +240,18 @@ test("prefetches exactly the source used by a background card instead of its ori
   expect(images).toHaveLength(1);
   expect(images[0].src).toBe(preview.result.current.url);
   expect(new URL(images[0].src).pathname).toBe("/get_files/render");
+  renderSettings.quality = 40;
   prefetch.rerender();
   expect(images).toHaveLength(1);
+});
+
+test("still respects caller quality outside the optimized viewer policy", () => {
+  const { result } = renderHook(() =>
+    useRenderFileIdUrl(42, { renderFormat: 33, renderQuality: 72 }),
+  );
+  expect(new URL(result.current.url).searchParams.get("render_quality")).toBe(
+    "72",
+  );
 });
 
 test("does not prefetch originals for missing metadata or non-image files", () => {

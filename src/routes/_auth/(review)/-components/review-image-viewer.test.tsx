@@ -1,0 +1,504 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ReviewImageViewer } from "./review-image-viewer";
+import type * as MotionModule from "motion/react";
+import { useReviewSettingsActions } from "@/stores/review-settings-store";
+
+const { notifyError } = vi.hoisted(() => ({ notifyError: vi.fn() }));
+vi.mock("sonner", () => ({ toast: { error: notifyError } }));
+vi.mock("motion/react", async (original) => ({
+  ...(await original<typeof MotionModule>()),
+  animate: (value: MotionModule.MotionValue<number>, target: number) => {
+    value.set(target);
+    return { stop: vi.fn() };
+  },
+}));
+vi.mock("@/hooks/use-url-with-api-key", () => {
+  const source = (url: string) => ({ url, onLoad: vi.fn(), onError: vi.fn() });
+  return {
+    RenderFormat: { WEBP: 33 },
+    useFullFileIdUrl: (id: number) => source(`/original/${id}.png`),
+    useThumbnailUrl: (id: number) => source(`/thumbnail/${id}.jpg`),
+    useRenderFileIdUrl: (
+      id: number,
+      options: {
+        width?: number;
+        height?: number;
+        renderQuality?: number;
+      },
+    ) =>
+      source(
+        `/render/${id}.webp?width=${options.width ?? 0}&height=${options.height ?? 0}&quality=${options.renderQuality}`,
+      ),
+  };
+});
+
+const originals: Array<HTMLImageElement> = [];
+const decodes: Array<Promise<void>> = [];
+const finishDecodes: Array<() => void> = [];
+let actions: ReturnType<typeof useReviewSettingsActions>;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  originals.length = 0;
+  decodes.length = 0;
+  finishDecodes.length = 0;
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  vi.stubGlobal("devicePixelRatio", 1);
+  vi.spyOn(window.screen, "width", "get").mockReturnValue(1000);
+  vi.spyOn(window.screen, "height", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 800, 600),
+  );
+  vi.spyOn(
+    HTMLImageElement.prototype,
+    "naturalWidth",
+    "get",
+  ).mockImplementation(function (this: HTMLImageElement) {
+    return (
+      Number(new URL(this.src, "http://test").searchParams.get("width")) || 4000
+    );
+  });
+  vi.spyOn(
+    HTMLImageElement.prototype,
+    "naturalHeight",
+    "get",
+  ).mockImplementation(function (this: HTMLImageElement) {
+    return (
+      Number(new URL(this.src, "http://test").searchParams.get("height")) ||
+      2000
+    );
+  });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal(
+    "PointerEvent",
+    class extends MouseEvent {
+      pointerId: number;
+      pointerType: string;
+      constructor(type: string, options: PointerEventInit = {}) {
+        super(type, options);
+        this.pointerId = options.pointerId ?? 1;
+        this.pointerType = options.pointerType ?? "mouse";
+      }
+    },
+  );
+  vi.stubGlobal(
+    "Image",
+    vi.fn(function () {
+      const image = document.createElement("img");
+      const decoded = new Promise<void>((resolve) =>
+        finishDecodes.push(resolve),
+      );
+      Object.defineProperty(image, "decode", { value: () => decoded });
+      originals.push(image);
+      decodes.push(decoded);
+      return image;
+    }),
+  );
+  actions = renderHook(useReviewSettingsActions).result.current;
+  act(() => {
+    actions.resetDataSettings();
+    actions.setRenderQuality(72);
+  });
+});
+
+afterEach(async () => {
+  cleanup();
+  await act(async () => {
+    for (const finish of finishDecodes) finish();
+    await Promise.allSettled(decodes);
+    actions.resetDataSettings();
+    await vi.runOnlyPendingTimersAsync();
+  });
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function setup(
+  overrides: Partial<Parameters<typeof ReviewImageViewer>[0]> = {},
+) {
+  const props: Parameters<typeof ReviewImageViewer>[0] = {
+    fileId: 42,
+    mime: "image/png",
+    width: 4000,
+    height: 2000,
+    size: 100 * 1024 * 1024,
+    numFrames: 1,
+    blurhash: null,
+    isTop: true,
+    onLoad: vi.fn(),
+    onError: vi.fn(),
+    ...overrides,
+  };
+  const rendered = render(<ReviewImageViewer {...props} />);
+  const root = rendered.container.querySelector<HTMLElement>(
+    "[data-review-image]",
+  );
+  const image = rendered.container.querySelector<HTMLImageElement>(
+    "[data-review-primary]",
+  );
+  if (!root || !image) throw new Error("Review image did not mount");
+  return { ...rendered, props, root, image };
+}
+
+async function tick() {
+  await act(() => vi.advanceTimersByTimeAsync(50));
+}
+
+async function finishOriginal(index = 0) {
+  fireEvent.load(originals[index]);
+  await act(() => {
+    finishDecodes[index]();
+    return decodes[index];
+  });
+  await tick();
+}
+
+test("loads a thumbnail and optimized preview at fit using Review quality without requesting an original", async () => {
+  const { root, image } = setup();
+  await tick();
+  expect(image.getAttribute("src")).toContain("/render/42.webp");
+  expect(image.getAttribute("src")).toContain(
+    "width=1000&height=500&quality=72",
+  );
+  expect(image.className).not.toMatch(/opacity-0|invisible/);
+  expect(image.className).toContain("z-10");
+  const thumbnail = root.querySelector("[data-review-thumbnail]");
+  expect(thumbnail?.getAttribute("src")).toBe("/thumbnail/42.jpg");
+  expect(thumbnail?.parentElement?.className).toContain("z-0");
+  expect(image.style.width).toBe("800px");
+  expect(image.style.height).toBe("400px");
+  fireEvent.load(image);
+  await tick();
+  expect(root.querySelector("[data-review-thumbnail]")).toBeNull();
+  act(() => vi.advanceTimersByTime(60_000));
+  expect(originals).toHaveLength(0);
+  expect(screen.queryByTitle("Toggle original/optimized (O)")).toBeNull();
+});
+
+test("isolates image layers beneath sibling status, rating, and decision overlays", () => {
+  const { root } = setup();
+  expect(root.classList.contains("isolate")).toBe(true);
+});
+
+test("automatically upgrades a zoomed top card without changing original-coordinate sizing or anchored pan", async () => {
+  const { root, image } = setup();
+  fireEvent.load(image);
+  await tick();
+  fireEvent.wheel(root, { deltaY: -800, clientX: 200, clientY: 250 });
+  await tick();
+  expect(originals).toHaveLength(1);
+  expect(image.getAttribute("src")).toContain("/render/");
+  const before = {
+    width: image.style.width,
+    height: image.style.height,
+    transform: image.style.transform,
+  };
+  expect(parseFloat(before.width)).toBeGreaterThan(1000);
+  expect(before.transform).not.toBe("none");
+  await finishOriginal();
+  fireEvent.load(image);
+  await tick();
+  expect(image.getAttribute("src")).toBe("/original/42.png");
+  expect({
+    width: image.style.width,
+    height: image.style.height,
+    transform: image.style.transform,
+  }).toEqual(before);
+});
+
+test.each(["wheel", "pinch", "double-click"])(
+  "requests the original for any %s zoom even within the preview pixel budget",
+  async (input) => {
+    vi.spyOn(window.screen, "width", "get").mockReturnValue(2000);
+    vi.spyOn(window.screen, "height", "get").mockReturnValue(1200);
+    const { root, image } = setup();
+    fireEvent.load(image);
+    await tick();
+    expect(originals).toHaveLength(0);
+
+    if (input === "wheel") {
+      fireEvent.wheel(image, {
+        deltaY: -1,
+        clientX: 400,
+        clientY: 300,
+      });
+    } else if (input === "pinch") {
+      fireEvent.pointerDown(root, {
+        pointerType: "touch",
+        pointerId: 1,
+        clientX: 300,
+        clientY: 250,
+      });
+      fireEvent.pointerDown(root, {
+        pointerType: "touch",
+        pointerId: 2,
+        clientX: 500,
+        clientY: 250,
+      });
+      fireEvent.pointerMove(root, {
+        pointerType: "touch",
+        pointerId: 1,
+        clientX: 290,
+        clientY: 250,
+      });
+    } else {
+      fireEvent.pointerDown(root, { clientX: 400, clientY: 300 });
+      fireEvent.pointerDown(root, { clientX: 400, clientY: 300 });
+    }
+    await tick();
+
+    expect(parseFloat(image.style.width)).toBeLessThanOrEqual(2000);
+    expect(parseFloat(image.style.height)).toBeLessThanOrEqual(1000);
+    expect(originals).toHaveLength(1);
+    expect(image.getAttribute("src")).toContain("/render/");
+  },
+);
+
+test.each([
+  { width: 15000, height: 7500, deltaY: -100 },
+  { width: 15000, height: 7500, deltaY: -1 },
+  { width: 5000, height: 7680, deltaY: -100 },
+  { width: 5000, height: 7680, deltaY: -1 },
+])("zooms immediately on the first wheel step for %o", async (metadata) => {
+  const { deltaY, ...dimensions } = metadata;
+  const { root, image } = setup(dimensions);
+  fireEvent.load(image);
+  await tick();
+  const before = {
+    width: parseFloat(image.style.width),
+    height: parseFloat(image.style.height),
+  };
+
+  expect(
+    fireEvent.wheel(image, {
+      deltaY,
+      clientX: 400,
+      clientY: 300,
+      cancelable: true,
+    }),
+  ).toBe(false);
+  await tick();
+
+  const factor = Math.pow(1.1, -deltaY * 0.01);
+  expect(parseFloat(image.style.width)).toBeCloseTo(before.width * factor, 5);
+  expect(parseFloat(image.style.height)).toBeCloseTo(before.height * factor, 5);
+  expect(root.dataset.panMode).toBe("true");
+  expect(image.classList.contains("max-w-none!")).toBe(true);
+  expect(image.classList.contains("max-h-none!")).toBe(true);
+  expect(image.classList.contains("object-contain")).toBe(false);
+});
+
+test("does not repeatedly retry a failed original during continued zoom", async () => {
+  const { image } = setup();
+  fireEvent.load(image);
+  await tick();
+  fireEvent.wheel(image, { deltaY: -1, clientX: 400, clientY: 300 });
+  await tick();
+  expect(originals).toHaveLength(1);
+  fireEvent.error(originals[0]);
+  fireEvent.wheel(image, { deltaY: -1, clientX: 400, clientY: 300 });
+  await tick();
+  expect(originals).toHaveLength(1);
+  expect(image.getAttribute("src")).toContain("/render/");
+  fireEvent.keyDown(window, { key: "o" });
+  expect(originals).toHaveLength(2);
+});
+
+test("does not snap a large image back to fit while still noticeably zoomed in", async () => {
+  const { root, image } = setup({ width: 15000, height: 7500 });
+  fireEvent.load(image);
+  await tick();
+  fireEvent.wheel(image, { deltaY: -200, clientX: 400, clientY: 300 });
+  await tick();
+  fireEvent.wheel(image, { deltaY: 50, clientX: 400, clientY: 300 });
+  await tick();
+
+  expect(parseFloat(image.style.width)).toBeCloseTo(
+    800 * Math.pow(1.1, 1.5),
+    5,
+  );
+  expect(root.dataset.panMode).toBe("true");
+  fireEvent.wheel(image, { deltaY: 145, clientX: 400, clientY: 300 });
+  await tick();
+  expect(image.style.width).toBe("800px");
+  expect(root.dataset.panMode).toBeUndefined();
+});
+
+test("makes O and the original button upgrade-only rather than toggles", async () => {
+  const { image } = setup();
+  fireEvent.load(image);
+  await tick();
+  const button = screen.getByRole("button", {
+    name: "Load original image (O)",
+  });
+  expect(button.hasAttribute("aria-pressed")).toBe(false);
+  fireEvent.click(button);
+  fireEvent.keyDown(window, { key: "o" });
+  expect(originals).toHaveLength(1);
+  expect(
+    screen
+      .getByRole("button", { name: "Loading original image..." })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+  await finishOriginal();
+  fireEvent.load(image);
+  fireEvent.keyDown(window, { key: "o" });
+  expect(originals).toHaveLength(1);
+  expect(image.getAttribute("src")).toBe("/original/42.png");
+  expect(
+    screen
+      .getByRole("button", { name: "Original image loaded" })
+      .hasAttribute("disabled"),
+  ).toBe(true);
+});
+
+test("does not request originals for background cards and cancels unfinished upgrades on demotion", async () => {
+  const { props, root, image, rerender } = setup({ isTop: false });
+  await tick();
+  fireEvent.keyDown(window, { key: "o" });
+  fireEvent.wheel(root, { deltaY: -1000, clientX: 200, clientY: 250 });
+  await tick();
+  expect(originals).toHaveLength(0);
+  expect(
+    screen.queryByRole("button", { name: "Load original image (O)" }),
+  ).toBeNull();
+  rerender(<ReviewImageViewer {...props} isTop={true} />);
+  await tick();
+  fireEvent.keyDown(window, { key: "o" });
+  fireEvent.load(originals[0]);
+  rerender(<ReviewImageViewer {...props} isTop={false} />);
+  expect(originals[0].getAttribute("src")).toBeNull();
+  await act(() => {
+    finishDecodes[0]();
+    return decodes[0];
+  });
+  expect(image.getAttribute("src")).toContain("/render/");
+  rerender(<ReviewImageViewer {...props} isTop={true} />);
+  await tick();
+  expect(originals).toHaveLength(1);
+});
+
+test("loads original detail for a touch pinch", async () => {
+  const { root, image } = setup();
+  fireEvent.load(image);
+  await tick();
+  fireEvent.pointerDown(root, {
+    pointerType: "touch",
+    pointerId: 1,
+    clientX: 300,
+    clientY: 250,
+  });
+  fireEvent.pointerDown(root, {
+    pointerType: "touch",
+    pointerId: 2,
+    clientX: 500,
+    clientY: 250,
+  });
+  fireEvent.pointerMove(root, {
+    pointerType: "touch",
+    pointerId: 1,
+    clientX: 100,
+    clientY: 250,
+  });
+  await tick();
+  expect(originals).toHaveLength(1);
+});
+
+test("retains original quality when double-clicking back to fit", async () => {
+  const { root, image } = setup();
+  fireEvent.load(image);
+  await tick();
+  const doubleClick = () => {
+    fireEvent.pointerDown(root, {
+      pointerType: "mouse",
+      clientX: 400,
+      clientY: 300,
+    });
+    fireEvent.pointerDown(root, {
+      pointerType: "mouse",
+      clientX: 400,
+      clientY: 300,
+    });
+  };
+  doubleClick();
+  await tick();
+  expect(originals).toHaveLength(1);
+  await finishOriginal();
+  fireEvent.load(image);
+  doubleClick();
+  await tick();
+  expect(image.getAttribute("src")).toBe("/original/42.png");
+  expect(image.style.width).toBe("800px");
+  expect(originals).toHaveLength(1);
+});
+
+test.each([
+  { size: 1024 * 1024, numFrames: 1, mime: "image/png" },
+  { size: 100 * 1024 * 1024, numFrames: 2, mime: "image/png" },
+  { size: 100 * 1024 * 1024, numFrames: 10, mime: "image/gif" },
+])(
+  "keeps ordinary original loading for small or animated media %o",
+  async (overrides) => {
+    const { image } = setup(overrides);
+    await tick();
+    expect(image.getAttribute("src")).toBe("/original/42.png");
+    expect(
+      screen.queryByRole("button", { name: "Load original image (O)" }),
+    ).toBeNull();
+    expect(originals).toHaveLength(0);
+  },
+);
+
+test("keeps Review quality and size controls as policy rather than source modes", async () => {
+  const { image } = setup();
+  await tick();
+  act(() => actions.setRenderQuality(80));
+  expect(image.getAttribute("src")).toContain("quality=80");
+  act(() => actions.setOptimizeSizeThresholdMB(20));
+  expect(image.getAttribute("src")).toContain("/render/");
+});
+
+test("keeps an optimized card usable after an original fails and allows O to retry", async () => {
+  const { props, image } = setup();
+  fireEvent.load(image);
+  await tick();
+  fireEvent.keyDown(window, { key: "o" });
+  fireEvent.error(originals[0]);
+  expect(props.onError).not.toHaveBeenCalled();
+  expect(image.getAttribute("src")).toContain("/render/");
+  expect(
+    screen
+      .getByRole("button", { name: "Load original image (O)" })
+      .hasAttribute("disabled"),
+  ).toBe(false);
+  fireEvent.keyDown(window, { key: "o" });
+  expect(originals).toHaveLength(2);
+  await finishOriginal(1);
+  expect(image.getAttribute("src")).toBe("/original/42.png");
+});

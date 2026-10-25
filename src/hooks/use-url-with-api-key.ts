@@ -20,12 +20,10 @@ import {
 } from "@/lib/mime-utils";
 import {
   MB_IN_BYTES,
+  VIEWER_OPTIMIZED_RENDER_QUALITY,
   getOptimizedRenderDimensions,
 } from "@/lib/optimize-image-settings";
-import {
-  useGalleryOptimizeSizeThresholdMB,
-  useGalleryRenderQuality,
-} from "@/stores/gallery-settings-store";
+import { useGalleryOptimizeSizeThresholdMB } from "@/stores/gallery-settings-store";
 import { refreshSessionKey } from "@/integrations/hydrus-api/clients/session-key-client";
 
 // Shared probe state to avoid hundreds of HEAD requests when many images fail at once
@@ -239,7 +237,6 @@ export function useImagePreviewUrl(
   fileId: number,
   metadata: FileMetadata | undefined,
 ) {
-  const renderQuality = useGalleryRenderQuality();
   const sizeThresholdMB = useGalleryOptimizeSizeThresholdMB();
   const renderDimensions = getOptimizedRenderDimensions(
     metadata?.width,
@@ -263,11 +260,25 @@ export function useImagePreviewUrl(
   const full = useFullFileIdUrl(fileId);
   const rendered = useRenderFileIdUrl(fileId, {
     renderFormat: RenderFormat.WEBP,
-    renderQuality: useRenderedImage && renderDimensions ? renderQuality : 95,
+    renderQuality:
+      useRenderedImage && renderDimensions
+        ? VIEWER_OPTIMIZED_RENDER_QUALITY
+        : 95,
     ...(useRenderedImage ? (renderDimensions ?? projectDimensions) : undefined),
   });
 
-  return useRenderedImage ? rendered : full;
+  const dimensions = useRenderedImage
+    ? (renderDimensions ?? projectDimensions)
+    : metadata;
+  return {
+    ...(useRenderedImage ? rendered : full),
+    width: dimensions?.width,
+    height: dimensions?.height,
+    deferOriginal:
+      (optimize || (projectFile && !!renderDimensions)) &&
+      metadata.size != null &&
+      metadata.size > sizeThresholdMB * MB_IN_BYTES,
+  };
 }
 
 /**

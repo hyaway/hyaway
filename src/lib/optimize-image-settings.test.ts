@@ -2,7 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { expect, test } from "vitest";
-import { getOptimizedRenderDimensions } from "./optimize-image-settings";
+import {
+  getContainedImageStyle,
+  getOptimizedRenderDimensions,
+} from "./optimize-image-settings";
+
+test("reserves an aspect-correct image box within both container axes", () => {
+  expect(getContainedImageStyle(800, 1200)).toEqual({
+    width: `min(800px, 100cqw, ${(800 / 1200) * 100}cqh)`,
+    height: "min(1200px, 100cqh, 150cqw)",
+  });
+  expect(getContainedImageStyle(undefined, undefined)).toBeUndefined();
+  expect(getContainedImageStyle(0, 1000)).toBeUndefined();
+});
 
 test.each([
   {

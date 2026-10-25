@@ -106,6 +106,7 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
   const isAudio = metadata.mime.startsWith("audio/");
 
   const handleLoad = () => {
+    setError(false);
     setLoaded(true);
     onLoad();
   };

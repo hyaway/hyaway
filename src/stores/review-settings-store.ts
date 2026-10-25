@@ -37,9 +37,6 @@ export type ReviewFileMutationAction = "archive" | "trash";
 /** All file actions during review — mutation actions + skip (no-op) + undo */
 export type ReviewFileAction = ReviewFileMutationAction | "skip" | "undo";
 
-/** How images are loaded in review mode */
-export type ReviewImageLoadMode = "original" | "optimized";
-
 type EmptyRatingSwipeAction = {
   type?: undefined;
   serviceKey?: string;
@@ -371,8 +368,6 @@ type ReviewSettingsState = {
   thresholds: SwipeThresholds;
   /** Track viewed files in watch history (local + remote sync) */
   trackWatchHistory: boolean;
-  /** How to load static images: 'original' for full size, 'resized' for server-side resize */
-  imageLoadMode: ReviewImageLoadMode;
   /** WEBP quality used when review mode renders optimized images */
   renderQuality: number;
   /** Minimum file size in MB before review mode offers optimized rendering */
@@ -395,8 +390,6 @@ type ReviewSettingsState = {
     setThreshold: (direction: SwipeDirection, threshold: number) => void;
     /** Enable or disable watch history tracking */
     setTrackWatchHistory: (enabled: boolean) => void;
-    /** Set image load mode */
-    setImageLoadMode: (mode: ReviewImageLoadMode) => void;
     /** Set optimized render quality */
     setRenderQuality: (quality: number) => void;
     /** Set minimum file size before optimized rendering is used */
@@ -420,7 +413,7 @@ type ReviewSettingsState = {
     ) => void;
     /** Reset controls settings (shortcuts, gestures) to defaults */
     resetControlsSettings: () => void;
-    /** Reset data settings (trackWatchHistory, imageLoadMode, immersiveMode) to defaults */
+    /** Reset data and image-loading preferences to defaults */
     resetDataSettings: () => void;
     /** Reset all swipe bindings to defaults */
     resetBindings: () => void;
@@ -438,7 +431,6 @@ const useReviewSettingsStore = create<ReviewSettingsState>()(
         showGestureThresholds: false,
         thresholds: DEFAULT_SWIPE_THRESHOLDS,
         trackWatchHistory: true,
-        imageLoadMode: "optimized",
         renderQuality: DEFAULT_REVIEW_RENDER_QUALITY,
         optimizeSizeThresholdMB: DEFAULT_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB,
         immersiveMode: false,
@@ -472,10 +464,6 @@ const useReviewSettingsStore = create<ReviewSettingsState>()(
 
           setTrackWatchHistory: (trackWatchHistory: boolean) => {
             set({ trackWatchHistory });
-          },
-
-          setImageLoadMode: (imageLoadMode: ReviewImageLoadMode) => {
-            set({ imageLoadMode });
           },
 
           setRenderQuality: (renderQuality: number) => {
@@ -621,7 +609,6 @@ const useReviewSettingsStore = create<ReviewSettingsState>()(
             const initial = store.getInitialState();
             set({
               trackWatchHistory: initial.trackWatchHistory,
-              imageLoadMode: initial.imageLoadMode,
               renderQuality: initial.renderQuality,
               optimizeSizeThresholdMB: initial.optimizeSizeThresholdMB,
               immersiveMode: initial.immersiveMode,
@@ -644,7 +631,7 @@ const useReviewSettingsStore = create<ReviewSettingsState>()(
     },
     {
       name: "hyaway-review-queue", // Keeping this key for backward compatibility
-      version: 5,
+      version: 6,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         shortcutsEnabled: state.shortcutsEnabled,
@@ -652,7 +639,6 @@ const useReviewSettingsStore = create<ReviewSettingsState>()(
         showGestureThresholds: state.showGestureThresholds,
         thresholds: state.thresholds,
         trackWatchHistory: state.trackWatchHistory,
-        imageLoadMode: state.imageLoadMode,
         renderQuality: state.renderQuality,
         optimizeSizeThresholdMB: state.optimizeSizeThresholdMB,
         immersiveMode: state.immersiveMode,
@@ -677,7 +663,7 @@ type PersistedReviewSettingsStateBase = {
   gesturesEnabled?: boolean;
   showGestureThresholds?: boolean;
   trackWatchHistory?: boolean;
-  imageLoadMode?: ReviewImageLoadMode;
+  imageLoadMode?: "original" | "optimized";
   renderQuality?: number;
   optimizeSizeThresholdMB?: number;
   immersiveMode?: boolean;
@@ -709,6 +695,11 @@ type PersistedReviewSettingsStateV5 = Omit<
   activeBindingProfileId?: string;
   bindingProfiles?: ReviewBindingProfiles;
 };
+
+type PersistedReviewSettingsStateV6 = Omit<
+  PersistedReviewSettingsStateV5,
+  "imageLoadMode"
+>;
 
 type MigratedReviewSettingsState = Partial<
   Omit<ReviewSettingsState, "actions">
@@ -760,7 +751,9 @@ export function migrateReviewSettingsState(
           persisted,
         );
 
-  return normalizeReviewSettingsStateProfiles(v5State);
+  return normalizeReviewSettingsStateProfiles(
+    migrateReviewSettingsStateV5ToV6(v5State),
+  );
 }
 
 function getPersistedReviewSettingsState<TState>(persisted: unknown): TState {
@@ -770,8 +763,8 @@ function getPersistedReviewSettingsState<TState>(persisted: unknown): TState {
 }
 
 function normalizeReviewSettingsStateProfiles(
-  state: PersistedReviewSettingsStateV5,
-): PersistedReviewSettingsStateV5 & {
+  state: PersistedReviewSettingsStateV6,
+): PersistedReviewSettingsStateV6 & {
   activeBindingProfileId: string;
   bindingProfiles: ReviewBindingProfiles;
 } {
@@ -926,6 +919,18 @@ function migrateReviewSettingsStateV4ToV5(
   };
 }
 
+function migrateReviewSettingsStateV5ToV6(
+  state: PersistedReviewSettingsStateV5,
+): PersistedReviewSettingsStateV6 {
+  const automatic = { ...state };
+  if (automatic.imageLoadMode === "original") {
+    automatic.renderQuality = MAX_REVIEW_RENDER_QUALITY;
+    automatic.optimizeSizeThresholdMB = MAX_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB;
+  }
+  delete automatic.imageLoadMode;
+  return automatic;
+}
+
 // #endregion
 
 // #region Selectors
@@ -953,10 +958,6 @@ export const useReviewThreshold = (direction: SwipeDirection) =>
 /** Get track watch history setting */
 export const useReviewTrackWatchHistory = () =>
   useReviewSettingsStore((state) => state.trackWatchHistory);
-
-/** Get image load mode setting */
-export const useReviewImageLoadMode = () =>
-  useReviewSettingsStore((state) => state.imageLoadMode);
 
 /** Get optimized render quality setting */
 export const useReviewRenderQuality = () =>

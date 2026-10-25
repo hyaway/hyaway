@@ -15,6 +15,7 @@ import {
 import { isImageProjectFile } from "@/lib/mime-utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
+import { getContainedImageStyle } from "@/lib/optimize-image-settings";
 import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 
@@ -114,13 +115,9 @@ export function ImageSwipePreview({
       : imageBackground === "solid"
         ? "bg-background"
         : undefined;
-  const imageSize =
-    isImage && metadata?.width && metadata.height
-      ? {
-          width: `min(${metadata.width}px, 100cqw, ${(metadata.width / metadata.height) * 100}cqh)`,
-          height: `min(${metadata.height}px, 100cqh, ${(metadata.height / metadata.width) * 100}cqw)`,
-        }
-      : undefined;
+  const imageSize = isImage
+    ? getContainedImageStyle(metadata?.width, metadata?.height)
+    : undefined;
 
   return (
     <motion.div

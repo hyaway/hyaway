@@ -21,6 +21,7 @@ import {
   useControls,
   useTransformEffect,
 } from "react-zoom-pan-pinch";
+import { toast } from "sonner";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
 import { ImageSwipeBackground } from "./image-swipe-preview";
 import {
@@ -32,6 +33,7 @@ import {
   useMediaSwipe,
   useMediaSwipeViewport,
 } from "./media-swipe-card";
+import type { OptimizedViewerImage } from "@/hooks/use-progressive-image-source";
 import type { ImageSwipeNavigation } from "./use-image-swipe";
 import type {
   ReactZoomPanPinchRef,
@@ -42,6 +44,7 @@ import { cn } from "@/lib/utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
 import {
   useFileViewerStartExpanded,
   useFillCanvasBackground,
@@ -55,6 +58,9 @@ interface ImageViewerProps {
   fileUrl: string;
   fileId: number;
   blurhash?: string;
+  width?: number;
+  height?: number;
+  optimizedImage?: OptimizedViewerImage;
   onLoad: () => void;
   onError: () => void;
   navigation?: ImageSwipeNavigation;
@@ -71,6 +77,11 @@ export function ImageViewer(props: ImageViewerProps) {
       fileId={props.fileId}
       fileUrl={props.fileUrl}
       navigation={props.navigation}
+      initialPreview={
+        props.optimizedImage && props.width && props.height
+          ? { fileId: props.fileId }
+          : undefined
+      }
     >
       <ImageViewerContent {...props} />
     </MediaSwipeBoundary>
@@ -81,6 +92,9 @@ function ImageViewerContent({
   fileUrl,
   fileId,
   blurhash,
+  width,
+  height,
+  optimizedImage,
   onLoad,
   onError,
   navigation,
@@ -104,12 +118,19 @@ function ImageViewerContent({
     fileId: number;
     fileUrl: string;
   } | null>(null);
-  const loaded =
-    loadedSource?.fileId === fileId && loadedSource.fileUrl === fileUrl;
-  const [imageNaturalSize, setImageNaturalSize] = useState({
+  const [loadedNaturalSize, setImageNaturalSize] = useState({
     width: 0,
     height: 0,
   });
+  const originalDimensions = useMemo(
+    () => (width && height ? { width, height } : undefined),
+    [width, height],
+  );
+  const progressiveImage = originalDimensions ? optimizedImage : undefined;
+  const imageNaturalSize =
+    progressiveImage && originalDimensions
+      ? originalDimensions
+      : loadedNaturalSize;
   const [isAtFit, setIsAtFit] = useState(true);
   const [isAt1x, setIsAt1x] = useState(false);
   const [modeChangeToken, setModeChangeToken] = useState(0);
@@ -135,6 +156,30 @@ function ImageViewerContent({
   const requestZoomFeedback = useCallback(() => {
     requestedZoomFeedbackRef.current = zoomFeedbackSource;
   }, [zoomFeedbackSource]);
+  const notifyOriginalLoad = useCallback(() => {
+    if (hasNotifiedLoadRef.current) return;
+    hasNotifiedLoadRef.current = true;
+    onLoad();
+  }, [onLoad]);
+  const handleOriginalError = useCallback(() => {
+    hasNotifiedLoadRef.current = false;
+    onError();
+  }, [onError]);
+  const imageSource = useProgressiveImageSource({
+    fileId,
+    originalUrl: fileUrl,
+    width,
+    height,
+    optimizedImage: progressiveImage,
+    onOriginalLoad: notifyOriginalLoad,
+    onOriginalError: handleOriginalError,
+  });
+  const loaded =
+    loadedSource?.fileId === fileId &&
+    (loadedSource.fileUrl === imageSource.url || imageSource.originalReady);
+  useLayoutEffect(() => {
+    if (loaded) onReady();
+  }, [loaded, onReady]);
 
   const averageColor = useMemo(
     () => getAverageColorFromBlurhash(blurhash),
@@ -180,7 +225,15 @@ function ImageViewerContent({
   const handleImageError = () => {
     if (!swipe.isActiveCard(swipe.key)) return;
     swipe.cancel();
-    onError();
+    if (imageSource.isOptimized && progressiveImage) {
+      progressiveImage.onError();
+      toast.error("Could not load optimized image", {
+        action: {
+          label: "Load original",
+          onClick: imageSource.requestOriginal,
+        },
+      });
+    } else onError();
   };
 
   const { containerStyle, containerClassName, imageStyle, imageClassName } =
@@ -214,19 +267,28 @@ function ImageViewerContent({
       )
         return;
       const image = event.currentTarget;
-      onReady();
-      setLoadedSource({ fileId, fileUrl });
+      setLoadedSource({ fileId, fileUrl: imageSource.url });
       setImageNaturalSize({
-        width: image.naturalWidth,
-        height: image.naturalHeight,
+        width: progressiveImage && width ? width : image.naturalWidth,
+        height: progressiveImage && height ? height : image.naturalHeight,
       });
 
-      if (!hasNotifiedLoadRef.current) {
-        hasNotifiedLoadRef.current = true;
-        onLoad();
-      }
+      if (imageSource.isOptimized && progressiveImage)
+        progressiveImage.onLoad();
+      else notifyOriginalLoad();
     },
-    [fileId, fileUrl, onLoad, onReady, swipe.key, swipe.isActiveCard],
+    [
+      fileId,
+      fileUrl,
+      swipe.key,
+      swipe.isActiveCard,
+      progressiveImage,
+      width,
+      height,
+      imageSource.isOptimized,
+      imageSource.url,
+      notifyOriginalLoad,
+    ],
   );
 
   const toggleInlineExpanded = useCallback(() => {
@@ -236,9 +298,20 @@ function ImageViewerContent({
     });
   }, []);
 
-  const setCurrentScale = useCallback((scale: number) => {
-    currentScaleRef.current = scale;
-  }, []);
+  const setCurrentScale = useCallback(
+    (scale: number) => {
+      currentScaleRef.current = scale;
+      if (
+        requestedZoomFeedbackRef.current === zoomFeedbackSource &&
+        (!activePreview || activePreview.fileId === fileId)
+      )
+        imageSource.requestDetail(scale);
+    },
+    [zoomFeedbackSource, activePreview, fileId, imageSource.requestDetail],
+  );
+  useEffect(() => {
+    if (inlineExpanded && !isOverlayActive) imageSource.requestOriginal();
+  }, [inlineExpanded, isOverlayActive, imageSource.requestOriginal]);
 
   const setCurrentPosition = useCallback((x: number, y: number) => {
     currentPositionRef.current = { x, y };
@@ -627,7 +700,7 @@ function ImageViewerContent({
         swipe={swipe}
         swipeActive={!isOverlayActive}
         hasNavigation={!!navigation}
-        fileUrl={fileUrl}
+        fileUrl={imageSource.url}
         fileId={fileId}
         averageColor={averageColor}
         loaded={loaded}
@@ -635,6 +708,7 @@ function ImageViewerContent({
         imageBackground={effectiveImageBackground}
         fillCanvasBackground={fillCanvasBackground}
         imageStyle={imageStyle}
+        originalDimensions={progressiveImage ? originalDimensions : undefined}
         imageClassName={imageClassName}
         backgroundStyle={containerStyle}
         backgroundClass={containerClassName}
@@ -795,9 +869,14 @@ function ImageViewerContent({
                       >
                         <div className="inline-block">
                           <img
-                            src={fileUrl}
+                            src={imageSource.url}
                             alt={`File ${fileId}`}
-                            style={imageStyle}
+                            style={{
+                              ...imageStyle,
+                              ...(progressiveImage
+                                ? originalDimensions
+                                : undefined),
+                            }}
                             className={cn(
                               "block max-h-none max-w-none select-none",
                               imageClassName,
@@ -872,6 +951,7 @@ function InlineViewer({
   imageBackground,
   fillCanvasBackground,
   imageStyle,
+  originalDimensions,
   imageClassName,
   backgroundStyle,
   backgroundClass,
@@ -896,6 +976,7 @@ function InlineViewer({
   imageBackground: ImageBackground;
   fillCanvasBackground: boolean;
   imageStyle: React.CSSProperties;
+  originalDimensions?: { width: number; height: number };
   imageClassName: string;
   backgroundStyle: React.CSSProperties;
   backgroundClass: string;
@@ -1043,7 +1124,16 @@ function InlineViewer({
           <img
             src={fileUrl}
             alt={`File ${fileId}`}
-            style={imageStyle}
+            style={{
+              ...imageStyle,
+              ...(isExpanded && originalDimensions
+                ? {
+                    width: `min(${originalDimensions.width}px, 100%)`,
+                    height: "auto",
+                    aspectRatio: `${originalDimensions.width} / ${originalDimensions.height}`,
+                  }
+                : undefined),
+            }}
             className={cn(
               "relative block select-none",
               imageClassName,

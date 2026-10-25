@@ -4,6 +4,18 @@
 export const MB_IN_BYTES = 1024 * 1024;
 export const MIN_OPTIMIZE_SIZE_THRESHOLD_MB = 0;
 export const MAX_OPTIMIZE_SIZE_THRESHOLD_MB = 20;
+export const VIEWER_OPTIMIZED_RENDER_QUALITY = 100;
+
+export function getContainedImageStyle(
+  width: number | undefined,
+  height: number | undefined,
+) {
+  if (!width || !height) return undefined;
+  return {
+    width: `min(${width}px, 100cqw, ${(width / height) * 100}cqh)`,
+    height: `min(${height}px, 100cqh, ${(height / width) * 100}cqw)`,
+  };
+}
 
 export function getOptimizedRenderDimensions(
   width: number | undefined,

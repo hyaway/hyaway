@@ -3,19 +3,13 @@
 
 import { IconTrashX } from "@tabler/icons-react";
 import { SettingsGroup, SliderField, SwitchField } from "./setting-fields";
-import type { ReviewImageLoadMode } from "@/stores/review-settings-store";
 import { Button } from "@/components/ui-primitives/button";
 import { Label } from "@/components/ui-primitives/label";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/components/ui-primitives/toggle-group";
 import {
   MAX_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB,
   MAX_REVIEW_RENDER_QUALITY,
   MIN_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB,
   MIN_REVIEW_RENDER_QUALITY,
-  useReviewImageLoadMode,
   useReviewOptimizeSizeThresholdMB,
   useReviewRenderQuality,
   useReviewSettingsActions,
@@ -42,15 +36,10 @@ export function ReviewQueueSettings({
 }: ReviewQueueSettingsProps) {
   const count = useReviewQueueCount();
   const trackWatchHistory = useReviewTrackWatchHistory();
-  const imageLoadMode = useReviewImageLoadMode();
   const renderQuality = useReviewRenderQuality();
   const optimizeSizeThresholdMB = useReviewOptimizeSizeThresholdMB();
-  const {
-    setTrackWatchHistory,
-    setImageLoadMode,
-    setRenderQuality,
-    setOptimizeSizeThresholdMB,
-  } = useReviewSettingsActions();
+  const { setTrackWatchHistory, setRenderQuality, setOptimizeSizeThresholdMB } =
+    useReviewSettingsActions();
   const { clearQueue } = useReviewQueueActions();
 
   return (
@@ -66,56 +55,39 @@ export function ReviewQueueSettings({
         <div className="flex flex-col gap-0.5">
           <Label>Image loading</Label>
           <div className="text-muted-foreground space-y-1 text-xs">
-            <p>Original uses the full image file, which keeps all detail.</p>
             <p>
-              Optimized asks Hydrus for a smaller image, which can load faster
-              with a small quality tradeoff.
+              Large images load progressively. Zooming requests original detail
+              automatically, or press O to load it immediately.
             </p>
           </div>
         </div>
-        <ToggleGroup
-          value={[imageLoadMode]}
-          onValueChange={(value) => {
-            const newValue = value[0] as ReviewImageLoadMode | undefined;
-            if (newValue) setImageLoadMode(newValue);
+        <SliderField
+          id={`${idPrefix}review-render-quality`}
+          label="Preview quality"
+          value={renderQuality}
+          min={MIN_REVIEW_RENDER_QUALITY}
+          max={MAX_REVIEW_RENDER_QUALITY}
+          step={1}
+          onValueChange={setRenderQuality}
+          formatValue={(v) => `${v}`}
+          commitOnRelease
+        />
+        <SliderField
+          id={`${idPrefix}review-optimize-size-threshold`}
+          label="Optimize images over"
+          value={sizeThresholdToSliderValue(optimizeSizeThresholdMB)}
+          min={MIN_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB}
+          max={MAX_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB + 1}
+          step={1}
+          onValueChange={(value) =>
+            setOptimizeSizeThresholdMB(sliderValueToSizeThreshold(value))
+          }
+          formatValue={(value) => {
+            const sizeMB = sliderValueToSizeThreshold(value);
+            return formatOptimizeSizeThresholdMB(sizeMB);
           }}
-          variant="outline"
-          size="sm"
-        >
-          <ToggleGroupItem value="original">Original</ToggleGroupItem>
-          <ToggleGroupItem value="optimized">Optimized</ToggleGroupItem>
-        </ToggleGroup>
-        {imageLoadMode === "optimized" && (
-          <>
-            <SliderField
-              id={`${idPrefix}review-render-quality`}
-              label="Optimized quality"
-              value={renderQuality}
-              min={MIN_REVIEW_RENDER_QUALITY}
-              max={MAX_REVIEW_RENDER_QUALITY}
-              step={1}
-              onValueChange={setRenderQuality}
-              formatValue={(v) => `${v}`}
-              commitOnRelease
-            />
-            <SliderField
-              id={`${idPrefix}review-optimize-size-threshold`}
-              label="Optimize images over"
-              value={sizeThresholdToSliderValue(optimizeSizeThresholdMB)}
-              min={MIN_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB}
-              max={MAX_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB + 1}
-              step={1}
-              onValueChange={(value) =>
-                setOptimizeSizeThresholdMB(sliderValueToSizeThreshold(value))
-              }
-              formatValue={(value) => {
-                const sizeMB = sliderValueToSizeThreshold(value);
-                return formatOptimizeSizeThresholdMB(sizeMB);
-              }}
-              commitOnRelease
-            />
-          </>
-        )}
+          commitOnRelease
+        />
       </div>
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col gap-1">

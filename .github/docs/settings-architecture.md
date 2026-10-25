@@ -44,6 +44,16 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 | Review controls   | `review-controls-settings.tsx`           | `REVIEW_CONTROLS_SETTINGS_TITLE`           |
 | Review queue      | `review-queue-settings.tsx`              | `REVIEW_QUEUE_SETTINGS_TITLE`              |
 
+### Review image-loading policy
+
+Review loads images automatically rather than exposing Original/Optimized modes. The queue settings always show preview quality and the file-size threshold for optimization; they remain independent of the file viewer's fixed quality-100 renders.
+
+Eligible large static images and project renders start screen-sized, with a thumbnail underlay while loading. Only the top card can request original detail, either on any zoom away from Fit (even within the preview's pixel budget) or through the one-way **O / Load original** action. Continued zoom after a failed request does not repeatedly retry it; explicit O/button/notification retry remains available. Image geometry uses original metadata dimensions throughout, so source upgrades do not rescale zoom or pan. Leaving the top cancels unfinished upgrades; already displayed original pixels remain available for the exit. The common loader is [use-progressive-image-source.ts](../../src/hooks/use-progressive-image-source.ts).
+
+The active image follows Motion's measured dimensions without CSS fit caps, including the first wheel/pinch frame before batched zoom state commits. Any explicit scale different from Fit enables zoomed presentation; minimum/Fit snapping tolerances are relative to their reference scale, not absolute increments of original-size zoom. The image viewer isolates its thumbnail, image, and controls in a local stacking context so sibling file-state/rating badges and drag-decision overlays remain above them.
+
+Review settings persistence is version 6. Before removing the obsolete `imageLoadMode` field, migration maps an Original preference to maximum preview quality (100) and optimization threshold (20 MB). Optimized or missing mode preferences retain their quality/threshold values. History/immersive preferences and binding profiles are preserved. The source-mode selector, toggle, and mode-change badge are no longer present.
+
 ## File Locations
 
 ### Shared Settings Components

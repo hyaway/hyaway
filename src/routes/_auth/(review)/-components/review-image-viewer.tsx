@@ -1,25 +1,32 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   IconArrowsMaximize,
   IconArrowsMinimize,
+  IconLoader2,
   IconPalette,
   IconPhoto,
-  IconPhotoScan,
 } from "@tabler/icons-react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
-import type { ReviewImageLoadMode } from "@/stores/review-settings-store";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { isImageProjectFile, isStaticImage } from "@/lib/mime-utils";
 import {
   RenderFormat,
   useFullFileIdUrl,
   useRenderFileIdUrl,
+  useThumbnailUrl,
 } from "@/hooks/use-url-with-api-key";
 import {
-  useReviewImageLoadMode,
   useReviewImmersiveMode,
   useReviewOptimizeSizeThresholdMB,
   useReviewRenderQuality,
@@ -28,10 +35,16 @@ import {
 import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
-import { MB_IN_BYTES } from "@/lib/optimize-image-settings";
+import {
+  MB_IN_BYTES,
+  getContainedImageStyle,
+  getOptimizedRenderDimensions,
+} from "@/lib/optimize-image-settings";
+import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { Toggle } from "@/components/ui-primitives/toggle";
+import { Button } from "@/components/ui-primitives/button";
 
 // Tolerance for matching fit scale (±2%)
 const SCALE_TOLERANCE = 0.02;
@@ -74,7 +87,6 @@ export function ReviewImageViewer({
   onError,
   isTop = false,
 }: ReviewImageViewerProps) {
-  const globalImageLoadMode = useReviewImageLoadMode();
   const renderQuality = useReviewRenderQuality();
   const optimizeSizeThresholdMB = useReviewOptimizeSizeThresholdMB();
   const fillCanvasBackground = useFillCanvasBackground();
@@ -104,97 +116,79 @@ export function ReviewImageViewer({
     optimizeSizeThresholdMB,
   ]);
 
-  // Local state for load mode - initialized from global setting, can be toggled per-image
-  const [localLoadMode, setLocalLoadMode] = useState<ReviewImageLoadMode>(
-    () => globalImageLoadMode,
-  );
-
-  // Sync local state when global setting changes (but only on mount or when global changes)
-  useEffect(() => {
-    setLocalLoadMode((prev) =>
-      prev === globalImageLoadMode ? prev : globalImageLoadMode,
-    );
-  }, [globalImageLoadMode]);
-
   // Compute average color from blurhash for backgrounds
   const averageColor = useMemo(
     () => getAverageColorFromBlurhash(blurhash ?? undefined),
     [blurhash],
   );
 
-  // Calculate render dimensions for "optimized" mode - preserve aspect ratio within screen bounds
-  const renderDimensions = useMemo(() => {
-    if (localLoadMode !== "optimized") return undefined;
-    if (!metadataWidth || !metadataHeight) return undefined;
-
-    const screenWidth = Math.round(
-      window.screen.width * window.devicePixelRatio,
-    );
-    const screenHeight = Math.round(
-      window.screen.height * window.devicePixelRatio,
-    );
-
-    // If image is smaller than screen, no need to resize
-    if (metadataWidth <= screenWidth && metadataHeight <= screenHeight) {
-      return undefined;
-    }
-
-    // Calculate scale factor to fit within screen while preserving aspect ratio
-    const scaleX = screenWidth / metadataWidth;
-    const scaleY = screenHeight / metadataHeight;
-    const scale = Math.min(scaleX, scaleY);
-
-    return {
-      width: Math.round(metadataWidth * scale),
-      height: Math.round(metadataHeight * scale),
-    };
-  }, [localLoadMode, metadataWidth, metadataHeight]);
-
-  // Determine render dimensions:
-  // - For "optimized" mode: fit to screen
-  // - For "original" mode with project files: use full metadata dimensions
+  const renderDimensions = getOptimizedRenderDimensions(
+    metadataWidth ?? undefined,
+    metadataHeight ?? undefined,
+    Math.round(window.screen.width * window.devicePixelRatio),
+    Math.round(window.screen.height * window.devicePixelRatio),
+  );
   const projectFileFullDimensions =
-    imageProjectFile &&
-    localLoadMode === "original" &&
-    metadataWidth &&
-    metadataHeight
+    imageProjectFile && metadataWidth && metadataHeight
       ? { width: metadataWidth, height: metadataHeight }
       : undefined;
-
-  // Use appropriate URL based on image load mode
-  // Render endpoint only supports static images (not GIF/APNG/animated WEBP)
   const fullUrl = useFullFileIdUrl(fileId);
+  const projectUrl = useRenderFileIdUrl(fileId, {
+    renderFormat: RenderFormat.WEBP,
+    renderQuality,
+    ...projectFileFullDimensions,
+  });
   const renderUrl = useRenderFileIdUrl(fileId, {
     renderFormat: RenderFormat.WEBP,
     renderQuality,
-    ...(renderDimensions ?? projectFileFullDimensions),
+    ...renderDimensions,
   });
-
-  // Select URL based on mode:
-  // - Image project files always use render (browsers can't display them)
-  // - Static images use render when "optimized" mode enabled AND optimization is available
-  const useRenderedImage =
-    imageProjectFile ||
-    (canOptimize &&
-      localLoadMode === "optimized" &&
-      staticImage &&
-      !isAnimated &&
-      renderDimensions !== undefined);
-  const {
-    url: fileUrl,
-    onLoad: onUrlLoad,
-    onError: onUrlError,
-  } = useRenderedImage ? renderUrl : fullUrl;
-  const [loaded, setLoaded] = useState(false);
-  const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
+  const originalSource = imageProjectFile ? projectUrl : fullUrl;
+  const optimizedSource =
+    renderDimensions && (canOptimize || imageProjectFile)
+      ? { ...renderUrl, ...renderDimensions }
+      : undefined;
+  const imageSource = useProgressiveImageSource({
+    fileId,
+    originalUrl: originalSource.url,
+    width: metadataWidth ?? undefined,
+    height: metadataHeight ?? undefined,
+    optimizedImage: optimizedSource,
+    enabled: isTop,
+    onOriginalLoad: originalSource.onLoad,
+    onOriginalError: originalSource.onError,
+  });
+  const fileUrl = imageSource.url;
+  const media = imageSource.isOptimized ? renderUrl : originalSource;
+  const thumbnail = useThumbnailUrl(fileId);
+  const sourceRef = useRef(fileUrl);
+  useLayoutEffect(() => {
+    sourceRef.current = fileUrl;
+  }, [fileUrl]);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(
+    null,
+  );
+  const loaded = loadedUrl === fileUrl || imageSource.originalReady;
+  const [loadedNaturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
+  const metadataDimensions = useMemo(
+    () =>
+      metadataWidth && metadataHeight
+        ? { width: metadataWidth, height: metadataHeight }
+        : undefined,
+    [metadataWidth, metadataHeight],
+  );
+  const naturalSize = metadataDimensions ?? loadedNaturalSize;
+  const containedStyle = getContainedImageStyle(
+    naturalSize.width,
+    naturalSize.height,
+  );
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
   // Track if user is actively zooming (for showing indicator)
   const [isZooming, setIsZooming] = useState(false);
   const zoomTimeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
-
-  // Counter to trigger mode indicator animation (increments on each toggle)
-  const [modeToggleCount, setModeToggleCount] = useState(0);
 
   // Zoom state: "fit" follows fitScale, number is explicit scale
   const [zoomMode, setZoomMode] = useState<"fit" | number>("fit");
@@ -252,14 +246,6 @@ export function ReviewImageViewer({
     initialScale: number;
   } | null>(null);
 
-  // Pending zoom state to restore after mode switch (optimized <-> original)
-  const pendingZoomRestoreRef = useRef<{
-    zoomMode: "fit" | number;
-    dragX: number;
-    dragY: number;
-    naturalWidth: number;
-  } | null>(null);
-
   // Calculate fit scale
   const fitScale = useMemo(() => {
     if (
@@ -279,7 +265,7 @@ export function ReviewImageViewer({
   const zoomScale = zoomMode === "fit" ? fitScale : zoomMode;
 
   // Sync motion value with computed scale
-  useEffect(() => {
+  useLayoutEffect(() => {
     scaleMotion.set(zoomScale);
   }, [zoomScale, scaleMotion]);
 
@@ -309,8 +295,10 @@ export function ReviewImageViewer({
   const canFitBelowMinZoom = fitScale < minZoom;
 
   // Check if at fit scale
-  const isAtFit =
-    zoomMode === "fit" || Math.abs(zoomScale - fitScale) <= SCALE_TOLERANCE;
+  const isAtFit = zoomScale === fitScale;
+  useEffect(() => {
+    if (isTop && !isAtFit) imageSource.requestOriginal();
+  }, [isTop, isAtFit, imageSource.requestOriginal]);
 
   const dragConstraints = useMemo(() => {
     if (
@@ -342,7 +330,7 @@ export function ReviewImageViewer({
   }, [isTop, naturalSize, containerSize, zoomScale]);
 
   // Track container size
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -370,23 +358,7 @@ export function ReviewImageViewer({
     }
   }, [isTop, dragX, dragY]);
 
-  // Toggle load mode (for keyboard shortcut)
-  const toggleLoadMode = useCallback(() => {
-    if (!canOptimize) return;
-    // Capture current zoom state before switching modes
-    pendingZoomRestoreRef.current = {
-      zoomMode,
-      dragX: dragX.get(),
-      dragY: dragY.get(),
-      naturalWidth: naturalSize.width,
-    };
-    setLocalLoadMode((prev) =>
-      prev === "original" ? "optimized" : "original",
-    );
-    setModeToggleCount((c) => c + 1);
-  }, [canOptimize, zoomMode, dragX, dragY, naturalSize.width]);
-
-  // Keyboard shortcuts for background (B) and original/optimized toggle (O)
+  // Keyboard shortcuts for background (B) and original detail (O)
   useEffect(() => {
     if (!isTop) return;
 
@@ -400,57 +372,46 @@ export function ReviewImageViewer({
           break;
         case "o":
           e.preventDefault();
-          toggleLoadMode();
+          imageSource.requestOriginal();
           break;
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isTop, cycleImageBackground, toggleLoadMode]);
+  }, [isTop, cycleImageBackground, imageSource.requestOriginal]);
 
   const handleLoad = () => {
-    setLoaded(true);
-    if (imageRef.current) {
-      const newWidth = imageRef.current.naturalWidth;
-      const newHeight = imageRef.current.naturalHeight;
-      setNaturalSize({ width: newWidth, height: newHeight });
-
-      // Restore zoom state after mode switch (optimized <-> original)
-      const pending = pendingZoomRestoreRef.current;
-      if (pending && newWidth > 0) {
-        if (pending.naturalWidth !== newWidth) {
-          const sizeRatio = pending.naturalWidth / newWidth;
-
-          if (pending.zoomMode === "fit") {
-            // Stay in fit mode
-            setZoomMode("fit");
-            dragX.set(0);
-            dragY.set(0);
-          } else {
-            // Adjust zoom to maintain same visual size
-            // If old image was 1000px at 2x zoom (2000px display)
-            // and new image is 4000px, we need 0.5x zoom (2000px display)
-            const newZoomScale = pending.zoomMode * sizeRatio;
-            setZoomMode(newZoomScale);
-            scaleMotion.set(newZoomScale);
-            // Pan stays the same since we maintain same visual size
-            dragX.set(pending.dragX);
-            dragY.set(pending.dragY);
-          }
-        }
-        // Always clear once we've had a successful load, so we don't restore
-        // against an unrelated future image load.
-        pendingZoomRestoreRef.current = null;
-      }
-    }
-    onUrlLoad();
-    onLoad();
+    const image = imageRef.current;
+    if (!image) return;
+    setNaturalSize({ width: image.naturalWidth, height: image.naturalHeight });
+    media.onLoad();
+    const finish = () => {
+      if (imageRef.current !== image || sourceRef.current !== fileUrl) return;
+      setFailedUrl(null);
+      setLoadedUrl(fileUrl);
+      onLoad();
+    };
+    if (imageSource.isOptimized && typeof image.decode === "function") {
+      void image.decode().then(finish, () => {
+        if (imageRef.current !== image || sourceRef.current !== fileUrl) return;
+        handleError();
+      });
+    } else finish();
   };
 
   const handleError = () => {
-    onUrlError();
-    onError();
+    setFailedUrl(fileUrl);
+    media.onError();
+    if (imageSource.isOptimized) {
+      if (isTop)
+        toast.error("Could not load optimized image", {
+          action: {
+            label: "Load original",
+            onClick: imageSource.requestOriginal,
+          },
+        });
+    } else onError();
   };
 
   // Show zoom indicator briefly
@@ -499,14 +460,15 @@ export function ReviewImageViewer({
     if (containerSize.width === 0 || containerSize.height === 0) return;
 
     const currentScale = scaleMotion.get();
-    const shouldClampUp = currentScale < minZoom - SCALE_TOLERANCE;
+    const shouldClampUp = currentScale < minZoom * (1 - SCALE_TOLERANCE);
     const shouldClampDown = currentScale > MAX_ZOOM + SCALE_TOLERANCE;
     if (!shouldClampUp && !shouldClampDown) return;
 
     const nextScale = shouldClampUp
       ? minZoom
       : Math.min(MAX_ZOOM, Math.max(minZoom, currentScale));
-    const snapsToFit = Math.abs(nextScale - fitScale) <= SCALE_TOLERANCE;
+    const snapsToFit =
+      Math.abs(nextScale - fitScale) <= fitScale * SCALE_TOLERANCE;
 
     dragX.stop();
     dragY.stop();
@@ -630,9 +592,10 @@ export function ReviewImageViewer({
       // If we hit minimum zoom (zooming out), snap to the minimum.
       // Avoid spring-centering from an out-of-bounds pan, which can make the
       // image appear to "disappear" and then fly back in.
-      if (delta < 0 && newScale <= minZoom + SCALE_TOLERANCE) {
+      if (delta < 0 && newScale <= minZoom * (1 + SCALE_TOLERANCE)) {
         const snapsToFit =
-          canFitBelowMinZoom || Math.abs(minZoom - fitScale) <= SCALE_TOLERANCE;
+          canFitBelowMinZoom ||
+          Math.abs(minZoom - fitScale) <= fitScale * SCALE_TOLERANCE;
 
         dragX.stop();
         dragY.stop();
@@ -1102,13 +1065,37 @@ export function ReviewImageViewer({
     }
     return {};
   };
+  const hasScaledDimensions =
+    isTop &&
+    naturalSize.width > 0 &&
+    containerSize.width > 0 &&
+    containerSize.height > 0;
+  const imageDimensions = hasScaledDimensions
+    ? {
+        width: scaledWidth,
+        height: scaledHeight,
+        minWidth: scaledWidth,
+        minHeight: scaledHeight,
+        flexShrink: 0,
+      }
+    : {
+        ...(containedStyle ?? { width: "auto", height: "auto" }),
+        minWidth: "auto",
+        minHeight: "auto",
+      };
+  const originalLabel = imageSource.originalReady
+    ? "Original image loaded"
+    : imageSource.isOriginalLoading
+      ? "Loading original image..."
+      : "Load original image (O)";
 
   return (
     <div
       ref={containerRef}
+      data-review-image={fileId}
       data-pan-mode={isZoomed || undefined}
       className={cn(
-        "relative flex h-full w-full items-center justify-center overflow-hidden",
+        "@container-size relative isolate flex h-full w-full items-center justify-center overflow-hidden",
         getContainerBackgroundClass(),
         // Disable browser pinch zoom on the interactive surface.
         // (Also makes pointer-based pinch handling reliable.)
@@ -1122,7 +1109,7 @@ export function ReviewImageViewer({
     >
       {/* Zoomed mode border overlay - above image */}
       {isZoomed && (
-        <div className="ring-destructive/60 pointer-events-none absolute inset-0 z-10 ring-6 ring-inset" />
+        <div className="ring-destructive/60 pointer-events-none absolute inset-0 z-20 ring-6 ring-inset" />
       )}
 
       {/* Blurhash placeholder - only while loading */}
@@ -1135,6 +1122,7 @@ export function ReviewImageViewer({
 
       <motion.img
         ref={imageRef}
+        data-review-primary=""
         src={fileUrl}
         alt={`File ${fileId}`}
         decoding="async"
@@ -1157,56 +1145,85 @@ export function ReviewImageViewer({
           x: isTop ? dragX : 0,
           y: isTop ? dragY : 0,
           ...getImageStyle(),
-          ...(isTop && naturalSize.width > 0
-            ? {
-                width: scaledWidth,
-                height: scaledHeight,
-                minWidth: scaledWidth,
-                minHeight: scaledHeight,
-                flexShrink: 0,
-              }
-            : {
-                width: "auto",
-                height: "auto",
-                minWidth: "auto",
-                minHeight: "auto",
-              }),
+          ...imageDimensions,
         }}
         className={cn(
-          "transition-opacity duration-200",
-          loaded ? "opacity-100" : "opacity-0",
+          "relative z-10",
+          failedUrl === fileUrl && "invisible",
           getImageBackgroundClass(),
           isTop && getCursor(),
-          isTop && isZoomed
-            ? "max-h-none! max-w-none! touch-none select-none"
+          // Motion dimensions must not be capped before batched zoom state commits.
+          hasScaledDimensions
+            ? "max-h-none! max-w-none!"
             : "max-h-full max-w-full object-contain",
+          isTop && isZoomed && "touch-none select-none",
         )}
       />
+      {!loaded && (
+        <motion.div
+          data-review-placeholder=""
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute top-1/2 left-1/2 z-0 -translate-x-1/2 -translate-y-1/2",
+            !fillCanvasBackground &&
+              imageBackground === "checkerboard" &&
+              "bg-(image:--checkerboard-bg) bg-size-[20px_20px]",
+            !fillCanvasBackground &&
+              imageBackground === "solid" &&
+              "bg-background",
+          )}
+          style={{
+            x: isTop ? dragX : 0,
+            y: isTop ? dragY : 0,
+            ...(containedStyle
+              ? imageDimensions
+              : { width: "100%", height: "100%" }),
+            ...(!fillCanvasBackground &&
+            imageBackground === "average" &&
+            averageColor
+              ? { backgroundColor: averageColor }
+              : undefined),
+          }}
+        >
+          {failedThumbnailUrl !== thumbnail.url && (
+            <img
+              data-review-thumbnail=""
+              src={thumbnail.url}
+              alt=""
+              draggable={false}
+              fetchPriority={isTop ? "high" : "low"}
+              className="block size-full object-contain select-none"
+              onLoad={thumbnail.onLoad}
+              onError={() => {
+                setFailedThumbnailUrl(thumbnail.url);
+                thumbnail.onError();
+              }}
+            />
+          )}
+        </motion.div>
+      )}
+      {failedUrl === fileUrl && (
+        <div className="text-destructive pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+          Preview unavailable
+        </div>
+      )}
 
       {/* Zoom level indicator - positioned at lower third */}
       {isTop && isZooming && !isAtFit && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-1/3 items-end justify-center pb-8">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex h-1/3 items-end justify-center pb-8">
           <div className="bg-card/90 text-foreground rounded-md px-3 py-2 text-sm font-medium tabular-nums shadow-lg">
             {zoomScale.toFixed(2)}×
           </div>
         </div>
       )}
 
-      {/* Image load mode indicator - shown briefly when toggled */}
-      {isTop && modeToggleCount > 0 && (
-        <div
-          key={modeToggleCount}
-          className="animate-out fade-out fill-mode-forwards pointer-events-none absolute inset-x-0 bottom-0 flex h-1/3 items-end justify-center pb-8 delay-700 duration-300"
-        >
-          <div className="bg-card/90 text-foreground rounded-md px-3 py-2 text-sm font-medium shadow-lg">
-            {localLoadMode === "original" ? "Original" : "Optimized"}
-          </div>
-        </div>
-      )}
-
-      {/* Bottom-left controls: background toggle + image load mode toggle */}
+      {/* Bottom-left controls */}
       {isTop && (
-        <div className="absolute bottom-2 left-2 flex gap-1">
+        <div
+          className="absolute bottom-2 left-2 z-30 flex gap-1"
+          onPointerDown={(event) => event.stopPropagation()}
+          onPointerUp={(event) => event.stopPropagation()}
+        >
           {/* Background cycle toggle - always visible */}
           <Toggle
             size="sm"
@@ -1220,47 +1237,27 @@ export function ReviewImageViewer({
             <IconPalette aria-hidden="true" className="size-4" />
           </Toggle>
 
-          {/* Image load mode toggle - only show when optimization is available */}
-          {canOptimize && (
-            <Toggle
-              size="sm"
-              pressed={localLoadMode === "original"}
-              onPressedChange={(pressed) => {
-                // Capture current zoom state before switching modes
-                pendingZoomRestoreRef.current = {
-                  zoomMode,
-                  dragX: dragX.get(),
-                  dragY: dragY.get(),
-                  naturalWidth: naturalSize.width,
-                };
-                setLocalLoadMode(pressed ? "original" : "optimized");
-                // Increment to trigger mode indicator animation
-                setModeToggleCount((c) => c + 1);
-              }}
-              aria-label={
-                localLoadMode === "original"
-                  ? "Using original image - click for optimized"
-                  : "Using optimized image - click for original"
+          {optimizedSource && (
+            <Button
+              size="icon-sm"
+              onClick={imageSource.requestOriginal}
+              aria-label={originalLabel}
+              title={originalLabel}
+              disabled={
+                imageSource.originalReady || imageSource.isOriginalLoading
               }
-              title="Toggle original/optimized (O)"
-              variant="muted"
+              variant="ghost"
               className="bg-card"
             >
-              <span className="relative">
-                {localLoadMode === "original" ? (
-                  <IconPhoto aria-hidden="true" className="size-4" />
-                ) : (
-                  <IconPhotoScan aria-hidden="true" className="size-4" />
-                )}
-                {/* Indicator dot when switching to full size would provide more detail */}
-                {localLoadMode === "optimized" && zoomScale > 1 && (
-                  <span className="absolute -top-0.5 -right-0.5 flex size-1.5">
-                    <span className="bg-primary absolute inline-flex h-full w-full animate-ping rounded-full opacity-75" />
-                    <span className="bg-primary relative inline-flex size-1.5 rounded-full" />
-                  </span>
-                )}
-              </span>
-            </Toggle>
+              {imageSource.isOriginalLoading ? (
+                <IconLoader2
+                  aria-hidden="true"
+                  className="size-4 animate-spin"
+                />
+              ) : (
+                <IconPhoto aria-hidden="true" className="size-4" />
+              )}
+            </Button>
           )}
 
           {/* Theater mode toggle */}

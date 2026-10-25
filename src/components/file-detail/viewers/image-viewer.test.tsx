@@ -16,6 +16,17 @@ import type { ImageSwipeNavigation } from "./use-image-swipe";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { MEDIA_SWIPE_TINT_MAX_OPACITY } from "@/lib/swipe-card-constants";
 
+const { notifyError } = vi.hoisted(() => ({
+  notifyError: vi.fn<
+    (
+      message: string,
+      options?: {
+        action?: { label: string; onClick: () => void };
+      },
+    ) => void
+  >(),
+}));
+vi.mock("sonner", () => ({ toast: { error: notifyError } }));
 vi.mock("@/components/file-detail/ratings-overlay", () => ({
   RatingsOverlay: () => null,
 }));
@@ -32,6 +43,7 @@ let viewerSettings: ReturnType<typeof useFileViewerSettingsActions>;
 const resizeCallbacks: Array<() => void> = [];
 
 beforeEach(() => {
+  vi.clearAllMocks();
   Object.defineProperty(document, "timeline", {
     configurable: true,
     value: { currentTime: 0 },
@@ -190,6 +202,351 @@ async function openViewer(navigation?: ImageSwipeNavigation) {
   if (!wrapper || !content) throw new Error("Image overlay did not mount");
   return { wrapper, content, container, rerender };
 }
+
+function progressiveViewer({
+  width = 4400,
+  height = 3080,
+  previewWidth = 2200,
+  previewHeight = 1540,
+} = {}) {
+  const originals: Array<HTMLImageElement> = [];
+  const decodes: Array<Promise<void>> = [];
+  const finishDecodes: Array<() => void> = [];
+  vi.stubGlobal("devicePixelRatio", 1);
+  vi.stubGlobal(
+    "Image",
+    vi.fn(function () {
+      const image = document.createElement("img");
+      const decoded = new Promise<void>((resolve) =>
+        finishDecodes.push(resolve),
+      );
+      Object.defineProperty(image, "decode", { value: () => decoded });
+      originals.push(image);
+      decodes.push(decoded);
+      return image;
+    }),
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(width);
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
+    height,
+  );
+  vi.spyOn(
+    HTMLImageElement.prototype,
+    "naturalWidth",
+    "get",
+  ).mockImplementation(function (this: HTMLImageElement) {
+    return this.getAttribute("src") === "/optimized.webp"
+      ? previewWidth
+      : width;
+  });
+  vi.spyOn(
+    HTMLImageElement.prototype,
+    "naturalHeight",
+    "get",
+  ).mockImplementation(function (this: HTMLImageElement) {
+    return this.getAttribute("src") === "/optimized.webp"
+      ? previewHeight
+      : height;
+  });
+  const props = {
+    fileId: 42,
+    fileUrl: "/original.png",
+    width,
+    height,
+    optimizedImage: {
+      url: "/optimized.webp",
+      width: previewWidth,
+      height: previewHeight,
+      onLoad: vi.fn(),
+      onError: vi.fn(),
+    },
+    onLoad: vi.fn(),
+    onError: vi.fn(),
+  };
+  const rendered = render(<ImageViewer {...props} />);
+  const finishOriginal = async () => {
+    fireEvent.load(originals[0]);
+    await act(() => {
+      finishDecodes[0]();
+      return decodes[0];
+    });
+  };
+  return { ...rendered, props, originals, finishOriginal };
+}
+
+test.each(["theater", "fullscreen"])(
+  "keeps original-size zoom geometry and pan while upgrading a progressive %s image",
+  async (mode) => {
+    const { container, props, originals, finishOriginal } = progressiveViewer();
+    const first = screen.getByAltText("File 42");
+    expect(first.getAttribute("src")).toBe("/optimized.webp");
+    expect(
+      container.querySelector("[data-swipe-active-preview]"),
+    ).not.toBeNull();
+    fireEvent.load(first);
+    expect(container.querySelector("[data-swipe-active-preview]")).toBeNull();
+    if (mode === "fullscreen") {
+      Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+        configurable: true,
+        value: vi.fn().mockResolvedValue(undefined),
+      });
+      fireEvent.keyDown(window, { key: "f" });
+    } else fireEvent.keyDown(window, { key: "t" });
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    const wrapper = container.querySelector<HTMLElement>(
+      "[data-viewer-overlay] .react-transform-wrapper",
+    );
+    const content = container.querySelector<HTMLElement>(
+      "[data-viewer-overlay] .react-transform-component",
+    );
+    const image = content?.querySelector("img");
+    if (!wrapper || !content || !image)
+      throw new Error("Progressive overlay did not mount");
+    fireEvent.load(image);
+    const fit = Math.min(
+      1,
+      stageSize.width / props.width,
+      stageSize.height / props.height,
+    );
+    expect(getTransform(content).scale).toBeCloseTo(fit);
+    expect(image.style.width).toBe(`${props.width}px`);
+    expect(image.style.height).toBe(`${props.height}px`);
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(originals).toHaveLength(0);
+    fireEvent.doubleClick(wrapper);
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(originals).toHaveLength(1);
+    expect(getTransform(content).scale).toBeCloseTo(1);
+    expect(image.getAttribute("src")).toBe("/optimized.webp");
+    fireEvent.mouseDown(wrapper, {
+      clientX: 700,
+      clientY: 300,
+      button: 0,
+      buttons: 1,
+    });
+    fireEvent.mouseMove(window, { clientX: 600, clientY: 200, buttons: 1 });
+    fireEvent.mouseUp(window, { clientX: 600, clientY: 200, button: 0 });
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    const before = getTransform(content);
+    await finishOriginal();
+    expect(content.querySelector("img")).toBe(image);
+    expect(image.getAttribute("src")).toBe("/original.png");
+    fireEvent.load(image);
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    expect(
+      container.querySelector("[data-viewer-overlay] .react-transform-wrapper"),
+    ).toBe(wrapper);
+    expect(getTransform(content)).toEqual(before);
+    expect(
+      screen.getByRole("button", { name: "1x" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.keyDown(window, { key: "0" });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(getTransform(content).scale).toBeCloseTo(fit);
+    expect(image.getAttribute("src")).toBe("/original.png");
+    expect(originals).toHaveLength(1);
+  },
+);
+
+test.each(["wheel", "pinch", "+", "z", "1x"])(
+  "requests original detail through the progressive %s zoom surface",
+  async (action) => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, stageSize.width, stageSize.height),
+    );
+    const { container, originals } = progressiveViewer();
+    fireEvent.load(screen.getByAltText("File 42"));
+    fireEvent.keyDown(window, { key: "t" });
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    const wrapper = container.querySelector<HTMLElement>(
+      "[data-viewer-overlay] .react-transform-wrapper",
+    );
+    if (!wrapper) throw new Error("Overlay wrapper did not mount");
+    expect(originals).toHaveLength(0);
+    if (action === "wheel")
+      fireEvent.wheel(wrapper, { deltaY: -1000, clientX: 700, clientY: 300 });
+    else if (action === "pinch") {
+      const touch = (clientX: number, identifier: number) => ({
+        clientX,
+        clientY: 300,
+        pageX: clientX,
+        pageY: 300,
+        identifier,
+      });
+      fireEvent.touchStart(wrapper, {
+        touches: [touch(600, 1), touch(800, 2)],
+      });
+      fireEvent.touchMove(wrapper, {
+        touches: [touch(400, 1), touch(1000, 2)],
+      });
+      fireEvent.touchEnd(wrapper, {
+        touches: [],
+        changedTouches: [touch(400, 1), touch(1000, 2)],
+      });
+    } else if (action === "1x")
+      fireEvent.click(screen.getByRole("button", { name: "1x" }));
+    else fireEvent.keyDown(window, { key: action });
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(originals).toHaveLength(1);
+  },
+);
+
+test.each(["click", "keyboard", "default"])(
+  "requests the original on inline expansion via %s even within the preview pixel budget",
+  async (input) => {
+    if (input === "default") act(() => viewerSettings.setStartExpanded(true));
+    const { originals, finishOriginal } = progressiveViewer();
+    const image = screen.getByAltText("File 42");
+    fireEvent.load(image);
+
+    if (input !== "default") {
+      expect(originals).toHaveLength(0);
+      if (input === "click") fireEvent.click(image);
+      else fireEvent.keyDown(window, { key: "z" });
+    }
+    expect(stageSize.width).toBeLessThan(2200);
+    expect(originals).toHaveLength(1);
+    expect(image.getAttribute("src")).toBe("/optimized.webp");
+    const style = image.getAttribute("style");
+    await finishOriginal();
+    fireEvent.load(image);
+    expect(image.getAttribute("src")).toBe("/original.png");
+    expect(image.getAttribute("style")).toBe(style);
+  },
+);
+
+test("requests the next original when navigating with inline expansion active", () => {
+  act(() => viewerSettings.setStartExpanded(true));
+  const { props, originals, rerender } = progressiveViewer();
+  expect(originals).toHaveLength(1);
+
+  rerender(
+    <ImageViewer
+      {...props}
+      fileId={43}
+      fileUrl="/next.png"
+      optimizedImage={{ ...props.optimizedImage, url: "/next-preview.webp" }}
+    />,
+  );
+  expect(originals).toHaveLength(2);
+  expect(originals[0].getAttribute("src")).toBeNull();
+  expect(originals[1].getAttribute("src")).toBe("/next.png");
+});
+
+test("keeps expanded inline portrait geometry stable while loading its original", async () => {
+  const { props, originals, finishOriginal } = progressiveViewer({
+    width: 4000,
+    height: 8000,
+    previewWidth: 720,
+    previewHeight: 1440,
+  });
+  const image = screen.getByAltText("File 42");
+  fireEvent.load(image);
+  expect(originals).toHaveLength(0);
+  fireEvent.click(image);
+  expect(originals).toHaveLength(1);
+  expect(image.style.width).toBe(`min(${props.width}px, 100%)`);
+  expect(image.style.height).toBe("auto");
+  const style = image.getAttribute("style");
+  await finishOriginal();
+  fireEvent.load(image);
+  expect(image.getAttribute("src")).toBe("/original.png");
+  expect(image.getAttribute("style")).toBe(style);
+});
+
+test("keeps an optimized image usable when the requested original fails", async () => {
+  const { props, originals } = progressiveViewer();
+  const image = screen.getByAltText("File 42");
+  fireEvent.load(image);
+  fireEvent.keyDown(window, { key: "t" });
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  fireEvent.keyDown(window, { key: "z" });
+  expect(originals).toHaveLength(1);
+  fireEvent.error(originals[0]);
+  expect(props.onError).toHaveBeenCalledOnce();
+  expect(notifyError).toHaveBeenCalledWith(
+    "Could not load original image",
+    expect.anything(),
+  );
+  expect(
+    screen.getByRole("button", { name: "Fit" }).hasAttribute("disabled"),
+  ).toBe(false);
+  expect(
+    screen
+      .getAllByAltText("File 42")
+      .every((node) => node.getAttribute("src") === "/optimized.webp"),
+  ).toBe(true);
+});
+
+test("allows swipe navigation while the initial progressive image is still loading", async () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 400, 300),
+  );
+  const { container, props, rerender, originals } = progressiveViewer();
+  const navigate = vi.fn().mockResolvedValue(undefined);
+  rerender(
+    <ImageViewer
+      {...props}
+      navigation={{ previous: null, next: { fileId: 43 }, navigate }}
+    />,
+  );
+  const viewport = container.querySelector("[data-image-swipe]");
+  if (!viewport) throw new Error("Initial progressive viewport did not mount");
+  expect(container.querySelector("[data-swipe-active-preview]")).not.toBeNull();
+  fireEvent.mouseDown(viewport, {
+    clientX: 250,
+    clientY: 100,
+    button: 0,
+    buttons: 1,
+  });
+  fireEvent.mouseMove(window, { clientX: 120, clientY: 125, buttons: 1 });
+  fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
+  await act(() => vi.advanceTimersByTimeAsync(20));
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
+  expect(originals).toHaveLength(0);
+});
+
+test("keeps progressive geometry and readiness while refreshed original credentials retry", async () => {
+  const { container, props, originals, rerender } = progressiveViewer();
+  fireEvent.load(screen.getByAltText("File 42"));
+  fireEvent.keyDown(window, { key: "t" });
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  fireEvent.keyDown(window, { key: "z" });
+  const content = container.querySelector<HTMLElement>(
+    "[data-viewer-overlay] .react-transform-component",
+  );
+  if (!content) throw new Error("Progressive overlay did not mount");
+  const before = getTransform(content);
+  expect(originals).toHaveLength(1);
+  rerender(<ImageViewer {...props} fileUrl="/original.png?auth=new" />);
+  expect(originals).toHaveLength(2);
+  expect(originals[0].getAttribute("src")).toBeNull();
+  expect(getTransform(content)).toEqual(before);
+  expect(content.querySelector("img")?.getAttribute("src")).toBe(
+    "/optimized.webp",
+  );
+  expect(
+    screen.getByRole("button", { name: "Fit" }).hasAttribute("disabled"),
+  ).toBe(false);
+});
+
+test("offers an explicit original load when the initial optimized source fails", async () => {
+  const { props, originals, finishOriginal } = progressiveViewer();
+  const image = screen.getByAltText("File 42");
+  fireEvent.error(image);
+  expect(props.optimizedImage.onError).toHaveBeenCalledOnce();
+  expect(notifyError).toHaveBeenCalledWith(
+    "Could not load optimized image",
+    expect.objectContaining({
+      action: expect.objectContaining({ label: "Load original" }),
+    }),
+  );
+  act(() => notifyError.mock.lastCall?.[1]?.action?.onClick());
+  expect(originals).toHaveLength(1);
+  await finishOriginal();
+  fireEvent.load(image);
+  expect(image.getAttribute("src")).toBe("/original.png");
+});
 
 test("does not remove the theater image during rapid source changes", async () => {
   const { wrapper, container, rerender } = await openViewer();

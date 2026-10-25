@@ -13,7 +13,11 @@ import {
 import { motion, useMotionTemplate, useMotionValue } from "motion/react";
 import { useImageSwipe } from "./use-image-swipe";
 import { ImageSwipePreview } from "./image-swipe-preview";
-import type { ImageSwipeNavigation, MediaSwipeExit } from "./use-image-swipe";
+import type {
+  ImageSwipeNavigation,
+  ImageSwipeTarget,
+  MediaSwipeExit,
+} from "./use-image-swipe";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
@@ -51,11 +55,13 @@ export function MediaSwipeBoundary({
   fileId,
   fileUrl,
   navigation,
+  initialPreview,
   children,
 }: {
   fileId: number;
   fileUrl: string;
   navigation?: ImageSwipeNavigation;
+  initialPreview?: ImageSwipeTarget;
   children: ReactNode;
 }) {
   const parent = useContext(MediaSwipeContext);
@@ -66,6 +72,7 @@ export function MediaSwipeBoundary({
       fileId={fileId}
       fileUrl={fileUrl}
       navigation={navigation}
+      initialPreview={initialPreview}
     >
       {children}
     </MediaSwipeProvider>
@@ -76,11 +83,13 @@ function MediaSwipeProvider({
   fileId,
   fileUrl,
   navigation,
+  initialPreview,
   children,
 }: {
   fileId: number;
   fileUrl: string;
   navigation?: ImageSwipeNavigation;
+  initialPreview?: ImageSwipeTarget;
   children: ReactNode;
 }) {
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
@@ -97,7 +106,9 @@ function MediaSwipeProvider({
     fileId,
     navigation,
     enabled,
-    loaded: ready?.fileId === fileId && ready.fileUrl === fileUrl,
+    loaded:
+      (ready?.fileId === fileId && ready.fileUrl === fileUrl) ||
+      !!initialPreview,
   });
   const backgroundTarget = swipe.session?.target ?? swipe.activeTarget;
   const { data: backgroundMetadata } = useGetSingleFileMetadata(
@@ -126,6 +137,7 @@ function MediaSwipeProvider({
         : { fileId, fileUrl },
     );
   }, [fileId, fileUrl, swipe.key, swipe.isActiveCard]);
+  const previewTarget = swipe.activeTarget ?? initialPreview;
   return (
     <MediaSwipeContext
       value={{
@@ -138,11 +150,11 @@ function MediaSwipeProvider({
         cycleImageBackground,
         viewportStyle,
         activePreview:
-          swipe.activeTarget &&
-          (swipe.activeTarget.fileId !== fileId ||
+          previewTarget &&
+          (previewTarget.fileId !== fileId ||
             ready?.fileId !== fileId ||
             ready.fileUrl !== fileUrl)
-            ? swipe.activeTarget
+            ? previewTarget
             : null,
       }}
     >

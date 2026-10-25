@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_BINDING_PROFILE_NAME,
   DEFAULT_SWIPE_BINDINGS,
+  MAX_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB,
+  MAX_REVIEW_RENDER_QUALITY,
   MAX_SWIPE_THRESHOLD,
   MIN_SWIPE_THRESHOLD,
   NEW_BINDING_PROFILE_NAME,
@@ -158,6 +160,53 @@ describe("review settings action stripping helpers", () => {
   });
 
   describe("migrateReviewSettingsState", () => {
+    it.each(["original", "optimized", undefined])(
+      "migrates legacy mode %s to the corresponding automatic loading policy",
+      (imageLoadMode) => {
+        const persisted = {
+          imageLoadMode,
+          renderQuality: 72,
+          optimizeSizeThresholdMB: 7,
+          trackWatchHistory: false,
+          immersiveMode: true,
+        };
+        const migrated = migrateReviewSettingsState(persisted, 5);
+        expect(migrated).not.toHaveProperty("imageLoadMode");
+        expect(migrated).toMatchObject({
+          renderQuality:
+            imageLoadMode === "original" ? MAX_REVIEW_RENDER_QUALITY : 72,
+          optimizeSizeThresholdMB:
+            imageLoadMode === "original"
+              ? MAX_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB
+              : 7,
+          trackWatchHistory: false,
+          immersiveMode: true,
+        });
+        expect(persisted).toEqual({
+          imageLoadMode,
+          renderQuality: 72,
+          optimizeSizeThresholdMB: 7,
+          trackWatchHistory: false,
+          immersiveMode: true,
+        });
+      },
+    );
+
+    it.each([0, 1, 2, 3, 4, 5, 6])(
+      "maximizes original-mode policy and strips the field from version %s data",
+      (version) => {
+        const migrated = migrateReviewSettingsState(
+          { imageLoadMode: "original" },
+          version,
+        );
+        expect(migrated).not.toHaveProperty("imageLoadMode");
+        expect(migrated).toMatchObject({
+          renderQuality: MAX_REVIEW_RENDER_QUALITY,
+          optimizeSizeThresholdMB: MAX_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB,
+        });
+      },
+    );
+
     it("migrates legacy thresholds and bindings into the current profile shape", () => {
       const legacyBindings = {
         ...DEFAULT_SWIPE_BINDINGS,

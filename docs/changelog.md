@@ -12,7 +12,10 @@ All notable changes to hyAway are documented here.
 
 ### Changed
 
-- Upcoming image cards use optimized screen-sized renders for eligible large images, while the active viewer keeps its original quality
+- Any zoom on a Review card and expanded inline ("large") mode on file pages now load full-size detail immediately, while theater/fullscreen Fit remains optimized
+- Review now loads images automatically from thumbnails to optimized previews and original detail on zoom; O loads the original without toggling modes, and legacy Original preferences migrate to maximum preview quality and optimization size threshold
+- Large images progressively load from thumbnails to quality-100 optimized renders; originals load on zoom/detail demand without changing scale or pan, using the configured optimization file-size threshold independently of the gallery's quality setting
+- Upcoming image cards use optimized screen-sized renders for eligible large images
 - Image-viewer menu buttons stay in place while swiping between images
 - Incoming media cards hold near their starting size longer and accelerate to full size with a quadratic ease-in curve
 - Image-card backgrounds stay opaque during swipes, while the swipe-intent tint remains
@@ -21,6 +24,8 @@ All notable changes to hyAway are documented here.
 
 ### Fixed
 
+- Review images zoom on the first wheel step without adding empty space, and large images no longer snap back to Fit too early
+- Review status/rating badges and swipe-decision overlays stay above progressively loaded images
 - Loaded swipe images no longer drop back to thumbnail quality on release or when revisiting a cached image
 - Swiping into a loading image now shows its thumbnail until the full image is ready, without pausing navigation or changing the fitted size
 - The viewer section uses the full image average color and keeps it through swipe release, incoming-card growth, and loading
