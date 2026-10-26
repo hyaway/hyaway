@@ -428,9 +428,25 @@ function MediaSwipeCardFrame({
 }
 
 export function MediaSwipeContent({ children }: { children: ReactNode }) {
-  const { activePreview, imageBackground } = useMediaSwipe();
+  const { activePreview, imageBackground, swipe } = useMediaSwipe();
   const fillCanvasBackground = useFillCanvasBackground();
   const scale = useMotionValue(1);
+  const [reveal, setReveal] = useState({
+    target: activePreview,
+    pending: false,
+    key: swipe.key,
+  });
+  if (
+    reveal.key !== swipe.key ||
+    (activePreview && activePreview.fileId !== reveal.target?.fileId)
+  )
+    setReveal({ target: activePreview, pending: false, key: swipe.key });
+  const preview = activePreview ?? (reveal.pending ? reveal.target : null);
+  const onRevealPendingChange = useCallback((pending: boolean) => {
+    setReveal((current) =>
+      current.pending === pending ? current : { ...current, pending },
+    );
+  }, []);
   return (
     <>
       <div
@@ -439,18 +455,19 @@ export function MediaSwipeContent({ children }: { children: ReactNode }) {
       >
         {children}
       </div>
-      {activePreview && (
+      {preview && (
         <div
           className="pointer-events-none absolute inset-0 z-10"
           data-swipe-active=""
         >
           <ImageSwipePreview
-            key={activePreview.fileId}
-            target={activePreview}
+            key={preview.fileId}
+            target={preview}
             kind="active"
             scale={scale}
             imageBackground={imageBackground}
             fillCanvasBackground={fillCanvasBackground}
+            onRevealPendingChange={onRevealPendingChange}
           />
         </div>
       )}

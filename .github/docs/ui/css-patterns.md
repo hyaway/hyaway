@@ -136,6 +136,10 @@ Use independent CSS `translate` and `scale` properties for pointer-driven moveme
 
 For a fixed-size media preview, `@container-size` on the preview canvas exposes both `cqw` and `cqh`. Given metadata dimensions `w` and `h`, reserve a contained image box before loading with `width: min(wpx, 100cqw, (w / h * 100)cqh)` and `height: min(hpx, 100cqh, (h / w * 100)cqw)`. This preserves aspect ratio, avoids upscaling, and keeps image-only backgrounds from collapsing before decode. Use size containment only on a canvas whose width and height are already determined; audio thumbnails and video natural/fill layouts retain their existing sizing.
 
+### Cold-Image Blurhash Dissolve
+
+Use [useBlurhashReveal](../../../src/hooks/use-blurhash-reveal.ts) to keep a cold image's fitted placeholder over the bitmap until decoding finishes, then apply `opacity-0 transition-opacity duration-100 motion-reduce:transition-none` to the placeholder. Keep the main image unfiltered and do not animate its opacity. The hook removes the placeholder after 100 ms and cancels stale timers on source changes. Cached pixels and predecoded upgrades bypass the dissolve; do not render a blurhash at all for a cached bitmap while a repeated decode is pending. This is a loading handoff, not a general image-navigation animation.
+
 ### Entry Animations with `starting:`
 
 Use Tailwind's `starting:` variant for entry animations instead of raw CSS `@starting-style`. This applies initial styles that animate to final values when the element enters the DOM.

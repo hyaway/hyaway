@@ -193,7 +193,7 @@ test.each([
       );
       expect(image.style.backgroundColor).toBe("");
       expect(image.classList.contains("z-10")).toBe(true);
-      expect(placeholder?.classList.contains("z-0")).toBe(true);
+      expect(placeholder?.classList.contains("z-10")).toBe(true);
       fireEvent.load(image);
       expect(container.querySelector("[data-swipe-blurhash]")).toBe(blurhash);
       expect(image.classList.contains("invisible")).toBe(false);
@@ -201,6 +201,11 @@ test.each([
         finishDecode?.();
         return decoded;
       });
+      expect(placeholder?.classList.contains("opacity-0")).toBe(true);
+      expect(placeholder?.classList.contains("duration-100")).toBe(true);
+      expect(
+        placeholder?.classList.contains("motion-reduce:transition-none"),
+      ).toBe(true);
       await waitFor(() =>
         expect(container.querySelector("[data-swipe-blurhash]")).toBeNull(),
       );
@@ -220,6 +225,9 @@ test("retains the blurhash and surfaces an error when the full preview fails", (
   if (!image) throw new Error("Full preview did not mount");
   fireEvent.error(image);
   expect(getByText("Preview unavailable")).toBeTruthy();
+  expect(getByText("Preview unavailable").classList.contains("z-20")).toBe(
+    true,
+  );
   expect(container.querySelector("[data-swipe-blurhash]")).not.toBeNull();
 });
 
@@ -268,11 +276,37 @@ test("does not hide cached full pixels while a new decode call is pending", asyn
     );
     const image = container.querySelector("img");
     expect(image?.classList.contains("invisible")).toBe(false);
+    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
+    expect(container.querySelector("[data-swipe-placeholder]")).toBeNull();
   } finally {
     await act(() => {
       finishDecode?.();
       return decoded;
     });
+    Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+  }
+});
+
+test("restores the blurhash error fallback if a cached image fails to decode", async () => {
+  vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+  vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+    640,
+  );
+  Object.defineProperty(HTMLImageElement.prototype, "decode", {
+    configurable: true,
+    value: () =>
+      Promise.reject(new DOMException("Decode failed", "EncodingError")),
+  });
+  try {
+    const { container, getByText } = render(
+      <Preview file={{ ...metadata, mime: "image/png" }} />,
+    );
+    await waitFor(() => expect(getByText("Preview unavailable")).toBeTruthy());
+    expect(container.querySelector("[data-swipe-blurhash]")).not.toBeNull();
+    expect(getByText("Preview unavailable").classList.contains("z-20")).toBe(
+      true,
+    );
+  } finally {
     Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
   }
 });
@@ -320,7 +354,9 @@ test("ignores a previous source's decode completion after the preview changes", 
       return decoded[1];
     });
     expect(current.classList.contains("invisible")).toBe(false);
-    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
+    await waitFor(() =>
+      expect(container.querySelector("[data-swipe-blurhash]")).toBeNull(),
+    );
   } finally {
     Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
   }
@@ -370,7 +406,7 @@ test("uses the fitted background without requesting a thumbnail when blurhash is
 
 test.each(["average", "checkerboard"] as const)(
   "keeps the %s image-only background behind the blurhash until the full source decodes",
-  (background) => {
+  async (background) => {
     const { container } = render(
       <Preview
         file={{ ...metadata, mime: "image/png" }}
@@ -392,7 +428,10 @@ test.each(["average", "checkerboard"] as const)(
       );
     else expect(placeholder.className).toContain("checkerboard");
     fireEvent.load(image);
-    expect(container.querySelector("[data-swipe-placeholder]")).toBeNull();
+    expect(placeholder.classList.contains("opacity-0")).toBe(true);
+    await waitFor(() =>
+      expect(container.querySelector("[data-swipe-placeholder]")).toBeNull(),
+    );
     if (background === "average")
       expect(image.style.backgroundColor).toBe(
         getAverageColorFromBlurhash(metadata.blurhash ?? undefined),

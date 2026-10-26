@@ -296,6 +296,7 @@ test("does not downgrade a decoded neighbor to its thumbnail when it becomes the
       return decodes[0];
     });
     expect(neighbor.classList.contains("invisible")).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(100));
     expect(viewport.querySelector("[data-swipe-blurhash]")).toBeNull();
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(
       true,
@@ -312,12 +313,10 @@ test("does not downgrade a decoded neighbor to its thumbnail when it becomes the
     expect(active.getAttribute("src")).toBe(neighbor.getAttribute("src"));
     expect(active.classList.contains("invisible")).toBe(false);
     expect(active.classList.contains("z-10")).toBe(true);
-    expect(
-      viewport
-        .querySelector("[data-swipe-placeholder]")
-        ?.classList.contains("z-0"),
-    ).toBe(true);
-    expect(active.style.backgroundColor).toBe("");
+    expect(viewport.querySelector("[data-swipe-placeholder]")).toBeNull();
+    expect(active.style.backgroundColor).toBe(
+      getAverageColorFromBlurhash(previewMetadata.blurhash ?? undefined),
+    );
   } finally {
     await act(async () => {
       for (const finish of finishDecodes) finish();
@@ -380,6 +379,14 @@ test.each(["inline", "theater"])(
     await act(() => vi.advanceTimersByTimeAsync(20));
     rerender(<ImageViewer {...props} fileId={43} fileUrl="/43" />);
     fireEvent.load(screen.getAllByAltText("File 43")[0]);
+    const incoming = viewport.querySelector("[data-swipe-active-preview] img");
+    if (!incoming) throw new Error("Incoming preview missing");
+    fireEvent.load(incoming);
+    await act(() => vi.advanceTimersByTimeAsync(99));
+    expect(
+      viewport.querySelector("[data-swipe-active-preview]"),
+    ).not.toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1));
     expect(viewport.querySelector("[data-swipe-active-preview]")).toBeNull();
     expect(viewport.style.backgroundColor).toBe(color);
     await act(() => vi.advanceTimersByTimeAsync(100));

@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import type { CSSProperties } from "react";
 import type { MotionValue } from "motion/react";
@@ -16,6 +16,7 @@ import { isImageProjectFile } from "@/lib/mime-utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
 import { getContainedImageStyle } from "@/lib/optimize-image-settings";
+import { useBlurhashReveal } from "@/hooks/use-blurhash-reveal";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
@@ -47,6 +48,7 @@ export function ImageSwipePreview({
   fillCanvasBackground,
   videoSizing,
   kind = "neighbor",
+  onRevealPendingChange,
 }: {
   target: ImageSwipeTarget;
   scale: MotionValue<number>;
@@ -54,6 +56,7 @@ export function ImageSwipePreview({
   fillCanvasBackground: boolean;
   videoSizing?: "natural" | "fill";
   kind?: "neighbor" | "active";
+  onRevealPendingChange?: (pending: boolean) => void;
 }) {
   const { data: fetchedMetadata, isError } = useGetSingleFileMetadata(
     target.fileId,
@@ -77,7 +80,16 @@ export function ImageSwipePreview({
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const hasFullImage = isImage && !!metadata && media.url !== thumbnail.url;
   const waitingForFullImage = hasFullImage && readySource !== media.url;
+  const reveal = useBlurhashReveal({
+    source: media.url,
+    ready: !waitingForFullImage,
+    imageRef,
+    enabled: hasFullImage && !!metadata.blurhash,
+  });
   const unavailable = failedSource === media.url || (!metadata && isError);
+  useLayoutEffect(() => {
+    onRevealPendingChange?.(reveal.covering && !unavailable);
+  }, [reveal.covering, unavailable, onRevealPendingChange]);
   const handleLoad = (image: HTMLImageElement) => {
     if (imageRef.current !== image || decodingRef.current === image) return;
     decodingRef.current = image;
@@ -156,7 +168,7 @@ export function ImageSwipePreview({
             hasFullImage && "relative z-10",
             !isVideo &&
               !fillCanvasBackground &&
-              !waitingForFullImage &&
+              !reveal.visible &&
               backgroundClass,
             unavailable && "invisible",
           )}
@@ -167,7 +179,7 @@ export function ImageSwipePreview({
                   height: fillVideo ? "100%" : metadata.height,
                 }
               : {
-                  ...(!fillCanvasBackground && !waitingForFullImage
+                  ...(!fillCanvasBackground && !reveal.visible
                     ? background
                     : undefined),
                   ...imageSize,
@@ -182,12 +194,15 @@ export function ImageSwipePreview({
           }}
         />
       )}
-      {waitingForFullImage && (
+      {hasFullImage && (reveal.visible || unavailable) && (
         <div
           data-swipe-placeholder=""
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute top-1/2 left-1/2 z-0 -translate-x-1/2 -translate-y-1/2",
+            "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
+            reveal.covering ? "z-10" : "z-0",
+            reveal.fading &&
+              "opacity-0 transition-opacity duration-100 motion-reduce:transition-none",
             !fillCanvasBackground && backgroundClass,
           )}
           style={{
@@ -205,7 +220,7 @@ export function ImageSwipePreview({
         </div>
       )}
       {unavailable && (
-        <span className="text-muted-foreground absolute text-sm">
+        <span className="text-muted-foreground absolute z-20 text-sm">
           Preview unavailable
         </span>
       )}

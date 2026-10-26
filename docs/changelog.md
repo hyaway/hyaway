@@ -13,6 +13,11 @@ All notable changes to hyAway are documented here.
 ### Changed
 
 - Review and image-swipe cards show soft blurhash placeholders instead of stretched thumbnails while images load, avoiding extra image-thumbnail requests; video/audio posters and gallery thumbnails are unchanged
+- Cold images emerge from their blurhash with a subtle 100 ms dissolve; cached images and detail upgrades stay instant, and reduced motion disables the transition
+
+### Fixed
+
+- Prefetched images no longer briefly show a blurhash while waiting for a repeated decode; they appear directly, while genuinely cold images keep their reveal animation
 
 ---
 
