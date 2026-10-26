@@ -6,10 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import type { ImageSwipeNavigation } from "@/components/file-detail/viewers/use-image-swipe";
-import {
-  usePrefetchFileImage,
-  usePrefetchFileThumbnail,
-} from "@/hooks/use-url-with-api-key";
+import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 
@@ -154,8 +151,6 @@ export function useFileContextNavigation({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [buildParams, contextRoute, navigate, nextId, prevId]);
 
-  usePrefetchFileThumbnail(prevId);
-  usePrefetchFileThumbnail(nextId);
   // Prefetch metadata for adjacent files so navigation feels instant
   const { data: prevData } = useGetSingleFileMetadata(prevId ?? 0);
   const { data: nextData } = useGetSingleFileMetadata(nextId ?? 0);

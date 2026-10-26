@@ -1301,7 +1301,7 @@ test("renders one stationary under-card and replaces it when direction reverses"
   expect(underCard).not.toBeNull();
   expect(underCard?.className).toContain("absolute inset-0");
   expect(underCard?.className).not.toMatch(/rounded|shadow|inset-ring/);
-  expect(underCard?.querySelector("img")?.style.transform).toBe("");
+  expect(underCard?.querySelector("img")).toBeNull();
   const pose = underCard?.style.transform;
   fireEvent.mouseMove(window, { clientX: 550, clientY: 400, buttons: 1 });
   expect(underCard?.style.transform).toBe(pose);

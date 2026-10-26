@@ -8,14 +8,9 @@ import {
   useImageDetailCheckpoints,
   useImagePreviewUrl,
   usePrefetchFileImage,
-  usePrefetchFileThumbnail,
   useRenderFileIdUrl,
 } from "./use-url-with-api-key";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import {
-  HYDRUS_API_HEADER_ACCESS_KEY,
-  HYDRUS_API_HEADER_SESSION_KEY,
-} from "@/integrations/hydrus-api/models";
 
 const auth = vi.hoisted(() => ({
   useSession: false,
@@ -81,48 +76,6 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-});
-
-test("warms a low-priority authenticated thumbnail without requiring metadata", () => {
-  renderHook(() => usePrefetchFileThumbnail(42));
-  expect(images).toHaveLength(1);
-  expect(images[0].fetchPriority).toBe("low");
-  const url = new URL(images[0].src);
-  expect(url.pathname).toBe("/get_files/thumbnail");
-  expect(url.searchParams.get("file_id")).toBe("42");
-  expect(url.searchParams.get(HYDRUS_API_HEADER_ACCESS_KEY)).toBe(
-    "test-access",
-  );
-});
-
-test.each([null, 0])("does not request a missing neighbor %s", (id) => {
-  renderHook(() => usePrefetchFileThumbnail(id));
-  expect(images).toHaveLength(0);
-});
-
-test("does not repeat warming until the neighboring file changes", () => {
-  const { rerender } = renderHook(({ id }) => usePrefetchFileThumbnail(id), {
-    initialProps: { id: 42 },
-  });
-  rerender({ id: 42 });
-  expect(images).toHaveLength(1);
-  rerender({ id: 43 });
-  expect(images).toHaveLength(2);
-  expect(new URL(images[1].src).searchParams.get("file_id")).toBe("43");
-});
-
-test("uses refreshed session credentials for subsequent thumbnail warming", () => {
-  auth.useSession = true;
-  const { rerender } = renderHook(() => usePrefetchFileThumbnail(42));
-  expect(
-    new URL(images[0].src).searchParams.get(HYDRUS_API_HEADER_SESSION_KEY),
-  ).toBe("test-session");
-  auth.sessionKey = "refreshed-test-session";
-  rerender();
-  expect(images).toHaveLength(2);
-  expect(
-    new URL(images[1].src).searchParams.get(HYDRUS_API_HEADER_SESSION_KEY),
-  ).toBe("refreshed-test-session");
 });
 
 test("uses a screen-sized WebP for large background images without consulting the gallery source mode", () => {

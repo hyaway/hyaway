@@ -30,7 +30,6 @@ vi.mock("@/hooks/use-url-with-api-key", () => {
   return {
     RenderFormat: { WEBP: 33 },
     useFullFileIdUrl: (id: number) => source(`/original/${id}.png`),
-    useThumbnailUrl: (id: number) => source(`/thumbnail/${id}.jpg`),
     useImageDetailCheckpoints: (
       id: number,
       width: number,
@@ -68,6 +67,7 @@ const finishDecodes: Array<() => void> = [];
 let actions: ReturnType<typeof useReviewSettingsActions>;
 
 beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   vi.useFakeTimers();
   vi.clearAllMocks();
   originals.length = 0;
@@ -197,8 +197,8 @@ async function finishOriginal(index = 0) {
   await tick();
 }
 
-test("loads a thumbnail and optimized preview at fit using Review quality without requesting an original", async () => {
-  const { root, image } = setup();
+test("shows a fitted blurhash and optimized preview without requesting a thumbnail or original", async () => {
+  const { root, image } = setup({ blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj" });
   await tick();
   expect(image.getAttribute("src")).toContain("/render/42.webp");
   expect(image.getAttribute("src")).toContain(
@@ -206,17 +206,66 @@ test("loads a thumbnail and optimized preview at fit using Review quality withou
   );
   expect(image.className).not.toMatch(/opacity-0|invisible/);
   expect(image.className).toContain("z-10");
-  const thumbnail = root.querySelector("[data-review-thumbnail]");
-  expect(thumbnail?.getAttribute("src")).toBe("/thumbnail/42.jpg");
-  expect(thumbnail?.parentElement?.className).toContain("z-0");
+  const blurhash = root.querySelector<HTMLCanvasElement>(
+    "[data-review-blurhash]",
+  );
+  expect(root.querySelectorAll("img")).toHaveLength(1);
+  expect(root.querySelectorAll("canvas")).toHaveLength(1);
+  expect(blurhash?.width).toBe(32);
+  expect(blurhash?.height).toBe(32);
+  expect(blurhash?.classList.contains("object-fill")).toBe(true);
+  expect(blurhash?.parentElement?.className).toContain("z-0");
+  expect(blurhash?.parentElement?.style.width).toBe(image.style.width);
+  expect(blurhash?.parentElement?.style.height).toBe(image.style.height);
   expect(image.style.width).toBe("800px");
   expect(image.style.height).toBe("400px");
   fireEvent.load(image);
   await tick();
-  expect(root.querySelector("[data-review-thumbnail]")).toBeNull();
+  expect(root.querySelector("[data-review-blurhash]")).toBeNull();
   act(() => vi.advanceTimersByTime(60_000));
   expect(originals).toHaveLength(0);
   expect(screen.queryByTitle("Toggle original/optimized (O)")).toBeNull();
+});
+
+test.each([true, false])(
+  "retains the fitted blurhash through decoding and load errors (top=%s)",
+  async (isTop) => {
+    const { root, image } = setup({
+      isTop,
+      width: 2000,
+      height: 4000,
+      blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+    });
+    let finish: (() => void) | undefined;
+    const decoded = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    Object.defineProperty(image, "decode", { value: () => decoded });
+    fireEvent.load(image);
+    const blurhash = root.querySelector("[data-review-blurhash]");
+    expect(blurhash).not.toBeNull();
+    expect(root.querySelectorAll("canvas")).toHaveLength(1);
+    expect(root.querySelectorAll("img")).toHaveLength(1);
+    expect(image.classList.contains("invisible")).toBe(false);
+    await act(() => {
+      finish?.();
+      return decoded;
+    });
+    expect(root.querySelector("[data-review-blurhash]")).toBeNull();
+
+    act(() => actions.setRenderQuality(80));
+    expect(root.querySelector("[data-review-blurhash]")).not.toBeNull();
+    fireEvent.error(image);
+    expect(screen.getByText("Preview unavailable")).not.toBeNull();
+    expect(root.querySelector("[data-review-blurhash]")).not.toBeNull();
+  },
+);
+
+test("keeps a plain fitted background when Review blurhash is missing", () => {
+  const { root } = setup({ blurhash: null });
+  expect(root.querySelector("[data-review-placeholder]")).not.toBeNull();
+  expect(root.querySelector("canvas")).toBeNull();
+  expect(root.querySelectorAll("img")).toHaveLength(1);
 });
 
 test("isolates image layers beneath sibling status, rating, and decision overlays", () => {

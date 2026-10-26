@@ -134,6 +134,7 @@ function Preview({
 }
 
 beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   sources.full = "/file.png";
   sources.rendered = "/render.webp";
   sources.thumbnail = "/thumbnail.png";
@@ -157,7 +158,7 @@ test.each([
   { kind: "neighbor", mime: "application/x-krita", source: "/render.webp" },
   { kind: "active", mime: "application/x-krita", source: "/render.webp" },
 ] as const)(
-  "keeps a thumbnail in the fitted $kind $mime box until full-image decoding completes",
+  "keeps a blurhash in the fitted $kind $mime box until full-image decoding completes",
   async ({ kind, mime, source }) => {
     let finishDecode: (() => void) | undefined;
     const decoded = new Promise<void>((resolve) => {
@@ -172,14 +173,19 @@ test.each([
         <Preview file={{ ...metadata, mime }} fill={false} kind={kind} />,
       );
       const image = container.querySelector<HTMLImageElement>("img");
-      const thumbnail = container.querySelector<HTMLImageElement>(
-        "[data-swipe-thumbnail]",
+      const blurhash = container.querySelector<HTMLCanvasElement>(
+        "[data-swipe-blurhash]",
       );
-      if (!image || !thumbnail)
-        throw new Error("Progressive preview did not mount both sources");
+      if (!image || !blurhash)
+        throw new Error(
+          "Progressive preview did not mount its image and blurhash",
+        );
       expect(image.getAttribute("src")).toBe(source);
-      expect(thumbnail.getAttribute("src")).toBe("/thumbnail.png");
-      const placeholder = thumbnail.parentElement;
+      expect(container.querySelectorAll("img")).toHaveLength(1);
+      expect(blurhash.width).toBe(32);
+      expect(blurhash.height).toBe(32);
+      expect(blurhash.classList.contains("object-fill")).toBe(true);
+      const placeholder = blurhash.parentElement;
       expect(placeholder?.style.width).toBe(image.style.width);
       expect(placeholder?.style.height).toBe(image.style.height);
       expect(placeholder?.style.backgroundColor).toBe(
@@ -188,16 +194,15 @@ test.each([
       expect(image.style.backgroundColor).toBe("");
       expect(image.classList.contains("z-10")).toBe(true);
       expect(placeholder?.classList.contains("z-0")).toBe(true);
-      fireEvent.load(thumbnail);
       fireEvent.load(image);
-      expect(container.querySelector("[data-swipe-thumbnail]")).toBe(thumbnail);
+      expect(container.querySelector("[data-swipe-blurhash]")).toBe(blurhash);
       expect(image.classList.contains("invisible")).toBe(false);
       await act(() => {
         finishDecode?.();
         return decoded;
       });
       await waitFor(() =>
-        expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull(),
+        expect(container.querySelector("[data-swipe-blurhash]")).toBeNull(),
       );
       expect(image.classList.contains("invisible")).toBe(false);
       expect(image.className).not.toMatch(/transition-opacity|opacity-0/);
@@ -207,7 +212,7 @@ test.each([
   },
 );
 
-test("retains the thumbnail and surfaces an error when the full preview fails", () => {
+test("retains the blurhash and surfaces an error when the full preview fails", () => {
   const { container, getByText } = render(
     <Preview file={{ ...metadata, mime: "image/png" }} />,
   );
@@ -215,10 +220,10 @@ test("retains the thumbnail and surfaces an error when the full preview fails", 
   if (!image) throw new Error("Full preview did not mount");
   fireEvent.error(image);
   expect(getByText("Preview unavailable")).toBeTruthy();
-  expect(container.querySelector("[data-swipe-thumbnail]")).not.toBeNull();
+  expect(container.querySelector("[data-swipe-blurhash]")).not.toBeNull();
 });
 
-test("does not flash a thumbnail after a cached full image is ready", async () => {
+test("removes the blurhash after a cached full image is ready", async () => {
   vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
   vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
     640,
@@ -233,7 +238,7 @@ test("does not flash a thumbnail after a cached full image is ready", async () =
       <Preview file={{ ...metadata, mime: "image/png" }} />,
     );
     await waitFor(() =>
-      expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull(),
+      expect(container.querySelector("[data-swipe-blurhash]")).toBeNull(),
     );
     expect(
       container.querySelector("img")?.classList.contains("invisible"),
@@ -293,7 +298,6 @@ test("ignores a previous source's decode completion after the preview changes", 
     if (!previous) throw new Error("Previous image did not mount");
     fireEvent.load(previous);
     sources.full = "/next-file.png";
-    sources.thumbnail = "/next-thumbnail.png";
     rerender(
       <Preview file={{ ...metadata, file_id: 43, mime: "image/png" }} />,
     );
@@ -307,21 +311,22 @@ test("ignores a previous source's decode completion after the preview changes", 
     expect(current.classList.contains("invisible")).toBe(false);
     expect(container.querySelector("[data-swipe-placeholder]")).not.toBeNull();
     expect(
-      container.querySelector("[data-swipe-thumbnail]")?.getAttribute("src"),
-    ).toBe("/next-thumbnail.png");
+      container.querySelector("canvas[data-swipe-blurhash]"),
+    ).not.toBeNull();
+    expect(container.querySelectorAll("img")).toHaveLength(1);
     fireEvent.load(current);
     await act(() => {
       finishDecodes[1]();
       return decoded[1];
     });
     expect(current.classList.contains("invisible")).toBe(false);
-    expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull();
+    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
   } finally {
     Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
   }
 });
 
-test("keeps the thumbnail and reports a full-image decode failure", async () => {
+test("keeps the blurhash and reports a full-image decode failure", async () => {
   Object.defineProperty(HTMLImageElement.prototype, "decode", {
     configurable: true,
     value: () =>
@@ -335,33 +340,36 @@ test("keeps the thumbnail and reports a full-image decode failure", async () => 
     if (!image) throw new Error("Full image did not mount");
     fireEvent.load(image);
     await waitFor(() => expect(getByText("Preview unavailable")).toBeTruthy());
-    expect(container.querySelector("[data-swipe-thumbnail]")).not.toBeNull();
+    expect(container.querySelector("[data-swipe-blurhash]")).not.toBeNull();
   } finally {
     Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
   }
 });
 
-test("still shows the full image if its thumbnail fails to load", () => {
+test("uses the fitted background without requesting a thumbnail when blurhash is missing", () => {
   const { container, queryByText } = render(
-    <Preview file={{ ...metadata, mime: "image/png" }} fill={false} />,
+    <Preview
+      file={{ ...metadata, mime: "image/png", blurhash: undefined }}
+      fill={false}
+      background="solid"
+    />,
   );
   const image = container.querySelector("img");
-  const thumbnail = container.querySelector("[data-swipe-thumbnail]");
-  if (!image || !thumbnail)
-    throw new Error("Progressive preview sources did not mount");
-  fireEvent.error(thumbnail);
-  expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull();
+  if (!image) throw new Error("Image preview missing");
+  expect(container.querySelectorAll("img")).toHaveLength(1);
+  expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
   expect(
-    container.querySelector<HTMLElement>("[data-swipe-placeholder]")?.style
-      .backgroundColor,
-  ).toBe(getAverageColorFromBlurhash(metadata.blurhash ?? undefined));
+    container
+      .querySelector<HTMLElement>("[data-swipe-placeholder]")
+      ?.classList.contains("bg-background"),
+  ).toBe(true);
   fireEvent.load(image);
   expect(image.classList.contains("invisible")).toBe(false);
   expect(queryByText("Preview unavailable")).toBeNull();
 });
 
 test.each(["average", "checkerboard"] as const)(
-  "keeps the %s image-only background behind the thumbnail until the full source decodes",
+  "keeps the %s image-only background behind the blurhash until the full source decodes",
   (background) => {
     const { container } = render(
       <Preview
@@ -398,17 +406,14 @@ test.each(["video/mp4", "audio/mpeg"])(
   (mime) => {
     const { container } = render(<Preview file={{ ...metadata, mime }} />);
     expect(container.querySelectorAll("img")).toHaveLength(1);
-    expect(container.querySelector("[data-swipe-thumbnail]")).toBeNull();
+    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
   },
 );
 
-test("fits an interim thumbnail to the canvas while target metadata is loading", () => {
+test("avoids thumbnail requests while target metadata is loading", () => {
   const { container } = render(<Preview includeMetadata={false} />);
-  const image = container.querySelector("img");
-  expect(image?.getAttribute("src")).toBe("/thumbnail.png");
-  expect(image?.style.width).toBe("100%");
-  expect(image?.style.height).toBe("100%");
-  expect(image?.className).toContain("object-contain");
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector("canvas")).toBeNull();
 });
 
 test.each([
@@ -470,9 +475,7 @@ test.each([
   "resolves a $mime preview after a buffered swipe captured a target without metadata",
   async ({ mime, source }) => {
     const { container } = render(<Preview includeMetadata={false} />);
-    expect(container.querySelector("img")?.getAttribute("src")).toBe(
-      "/thumbnail.png",
-    );
+    expect(container.querySelector("img")).toBeNull();
     act(() => {
       queryClient.setQueryData(["getSingleFileMetadata", metadata.file_id], {
         ...metadata,
@@ -483,8 +486,9 @@ test.each([
       expect(container.querySelector("img")?.getAttribute("src")).toBe(source),
     );
     expect(
-      container.querySelector("[data-swipe-thumbnail]")?.getAttribute("src"),
-    ).toBe("/thumbnail.png");
+      container.querySelector("canvas[data-swipe-blurhash]"),
+    ).not.toBeNull();
+    expect(container.querySelectorAll("img")).toHaveLength(1);
     expect(queryMetadata).toHaveBeenCalledWith(metadata.file_id);
     expect(container.querySelector("img")?.getAttribute("width")).toBe("640");
     expect(container.querySelector("img")?.getAttribute("height")).toBe("360");
@@ -495,7 +499,7 @@ test.each([
   },
 );
 
-test("reports unavailable preview metadata rather than leaving a thumbnail as the final preview", () => {
+test("reports unavailable preview metadata rather than leaving a placeholder as the final preview", () => {
   queryMetadata.mockReturnValue({ data: undefined, isError: true });
   const { getByText } = render(<Preview includeMetadata={false} />);
   expect(getByText("Preview unavailable")).toBeTruthy();

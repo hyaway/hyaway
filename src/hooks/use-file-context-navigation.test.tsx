@@ -8,7 +8,8 @@ import {
   KEYBOARD_NAVIGATION_INTERVAL_MS,
   useFileContextNavigation,
 } from "./use-file-context-navigation";
-import { usePrefetchFileThumbnail } from "@/hooks/use-url-with-api-key";
+import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
+import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 
 const { navigate } = vi.hoisted(() => ({
   navigate: vi.fn().mockResolvedValue(undefined),
@@ -16,10 +17,9 @@ const { navigate } = vi.hoisted(() => ({
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("@/hooks/use-url-with-api-key", () => ({
   usePrefetchFileImage: vi.fn(),
-  usePrefetchFileThumbnail: vi.fn(),
 }));
 vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
-  useGetSingleFileMetadata: () => ({ data: undefined }),
+  useGetSingleFileMetadata: vi.fn(() => ({ data: undefined })),
 }));
 
 const frames = new Map<number, FrameRequestCallback>();
@@ -84,15 +84,16 @@ test("exposes adjacent targets and navigates in the same context", async () => {
   });
 });
 
-test("warms only adjacent thumbnails before their metadata has loaded", () => {
+test("observes only adjacent metadata and defers image warming until metadata arrives", () => {
   const { rerender } = setup(1);
-  expect(usePrefetchFileThumbnail).toHaveBeenCalledWith(null);
-  expect(usePrefetchFileThumbnail).toHaveBeenCalledWith(2);
-  vi.mocked(usePrefetchFileThumbnail).mockClear();
+  expect(useGetSingleFileMetadata).toHaveBeenCalledWith(0);
+  expect(useGetSingleFileMetadata).toHaveBeenCalledWith(2);
+  expect(usePrefetchFileImage).toHaveBeenCalledWith(undefined);
+  vi.mocked(useGetSingleFileMetadata).mockClear();
   rerender({ id: 2 });
-  expect(usePrefetchFileThumbnail).toHaveBeenCalledWith(1);
-  expect(usePrefetchFileThumbnail).toHaveBeenCalledWith(3);
-  expect(usePrefetchFileThumbnail).toHaveBeenCalledTimes(2);
+  expect(useGetSingleFileMetadata).toHaveBeenCalledWith(1);
+  expect(useGetSingleFileMetadata).toHaveBeenCalledWith(3);
+  expect(useGetSingleFileMetadata).toHaveBeenCalledTimes(2);
 });
 test("exposes a null target at the beginning and end", () => {
   const first = setup(1);

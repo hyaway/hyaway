@@ -16,6 +16,7 @@ import { isImageProjectFile } from "@/lib/mime-utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
 import { getContainedImageStyle } from "@/lib/optimize-image-settings";
+import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 
@@ -74,10 +75,7 @@ export function ImageSwipePreview({
   const decodingRef = useRef<HTMLImageElement | null>(null);
   const [readySource, setReadySource] = useState<string | null>(null);
   const [failedSource, setFailedSource] = useState<string | null>(null);
-  const [failedThumbnailSource, setFailedThumbnailSource] = useState<
-    string | null
-  >(null);
-  const hasFullImage = isImage && media.url !== thumbnail.url;
+  const hasFullImage = isImage && !!metadata && media.url !== thumbnail.url;
   const waitingForFullImage = hasFullImage && readySource !== media.url;
   const unavailable = failedSource === media.url || (!metadata && isError);
   const handleLoad = (image: HTMLImageElement) => {
@@ -141,30 +139,29 @@ export function ImageSwipePreview({
           style={fillCanvasBackground ? background : undefined}
         />
       )}
-      <img
-        key={media.url}
-        ref={(image) => {
-          imageRef.current = image;
-          if (image?.complete && image.naturalWidth > 0) handleLoad(image);
-        }}
-        src={media.url}
-        alt=""
-        draggable={false}
-        width={isVideo || imageSize ? metadata?.width : undefined}
-        height={isVideo || imageSize ? metadata?.height : undefined}
-        className={cn(
-          "block max-h-full max-w-full object-contain select-none",
-          hasFullImage && "relative z-10",
-          !isVideo &&
-            !fillCanvasBackground &&
-            !waitingForFullImage &&
-            backgroundClass,
-          unavailable && "invisible",
-        )}
-        style={
-          !metadata
-            ? { width: "100%", height: "100%" }
-            : isVideo
+      {metadata && (
+        <img
+          key={media.url}
+          ref={(image) => {
+            imageRef.current = image;
+            if (image?.complete && image.naturalWidth > 0) handleLoad(image);
+          }}
+          src={media.url}
+          alt=""
+          draggable={false}
+          width={isVideo || imageSize ? metadata.width : undefined}
+          height={isVideo || imageSize ? metadata.height : undefined}
+          className={cn(
+            "block max-h-full max-w-full object-contain select-none",
+            hasFullImage && "relative z-10",
+            !isVideo &&
+              !fillCanvasBackground &&
+              !waitingForFullImage &&
+              backgroundClass,
+            unavailable && "invisible",
+          )}
+          style={
+            isVideo
               ? {
                   width: fillVideo ? "100%" : metadata.width,
                   height: fillVideo ? "100%" : metadata.height,
@@ -175,15 +172,16 @@ export function ImageSwipePreview({
                     : undefined),
                   ...imageSize,
                 }
-        }
-        onLoad={(event) => handleLoad(event.currentTarget)}
-        onError={(event) => {
-          if (imageRef.current !== event.currentTarget) return;
-          decodingRef.current = null;
-          setFailedSource(media.url);
-          media.onError();
-        }}
-      />
+          }
+          onLoad={(event) => handleLoad(event.currentTarget)}
+          onError={(event) => {
+            if (imageRef.current !== event.currentTarget) return;
+            decodingRef.current = null;
+            setFailedSource(media.url);
+            media.onError();
+          }}
+        />
+      )}
       {waitingForFullImage && (
         <div
           data-swipe-placeholder=""
@@ -197,19 +195,11 @@ export function ImageSwipePreview({
             ...(imageSize ?? { width: "100%", height: "100%" }),
           }}
         >
-          {failedThumbnailSource !== thumbnail.url && (
-            <img
-              key={thumbnail.url}
-              data-swipe-thumbnail=""
-              src={thumbnail.url}
-              alt=""
-              draggable={false}
-              className="block size-full object-contain select-none"
-              onLoad={thumbnail.onLoad}
-              onError={() => {
-                setFailedThumbnailSource(thumbnail.url);
-                thumbnail.onError();
-              }}
+          {metadata.blurhash && (
+            <BlurhashCanvas
+              data-swipe-blurhash=""
+              blurhash={metadata.blurhash}
+              className="block size-full object-fill select-none"
             />
           )}
         </div>

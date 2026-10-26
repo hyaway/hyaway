@@ -134,20 +134,6 @@ export function usePrefetchFileImage(metadata: FileMetadata | undefined): void {
   }, [metadata, url]);
 }
 
-export function usePrefetchFileThumbnail(fileId: number | null): void {
-  const apiEndpoint = useApiEndpoint();
-  const url = useUrlWithApiKey(
-    `${apiEndpoint}/get_files/thumbnail?file_id=${fileId ?? 0}`,
-  );
-
-  useEffect(() => {
-    if (!fileId) return;
-    const image = new Image();
-    image.fetchPriority = "low";
-    image.src = url;
-  }, [fileId, url]);
-}
-
 export const useFullFileIdUrl = (fileId: number) => {
   const apiEndpoint = useApiEndpoint();
   return useMediaUrlWithRetry(

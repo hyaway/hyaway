@@ -23,7 +23,6 @@ import {
   useFullFileIdUrl,
   useImageDetailCheckpoints,
   useRenderFileIdUrl,
-  useThumbnailUrl,
 } from "@/hooks/use-url-with-api-key";
 import {
   useReviewImmersiveMode,
@@ -172,16 +171,12 @@ export function ReviewImageViewer({
   });
   const fileUrl = imageSource.url;
   const media = imageSource;
-  const thumbnail = useThumbnailUrl(fileId);
   const sourceRef = useRef(fileUrl);
   useLayoutEffect(() => {
     sourceRef.current = fileUrl;
   }, [fileUrl]);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(
-    null,
-  );
   const loaded = loadedUrl === fileUrl || imageSource.decodedReady;
   const [loadedNaturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
   const metadataDimensions = useMemo(
@@ -1118,14 +1113,6 @@ export function ReviewImageViewer({
         <div className="ring-destructive/60 pointer-events-none absolute inset-0 z-20 ring-6 ring-inset" />
       )}
 
-      {/* Blurhash placeholder - only while loading */}
-      {blurhash && !loaded && (
-        <BlurhashCanvas
-          blurhash={blurhash}
-          className="absolute inset-0 h-full w-full"
-        />
-      )}
-
       <motion.img
         ref={imageRef}
         data-review-primary=""
@@ -1191,19 +1178,11 @@ export function ReviewImageViewer({
               : undefined),
           }}
         >
-          {failedThumbnailUrl !== thumbnail.url && (
-            <img
-              data-review-thumbnail=""
-              src={thumbnail.url}
-              alt=""
-              draggable={false}
-              fetchPriority={isTop ? "high" : "low"}
-              className="block size-full object-contain select-none"
-              onLoad={thumbnail.onLoad}
-              onError={() => {
-                setFailedThumbnailUrl(thumbnail.url);
-                thumbnail.onError();
-              }}
+          {blurhash && (
+            <BlurhashCanvas
+              data-review-blurhash=""
+              blurhash={blurhash}
+              className="block size-full object-fill select-none"
             />
           )}
         </motion.div>

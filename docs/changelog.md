@@ -8,6 +8,14 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-10-26
+
+### Changed
+
+- Review and image-swipe cards show soft blurhash placeholders instead of stretched thumbnails while images load, avoiding extra image-thumbnail requests; video/audio posters and gallery thumbnails are unchanged
+
+---
+
 ## 2026-10-25
 
 ### Changed

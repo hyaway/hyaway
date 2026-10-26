@@ -154,6 +154,7 @@ const previewMetadata: FileMetadata = {
 };
 
 beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   queryMetadata.mockReset();
   queryMetadata.mockReturnValue({ data: undefined, isError: false });
   Object.defineProperty(document, "timeline", {
@@ -295,7 +296,7 @@ test("does not downgrade a decoded neighbor to its thumbnail when it becomes the
       return decodes[0];
     });
     expect(neighbor.classList.contains("invisible")).toBe(false);
-    expect(viewport.querySelector("[data-swipe-thumbnail]")).toBeNull();
+    expect(viewport.querySelector("[data-swipe-blurhash]")).toBeNull();
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(
       true,
     );
@@ -668,7 +669,7 @@ test.each(["video", "audio"] as const)(
     expect(preview?.className).toContain("absolute inset-0");
     expect(preview?.className).not.toMatch(/rounded|shadow|inset-ring/);
     expect(preview?.style.transform).toMatch(/^scale\(0\.9/);
-    expect(preview?.querySelector("img")?.style.transform).toBe("");
+    expect(preview?.querySelector("img")).toBeNull();
     expect(preview?.parentElement?.hasAttribute("data-media-swipe")).toBe(true);
     expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
     expect(screen.queryByText("Next", { exact: true })).toBeNull();
