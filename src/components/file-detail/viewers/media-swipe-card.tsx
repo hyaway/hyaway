@@ -5,12 +5,16 @@ import {
   createContext,
   useCallback,
   useContext,
-  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { motion, useMotionTemplate, useMotionValue } from "motion/react";
+import {
+  motion,
+  useComposedRefs,
+  useMotionTemplate,
+  useMotionValue,
+} from "motion/react";
 import { useImageSwipe } from "./use-image-swipe";
 import { ImageSwipePreview } from "./image-swipe-preview";
 import type {
@@ -176,22 +180,18 @@ export function useMediaSwipeViewport(
   enabled: boolean,
 ) {
   const { setViewport, setEnabled } = useMediaSwipe();
-  const [element, setElement] = useState<HTMLDivElement | null>(null);
-  useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(
-    ref,
-    () => element,
-    [element],
-  );
+  const [, setElement] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     if (active) setEnabled(enabled);
   }, [active, enabled, setEnabled]);
-  return useCallback(
+  const setViewportRef = useCallback(
     (node: HTMLDivElement | null) => {
       setElement(node);
       if (active) setViewport(node);
     },
     [active, setViewport],
   );
+  return useComposedRefs(ref, setViewportRef);
 }
 
 export function MediaSwipeViewport({

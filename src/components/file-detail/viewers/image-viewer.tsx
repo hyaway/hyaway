@@ -24,7 +24,7 @@ import {
 import { toast } from "sonner";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
 import { ImageSwipeBackground } from "./image-swipe-preview";
-import { FullSizeImageLoadingIndicator } from "./full-size-image-loading-indicator";
+import { ImageDetailLoadingIndicator } from "./image-detail-loading-indicator";
 import {
   MediaSwipeBoundary,
   MediaSwipeCard,
@@ -34,7 +34,10 @@ import {
   useMediaSwipe,
   useMediaSwipeViewport,
 } from "./media-swipe-card";
-import type { OptimizedViewerImage } from "@/hooks/use-progressive-image-source";
+import type {
+  ImageDetailCheckpoint,
+  OptimizedViewerImage,
+} from "@/hooks/use-progressive-image-source";
 import type { ImageSwipeNavigation } from "./use-image-swipe";
 import type {
   ReactZoomPanPinchRef,
@@ -62,6 +65,7 @@ interface ImageViewerProps {
   width?: number;
   height?: number;
   optimizedImage?: OptimizedViewerImage;
+  checkpoints?: ReadonlyArray<ImageDetailCheckpoint>;
   onLoad: () => void;
   onError: () => void;
   navigation?: ImageSwipeNavigation;
@@ -96,6 +100,7 @@ function ImageViewerContent({
   width,
   height,
   optimizedImage,
+  checkpoints,
   onLoad,
   onError,
   navigation,
@@ -172,14 +177,15 @@ function ImageViewerContent({
     width,
     height,
     optimizedImage: progressiveImage,
+    checkpoints,
     onOriginalLoad: notifyOriginalLoad,
     onOriginalError: handleOriginalError,
   });
   const loaded =
     loadedSource?.fileId === fileId &&
-    (loadedSource.fileUrl === imageSource.url || imageSource.originalReady);
+    (loadedSource.fileUrl === imageSource.url || imageSource.decodedReady);
   const isOriginalLoading =
-    imageSource.isOriginalLoading &&
+    imageSource.isDetailLoading &&
     swipe.isActiveCard(swipe.key) &&
     (!activePreview || activePreview.fileId === fileId);
   useLayoutEffect(() => {
@@ -231,7 +237,7 @@ function ImageViewerContent({
     if (!swipe.isActiveCard(swipe.key)) return;
     swipe.cancel();
     if (imageSource.isOptimized && progressiveImage) {
-      progressiveImage.onError();
+      imageSource.onError();
       toast.error("Could not load optimized image", {
         action: {
           label: "Load original",
@@ -278,9 +284,7 @@ function ImageViewerContent({
         height: progressiveImage && height ? height : image.naturalHeight,
       });
 
-      if (imageSource.isOptimized && progressiveImage)
-        progressiveImage.onLoad();
-      else notifyOriginalLoad();
+      imageSource.onLoad();
     },
     [
       fileId,
@@ -290,9 +294,8 @@ function ImageViewerContent({
       progressiveImage,
       width,
       height,
-      imageSource.isOptimized,
+      imageSource.onLoad,
       imageSource.url,
-      notifyOriginalLoad,
     ],
   );
 
@@ -314,9 +317,26 @@ function ImageViewerContent({
     },
     [zoomFeedbackSource, activePreview, fileId, imageSource.requestDetail],
   );
+  const inlineViewport = inlineRootRef.current;
   useEffect(() => {
-    if (inlineExpanded && !isOverlayActive) imageSource.requestOriginal();
-  }, [inlineExpanded, isOverlayActive, imageSource.requestOriginal]);
+    const viewport = inlineViewport;
+    if (!inlineExpanded || isOverlayActive || !width || !viewport) return;
+    const requestDetail = () =>
+      imageSource.requestDetail(
+        Math.min(1, viewport.clientWidth / width),
+        true,
+      );
+    requestDetail();
+    const observer = new ResizeObserver(requestDetail);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [
+    inlineExpanded,
+    isOverlayActive,
+    width,
+    inlineViewport,
+    imageSource.requestDetail,
+  ]);
 
   const setCurrentPosition = useCallback((x: number, y: number) => {
     currentPositionRef.current = { x, y };
@@ -910,7 +930,7 @@ function ImageViewerContent({
                 imageBackground={effectiveImageBackground}
                 fillCanvasBackground={fillCanvasBackground}
               />
-              {isOriginalLoading && <FullSizeImageLoadingIndicator />}
+              {isOriginalLoading && <ImageDetailLoadingIndicator />}
               <OverlayControls
                 isReady={overlayReady && loaded && !activePreview}
                 isAtFit={isAtFit}
@@ -1158,7 +1178,7 @@ function InlineViewer({
         </MediaSwipeContent>
       </MediaSwipeCard>
       {isOriginalLoading && isInView && (
-        <FullSizeImageLoadingIndicator fixed={isExpanded} />
+        <ImageDetailLoadingIndicator fixed={isExpanded} />
       )}
       <div
         ref={bottomSentinelRef}

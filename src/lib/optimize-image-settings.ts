@@ -4,7 +4,83 @@
 export const MB_IN_BYTES = 1024 * 1024;
 export const MIN_OPTIMIZE_SIZE_THRESHOLD_MB = 0;
 export const MAX_OPTIMIZE_SIZE_THRESHOLD_MB = 20;
-export const VIEWER_OPTIMIZED_RENDER_QUALITY = 100;
+// Hydrus enables lossless WebP for quality values above 100.
+export const LOSSLESS_WEBP_RENDER_QUALITY = 101;
+export const VIEWER_OPTIMIZED_RENDER_QUALITY = LOSSLESS_WEBP_RENDER_QUALITY;
+export const IMAGE_DETAIL_RENDER_QUALITY = LOSSLESS_WEBP_RENDER_QUALITY;
+export const MASSIVE_IMAGE_BITMAP_BYTES = 50 * MB_IN_BYTES;
+const MAX_WEBP_DIMENSION = 16383;
+
+export const IMAGE_DETAIL_CHECKPOINTS = [
+  { key: "half", scale: 0.5, maxBitmapBytes: MASSIVE_IMAGE_BITMAP_BYTES },
+] as const;
+
+export function shouldOptimizeImage(
+  size: number | null | undefined,
+  width: number | null | undefined,
+  height: number | null | undefined,
+  thresholdMB: number,
+) {
+  return (
+    (size != null && size > thresholdMB * MB_IN_BYTES) ||
+    (!!width &&
+      !!height &&
+      width > 0 &&
+      height > 0 &&
+      width * height * 4 > MASSIVE_IMAGE_BITMAP_BYTES)
+  );
+}
+
+export function getImageDetailCheckpointDimensions(
+  width: number | undefined,
+  height: number | undefined,
+  previewWidth: number | undefined,
+  previewHeight: number | undefined,
+  checkpoints: ReadonlyArray<{
+    key: string;
+    scale: number;
+    maxBitmapBytes: number;
+  }> = IMAGE_DETAIL_CHECKPOINTS,
+) {
+  if (
+    !width ||
+    !height ||
+    !previewWidth ||
+    !previewHeight ||
+    !Number.isFinite(width * height) ||
+    width <= 0 ||
+    height <= 0 ||
+    width * height * 4 <= MASSIVE_IMAGE_BITMAP_BYTES
+  )
+    return [];
+  let previousWidth = previewWidth;
+  let previousHeight = previewHeight;
+  return checkpoints.flatMap((checkpoint) => {
+    const scale = Math.min(
+      checkpoint.scale,
+      Math.sqrt(checkpoint.maxBitmapBytes / (width * height * 4)),
+      MAX_WEBP_DIMENSION / Math.max(width, height),
+    );
+    const renderHeight = Math.max(1, Math.floor(height * scale));
+    const renderWidth = Math.max(
+      1,
+      Math.min(
+        Math.floor(width * scale),
+        Math.floor(checkpoint.maxBitmapBytes / 4 / renderHeight),
+      ),
+    );
+    if (
+      renderWidth < previousWidth ||
+      renderHeight < previousHeight ||
+      (renderWidth === previousWidth && renderHeight === previousHeight) ||
+      (renderWidth >= width && renderHeight >= height)
+    )
+      return [];
+    previousWidth = renderWidth;
+    previousHeight = renderHeight;
+    return [{ key: checkpoint.key, width: renderWidth, height: renderHeight }];
+  });
+}
 
 export function getContainedImageStyle(
   width: number | undefined,

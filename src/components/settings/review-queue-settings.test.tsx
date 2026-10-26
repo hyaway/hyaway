@@ -45,3 +45,14 @@ test("preserves the existing quality and threshold actions for automatic loading
     act(() => actions.resetDataSettings());
   }
 });
+
+test("labels maximum Review preview quality as lossless", () => {
+  const actions = renderHook(useReviewSettingsActions).result.current;
+  try {
+    act(() => actions.setRenderQuality(100));
+    render(<ReviewQueueSettings />);
+    expect(screen.getByText("Lossless")).toBeTruthy();
+  } finally {
+    act(() => actions.resetDataSettings());
+  }
+});

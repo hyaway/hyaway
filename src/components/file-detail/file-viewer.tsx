@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui-primitives/skeleton";
 import {
   RenderFormat,
   useFullFileIdUrl,
+  useImageDetailCheckpoints,
   useImagePreviewUrl,
   useRenderFileIdUrl,
 } from "@/hooks/use-url-with-api-key";
@@ -67,6 +68,12 @@ export function FileViewer({
   const { url: fileUrl, onLoad, onError } = projectFile ? renderUrl : fullUrl;
   const preview = useImagePreviewUrl(data.file_id, data);
   const optimizedImage = preview.deferOriginal ? preview : undefined;
+  const checkpoints = useImageDetailCheckpoints(
+    data.file_id,
+    data.width,
+    data.height,
+    optimizedImage,
+  );
 
   const isDeleted = data.is_deleted && !data.is_trashed;
   const ratings = (
@@ -97,6 +104,7 @@ export function FileViewer({
       width={data.width}
       height={data.height}
       optimizedImage={optimizedImage}
+      checkpoints={checkpoints}
       blurhash={data.blurhash ?? undefined}
       onLoad={onLoad}
       onError={onError}

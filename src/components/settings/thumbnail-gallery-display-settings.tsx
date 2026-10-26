@@ -409,6 +409,9 @@ export function ThumbnailGalleryDisplaySettings({
                 }}
                 commitOnRelease
               />
+              <p className="text-muted-foreground text-xs">
+                Images with decoded bitmaps over 50 MiB are also optimized.
+              </p>
             </>
           )}
         </div>

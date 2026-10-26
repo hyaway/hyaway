@@ -13,6 +13,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ImageViewer } from "./image-viewer";
 import type { ImageSwipeNavigation } from "./use-image-swipe";
+import type { ImageDetailCheckpoint } from "@/hooks/use-progressive-image-source";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { MEDIA_SWIPE_TINT_MAX_OPACITY } from "@/lib/swipe-card-constants";
 
@@ -208,6 +209,13 @@ function progressiveViewer({
   height = 3080,
   previewWidth = 2200,
   previewHeight = 1540,
+  checkpoints,
+}: {
+  width?: number;
+  height?: number;
+  previewWidth?: number;
+  previewHeight?: number;
+  checkpoints?: ReadonlyArray<ImageDetailCheckpoint>;
 } = {}) {
   const originals: Array<HTMLImageElement> = [];
   const decodes: Array<Promise<void>> = [];
@@ -253,6 +261,7 @@ function progressiveViewer({
     fileUrl: "/original.png",
     width,
     height,
+    checkpoints,
     optimizedImage: {
       url: "/optimized.webp",
       width: previewWidth,
@@ -264,15 +273,81 @@ function progressiveViewer({
     onError: vi.fn(),
   };
   const rendered = render(<ImageViewer {...props} />);
-  const finishOriginal = async () => {
-    fireEvent.load(originals[0]);
+  const finishOriginal = async (index = 0) => {
+    fireEvent.load(originals[index]);
     await act(() => {
-      finishDecodes[0]();
-      return decodes[0];
+      finishDecodes[index]();
+      return decodes[index];
     });
   };
   return { ...rendered, props, originals, finishOriginal };
 }
+
+test.each(["inline", "theater", "fullscreen"])(
+  "selects checkpoint detail and then the original in %s without shifting geometry",
+  async (mode) => {
+    const { container, originals, finishOriginal } = progressiveViewer({
+      width: 8000,
+      height: 4000,
+      previewWidth: 1000,
+      previewHeight: 500,
+      checkpoints: [
+        {
+          key: "half",
+          url: "/detail.webp",
+          width: 4000,
+          height: 2000,
+          onLoad: vi.fn(),
+          onError: vi.fn(),
+        },
+      ],
+    });
+    fireEvent.load(screen.getByAltText("File 42"));
+    if (mode === "inline") fireEvent.keyDown(window, { key: "z" });
+    else {
+      if (mode === "fullscreen")
+        Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+          configurable: true,
+          value: vi.fn().mockResolvedValue(undefined),
+        });
+      fireEvent.keyDown(window, { key: mode === "theater" ? "t" : "f" });
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      expect(originals).toHaveLength(0);
+      const wrapper = container.querySelector(
+        "[data-viewer-overlay] .react-transform-wrapper",
+      );
+      if (!wrapper) throw new Error("Overlay missing");
+      fireEvent.wheel(wrapper, { deltaY: -1, clientX: 700, clientY: 300 });
+      await act(() => vi.advanceTimersByTimeAsync(300));
+    }
+    expect(originals).toHaveLength(1);
+    expect(originals[0].getAttribute("src")).toBe("/detail.webp");
+    const image =
+      mode === "inline"
+        ? screen.getByAltText("File 42")
+        : container.querySelector<HTMLImageElement>(
+            "[data-viewer-overlay] .react-transform-component img",
+          );
+    if (!image) throw new Error("Image missing");
+    const before = image.getAttribute("style");
+    await finishOriginal();
+    fireEvent.load(image);
+    expect(image.getAttribute("src")).toBe("/detail.webp");
+    expect(image.getAttribute("style")).toBe(before);
+    if (mode === "inline") {
+      act(() => {
+        stageSize.width = 6000;
+        for (const resize of resizeCallbacks) resize();
+      });
+    } else fireEvent.click(screen.getByRole("button", { name: "1x" }));
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(originals).toHaveLength(2);
+    expect(originals[1].getAttribute("src")).toBe("/original.png");
+    expect(image.getAttribute("src")).toBe("/detail.webp");
+    await finishOriginal(1);
+    expect(image.getAttribute("src")).toBe("/original.png");
+  },
+);
 
 test.each(["theater", "fullscreen"])(
   "keeps original-size zoom geometry and pan while upgrading a progressive %s image",
@@ -314,20 +389,20 @@ test.each(["theater", "fullscreen"])(
     await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(originals).toHaveLength(0);
     expect(
-      screen.queryByRole("status", { name: "Loading full-size image" }),
+      screen.queryByRole("status", { name: "Loading image detail" }),
     ).toBeNull();
     fireEvent.doubleClick(wrapper);
     await act(() => vi.advanceTimersByTimeAsync(400));
     expect(originals).toHaveLength(1);
     const loading = screen.getByRole("status", {
-      name: "Loading full-size image",
+      name: "Loading image detail",
     });
     expect(loading.closest("[data-viewer-overlay]")).not.toBeNull();
     expect(loading.closest("[data-viewer-controls]")).toBeNull();
     expect(loading.classList.contains("absolute")).toBe(true);
     expect(content.contains(loading)).toBe(false);
     expect(
-      screen.getAllByRole("status", { name: "Loading full-size image" }),
+      screen.getAllByRole("status", { name: "Loading image detail" }),
     ).toHaveLength(1);
     expect(getTransform(content).scale).toBeCloseTo(1);
     expect(image.getAttribute("src")).toBe("/optimized.webp");
@@ -343,7 +418,7 @@ test.each(["theater", "fullscreen"])(
     const before = getTransform(content);
     await finishOriginal();
     expect(
-      screen.queryByRole("status", { name: "Loading full-size image" }),
+      screen.queryByRole("status", { name: "Loading image detail" }),
     ).toBeNull();
     expect(content.querySelector("img")).toBe(image);
     expect(image.getAttribute("src")).toBe("/original.png");
@@ -424,18 +499,18 @@ test.each(["click", "keyboard", "default"])(
     expect(originals).toHaveLength(1);
     expect(image.getAttribute("src")).toBe("/optimized.webp");
     const loading = screen.getByRole("status", {
-      name: "Loading full-size image",
+      name: "Loading image detail",
     });
     expect(loading.closest("[data-viewer-overlay]")).toBeNull();
     expect(loading.closest("[data-viewer-controls]")).toBeNull();
     expect(loading.classList.contains("fixed")).toBe(true);
     expect(
-      screen.getAllByRole("status", { name: "Loading full-size image" }),
+      screen.getAllByRole("status", { name: "Loading image detail" }),
     ).toHaveLength(1);
     const style = image.getAttribute("style");
     await finishOriginal();
     expect(
-      screen.queryByRole("status", { name: "Loading full-size image" }),
+      screen.queryByRole("status", { name: "Loading image detail" }),
     ).toBeNull();
     fireEvent.load(image);
     expect(image.getAttribute("src")).toBe("/original.png");
@@ -460,7 +535,7 @@ test("requests the next original when navigating with inline expansion active", 
   expect(originals[0].getAttribute("src")).toBeNull();
   expect(originals[1].getAttribute("src")).toBe("/next.png");
   expect(
-    screen.getAllByRole("status", { name: "Loading full-size image" }),
+    screen.getAllByRole("status", { name: "Loading image detail" }),
   ).toHaveLength(1);
   rerender(
     <ImageViewer
@@ -471,7 +546,7 @@ test("requests the next original when navigating with inline expansion active", 
     />,
   );
   expect(
-    screen.queryByRole("status", { name: "Loading full-size image" }),
+    screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();
 });
 
@@ -506,7 +581,7 @@ test("keeps an optimized image usable when the requested original fails", async 
   expect(originals).toHaveLength(1);
   fireEvent.error(originals[0]);
   expect(
-    screen.queryByRole("status", { name: "Loading full-size image" }),
+    screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();
   expect(props.onError).toHaveBeenCalledOnce();
   expect(notifyError).toHaveBeenCalledWith(

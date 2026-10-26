@@ -21,6 +21,7 @@ import { isImageProjectFile, isStaticImage } from "@/lib/mime-utils";
 import {
   RenderFormat,
   useFullFileIdUrl,
+  useImageDetailCheckpoints,
   useRenderFileIdUrl,
   useThumbnailUrl,
 } from "@/hooks/use-url-with-api-key";
@@ -34,14 +35,15 @@ import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 import {
-  MB_IN_BYTES,
+  LOSSLESS_WEBP_RENDER_QUALITY,
   getContainedImageStyle,
   getOptimizedRenderDimensions,
+  shouldOptimizeImage,
 } from "@/lib/optimize-image-settings";
 import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
-import { FullSizeImageLoadingIndicator } from "@/components/file-detail/viewers/full-size-image-loading-indicator";
+import { ImageDetailLoadingIndicator } from "@/components/file-detail/viewers/image-detail-loading-indicator";
 import { Toggle } from "@/components/ui-primitives/toggle";
 
 // Tolerance for matching fit scale (±2%)
@@ -86,6 +88,8 @@ export function ReviewImageViewer({
   isTop = false,
 }: ReviewImageViewerProps) {
   const renderQuality = useReviewRenderQuality();
+  const webpRenderQuality =
+    renderQuality === 100 ? LOSSLESS_WEBP_RENDER_QUALITY : renderQuality;
   const optimizeSizeThresholdMB = useReviewOptimizeSizeThresholdMB();
   const fillCanvasBackground = useFillCanvasBackground();
   const immersiveMode = useReviewImmersiveMode();
@@ -99,19 +103,22 @@ export function ReviewImageViewer({
   const imageProjectFile = isImageProjectFile(mime);
   const isAnimated = (numFrames ?? 0) > 1;
 
-  // Check if optimization is available for this image (static, not animated, large file)
-  // Only use file size - dimension checks would flag tall comic strips unnecessarily
   const canOptimize = useMemo(() => {
     if (!staticImage || isAnimated || imageProjectFile) return false;
-    if (fileSize == null) return false;
-
-    return fileSize > optimizeSizeThresholdMB * MB_IN_BYTES;
+    return shouldOptimizeImage(
+      fileSize,
+      metadataWidth,
+      metadataHeight,
+      optimizeSizeThresholdMB,
+    );
   }, [
     staticImage,
     isAnimated,
     imageProjectFile,
     fileSize,
     optimizeSizeThresholdMB,
+    metadataWidth,
+    metadataHeight,
   ]);
 
   // Compute average color from blurhash for backgrounds
@@ -133,12 +140,12 @@ export function ReviewImageViewer({
   const fullUrl = useFullFileIdUrl(fileId);
   const projectUrl = useRenderFileIdUrl(fileId, {
     renderFormat: RenderFormat.WEBP,
-    renderQuality,
+    renderQuality: webpRenderQuality,
     ...projectFileFullDimensions,
   });
   const renderUrl = useRenderFileIdUrl(fileId, {
     renderFormat: RenderFormat.WEBP,
-    renderQuality,
+    renderQuality: webpRenderQuality,
     ...renderDimensions,
   });
   const originalSource = imageProjectFile ? projectUrl : fullUrl;
@@ -146,18 +153,25 @@ export function ReviewImageViewer({
     renderDimensions && (canOptimize || imageProjectFile)
       ? { ...renderUrl, ...renderDimensions }
       : undefined;
+  const checkpoints = useImageDetailCheckpoints(
+    fileId,
+    metadataWidth ?? undefined,
+    metadataHeight ?? undefined,
+    optimizedSource,
+  );
   const imageSource = useProgressiveImageSource({
     fileId,
     originalUrl: originalSource.url,
     width: metadataWidth ?? undefined,
     height: metadataHeight ?? undefined,
     optimizedImage: optimizedSource,
+    checkpoints,
     enabled: isTop,
     onOriginalLoad: originalSource.onLoad,
     onOriginalError: originalSource.onError,
   });
   const fileUrl = imageSource.url;
-  const media = imageSource.isOptimized ? renderUrl : originalSource;
+  const media = imageSource;
   const thumbnail = useThumbnailUrl(fileId);
   const sourceRef = useRef(fileUrl);
   useLayoutEffect(() => {
@@ -168,7 +182,7 @@ export function ReviewImageViewer({
   const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(
     null,
   );
-  const loaded = loadedUrl === fileUrl || imageSource.originalReady;
+  const loaded = loadedUrl === fileUrl || imageSource.decodedReady;
   const [loadedNaturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
   const metadataDimensions = useMemo(
     () =>
@@ -295,8 +309,8 @@ export function ReviewImageViewer({
   // Check if at fit scale
   const isAtFit = zoomScale === fitScale;
   useEffect(() => {
-    if (isTop && !isAtFit) imageSource.requestOriginal();
-  }, [isTop, isAtFit, imageSource.requestOriginal]);
+    if (isTop && !isAtFit) imageSource.requestDetail(zoomScale, true);
+  }, [isTop, isAtFit, zoomScale, imageSource.requestDetail]);
 
   const dragConstraints = useMemo(() => {
     if (
@@ -1200,9 +1214,7 @@ export function ReviewImageViewer({
         </div>
       )}
 
-      {isTop && imageSource.isOriginalLoading && (
-        <FullSizeImageLoadingIndicator />
-      )}
+      {isTop && imageSource.isDetailLoading && <ImageDetailLoadingIndicator />}
 
       {/* Zoom level indicator - positioned at lower third */}
       {isTop && isZooming && !isAtFit && (

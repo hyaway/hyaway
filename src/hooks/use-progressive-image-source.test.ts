@@ -278,7 +278,7 @@ test("cancels unfinished detail when disabled and does not restart it on reactiv
   expect(result.current.url).toBe("/optimized-42.webp");
   rerender({ ...options, enabled: true });
   expect(images).toHaveLength(1);
-  expect(result.current.isOriginalLoading).toBe(false);
+  expect(result.current.isDetailLoading).toBe(false);
 });
 
 test("retains decoded original pixels while disabled without fetching again on reactivation", async () => {
@@ -295,16 +295,16 @@ test("retains decoded original pixels while disabled without fetching again on r
 test("reports loading status and retries a failed request only on explicit demand", async () => {
   const { result } = setup();
   act(() => result.current.requestOriginal());
-  expect(result.current.isOriginalLoading).toBe(true);
+  expect(result.current.isDetailLoading).toBe(true);
   fireEvent.error(images[0]);
-  expect(result.current.isOriginalLoading).toBe(false);
+  expect(result.current.isDetailLoading).toBe(false);
   act(() => result.current.requestDetail(1));
   expect(images).toHaveLength(1);
   act(() => result.current.requestOriginal());
   expect(images).toHaveLength(2);
-  expect(result.current.isOriginalLoading).toBe(true);
+  expect(result.current.isDetailLoading).toBe(true);
   await finishImage(1);
-  expect(result.current.isOriginalLoading).toBe(false);
+  expect(result.current.isDetailLoading).toBe(false);
 });
 
 test.each([{ optimizedImage: undefined }, { width: undefined }])(
@@ -316,3 +316,171 @@ test.each([{ optimizedImage: undefined }, { width: undefined }])(
     expect(images).toHaveLength(0);
   },
 );
+
+function detailCheckpoint(key: string, width: number, height: number) {
+  return {
+    key,
+    width,
+    height,
+    url: `/${key}.webp`,
+    onLoad: vi.fn(),
+    onError: vi.fn(),
+  };
+}
+
+test("loads an intermediate only on demand, then upgrades without downgrading at fit", async () => {
+  const checkpoint = detailCheckpoint("half", 2000, 1000);
+  const { result } = setup({ checkpoints: [checkpoint] });
+  expect(images).toHaveLength(0);
+  act(() => result.current.requestDetail(0.1, true));
+  expect(images[0].getAttribute("src")).toBe("/half.webp");
+  expect(result.current.url).toBe("/optimized-42.webp");
+  expect(result.current.isDetailLoading).toBe(true);
+  fireEvent.load(images[0]);
+  expect(result.current.url).toBe("/optimized-42.webp");
+  await act(() => {
+    finishDecodes[0]();
+    return decodes[0];
+  });
+  expect(result.current.url).toBe("/half.webp");
+  expect(result.current.decodedReady).toBe(true);
+  expect(result.current.originalReady).toBe(false);
+  expect(checkpoint.onLoad).toHaveBeenCalledOnce();
+  act(() => result.current.requestDetail(0.6));
+  expect(images[1].getAttribute("src")).toBe("/original-42.png");
+  expect(result.current.url).toBe("/half.webp");
+  await finishImage(1);
+  act(() => result.current.requestDetail(0.1, true));
+  expect(result.current.url).toBe("/original-42.png");
+  expect(images).toHaveLength(2);
+});
+
+test("selects among multiple checkpoints and skips levels already below demand", async () => {
+  const { result } = setup({
+    checkpoints: [
+      detailCheckpoint("quarter", 1500, 750),
+      detailCheckpoint("half", 2000, 1000),
+    ],
+  });
+  act(() => result.current.requestDetail(0.45));
+  expect(images).toHaveLength(1);
+  expect(images[0].getAttribute("src")).toBe("/half.webp");
+  await finishImage(0);
+  act(() => result.current.requestDetail(0.3, true));
+  expect(images).toHaveLength(1);
+  expect(result.current.url).toBe("/half.webp");
+});
+
+test.each(["deep zoom", "explicit original"])(
+  "bypasses checkpoints for %s",
+  (input) => {
+    const { result } = setup({
+      checkpoints: [detailCheckpoint("half", 2000, 1000)],
+    });
+    act(() =>
+      input === "deep zoom"
+        ? result.current.requestDetail(1)
+        : result.current.requestOriginal(),
+    );
+    expect(images).toHaveLength(1);
+    expect(images[0].getAttribute("src")).toBe("/original-42.png");
+  },
+);
+
+test("uses DPR and pixel rounding tolerance at a checkpoint boundary", () => {
+  vi.stubGlobal("devicePixelRatio", 2);
+  const { result } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.requestDetail(0.25));
+  expect(images[0].getAttribute("src")).toBe("/half.webp");
+  act(() => result.current.requestDetail(0.26));
+  expect(images[0].getAttribute("src")).toBeNull();
+  expect(images[1].getAttribute("src")).toBe("/original-42.png");
+});
+
+test("cancels a superseded intermediate and ignores its late decoding", async () => {
+  const { result } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.requestDetail(0.3));
+  fireEvent.load(images[0]);
+  act(() => result.current.requestOriginal());
+  expect(images[0].onload).toBeNull();
+  await act(() => {
+    finishDecodes[0]();
+    return decodes[0];
+  });
+  expect(result.current.url).toBe("/optimized-42.webp");
+  await finishImage(1);
+  expect(result.current.url).toBe("/original-42.png");
+});
+
+test("keeps an intermediate after original failure, with retry and no automatic retry loop", async () => {
+  const { result } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.requestDetail(0.3));
+  await finishImage(0);
+  act(() => result.current.requestDetail(1));
+  fireEvent.error(images[1]);
+  act(() => result.current.requestDetail(1));
+  expect(images).toHaveLength(2);
+  expect(result.current.url).toBe("/half.webp");
+  expect(result.current.isDetailLoading).toBe(false);
+  act(() => notifyError.mock.lastCall?.[1].action.onClick());
+  await finishImage(2);
+  expect(result.current.url).toBe("/original-42.png");
+});
+
+test("retains the preview on intermediate failure, supports retry, and still allows direct original", async () => {
+  const checkpoint = detailCheckpoint("half", 2000, 1000);
+  const { result } = setup({ checkpoints: [checkpoint] });
+  act(() => result.current.requestDetail(0.3));
+  fireEvent.error(images[0]);
+  expect(checkpoint.onError).toHaveBeenCalledOnce();
+  expect(notifyError).toHaveBeenCalledWith(
+    "Could not load image detail",
+    expect.anything(),
+  );
+  act(() => result.current.requestDetail(0.4, true));
+  expect(images).toHaveLength(1);
+  act(() => notifyError.mock.lastCall?.[1].action.onClick());
+  await finishImage(1);
+  expect(result.current.url).toBe("/half.webp");
+  act(() => result.current.requestOriginal());
+  expect(images[2].getAttribute("src")).toBe("/original-42.png");
+});
+
+test("cancels pending intermediate detail on demotion but retains decoded detail", async () => {
+  const { result, options, rerender } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.requestDetail(0.3));
+  rerender({ ...options, enabled: false });
+  expect(images[0].getAttribute("src")).toBeNull();
+  rerender(options);
+  expect(images).toHaveLength(1);
+  act(() => result.current.requestDetail(0.3, true));
+  await finishImage(1);
+  rerender({ ...options, enabled: false });
+  rerender(options);
+  expect(result.current.url).toBe("/half.webp");
+  expect(images).toHaveLength(2);
+});
+
+test("ignores an older checkpoint toast after a newer request fails", () => {
+  const { result } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.requestDetail(0.3));
+  fireEvent.error(images[0]);
+  const oldRetry = notifyError.mock.lastCall?.[1].action.onClick;
+  act(() => result.current.requestOriginal());
+  fireEvent.error(images[1]);
+  act(() => oldRetry?.());
+  expect(images).toHaveLength(2);
+  act(() => notifyError.mock.lastCall?.[1].action.onClick());
+  expect(images).toHaveLength(3);
+  expect(images[2].getAttribute("src")).toBe("/original-42.png");
+});

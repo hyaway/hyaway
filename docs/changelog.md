@@ -12,10 +12,13 @@ All notable changes to hyAway are documented here.
 
 ### Changed
 
-- Review and file viewers show a thin indeterminate loading line along the bottom for full-size images instead of a persistent Original control in Review
-- Any zoom on a Review card and expanded inline ("large") mode on file pages now load full-size detail immediately, while theater/fullscreen Fit remains optimized
+- Massive images gain an on-demand lossless WebP detail step at up to half-resolution, capped at 50 MiB decoded; deeper zoom skips to the original without changing zoom or pan
+- Optimized images now account for decoded bitmap size over 50 MiB as well as the configured file-size threshold
+- Review and file viewers show a pulsing loading outline on all four sides for detail upgrades instead of a persistent Original control in Review
+- Any zoom on a Review card and expanded inline ("large") mode on file pages now request higher-resolution detail immediately, while theater/fullscreen Fit remains optimized
 - Review now loads images automatically from thumbnails to optimized previews and original detail on zoom; O loads the original without toggling modes, and legacy Original preferences migrate to maximum preview quality and optimization size threshold
-- Large images progressively load from thumbnails to quality-100 optimized renders; originals load on zoom/detail demand without changing scale or pan, using the configured optimization file-size threshold independently of the gallery's quality setting
+- Large images progressively load from thumbnails to lossless optimized previews; higher-resolution sources load on demand without changing scale or pan, independently of the gallery's quality setting
+- Review's maximum preview quality now uses lossless WebP and is labeled Lossless; lower quality settings and gallery-grid rendering are unchanged
 - Upcoming image cards use optimized screen-sized renders for eligible large images
 - Image-viewer menu buttons stay in place while swiping between images
 - Incoming media cards hold near their starting size longer and accelerate to full size with a quadratic ease-in curve

@@ -14,6 +14,7 @@ import {
   MB_IN_BYTES,
   getOptimizedRenderDimensions,
   normalizeOptimizeSizeThresholdMB,
+  shouldOptimizeImage,
 } from "@/lib/optimize-image-settings";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,8 @@ export function ThumbnailImage({
     staticImage,
     numFrames,
     size,
+    width,
+    height,
     optimizeSizeThresholdMB: normalizedOptimizeSizeThresholdMB,
   });
 
@@ -99,6 +102,8 @@ interface ResolveGalleryImageSourceCandidateOptions {
   staticImage: boolean;
   numFrames?: number | null;
   size?: number | null;
+  width?: number;
+  height?: number;
   optimizeSizeThresholdMB: number;
 }
 
@@ -107,20 +112,23 @@ function resolveGalleryImageSourceCandidate({
   staticImage,
   numFrames,
   size,
+  width,
+  height,
   optimizeSizeThresholdMB,
 }: ResolveGalleryImageSourceCandidateOptions): GalleryImageSource {
   if (!staticImage) return "thumbnail";
   if (source === "thumbnail") return "thumbnail";
   if (source === "original") return "original";
 
-  if (size == null) return "thumbnail";
-
   const sizeThresholdBytes = optimizeSizeThresholdMB * MB_IN_BYTES;
-  if (size <= sizeThresholdBytes) return "original";
-
   const isAnimated = (numFrames ?? 0) > 1;
-
-  return isAnimated ? "thumbnail" : "optimized";
+  if (isAnimated)
+    return size != null && size <= sizeThresholdBytes
+      ? "original"
+      : "thumbnail";
+  if (shouldOptimizeImage(size, width, height, optimizeSizeThresholdMB))
+    return "optimized";
+  return size == null ? "thumbnail" : "original";
 }
 
 interface SourceImageProps {

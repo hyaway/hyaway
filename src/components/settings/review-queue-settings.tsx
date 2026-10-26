@@ -56,8 +56,9 @@ export function ReviewQueueSettings({
           <Label>Image loading</Label>
           <div className="text-muted-foreground space-y-1 text-xs">
             <p>
-              Large images load progressively. Zooming requests original detail
-              automatically, or press O to load it immediately.
+              Large images load progressively. Zooming requests
+              higher-resolution detail automatically, or press O to load the
+              original immediately.
             </p>
           </div>
         </div>
@@ -69,7 +70,9 @@ export function ReviewQueueSettings({
           max={MAX_REVIEW_RENDER_QUALITY}
           step={1}
           onValueChange={setRenderQuality}
-          formatValue={(v) => `${v}`}
+          formatValue={(v) =>
+            v === MAX_REVIEW_RENDER_QUALITY ? "Lossless" : `${v}`
+          }
           commitOnRelease
         />
         <SliderField
@@ -88,6 +91,9 @@ export function ReviewQueueSettings({
           }}
           commitOnRelease
         />
+        <p className="text-muted-foreground text-xs">
+          Images with decoded bitmaps over 50 MiB are also optimized.
+        </p>
       </div>
       <div className="flex items-center justify-between gap-4">
         <div className="flex flex-col gap-1">

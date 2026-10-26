@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { ImageDetailCheckpoint } from "@/hooks/use-progressive-image-source";
 import {
   useApiAccessKey,
   useApiEndpoint,
@@ -19,9 +20,11 @@ import {
   isStaticImage,
 } from "@/lib/mime-utils";
 import {
-  MB_IN_BYTES,
+  IMAGE_DETAIL_RENDER_QUALITY,
   VIEWER_OPTIMIZED_RENDER_QUALITY,
+  getImageDetailCheckpointDimensions,
   getOptimizedRenderDimensions,
+  shouldOptimizeImage,
 } from "@/lib/optimize-image-settings";
 import { useGalleryOptimizeSizeThresholdMB } from "@/stores/gallery-settings-store";
 import { refreshSessionKey } from "@/integrations/hydrus-api/clients/session-key-client";
@@ -245,12 +248,19 @@ export function useImagePreviewUrl(
     Math.round(window.screen.height * window.devicePixelRatio),
   );
   const projectFile = !!metadata && isImageProjectFile(metadata.mime);
+  const exceedsThreshold =
+    !!metadata &&
+    shouldOptimizeImage(
+      metadata.size,
+      metadata.width,
+      metadata.height,
+      sizeThresholdMB,
+    );
   const optimize =
     !!metadata &&
     isStaticImage(metadata.mime) &&
     (metadata.num_frames ?? 0) <= 1 &&
-    metadata.size != null &&
-    metadata.size > sizeThresholdMB * MB_IN_BYTES &&
+    exceedsThreshold &&
     !!renderDimensions;
   const useRenderedImage = projectFile || optimize;
   const projectDimensions =
@@ -275,10 +285,30 @@ export function useImagePreviewUrl(
     width: dimensions?.width,
     height: dimensions?.height,
     deferOriginal:
-      (optimize || (projectFile && !!renderDimensions)) &&
-      metadata.size != null &&
-      metadata.size > sizeThresholdMB * MB_IN_BYTES,
+      optimize || (projectFile && !!renderDimensions && exceedsThreshold),
   };
+}
+
+export function useImageDetailCheckpoints(
+  fileId: number,
+  width: number | undefined,
+  height: number | undefined,
+  preview: { width?: number; height?: number } | undefined,
+): Array<ImageDetailCheckpoint> {
+  const media = useRenderFileIdUrl(fileId, {
+    renderFormat: RenderFormat.WEBP,
+    renderQuality: IMAGE_DETAIL_RENDER_QUALITY,
+  });
+  return getImageDetailCheckpointDimensions(
+    width,
+    height,
+    preview?.width,
+    preview?.height,
+  ).map((dimensions) => ({
+    ...media,
+    ...dimensions,
+    url: `${media.url}&width=${dimensions.width}&height=${dimensions.height}`,
+  }));
 }
 
 /**

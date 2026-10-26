@@ -18,23 +18,43 @@ export interface OptimizedViewerImage {
   onError: () => void;
 }
 
+export interface ImageDetailCheckpoint extends OptimizedViewerImage {
+  key: string;
+  width: number;
+  height: number;
+}
+
 interface ProgressiveImageOptions {
   fileId: number;
   originalUrl: string;
   width?: number;
   height?: number;
   optimizedImage?: OptimizedViewerImage;
+  /** Increasing resolutions, with stable keys other than the reserved "original". */
+  checkpoints?: ReadonlyArray<ImageDetailCheckpoint>;
   enabled?: boolean;
   onOriginalLoad: () => void;
   onOriginalError: () => void;
 }
 
-interface OriginalRequest {
+interface ImageRequest {
   fileId: number;
-  requested: boolean;
-  attempt: number;
+  requestedKey: string | null;
+  readyKey: string | null;
   readyUrl: string | null;
   failedUrl: string | null;
+  attempt: number;
+}
+
+function initialRequest(fileId: number): ImageRequest {
+  return {
+    fileId,
+    requestedKey: null,
+    readyKey: null,
+    readyUrl: null,
+    failedUrl: null,
+    attempt: 0,
+  };
 }
 
 export function useProgressiveImageSource(options: ProgressiveImageOptions) {
@@ -46,26 +66,6 @@ export function useProgressiveImageSource(options: ProgressiveImageOptions) {
     optimizedImage,
     enabled = true,
   } = options;
-  const optionsRef = useRef(options);
-  useLayoutEffect(() => {
-    optionsRef.current = options;
-  });
-  const [original, setOriginal] = useState<OriginalRequest>({
-    fileId,
-    requested: false,
-    attempt: 0,
-    readyUrl: null,
-    failedUrl: null,
-  });
-  if (original.fileId !== fileId) {
-    setOriginal({
-      fileId,
-      requested: false,
-      attempt: 0,
-      readyUrl: null,
-      failedUrl: null,
-    });
-  }
   const hasOptimizedImage =
     !!optimizedImage &&
     optimizedImage.url !== originalUrl &&
@@ -73,56 +73,115 @@ export function useProgressiveImageSource(options: ProgressiveImageOptions) {
     !!height &&
     !!optimizedImage.width &&
     !!optimizedImage.height;
-  const requested = original.fileId === fileId && original.requested;
-  const ready = original.fileId === fileId && original.readyUrl === originalUrl;
-  const requestOriginal = useCallback(() => {
-    if (!hasOptimizedImage || optionsRef.current.enabled === false) return;
-    setOriginal((current) =>
-      current.fileId === fileId &&
-      (!current.requested || current.failedUrl === originalUrl)
-        ? {
-            ...current,
-            requested: true,
-            failedUrl: null,
-            attempt: current.requested ? current.attempt + 1 : current.attempt,
-          }
-        : current,
-    );
-  }, [fileId, originalUrl, hasOptimizedImage]);
-  const requestDetail = useCallback(
-    (scale: number) => {
-      if (!width || !height || !optimizedImage?.width || !optimizedImage.height)
-        return;
-      if (original.failedUrl === originalUrl) return;
-      const pixelRatio = window.devicePixelRatio;
-      if (
-        width * scale * pixelRatio > optimizedImage.width + 1 ||
-        height * scale * pixelRatio > optimizedImage.height + 1
-      )
-        requestOriginal();
-    },
-    [
+  const sources = [
+    ...(options.checkpoints ?? []),
+    {
+      key: "original",
+      url: originalUrl,
       width,
       height,
-      optimizedImage?.width,
-      optimizedImage?.height,
-      requestOriginal,
-      original.failedUrl,
-      originalUrl,
-    ],
+      onLoad: options.onOriginalLoad,
+      onError: options.onOriginalError,
+    },
+  ];
+  const optionsRef = useRef(options);
+  const sourcesRef = useRef(sources);
+  const [request, setRequest] = useState(() => initialRequest(fileId));
+  if (request.fileId !== fileId) setRequest(initialRequest(fileId));
+  const target = sources.find((source) => source.key === request.requestedKey);
+  const readySource = sources.find(
+    (source) =>
+      request.fileId === fileId &&
+      source.key === request.readyKey &&
+      source.url === request.readyUrl,
+  );
+  const ready = !!target && target === readySource;
+  const targetKey = target?.key;
+  const targetUrl = target?.url;
+  const requestToken = `${fileId}:${target?.key}:${target?.url}:${request.attempt}`;
+  const requestTokenRef = useRef(requestToken);
+  useLayoutEffect(() => {
+    optionsRef.current = options;
+    sourcesRef.current = sources;
+    requestTokenRef.current = requestToken;
+  });
+
+  const requestCheckpoint = useCallback(
+    (key: string, retry: boolean) => {
+      if (!hasOptimizedImage || optionsRef.current.enabled === false) return;
+      setRequest((current) => {
+        if (current.fileId !== fileId) return current;
+        const available = sourcesRef.current;
+        const index = Math.max(
+          available.findIndex((source) => source.key === key),
+          available.findIndex((source) => source.key === current.requestedKey),
+          available.findIndex((source) => source.key === current.readyKey),
+        );
+        if (index < 0) return current;
+        const next = available[index];
+        if (current.failedUrl === next.url && !retry) return current;
+        if (current.requestedKey === next.key && current.failedUrl !== next.url)
+          return current;
+        return {
+          ...current,
+          requestedKey: next.key,
+          failedUrl: null,
+          attempt: current.attempt + 1,
+        };
+      });
+    },
+    [fileId, hasOptimizedImage],
+  );
+  const requestOriginal = useCallback(
+    () => requestCheckpoint("original", true),
+    [requestCheckpoint],
+  );
+  const requestDetail = useCallback(
+    (scale: number, upgradePreview = false) => {
+      const current = optionsRef.current;
+      const preview = current.optimizedImage;
+      if (
+        !current.width ||
+        !current.height ||
+        !preview?.width ||
+        !preview.height
+      )
+        return;
+      const wantedWidth = current.width * scale * window.devicePixelRatio;
+      const wantedHeight = current.height * scale * window.devicePixelRatio;
+      if (
+        !upgradePreview &&
+        wantedWidth <= preview.width + 1 &&
+        wantedHeight <= preview.height + 1
+      )
+        return;
+      const source =
+        sourcesRef.current.find(
+          (candidate) =>
+            candidate.width &&
+            candidate.height &&
+            wantedWidth <= candidate.width + 1 &&
+            wantedHeight <= candidate.height + 1,
+        ) ?? sourcesRef.current[sourcesRef.current.length - 1];
+      requestCheckpoint(source.key, false);
+    },
+    [requestCheckpoint],
   );
 
   useEffect(() => {
-    if (enabled || ready) return;
-    setOriginal((current) =>
-      current.fileId === fileId && current.requested
-        ? { ...current, requested: false, failedUrl: null }
+    if (enabled) return;
+    setRequest((current) =>
+      current.fileId === fileId && current.requestedKey
+        ? { ...current, requestedKey: null, failedUrl: null }
         : current,
     );
-  }, [enabled, ready, fileId]);
+  }, [enabled, fileId]);
 
   useEffect(() => {
-    if (!hasOptimizedImage || !requested || !enabled || ready) return;
+    if (!hasOptimizedImage || !targetKey || !targetUrl || !enabled || ready)
+      return;
+    const key = targetKey;
+    const url = targetUrl;
     let cancelled = false;
     let decoding = false;
     let failed = false;
@@ -130,53 +189,61 @@ export function useProgressiveImageSource(options: ProgressiveImageOptions) {
     const isCurrent = () =>
       !cancelled &&
       optionsRef.current.enabled !== false &&
-      optionsRef.current.fileId === fileId &&
-      optionsRef.current.originalUrl === originalUrl;
+      requestTokenRef.current === requestToken;
     const fail = (error: unknown) => {
       if (!isCurrent() || failed) return;
       failed = true;
-      setOriginal((current) =>
-        current.fileId === fileId
-          ? { ...current, failedUrl: originalUrl }
+      setRequest((current) =>
+        current.fileId === fileId && current.requestedKey === key
+          ? { ...current, failedUrl: url }
           : current,
       );
-      optionsRef.current.onOriginalError();
-      toast.error("Could not load original image", {
-        description: `${
-          error instanceof Error ? error.message : "Image decoding failed."
-        } Showing the optimized image instead.`,
-        action: {
-          label: "Retry",
-          onClick: () => {
-            setOriginal((current) =>
-              current.fileId === fileId
-                ? { ...current, failedUrl: null, attempt: current.attempt + 1 }
-                : current,
-            );
+      sourcesRef.current.find((source) => source.key === key)?.onError();
+      toast.error(
+        key === "original"
+          ? "Could not load original image"
+          : "Could not load image detail",
+        {
+          description: `${
+            error instanceof Error ? error.message : "Image decoding failed."
+          } Keeping the current image.`,
+          action: {
+            label: "Retry",
+            onClick: () =>
+              setRequest((current) =>
+                current.fileId === fileId &&
+                current.requestedKey === key &&
+                current.failedUrl === url
+                  ? {
+                      ...current,
+                      failedUrl: null,
+                      attempt: current.attempt + 1,
+                    }
+                  : current,
+              ),
           },
         },
-      });
+      );
     };
     image.decoding = "async";
     image.onload = () => {
       if (!isCurrent() || decoding) return;
       decoding = true;
-      optionsRef.current.onOriginalLoad();
-      const showOriginal = () => {
+      sourcesRef.current.find((source) => source.key === key)?.onLoad();
+      const showImage = () => {
         if (!isCurrent()) return;
-        setOriginal((current) =>
-          current.fileId === fileId
-            ? { ...current, readyUrl: originalUrl, failedUrl: null }
+        setRequest((current) =>
+          current.fileId === fileId && current.requestedKey === key
+            ? { ...current, readyKey: key, readyUrl: url, failedUrl: null }
             : current,
         );
       };
       if (typeof image.decode === "function")
-        void image.decode().then(showOriginal, fail);
-      else showOriginal();
+        void image.decode().then(showImage, fail);
+      else showImage();
     };
-    image.onerror = () =>
-      fail(new Error("The original image could not be loaded."));
-    image.src = originalUrl;
+    image.onerror = () => fail(new Error("The image could not be loaded."));
+    image.src = url;
     return () => {
       cancelled = true;
       image.onload = null;
@@ -185,24 +252,31 @@ export function useProgressiveImageSource(options: ProgressiveImageOptions) {
     };
   }, [
     fileId,
-    originalUrl,
+    targetKey,
+    targetUrl,
     hasOptimizedImage,
-    requested,
     enabled,
     ready,
-    original.attempt,
+    request.attempt,
+    requestToken,
   ]);
 
+  const selected = hasOptimizedImage
+    ? (readySource ?? optimizedImage)
+    : sources[sources.length - 1];
   return {
-    url: hasOptimizedImage && !ready ? optimizedImage.url : originalUrl,
-    isOptimized: hasOptimizedImage && !ready,
-    originalReady: hasOptimizedImage && ready,
-    isOriginalLoading:
+    url: selected.url,
+    onLoad: selected.onLoad,
+    onError: selected.onError,
+    isOptimized: hasOptimizedImage && readySource?.key !== "original",
+    originalReady: hasOptimizedImage && readySource?.key === "original",
+    decodedReady: hasOptimizedImage && !!readySource,
+    isDetailLoading:
       hasOptimizedImage &&
-      requested &&
+      !!target &&
       enabled &&
       !ready &&
-      original.failedUrl !== originalUrl,
+      request.failedUrl !== target.url,
     requestDetail,
     requestOriginal,
   };

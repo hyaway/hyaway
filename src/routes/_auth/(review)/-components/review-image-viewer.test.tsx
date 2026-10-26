@@ -14,6 +14,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ReviewImageViewer } from "./review-image-viewer";
 import type * as MotionModule from "motion/react";
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
+import { getImageDetailCheckpointDimensions } from "@/lib/optimize-image-settings";
 
 const { notifyError } = vi.hoisted(() => ({ notifyError: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: notifyError } }));
@@ -30,6 +31,23 @@ vi.mock("@/hooks/use-url-with-api-key", () => {
     RenderFormat: { WEBP: 33 },
     useFullFileIdUrl: (id: number) => source(`/original/${id}.png`),
     useThumbnailUrl: (id: number) => source(`/thumbnail/${id}.jpg`),
+    useImageDetailCheckpoints: (
+      id: number,
+      width: number,
+      height: number,
+      preview?: { width?: number; height?: number },
+    ) =>
+      getImageDetailCheckpointDimensions(
+        width,
+        height,
+        preview?.width,
+        preview?.height,
+      ).map((dimensions) => ({
+        ...source(
+          `/checkpoint/${id}/${dimensions.key}.webp?width=${dimensions.width}&height=${dimensions.height}&quality=101`,
+        ),
+        ...dimensions,
+      })),
     useRenderFileIdUrl: (
       id: number,
       options: {
@@ -206,6 +224,80 @@ test("isolates image layers beneath sibling status, rating, and decision overlay
   expect(root.classList.contains("isolate")).toBe(true);
 });
 
+test.each([true, false])(
+  "maps Review preview quality 100 to lossless without changing lower settings (top=%s)",
+  async (isTop) => {
+    const { image } = setup({ isTop });
+    await tick();
+    expect(image.getAttribute("src")).toContain("quality=72");
+    act(() => actions.setRenderQuality(100));
+    expect(image.getAttribute("src")).toContain("quality=101");
+    act(() => actions.setRenderQuality(99));
+    expect(image.getAttribute("src")).toContain("quality=99");
+    expect(originals).toHaveLength(0);
+  },
+);
+
+test("also honors maximum-quality lossless rendering for Review project files", async () => {
+  const { image } = setup({
+    mime: "application/x-krita",
+    width: 800,
+    height: 600,
+  });
+  await tick();
+  act(() => actions.setRenderQuality(100));
+  expect(image.getAttribute("src")).toContain(
+    "width=800&height=600&quality=101",
+  );
+  act(() => actions.setRenderQuality(72));
+  expect(image.getAttribute("src")).toContain("quality=72");
+});
+
+test("uses bounded lossless detail before the original without changing zoom or pan", async () => {
+  const { root, image } = setup({ width: 15000, height: 14335, size: 1 });
+  fireEvent.load(image);
+  await tick();
+  expect(image.getAttribute("src")).toContain("/render/");
+  expect(originals).toHaveLength(0);
+  fireEvent.wheel(root, { deltaY: -1500, clientX: 200, clientY: 250 });
+  await tick();
+  expect(originals[0].getAttribute("src")).toContain(
+    "/checkpoint/42/half.webp",
+  );
+  expect(originals[0].getAttribute("src")).toContain("quality=101");
+  const dimensions = new URL(originals[0].src).searchParams;
+  expect(
+    Number(dimensions.get("width")) * Number(dimensions.get("height")) * 4,
+  ).toBeLessThanOrEqual(50 * 1024 * 1024);
+  const pose = () => ({
+    width: image.style.width,
+    height: image.style.height,
+    transform: image.style.transform,
+  });
+  const before = pose();
+  await finishOriginal();
+  fireEvent.load(image);
+  expect(image.getAttribute("src")).toContain("/checkpoint/");
+  expect(pose()).toEqual(before);
+  fireEvent.wheel(root, { deltaY: -600, clientX: 200, clientY: 250 });
+  await tick();
+  expect(originals[1].getAttribute("src")).toBe("/original/42.png");
+  const zoomed = pose();
+  await finishOriginal(1);
+  fireEvent.load(image);
+  expect(image.getAttribute("src")).toBe("/original/42.png");
+  expect(pose()).toEqual(zoomed);
+});
+
+test("O bypasses the intermediate even for a massive bitmap", async () => {
+  const { image } = setup({ width: 15000, height: 14335 });
+  fireEvent.load(image);
+  await tick();
+  fireEvent.keyDown(window, { key: "o" });
+  expect(originals).toHaveLength(1);
+  expect(originals[0].getAttribute("src")).toBe("/original/42.png");
+});
+
 test("automatically upgrades a zoomed top card without changing original-coordinate sizing or anchored pan", async () => {
   const { root, image } = setup();
   fireEvent.load(image);
@@ -358,22 +450,23 @@ test("keeps O upgrade-only and shows only transient original loading feedback", 
     screen.queryByRole("button", { name: "Load original image (O)" }),
   ).toBeNull();
   expect(
-    screen.queryByRole("status", { name: "Loading full-size image" }),
+    screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();
   fireEvent.keyDown(window, { key: "o" });
   fireEvent.keyDown(window, { key: "o" });
   expect(originals).toHaveLength(1);
   expect(
-    screen.getAllByRole("status", { name: "Loading full-size image" }),
+    screen.getAllByRole("status", { name: "Loading image detail" }),
   ).toHaveLength(1);
   const loading = screen.getByRole("status", {
-    name: "Loading full-size image",
+    name: "Loading image detail",
   });
   expect(loading.parentElement).toBe(root);
   expect(loading.classList.contains("absolute")).toBe(true);
   expect(loading.classList.contains("pointer-events-none")).toBe(true);
-  expect(loading.classList.contains("bottom-0")).toBe(true);
-  expect(loading.classList.contains("h-0.5")).toBe(true);
+  expect(loading.classList.contains("inset-0")).toBe(true);
+  expect(loading.classList.contains("ring-6")).toBe(true);
+  expect(loading.classList.contains("ring-inset")).toBe(true);
   expect(loading.children).toHaveLength(0);
   expect(loading.getAttribute("aria-valuenow")).toBeNull();
   await finishOriginal();
@@ -382,7 +475,7 @@ test("keeps O upgrade-only and shows only transient original loading feedback", 
   expect(originals).toHaveLength(1);
   expect(image.getAttribute("src")).toBe("/original/42.png");
   expect(
-    screen.queryByRole("status", { name: "Loading full-size image" }),
+    screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();
   expect(
     screen.queryByRole("button", { name: "Original image loaded" }),
@@ -403,13 +496,13 @@ test("does not request originals for background cards and cancels unfinished upg
   await tick();
   fireEvent.keyDown(window, { key: "o" });
   expect(
-    screen.getByRole("status", { name: "Loading full-size image" }),
+    screen.getByRole("status", { name: "Loading image detail" }),
   ).not.toBeNull();
   fireEvent.load(originals[0]);
   rerender(<ReviewImageViewer {...props} isTop={false} />);
   expect(originals[0].getAttribute("src")).toBeNull();
   expect(
-    screen.queryByRole("status", { name: "Loading full-size image" }),
+    screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();
   await act(() => {
     finishDecodes[0]();
@@ -510,16 +603,16 @@ test("keeps an optimized card usable after an original fails and allows O to ret
   expect(props.onError).not.toHaveBeenCalled();
   expect(image.getAttribute("src")).toContain("/render/");
   expect(
-    screen.queryByRole("status", { name: "Loading full-size image" }),
+    screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();
   fireEvent.keyDown(window, { key: "o" });
   expect(originals).toHaveLength(2);
   expect(
-    screen.getByRole("status", { name: "Loading full-size image" }),
+    screen.getByRole("status", { name: "Loading image detail" }),
   ).not.toBeNull();
   await finishOriginal(1);
   expect(image.getAttribute("src")).toBe("/original/42.png");
   expect(
-    screen.queryByRole("status", { name: "Loading full-size image" }),
+    screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();
 });
