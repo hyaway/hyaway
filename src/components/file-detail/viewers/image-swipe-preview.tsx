@@ -214,7 +214,10 @@ export function ImageSwipePreview({
             <BlurhashCanvas
               data-swipe-blurhash=""
               blurhash={metadata.blurhash}
-              className="block size-full object-fill select-none"
+              className={cn(
+                "block size-full object-fill select-none",
+                !unavailable && "motion-safe:animate-blurhash-pulse",
+              )}
             />
           )}
         </div>

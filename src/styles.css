@@ -169,6 +169,18 @@
 }
 
 @theme inline {
+  --animate-blurhash-pulse: blurhash-pulse 2s ease-in-out infinite;
+
+  @keyframes blurhash-pulse {
+    0%,
+    100% {
+      filter: brightness(1);
+    }
+    50% {
+      filter: brightness(0.9);
+    }
+  }
+
   --font-sans: "JetBrains Mono Variable", monospace;
   --font-mono: "JetBrains Mono Variable", monospace;
   --font-serif: "JetBrains Mono Variable", monospace;

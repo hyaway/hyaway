@@ -140,6 +140,8 @@ For a fixed-size media preview, `@container-size` on the preview canvas exposes 
 
 Use [useBlurhashReveal](../../../src/hooks/use-blurhash-reveal.ts) to keep a cold image's fitted placeholder over the bitmap until decoding finishes, then apply `opacity-0 transition-opacity duration-100 motion-reduce:transition-none` to the placeholder. Keep the main image unfiltered and do not animate its opacity. The hook removes the placeholder after 100 ms and cancels stale timers on source changes. Cached pixels and predecoded upgrades bypass the dissolve; do not render a blurhash at all for a cached bitmap while a repeated decode is pending. This is a loading handoff, not a general image-navigation animation.
 
+While loading, apply `motion-safe:animate-blurhash-pulse` to the canvas itself. Its two-second ease-in-out cycle changes brightness between 100% and 90%, keeping the canvas fully opaque. Keep this animation separate from the wrapper's opacity dissolve so it cannot override the reveal; let it continue through the short dissolve to avoid a brightness reset. Remove the pulse on error fallbacks. Reduced motion disables the pulse, and neither the bitmap nor the rest of the card is animated.
+
 ### Entry Animations with `starting:`
 
 Use Tailwind's `starting:` variant for entry animations instead of raw CSS `@starting-style`. This applies initial styles that animate to final values when the element enters the DOM.

@@ -185,7 +185,12 @@ test.each([
       expect(blurhash.width).toBe(32);
       expect(blurhash.height).toBe(32);
       expect(blurhash.classList.contains("object-fill")).toBe(true);
+      expect(
+        blurhash.classList.contains("motion-safe:animate-blurhash-pulse"),
+      ).toBe(true);
+      expect(image.className).not.toContain("animate-blurhash-pulse");
       const placeholder = blurhash.parentElement;
+      expect(placeholder?.className).not.toContain("animate-blurhash-pulse");
       expect(placeholder?.style.width).toBe(image.style.width);
       expect(placeholder?.style.height).toBe(image.style.height);
       expect(placeholder?.style.backgroundColor).toBe(
@@ -202,6 +207,9 @@ test.each([
         return decoded;
       });
       expect(placeholder?.classList.contains("opacity-0")).toBe(true);
+      expect(
+        blurhash.classList.contains("motion-safe:animate-blurhash-pulse"),
+      ).toBe(true);
       expect(placeholder?.classList.contains("duration-100")).toBe(true);
       expect(
         placeholder?.classList.contains("motion-reduce:transition-none"),
@@ -229,6 +237,9 @@ test("retains the blurhash and surfaces an error when the full preview fails", (
     true,
   );
   expect(container.querySelector("[data-swipe-blurhash]")).not.toBeNull();
+  expect(
+    container.querySelector("[data-swipe-blurhash]")?.className,
+  ).not.toContain("animate-blurhash-pulse");
 });
 
 test("removes the blurhash after a cached full image is ready", async () => {

@@ -1192,7 +1192,10 @@ export function ReviewImageViewer({
             <BlurhashCanvas
               data-review-blurhash=""
               blurhash={blurhash}
-              className="block size-full object-fill select-none"
+              className={cn(
+                "block size-full object-fill select-none",
+                failedUrl !== fileUrl && "motion-safe:animate-blurhash-pulse",
+              )}
             />
           )}
         </motion.div>

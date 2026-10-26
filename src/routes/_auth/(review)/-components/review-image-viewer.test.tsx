@@ -214,6 +214,13 @@ test("shows a fitted blurhash and optimized preview without requesting a thumbna
   expect(blurhash?.width).toBe(32);
   expect(blurhash?.height).toBe(32);
   expect(blurhash?.classList.contains("object-fill")).toBe(true);
+  expect(
+    blurhash?.classList.contains("motion-safe:animate-blurhash-pulse"),
+  ).toBe(true);
+  expect(image.className).not.toContain("animate-blurhash-pulse");
+  expect(blurhash?.parentElement?.className).not.toContain(
+    "animate-blurhash-pulse",
+  );
   expect(blurhash?.parentElement?.className).toContain("z-10");
   expect(blurhash?.parentElement?.style.width).toBe(image.style.width);
   expect(blurhash?.parentElement?.style.height).toBe(image.style.height);
@@ -265,6 +272,9 @@ test.each([true, false])(
     fireEvent.error(image);
     expect(screen.getByText("Preview unavailable")).not.toBeNull();
     expect(root.querySelector("[data-review-blurhash]")).not.toBeNull();
+    expect(
+      root.querySelector("[data-review-blurhash]")?.className,
+    ).not.toContain("animate-blurhash-pulse");
   },
 );
 
