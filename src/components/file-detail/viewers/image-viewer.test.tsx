@@ -394,6 +394,7 @@ test.each(["theater", "fullscreen"])(
     fireEvent.doubleClick(wrapper);
     await act(() => vi.advanceTimersByTimeAsync(400));
     expect(originals).toHaveLength(1);
+    await act(() => vi.advanceTimersByTimeAsync(200));
     const loading = screen.getByRole("status", {
       name: "Loading image detail",
     });
@@ -498,6 +499,10 @@ test.each(["click", "keyboard", "default"])(
     expect(stageSize.width).toBeLessThan(2200);
     expect(originals).toHaveLength(1);
     expect(image.getAttribute("src")).toBe("/optimized.webp");
+    expect(
+      screen.queryByRole("status", { name: "Loading image detail" }),
+    ).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(200));
     const loading = screen.getByRole("status", {
       name: "Loading image detail",
     });
@@ -518,7 +523,7 @@ test.each(["click", "keyboard", "default"])(
   },
 );
 
-test("requests the next original when navigating with inline expansion active", () => {
+test("requests the next original when navigating with inline expansion active", async () => {
   act(() => viewerSettings.setStartExpanded(true));
   const { props, originals, rerender } = progressiveViewer();
   expect(originals).toHaveLength(1);
@@ -534,6 +539,7 @@ test("requests the next original when navigating with inline expansion active", 
   expect(originals).toHaveLength(2);
   expect(originals[0].getAttribute("src")).toBeNull();
   expect(originals[1].getAttribute("src")).toBe("/next.png");
+  await act(() => vi.advanceTimersByTimeAsync(200));
   expect(
     screen.getAllByRole("status", { name: "Loading image detail" }),
   ).toHaveLength(1);
@@ -545,6 +551,22 @@ test("requests the next original when navigating with inline expansion active", 
       optimizedImage={undefined}
     />,
   );
+  expect(
+    screen.queryByRole("status", { name: "Loading image detail" }),
+  ).toBeNull();
+});
+
+test("does not flash a loading outline when expanded-inline detail finishes within 200 ms", async () => {
+  const { originals, finishOriginal } = progressiveViewer();
+  fireEvent.load(screen.getByAltText("File 42"));
+  fireEvent.keyDown(window, { key: "z" });
+  expect(originals).toHaveLength(1);
+  expect(
+    screen.queryByRole("status", { name: "Loading image detail" }),
+  ).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  await finishOriginal();
+  await act(() => vi.advanceTimersByTimeAsync(200));
   expect(
     screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();

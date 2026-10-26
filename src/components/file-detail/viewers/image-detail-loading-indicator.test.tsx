@@ -11,6 +11,7 @@ const disconnect = vi.fn();
 const frames: Array<FrameRequestCallback> = [];
 
 beforeEach(() => {
+  vi.useFakeTimers();
   imageBounds = new DOMRect(250, 180, 800, 2000);
   frames.length = 0;
   vi.clearAllMocks();
@@ -36,12 +37,17 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 test("uses an inset outline without filling the image or intercepting input", () => {
   render(<ImageDetailLoadingIndicator />);
+  expect(screen.queryByRole("status")).toBeNull();
+  act(() => vi.advanceTimersByTime(199));
+  expect(screen.queryByRole("status")).toBeNull();
+  act(() => vi.advanceTimersByTime(1));
   const outline = screen.getByRole("status", { name: "Loading image detail" });
   expect(outline.classList.contains("inset-0")).toBe(true);
   expect(outline.classList.contains("ring-6")).toBe(true);
@@ -57,6 +63,8 @@ test("fits all four edges to the visible image area when expanded content scroll
       <ImageDetailLoadingIndicator fixed />
     </div>,
   );
+  expect(container.querySelector("[data-loading-outline]")).toBeNull();
+  act(() => vi.advanceTimersByTime(200));
   const outline = container.querySelector<HTMLElement>(
     "[data-loading-outline]",
   );
@@ -86,4 +94,39 @@ test("fits all four edges to the visible image area when expanded content scroll
   expect(outline.style.display).toBe("none");
   unmount();
   expect(disconnect).toHaveBeenCalledOnce();
+});
+
+test("never displays feedback for a short load and gives each new load a fresh delay", () => {
+  function PendingImage({ loading }: { loading: boolean }) {
+    return loading ? <ImageDetailLoadingIndicator /> : null;
+  }
+  const { rerender } = render(<PendingImage loading />);
+  act(() => vi.advanceTimersByTime(199));
+  rerender(<PendingImage loading={false} />);
+  expect(vi.getTimerCount()).toBe(0);
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.queryByRole("status")).toBeNull();
+
+  rerender(<PendingImage loading />);
+  act(() => vi.advanceTimersByTime(199));
+  expect(screen.queryByRole("status")).toBeNull();
+  act(() => vi.advanceTimersByTime(1));
+  expect(
+    screen.getByRole("status", { name: "Loading image detail" }),
+  ).not.toBeNull();
+  rerender(<PendingImage loading={false} />);
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+test("does not start viewport measurement or scroll observers for a short expanded load", () => {
+  const { unmount } = render(
+    <div>
+      <ImageDetailLoadingIndicator fixed />
+    </div>,
+  );
+  act(() => vi.advanceTimersByTime(199));
+  unmount();
+  expect(HTMLElement.prototype.getBoundingClientRect).not.toHaveBeenCalled();
+  expect(disconnect).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(0);
 });

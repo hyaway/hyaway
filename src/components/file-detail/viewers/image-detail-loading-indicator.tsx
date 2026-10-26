@@ -1,11 +1,12 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const OUTLINE_CLASS =
   "ring-primary/70 ring-6 ring-inset motion-safe:animate-pulse";
+const LOADING_INDICATOR_DELAY_MS = 200;
 
 export function ImageDetailLoadingIndicator({
   fixed = false,
@@ -14,6 +15,15 @@ export function ImageDetailLoadingIndicator({
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const outlineRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setVisible(true),
+      LOADING_INDICATOR_DELAY_MS,
+    );
+    return () => clearTimeout(timer);
+  }, []);
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
@@ -60,7 +70,9 @@ export function ImageDetailLoadingIndicator({
       window.removeEventListener("scroll", schedule, true);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [fixed]);
+  }, [fixed, visible]);
+
+  if (!visible) return null;
 
   return (
     <div

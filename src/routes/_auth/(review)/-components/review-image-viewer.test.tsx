@@ -455,6 +455,10 @@ test("keeps O upgrade-only and shows only transient original loading feedback", 
   fireEvent.keyDown(window, { key: "o" });
   fireEvent.keyDown(window, { key: "o" });
   expect(originals).toHaveLength(1);
+  expect(screen.queryByRole("status")).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(199));
+  expect(screen.queryByRole("status")).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(1));
   expect(
     screen.getAllByRole("status", { name: "Loading image detail" }),
   ).toHaveLength(1);
@@ -495,6 +499,7 @@ test("does not request originals for background cards and cancels unfinished upg
   rerender(<ReviewImageViewer {...props} isTop={true} />);
   await tick();
   fireEvent.keyDown(window, { key: "o" });
+  await act(() => vi.advanceTimersByTimeAsync(200));
   expect(
     screen.getByRole("status", { name: "Loading image detail" }),
   ).not.toBeNull();
@@ -608,10 +613,31 @@ test("keeps an optimized card usable after an original fails and allows O to ret
   fireEvent.keyDown(window, { key: "o" });
   expect(originals).toHaveLength(2);
   expect(
+    screen.queryByRole("status", { name: "Loading image detail" }),
+  ).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(200));
+  expect(
     screen.getByRole("status", { name: "Loading image detail" }),
   ).not.toBeNull();
   await finishOriginal(1);
   expect(image.getAttribute("src")).toBe("/original/42.png");
+  expect(
+    screen.queryByRole("status", { name: "Loading image detail" }),
+  ).toBeNull();
+});
+
+test("keeps fast Review detail upgrades quiet without delaying their image requests", async () => {
+  const { image } = setup();
+  fireEvent.load(image);
+  await tick();
+  fireEvent.keyDown(window, { key: "o" });
+  expect(originals).toHaveLength(1);
+  expect(
+    screen.queryByRole("status", { name: "Loading image detail" }),
+  ).toBeNull();
+  await finishOriginal();
+  expect(image.getAttribute("src")).toBe("/original/42.png");
+  await act(() => vi.advanceTimersByTimeAsync(200));
   expect(
     screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();
