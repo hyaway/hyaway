@@ -177,7 +177,7 @@
       filter: brightness(1);
     }
     50% {
-      filter: brightness(0.9);
+      filter: brightness(0.95);
     }
   }
 
