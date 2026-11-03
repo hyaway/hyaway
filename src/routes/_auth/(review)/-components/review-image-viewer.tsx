@@ -229,6 +229,7 @@ export function ReviewImageViewer({
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
   const scaleMotion = useMotionValue(1);
+  const settleZoomDetailRef = useRef(false);
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
@@ -310,9 +311,24 @@ export function ReviewImageViewer({
 
   // Check if at fit scale
   const isAtFit = zoomScale === fitScale;
+  const scheduleZoomDetail = useCallback(() => {
+    const scale = scaleMotion.get();
+    imageSource.scheduleDetail(scale, scale !== fitScale);
+  }, [scaleMotion, fitScale, imageSource.scheduleDetail]);
   useEffect(() => {
-    if (isTop && !isAtFit) imageSource.requestDetail(zoomScale, true);
-  }, [isTop, isAtFit, zoomScale, imageSource.requestDetail]);
+    if (!isTop) return;
+    if (settleZoomDetailRef.current)
+      imageSource.scheduleDetail(zoomScale, !isAtFit);
+    else if (!isAtFit) imageSource.requestDetail(zoomScale, true);
+    else imageSource.cancelScheduledDetail();
+  }, [
+    isTop,
+    isAtFit,
+    zoomScale,
+    imageSource.requestDetail,
+    imageSource.scheduleDetail,
+    imageSource.cancelScheduledDetail,
+  ]);
 
   const dragConstraints = useMemo(() => {
     if (
@@ -386,6 +402,7 @@ export function ReviewImageViewer({
           break;
         case "o":
           e.preventDefault();
+          settleZoomDetailRef.current = false;
           imageSource.requestOriginal();
           break;
       }
@@ -742,9 +759,11 @@ export function ReviewImageViewer({
       const anchorY = e.clientY - rect.top;
 
       // Skip drag update when actively dragging so image stays "grabbed"
+      settleZoomDetailRef.current = true;
       adjustZoom(delta, anchorX, anchorY, isDragging);
+      if (scaleMotion.get() !== currentScale) scheduleZoomDetail();
     },
-    [isTop, scaleMotion, adjustZoom, isDragging],
+    [isTop, scaleMotion, adjustZoom, isDragging, scheduleZoomDetail],
   );
 
   // Wheel zoom handler for container (closest edge anchor)
@@ -772,9 +791,11 @@ export function ReviewImageViewer({
       const anchorX = Math.max(imgLeft, Math.min(imgRight, cursorX));
       const anchorY = Math.max(imgTop, Math.min(imgBottom, cursorY));
 
+      settleZoomDetailRef.current = true;
       adjustZoom(delta, anchorX, anchorY);
+      if (scaleMotion.get() !== currentScale) scheduleZoomDetail();
     },
-    [isTop, scaleMotion, adjustZoom],
+    [isTop, scaleMotion, adjustZoom, scheduleZoomDetail],
   );
 
   // Attach wheel handlers with { passive: false } so preventDefault() works.
@@ -814,6 +835,7 @@ export function ReviewImageViewer({
   // Smart zoom toggle: if zoomed → fit, if at fit → zoom in (matching file detail viewer)
   const toggleSmartZoom = useCallback(() => {
     if (!isTop || naturalSize.width === 0) return;
+    settleZoomDetailRef.current = false;
 
     const currentScale = scaleMotion.get();
     const isZoomedIn = currentScale > fitScale * (1 + SCALE_TOLERANCE);
@@ -821,11 +843,13 @@ export function ReviewImageViewer({
     if (isZoomedIn) {
       // Zoomed in → return to fit
       setZoomMode("fit");
+      imageSource.cancelScheduledDetail();
       smoothCenterImage();
     } else {
       const targetScale = Math.min(MAX_ZOOM, fitScale * 2);
       scaleMotion.set(targetScale);
       setZoomMode(targetScale);
+      imageSource.requestDetail(targetScale, true);
       dragX.stop();
       dragY.stop();
       dragX.set(0);
@@ -841,6 +865,8 @@ export function ReviewImageViewer({
     dragX,
     dragY,
     showZoomIndicator,
+    imageSource.cancelScheduledDetail,
+    imageSource.requestDetail,
   ]);
 
   const handlePointerDown = useCallback(
@@ -973,10 +999,12 @@ export function ReviewImageViewer({
 
       if (Math.abs(delta) > 0.0005) {
         // Gestures should not snap to 1x
+        settleZoomDetailRef.current = true;
         adjustZoom(delta, centerX, centerY, false, false);
+        if (scaleMotion.get() !== currentScale) scheduleZoomDetail();
       }
     },
-    [isTop, adjustZoom, minZoom, scaleMotion],
+    [isTop, adjustZoom, minZoom, scaleMotion, scheduleZoomDetail],
   );
 
   const handlePointerUpOrCancel = useCallback(

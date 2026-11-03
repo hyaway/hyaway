@@ -93,6 +93,144 @@ async function finishImage(index: number) {
   });
 }
 
+test("waits exactly 150 ms before starting a scheduled detail load", () => {
+  const { result } = setup();
+  act(() => result.current.scheduleDetail(0.8));
+  expect(result.current.isDetailLoading).toBe(false);
+  act(() => vi.advanceTimersByTime(149));
+  expect(images).toHaveLength(0);
+  act(() => vi.advanceTimersByTime(1));
+  expect(images).toHaveLength(1);
+  expect(result.current.isDetailLoading).toBe(true);
+});
+
+test("loads only the latest settled level rather than the highest transient demand", () => {
+  const { result } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.scheduleDetail(0.3, true));
+  act(() => vi.advanceTimersByTime(100));
+  act(() => result.current.scheduleDetail(1, true));
+  act(() => vi.advanceTimersByTime(100));
+  act(() => result.current.scheduleDetail(0.4, true));
+  act(() => vi.advanceTimersByTime(149));
+  expect(images).toHaveLength(0);
+  act(() => vi.advanceTimersByTime(1));
+  expect(images).toHaveLength(1);
+  expect(images[0].getAttribute("src")).toBe("/half.webp");
+});
+
+test("drops a queued upgrade when zoom returns within the preview budget", () => {
+  const { result } = setup();
+  act(() => result.current.scheduleDetail(1));
+  act(() => vi.advanceTimersByTime(100));
+  act(() => result.current.scheduleDetail(0.1));
+  act(() => vi.advanceTimersByTime(150));
+  expect(images).toHaveLength(0);
+});
+
+test("does not postpone settled loading for unchanged scale notifications", () => {
+  const { result } = setup();
+  act(() => result.current.scheduleDetail(1));
+  act(() => vi.advanceTimersByTime(100));
+  act(() => result.current.scheduleDetail(1));
+  act(() => vi.advanceTimersByTime(50));
+  expect(images).toHaveLength(1);
+});
+
+test("does not start a second quiet period for a delayed duplicate zoom notification", async () => {
+  const { result } = setup();
+  act(() => result.current.scheduleDetail(1));
+  act(() => vi.advanceTimersByTime(150));
+  act(() => result.current.scheduleDetail(1));
+  await finishImage(0);
+  expect(result.current.url).toBe("/original-42.png");
+});
+
+test.each(["navigation", "demotion", "unmount"])(
+  "cancels queued requests on %s",
+  (event) => {
+    const { result, options, rerender, unmount } = setup();
+    act(() => result.current.scheduleDetail(1));
+    if (event === "navigation") rerender({ ...options, fileId: 43 });
+    else if (event === "demotion") rerender({ ...options, enabled: false });
+    else unmount();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(images).toHaveLength(0);
+  },
+);
+
+test("O bypasses the wait and prevents queued levels from starting later", () => {
+  const { result } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.scheduleDetail(0.3, true));
+  act(() => vi.advanceTimersByTime(100));
+  act(() => result.current.requestOriginal());
+  expect(images[0].getAttribute("src")).toBe("/original-42.png");
+  act(() => vi.advanceTimersByTime(1000));
+  expect(images).toHaveLength(1);
+});
+
+test("explicit detail commands use their own target immediately, not an earlier queued target", () => {
+  const { result } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.scheduleDetail(1));
+  act(() => result.current.requestDetail(0.3, true));
+  expect(images[0].getAttribute("src")).toBe("/half.webp");
+  act(() => vi.advanceTimersByTime(1000));
+  expect(images).toHaveLength(1);
+});
+
+test("holds a decoded source handoff until a new zoom gesture settles", async () => {
+  const { result } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.requestDetail(0.3));
+  act(() => result.current.scheduleDetail(0.4));
+  await finishImage(0);
+  expect(result.current.url).toBe("/optimized-42.webp");
+  act(() => vi.advanceTimersByTime(149));
+  expect(result.current.url).toBe("/optimized-42.webp");
+  act(() => vi.advanceTimersByTime(1));
+  expect(result.current.url).toBe("/half.webp");
+  expect(images).toHaveLength(1);
+});
+
+test("does not install a decoded lower level that the final zoom has already outgrown", async () => {
+  const { result } = setup({
+    checkpoints: [detailCheckpoint("half", 2000, 1000)],
+  });
+  act(() => result.current.requestDetail(0.3));
+  act(() => result.current.scheduleDetail(1));
+  await finishImage(0);
+  act(() => vi.advanceTimersByTime(150));
+  expect(result.current.url).toBe("/optimized-42.webp");
+  expect(images[1].getAttribute("src")).toBe("/original-42.png");
+  await finishImage(1);
+  expect(result.current.url).toBe("/original-42.png");
+});
+
+test("clears queued detail on explicit Fit without starting a load", () => {
+  const { result } = setup();
+  act(() => result.current.scheduleDetail(1));
+  act(() => result.current.cancelScheduledDetail());
+  act(() => vi.advanceTimersByTime(1000));
+  expect(images).toHaveLength(0);
+});
+
+test("does not automatically retry a failed level when zoom settles again", () => {
+  const { result } = setup();
+  act(() => result.current.requestOriginal());
+  fireEvent.error(images[0]);
+  act(() => result.current.scheduleDetail(1));
+  act(() => vi.advanceTimersByTime(150));
+  expect(images).toHaveLength(1);
+  act(() => notifyError.mock.lastCall?.[1].action.onClick());
+  expect(images).toHaveLength(2);
+});
+
 test("stays optimized at fit and does not load the original on an idle timer", () => {
   const { result } = setup();
   act(() => {

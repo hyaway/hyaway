@@ -3,7 +3,9 @@
 
 import { expect, test } from "vitest";
 import {
-  MASSIVE_IMAGE_BITMAP_BYTES,
+  IMAGE_DETAIL_CHECKPOINTS,
+  IMAGE_OPTIMIZE_BITMAP_THRESHOLD_BYTES,
+  MB_IN_BYTES,
   getContainedImageStyle,
   getImageDetailCheckpointDimensions,
   getOptimizedRenderDimensions,
@@ -11,44 +13,43 @@ import {
 } from "./optimize-image-settings";
 
 test("uses strict encoded-size or decoded-bitmap eligibility independently", () => {
-  expect(shouldOptimizeImage(1, 5120, 2560, 20)).toBe(false);
-  expect(shouldOptimizeImage(1, 5120, 2561, 20)).toBe(true);
+  expect(shouldOptimizeImage(1, 4096, 2048, 20)).toBe(false);
+  expect(shouldOptimizeImage(1, 4096, 2049, 20)).toBe(true);
   expect(shouldOptimizeImage(null, 15000, 14335, 20)).toBe(true);
   expect(shouldOptimizeImage(100 * 1024 * 1024, 3200, 4000, 20)).toBe(true);
-  expect(shouldOptimizeImage(0, 100, 100000, 20)).toBe(false);
+  expect(shouldOptimizeImage(0, 100, 80000, 20)).toBe(false);
+  expect(IMAGE_OPTIMIZE_BITMAP_THRESHOLD_BYTES).toBe(32 * MB_IN_BYTES);
 });
 
 test.each([
-  { width: 5000, height: 7680, expected: { width: 2500, height: 3840 } },
-  { width: 4050, height: 7500, expected: { width: 2025, height: 3750 } },
-  { width: 4820, height: 10192, expected: { width: 2410, height: 5096 } },
+  { width: 5000, height: 7680 },
+  { width: 4050, height: 7500 },
+  { width: 4820, height: 10192 },
   { width: 15000, height: 14335 },
   { width: 12031, height: 9866 },
   { width: 100000000, height: 1 },
-])(
-  "bounds detail checkpoints for $width x $height",
-  ({ width, height, expected }) => {
-    const [checkpoint] = getImageDetailCheckpointDimensions(
-      width,
-      height,
-      1,
-      1,
+])("bounds detail checkpoints for $width x $height", ({ width, height }) => {
+  const checkpoints = getImageDetailCheckpointDimensions(width, height, 1, 1);
+  expect(checkpoints.length).toBeGreaterThan(0);
+  let previousPixels = 1;
+  for (const checkpoint of checkpoints) {
+    const policy = IMAGE_DETAIL_CHECKPOINTS.find(
+      ({ key }) => key === checkpoint.key,
     );
-    expect(checkpoint).toBeDefined();
-    expect(checkpoint.width * checkpoint.height * 4).toBeLessThanOrEqual(
-      MASSIVE_IMAGE_BITMAP_BYTES,
-    );
-    expect(checkpoint.width).toBeLessThanOrEqual(Math.max(1, width * 0.5));
-    expect(checkpoint.height).toBeLessThanOrEqual(Math.max(1, height * 0.5));
+    if (!policy) throw new Error("Unknown checkpoint");
+    const pixels = checkpoint.width * checkpoint.height;
+    expect(pixels * 4).toBeLessThanOrEqual(policy.maxBitmapBytes);
+    expect(pixels).toBeGreaterThanOrEqual(previousPixels * 1.25);
+    expect(pixels).toBeLessThanOrEqual(width * height * 0.8);
     expect(Math.max(checkpoint.width, checkpoint.height)).toBeLessThanOrEqual(
       16383,
     );
-    if (expected) expect(checkpoint).toMatchObject(expected);
-  },
-);
+    previousPixels = pixels;
+  }
+});
 
-test("omits non-massive, missing, and already-outgrown checkpoints", () => {
-  expect(getImageDetailCheckpointDimensions(3200, 4000, 100, 100)).toEqual([]);
+test("omits ineligible, missing, and already-outgrown checkpoints", () => {
+  expect(getImageDetailCheckpointDimensions(4000, 2000, 100, 100)).toEqual([]);
   expect(getImageDetailCheckpointDimensions(undefined, 4000, 100, 100)).toEqual(
     [],
   );
@@ -57,13 +58,43 @@ test("omits non-massive, missing, and already-outgrown checkpoints", () => {
   );
 });
 
+test("provides the complete growing ladder for a huge bitmap", () => {
+  expect(
+    getImageDetailCheckpointDimensions(15000, 14335, 1507, 1440).map(
+      ({ key }) => key,
+    ),
+  ).toEqual([16, 32, 64, 128, 256, 512].map((size) => `bitmap-${size}`));
+});
+
+test("admits 32-50 MiB originals and omits checkpoints too close to the original", () => {
+  expect(
+    getImageDetailCheckpointDimensions(3200, 4000, 1152, 1440).map(
+      ({ key }) => key,
+    ),
+  ).toEqual(["bitmap-16", "bitmap-32"]);
+  expect(
+    getImageDetailCheckpointDimensions(5000, 7680, 938, 1440).map(
+      ({ key }) => key,
+    ),
+  ).toEqual(["bitmap-16", "bitmap-32", "bitmap-64"]);
+});
+
+test("skips checkpoints smaller than a high-DPI preview or with marginal pixel gain", () => {
+  expect(
+    getImageDetailCheckpointDimensions(15000, 14335, 3014, 2880)[0].key,
+  ).toBe("bitmap-64");
+  expect(
+    getImageDetailCheckpointDimensions(15000, 14335, 2000, 2000)[0].key,
+  ).toBe("bitmap-32");
+});
+
 test("supports additional ordered checkpoints without introducing a download sequence", () => {
   expect(
     getImageDetailCheckpointDimensions(15000, 14335, 1507, 1440, [
-      { key: "quarter", scale: 0.25, maxBitmapBytes: 25 * 1024 * 1024 },
-      { key: "half", scale: 0.5, maxBitmapBytes: MASSIVE_IMAGE_BITMAP_BYTES },
+      { key: "small", maxBitmapBytes: 20 * MB_IN_BYTES },
+      { key: "large", maxBitmapBytes: 40 * MB_IN_BYTES },
     ]).map(({ key }) => key),
-  ).toEqual(["quarter", "half"]);
+  ).toEqual(["small", "large"]);
 });
 
 test("reserves an aspect-correct image box within both container axes", () => {

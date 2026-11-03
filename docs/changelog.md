@@ -12,6 +12,8 @@ All notable changes to hyAway are documented here.
 
 ### Changed
 
+- Image detail now loads after wheel/pinch zoom settles for 150 ms, using the final zoom level without delaying interaction; explicit commands remain immediate
+- Large images use growing lossless detail checkpoints with 16, 32, 64, 128, 256, and 512 MiB bitmap budgets before the original, skipping unnecessary levels; decoded-size optimization now starts above 32 MiB
 - Review and image-swipe cards show soft blurhash placeholders instead of stretched thumbnails while images load, avoiding extra image-thumbnail requests; video/audio posters and gallery thumbnails are unchanged
 - Cold images emerge from their blurhash with a subtle 100 ms dissolve; cached images and detail upgrades stay instant, and reduced motion disables the transition
 - Blurhash placeholders gently pulse in brightness without transparency while waiting for an image; reduced motion and error fallbacks remain static

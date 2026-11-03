@@ -24,6 +24,7 @@ test("always exposes automatic-loading quality and threshold without source-mode
   render(<ReviewQueueSettings />);
   expect(screen.getByText("Preview quality")).toBeTruthy();
   expect(screen.getByText("Optimize images over")).toBeTruthy();
+  expect(screen.getByText(/decoded bitmaps over 32 MiB/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Original" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Optimized" })).toBeNull();
   expect(screen.getByText(/Large images load progressively/)).toBeTruthy();

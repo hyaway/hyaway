@@ -121,18 +121,43 @@ test("builds lossless checkpoints without prefetching detail or originals", () =
   const { result } = renderHook(() =>
     useImageDetailCheckpoints(42, 15000, 14335, { width: 1507, height: 1440 }),
   );
-  expect(result.current).toHaveLength(1);
-  const source = result.current[0];
-  const url = new URL(source.url);
-  expect(url.searchParams.get("render_quality")).toBe("101");
-  expect(url.searchParams.get("render_format")).toBe("33");
-  expect(url.searchParams.get("width")).toBe(String(source.width));
-  expect(url.searchParams.get("height")).toBe(String(source.height));
-  expect(source.width * source.height * 4).toBeLessThanOrEqual(
-    50 * 1024 * 1024,
-  );
+  const budgets = [16, 32, 64, 128, 256, 512];
+  expect(result.current).toHaveLength(budgets.length);
+  result.current.forEach((source, index) => {
+    const url = new URL(source.url);
+    expect(source.key).toBe(`bitmap-${budgets[index]}`);
+    expect(url.searchParams.get("render_quality")).toBe("101");
+    expect(url.searchParams.get("render_format")).toBe("33");
+    expect(url.searchParams.get("width")).toBe(String(source.width));
+    expect(url.searchParams.get("height")).toBe(String(source.height));
+    expect(source.width * source.height * 4).toBeLessThanOrEqual(
+      budgets[index] * 1024 * 1024,
+    );
+  });
   expect(images).toHaveLength(0);
 });
+
+test.each([
+  { height: 2048, defer: false },
+  { height: 2049, defer: true },
+])(
+  "uses the strict 32 MiB bitmap trigger for 4096 x $height",
+  ({ height, defer }) => {
+    renderSettings.thresholdMB = 20;
+    const { result } = renderHook(() =>
+      useImagePreviewUrl(42, {
+        ...largeImage,
+        width: 4096,
+        height,
+        size: 1,
+      }),
+    );
+    expect(result.current.deferOriginal).toBe(defer);
+    expect(new URL(result.current.url).pathname).toBe(
+      defer ? "/get_files/render" : "/get_files/file",
+    );
+  },
+);
 
 test.each([
   { sizeMB: 0.5, cutoff: 0, defer: true },

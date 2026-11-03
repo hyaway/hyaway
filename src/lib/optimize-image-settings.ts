@@ -8,12 +8,17 @@ export const MAX_OPTIMIZE_SIZE_THRESHOLD_MB = 20;
 export const LOSSLESS_WEBP_RENDER_QUALITY = 101;
 export const VIEWER_OPTIMIZED_RENDER_QUALITY = LOSSLESS_WEBP_RENDER_QUALITY;
 export const IMAGE_DETAIL_RENDER_QUALITY = LOSSLESS_WEBP_RENDER_QUALITY;
-export const MASSIVE_IMAGE_BITMAP_BYTES = 50 * MB_IN_BYTES;
+export const IMAGE_OPTIMIZE_BITMAP_THRESHOLD_BYTES = 32 * MB_IN_BYTES;
 const MAX_WEBP_DIMENSION = 16383;
+const MIN_CHECKPOINT_PIXEL_GAIN = 1.25;
+const MAX_CHECKPOINT_ORIGINAL_PIXEL_RATIO = 0.8;
 
-export const IMAGE_DETAIL_CHECKPOINTS = [
-  { key: "half", scale: 0.5, maxBitmapBytes: MASSIVE_IMAGE_BITMAP_BYTES },
-] as const;
+export const IMAGE_DETAIL_CHECKPOINTS = [16, 32, 64, 128, 256, 512].map(
+  (sizeMB) => ({
+    key: `bitmap-${sizeMB}`,
+    maxBitmapBytes: sizeMB * MB_IN_BYTES,
+  }),
+);
 
 export function shouldOptimizeImage(
   size: number | null | undefined,
@@ -27,7 +32,7 @@ export function shouldOptimizeImage(
       !!height &&
       width > 0 &&
       height > 0 &&
-      width * height * 4 > MASSIVE_IMAGE_BITMAP_BYTES)
+      width * height * 4 > IMAGE_OPTIMIZE_BITMAP_THRESHOLD_BYTES)
   );
 }
 
@@ -38,7 +43,6 @@ export function getImageDetailCheckpointDimensions(
   previewHeight: number | undefined,
   checkpoints: ReadonlyArray<{
     key: string;
-    scale: number;
     maxBitmapBytes: number;
   }> = IMAGE_DETAIL_CHECKPOINTS,
 ) {
@@ -50,14 +54,14 @@ export function getImageDetailCheckpointDimensions(
     !Number.isFinite(width * height) ||
     width <= 0 ||
     height <= 0 ||
-    width * height * 4 <= MASSIVE_IMAGE_BITMAP_BYTES
+    width * height * 4 <= IMAGE_OPTIMIZE_BITMAP_THRESHOLD_BYTES
   )
     return [];
   let previousWidth = previewWidth;
   let previousHeight = previewHeight;
   return checkpoints.flatMap((checkpoint) => {
     const scale = Math.min(
-      checkpoint.scale,
+      1,
       Math.sqrt(checkpoint.maxBitmapBytes / (width * height * 4)),
       MAX_WEBP_DIMENSION / Math.max(width, height),
     );
@@ -72,8 +76,10 @@ export function getImageDetailCheckpointDimensions(
     if (
       renderWidth < previousWidth ||
       renderHeight < previousHeight ||
-      (renderWidth === previousWidth && renderHeight === previousHeight) ||
-      (renderWidth >= width && renderHeight >= height)
+      renderWidth * renderHeight <
+        previousWidth * previousHeight * MIN_CHECKPOINT_PIXEL_GAIN ||
+      renderWidth * renderHeight >
+        width * height * MAX_CHECKPOINT_ORIGINAL_PIXEL_RATIO
     )
       return [];
     previousWidth = renderWidth;

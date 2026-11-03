@@ -188,6 +188,10 @@ async function tick() {
   await act(() => vi.advanceTimersByTimeAsync(50));
 }
 
+async function settleZoom() {
+  await act(() => vi.advanceTimersByTimeAsync(200));
+}
+
 async function finishOriginal(index = 0) {
   fireEvent.load(originals[index]);
   await act(() => {
@@ -339,6 +343,64 @@ test("also honors maximum-quality lossless rendering for Review project files", 
   expect(image.getAttribute("src")).toContain("quality=72");
 });
 
+test("waits for a wheel burst to settle and requests only its final checkpoint", async () => {
+  const { root, image } = setup({ width: 15000, height: 14335, size: 1 });
+  fireEvent.load(image);
+  await tick();
+  const fittedWidth = parseFloat(image.style.width);
+  fireEvent.wheel(root, { deltaY: -1500, clientX: 400, clientY: 300 });
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(parseFloat(image.style.width)).toBeGreaterThan(fittedWidth);
+  expect(originals).toHaveLength(0);
+  fireEvent.wheel(root, { deltaY: -600, clientX: 400, clientY: 300 });
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(originals).toHaveLength(0);
+  fireEvent.wheel(root, { deltaY: 300, clientX: 400, clientY: 300 });
+  await act(() => vi.advanceTimersByTimeAsync(149));
+  expect(originals).toHaveLength(0);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(originals).toHaveLength(1);
+  expect(originals[0].getAttribute("src")).toContain(
+    "/checkpoint/42/bitmap-64.webp",
+  );
+});
+
+test("returning to Fit before the quiet period ends does not load detail", async () => {
+  const { root, image } = setup();
+  fireEvent.load(image);
+  await tick();
+  fireEvent.wheel(root, { deltaY: -800, clientX: 400, clientY: 300 });
+  await act(() => vi.advanceTimersByTimeAsync(50));
+  fireEvent.wheel(root, { deltaY: 2000, clientX: 400, clientY: 300 });
+  await settleZoom();
+  expect(root.dataset.panMode).toBeUndefined();
+  expect(originals).toHaveLength(0);
+});
+
+test("demoting a card clears its queued zoom request", async () => {
+  const { props, root, image, rerender } = setup();
+  fireEvent.load(image);
+  await tick();
+  fireEvent.wheel(root, { deltaY: -800, clientX: 400, clientY: 300 });
+  rerender(<ReviewImageViewer {...props} isTop={false} />);
+  await settleZoom();
+  expect(originals).toHaveLength(0);
+});
+
+test("O starts the original immediately even during an unsettled wheel burst", async () => {
+  const { root, image } = setup({ width: 15000, height: 14335 });
+  fireEvent.load(image);
+  await tick();
+  fireEvent.wheel(root, { deltaY: -100, clientX: 400, clientY: 300 });
+  fireEvent.keyDown(window, { key: "o" });
+  expect(originals).toHaveLength(1);
+  expect(originals[0].getAttribute("src")).toBe("/original/42.png");
+  await finishOriginal();
+  expect(image.getAttribute("src")).toBe("/original/42.png");
+  await settleZoom();
+  expect(originals).toHaveLength(1);
+});
+
 test("uses bounded lossless detail before the original without changing zoom or pan", async () => {
   const { root, image } = setup({ width: 15000, height: 14335, size: 1 });
   fireEvent.load(image);
@@ -346,15 +408,15 @@ test("uses bounded lossless detail before the original without changing zoom or 
   expect(image.getAttribute("src")).toContain("/render/");
   expect(originals).toHaveLength(0);
   fireEvent.wheel(root, { deltaY: -1500, clientX: 200, clientY: 250 });
-  await tick();
+  await settleZoom();
   expect(originals[0].getAttribute("src")).toContain(
-    "/checkpoint/42/half.webp",
+    "/checkpoint/42/bitmap-32.webp",
   );
   expect(originals[0].getAttribute("src")).toContain("quality=101");
   const dimensions = new URL(originals[0].src).searchParams;
   expect(
     Number(dimensions.get("width")) * Number(dimensions.get("height")) * 4,
-  ).toBeLessThanOrEqual(50 * 1024 * 1024);
+  ).toBeLessThanOrEqual(32 * 1024 * 1024);
   const pose = () => ({
     width: image.style.width,
     height: image.style.height,
@@ -366,10 +428,18 @@ test("uses bounded lossless detail before the original without changing zoom or 
   expect(image.getAttribute("src")).toContain("/checkpoint/");
   expect(pose()).toEqual(before);
   fireEvent.wheel(root, { deltaY: -600, clientX: 200, clientY: 250 });
-  await tick();
-  expect(originals[1].getAttribute("src")).toBe("/original/42.png");
+  await settleZoom();
+  expect(originals[1].getAttribute("src")).toContain(
+    "/checkpoint/42/bitmap-128.webp",
+  );
   const zoomed = pose();
   await finishOriginal(1);
+  fireEvent.load(image);
+  expect(image.getAttribute("src")).toContain("/checkpoint/");
+  expect(pose()).toEqual(zoomed);
+  fireEvent.keyDown(window, { key: "o" });
+  expect(originals[2].getAttribute("src")).toBe("/original/42.png");
+  await finishOriginal(2);
   fireEvent.load(image);
   expect(image.getAttribute("src")).toBe("/original/42.png");
   expect(pose()).toEqual(zoomed);
@@ -389,7 +459,7 @@ test("automatically upgrades a zoomed top card without changing original-coordin
   fireEvent.load(image);
   await tick();
   fireEvent.wheel(root, { deltaY: -800, clientX: 200, clientY: 250 });
-  await tick();
+  await settleZoom();
   expect(originals).toHaveLength(1);
   expect(image.getAttribute("src")).toContain("/render/");
   const before = {
@@ -449,7 +519,7 @@ test.each(["wheel", "pinch", "double-click"])(
       fireEvent.pointerDown(root, { clientX: 400, clientY: 300 });
       fireEvent.pointerDown(root, { clientX: 400, clientY: 300 });
     }
-    await tick();
+    await settleZoom();
 
     expect(parseFloat(image.style.width)).toBeLessThanOrEqual(2000);
     expect(parseFloat(image.style.height)).toBeLessThanOrEqual(1000);
@@ -497,11 +567,11 @@ test("does not repeatedly retry a failed original during continued zoom", async 
   fireEvent.load(image);
   await tick();
   fireEvent.wheel(image, { deltaY: -1, clientX: 400, clientY: 300 });
-  await tick();
+  await settleZoom();
   expect(originals).toHaveLength(1);
   fireEvent.error(originals[0]);
   fireEvent.wheel(image, { deltaY: -1, clientX: 400, clientY: 300 });
-  await tick();
+  await settleZoom();
   expect(originals).toHaveLength(1);
   expect(image.getAttribute("src")).toContain("/render/");
   fireEvent.keyDown(window, { key: "o" });
@@ -627,7 +697,7 @@ test("loads original detail for a touch pinch", async () => {
     clientX: 100,
     clientY: 250,
   });
-  await tick();
+  await settleZoom();
   expect(originals).toHaveLength(1);
 });
 

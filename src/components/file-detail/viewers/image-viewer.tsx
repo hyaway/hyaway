@@ -159,9 +159,16 @@ function ImageViewerContent({
   const isFullscreen = viewerMode === "fullscreen";
   const zoomFeedbackSource = `${fileId}:${swipe.key}:${modeChangeToken}:${fileUrl}`;
   const requestedZoomFeedbackRef = useRef<string | null>(null);
-  const requestZoomFeedback = useCallback(() => {
-    requestedZoomFeedbackRef.current = zoomFeedbackSource;
-  }, [zoomFeedbackSource]);
+  const detailRequestModeRef = useRef<"settled" | "immediate" | "fit">(
+    "immediate",
+  );
+  const requestZoomFeedback = useCallback(
+    (settleDetail = false) => {
+      requestedZoomFeedbackRef.current = zoomFeedbackSource;
+      detailRequestModeRef.current = settleDetail ? "settled" : "immediate";
+    },
+    [zoomFeedbackSource],
+  );
   const notifyOriginalLoad = useCallback(() => {
     if (hasNotifiedLoadRef.current) return;
     hasNotifiedLoadRef.current = true;
@@ -171,6 +178,9 @@ function ImageViewerContent({
     hasNotifiedLoadRef.current = false;
     onError();
   }, [onError]);
+  const isActiveImage =
+    swipe.isActiveCard(swipe.key) &&
+    (!activePreview || activePreview.fileId === fileId);
   const imageSource = useProgressiveImageSource({
     fileId,
     originalUrl: fileUrl,
@@ -178,16 +188,14 @@ function ImageViewerContent({
     height,
     optimizedImage: progressiveImage,
     checkpoints,
+    enabled: isActiveImage,
     onOriginalLoad: notifyOriginalLoad,
     onOriginalError: handleOriginalError,
   });
   const loaded =
     loadedSource?.fileId === fileId &&
     (loadedSource.fileUrl === imageSource.url || imageSource.decodedReady);
-  const isOriginalLoading =
-    imageSource.isDetailLoading &&
-    swipe.isActiveCard(swipe.key) &&
-    (!activePreview || activePreview.fileId === fileId);
+  const isOriginalLoading = imageSource.isDetailLoading && isActiveImage;
   useLayoutEffect(() => {
     if (loaded) onReady();
   }, [loaded, onReady]);
@@ -308,14 +316,25 @@ function ImageViewerContent({
 
   const setCurrentScale = useCallback(
     (scale: number) => {
+      const changed = currentScaleRef.current !== scale;
       currentScaleRef.current = scale;
       if (
+        changed &&
+        detailRequestModeRef.current !== "fit" &&
         requestedZoomFeedbackRef.current === zoomFeedbackSource &&
         (!activePreview || activePreview.fileId === fileId)
       )
-        imageSource.requestDetail(scale);
+        if (detailRequestModeRef.current === "settled")
+          imageSource.scheduleDetail(scale);
+        else imageSource.requestDetail(scale);
     },
-    [zoomFeedbackSource, activePreview, fileId, imageSource.requestDetail],
+    [
+      zoomFeedbackSource,
+      activePreview,
+      fileId,
+      imageSource.requestDetail,
+      imageSource.scheduleDetail,
+    ],
   );
   const inlineViewport = inlineRootRef.current;
   useEffect(() => {
@@ -344,9 +363,19 @@ function ImageViewerContent({
 
   const getCurrentScale = useCallback(() => currentScaleRef.current, []);
 
-  const setZoomIntent = useCallback((intent: ZoomIntent) => {
-    zoomIntentRef.current = intent;
-  }, []);
+  const setZoomIntent = useCallback(
+    (intent: ZoomIntent) => {
+      zoomIntentRef.current = intent;
+      if (intent === "fit" && detailRequestModeRef.current !== "settled")
+        imageSource.cancelScheduledDetail();
+    },
+    [imageSource.cancelScheduledDetail],
+  );
+
+  useEffect(
+    () => () => imageSource.cancelScheduledDetail(),
+    [viewerMode, imageSource.cancelScheduledDetail],
+  );
 
   const clampToBounds = useCallback(
     (x: number, y: number, scale: number) => {
@@ -545,6 +574,8 @@ function ImageViewerContent({
         case "0":
           event.preventDefault();
           requestZoomFeedback();
+          detailRequestModeRef.current = "fit";
+          imageSource.cancelScheduledDetail();
           controls.centerView(fitScale, 0, "linear");
           return;
         case "z":
@@ -555,6 +586,10 @@ function ImageViewerContent({
           const targetScale = nearOneX
             ? fitScale
             : Math.min(MAX_ZOOM, Math.max(fitScale, 1));
+          if (targetScale === fitScale) {
+            detailRequestModeRef.current = "fit";
+            imageSource.cancelScheduledDetail();
+          } else imageSource.requestDetail(targetScale);
           controls.centerView(targetScale, 0, "linear");
           return;
         }
@@ -692,6 +727,8 @@ function ImageViewerContent({
     requestZoomFeedback,
     toggleFullscreen,
     toggleTheater,
+    imageSource.cancelScheduledDetail,
+    imageSource.requestDetail,
   ]);
 
   useEffect(() => {
@@ -809,14 +846,16 @@ function ImageViewerContent({
                   panning={{ disabled: !!navigation && isAtFit }}
                   doubleClick={{ disabled: true }}
                   onWheelStart={() => {
-                    requestZoomFeedback();
+                    requestZoomFeedback(true);
+                    imageSource.scheduleDetail(currentScaleRef.current);
                     isZoomingRef.current = true;
                   }}
                   onWheelStop={() => {
                     isZoomingRef.current = false;
                   }}
                   onPinchStart={() => {
-                    requestZoomFeedback();
+                    requestZoomFeedback(true);
+                    imageSource.scheduleDetail(currentScaleRef.current);
                     isZoomingRef.current = true;
                   }}
                   onPinchStop={() => {
@@ -881,6 +920,8 @@ function ImageViewerContent({
                               currentScale > fitScale * (1 + SCALE_TOLERANCE);
 
                             if (isZoomedIn) {
+                              detailRequestModeRef.current = "fit";
+                              imageSource.cancelScheduledDetail();
                               resetTransform();
                               return;
                             }
@@ -889,6 +930,7 @@ function ImageViewerContent({
                               ? Math.min(MAX_ZOOM, fitScale * 2)
                               : Math.min(MAX_ZOOM, 1);
 
+                            imageSource.requestDetail(targetScale);
                             centerView(targetScale, 300, "easeOut");
                           },
                         }}
@@ -943,11 +985,16 @@ function ImageViewerContent({
                 onExit={returnInline}
                 onFit={() => {
                   requestZoomFeedback();
+                  detailRequestModeRef.current = "fit";
+                  imageSource.cancelScheduledDetail();
                   setZoomIntent("fit");
                   transformRef.current?.centerView(fitScale, 0, "linear");
                 }}
                 onOneX={() => {
                   requestZoomFeedback();
+                  imageSource.requestDetail(
+                    Math.min(MAX_ZOOM, Math.max(fitScale, 1)),
+                  );
                   setZoomIntent("1x");
                   transformRef.current?.centerView(
                     Math.min(MAX_ZOOM, Math.max(fitScale, 1)),

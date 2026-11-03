@@ -56,9 +56,8 @@ export function ReviewQueueSettings({
           <Label>Image loading</Label>
           <div className="text-muted-foreground space-y-1 text-xs">
             <p>
-              Large images load progressively. Zooming requests
-              higher-resolution detail automatically, or press O to load the
-              original immediately.
+              Large images load progressively. Wheel and pinch detail loads wait
+              for zooming to settle. Press O to load the original immediately.
             </p>
           </div>
         </div>
@@ -92,7 +91,7 @@ export function ReviewQueueSettings({
           commitOnRelease
         />
         <p className="text-muted-foreground text-xs">
-          Images with decoded bitmaps over 50 MiB are also optimized.
+          Images with decoded bitmaps over 32 MiB are also optimized.
         </p>
       </div>
       <div className="flex items-center justify-between gap-4">

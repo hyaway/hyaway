@@ -440,6 +440,93 @@ test.each(["theater", "fullscreen"])(
   },
 );
 
+test("coalesces overlay wheel zoom to the final level and does not reset the wait for panning", async () => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, stageSize.width, stageSize.height),
+  );
+  const { container, originals } = progressiveViewer({
+    width: 8000,
+    height: 4000,
+    previewWidth: 1000,
+    previewHeight: 500,
+    checkpoints: [
+      {
+        key: "middle",
+        url: "/middle.webp",
+        width: 4000,
+        height: 2000,
+        onLoad: vi.fn(),
+        onError: vi.fn(),
+      },
+    ],
+  });
+  fireEvent.load(screen.getByAltText("File 42"));
+  fireEvent.keyDown(window, { key: "t" });
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  const wrapper = container.querySelector(
+    "[data-viewer-overlay] .react-transform-wrapper",
+  );
+  if (!wrapper) throw new Error("Overlay missing");
+  fireEvent.wheel(wrapper, { deltaY: -1, clientX: 700, clientY: 300 });
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(originals).toHaveLength(0);
+  fireEvent.wheel(wrapper, { deltaY: -1000, clientX: 700, clientY: 300 });
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(originals).toHaveLength(0);
+  fireEvent.mouseDown(wrapper, {
+    clientX: 700,
+    clientY: 300,
+    button: 0,
+    buttons: 1,
+  });
+  fireEvent.mouseMove(window, { clientX: 600, clientY: 250, buttons: 1 });
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(originals).toHaveLength(1);
+  expect(originals[0].getAttribute("src")).toBe("/original.png");
+  fireEvent.mouseUp(window, { clientX: 600, clientY: 250, button: 0 });
+});
+
+test.each(["0", "Fit", "double-click"])(
+  "clears queued wheel detail when returning to Fit with %s",
+  async (input) => {
+    const { container, originals } = progressiveViewer();
+    fireEvent.load(screen.getByAltText("File 42"));
+    fireEvent.keyDown(window, { key: "t" });
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    const wrapper = container.querySelector(
+      "[data-viewer-overlay] .react-transform-wrapper",
+    );
+    if (!wrapper) throw new Error("Overlay missing");
+    fireEvent.wheel(wrapper, { deltaY: -1000, clientX: 700, clientY: 300 });
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(originals).toHaveLength(0);
+    if (input === "0") fireEvent.keyDown(window, { key: "0" });
+    else if (input === "Fit")
+      fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    else fireEvent.doubleClick(wrapper);
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(originals).toHaveLength(0);
+  },
+);
+
+test("1x bypasses an unsettled wheel request and does not later start queued work", async () => {
+  const { container, originals } = progressiveViewer();
+  fireEvent.load(screen.getByAltText("File 42"));
+  fireEvent.keyDown(window, { key: "t" });
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  const wrapper = container.querySelector(
+    "[data-viewer-overlay] .react-transform-wrapper",
+  );
+  if (!wrapper) throw new Error("Overlay missing");
+  fireEvent.wheel(wrapper, { deltaY: -1, clientX: 700, clientY: 300 });
+  await act(() => vi.advanceTimersByTimeAsync(50));
+  fireEvent.click(screen.getByRole("button", { name: "1x" }));
+  expect(originals).toHaveLength(1);
+  expect(originals[0].getAttribute("src")).toBe("/original.png");
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(originals).toHaveLength(1);
+});
+
 test.each(["wheel", "pinch", "+", "z", "1x"])(
   "requests original detail through the progressive %s zoom surface",
   async (action) => {
