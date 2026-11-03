@@ -13,7 +13,8 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ReviewImageViewer } from "./review-image-viewer";
 import type * as MotionModule from "motion/react";
-import { useReviewSettingsActions } from "@/stores/review-settings-store";
+import type * as UrlHooks from "@/hooks/use-url-with-api-key";
+import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { getImageDetailCheckpointDimensions } from "@/lib/optimize-image-settings";
 
 const { notifyError } = vi.hoisted(() => ({ notifyError: vi.fn() }));
@@ -25,11 +26,35 @@ vi.mock("motion/react", async (original) => ({
     return { stop: vi.fn() };
   },
 }));
-vi.mock("@/hooks/use-url-with-api-key", () => {
+vi.mock("@/integrations/hydrus-api/hydrus-config-store", () => ({
+  useApiEndpoint: () => "http://hydrus.test",
+  useApiAccessKey: () => "test-access",
+  useApiSessionKey: () => "test-session",
+  useAuthWithSessionKey: () => false,
+}));
+vi.mock("@/integrations/hydrus-api/clients/session-key-client", () => ({
+  refreshSessionKey: vi.fn(),
+}));
+vi.mock("@/hooks/use-url-with-api-key", async (importOriginal) => {
+  const actual = await importOriginal<typeof UrlHooks>();
   const source = (url: string) => ({ url, onLoad: vi.fn(), onError: vi.fn() });
   return {
     RenderFormat: { WEBP: 33 },
     useFullFileIdUrl: (id: number) => source(`/original/${id}.png`),
+    useImagePreviewUrl: (
+      ...args: Parameters<typeof actual.useImagePreviewUrl>
+    ) => {
+      const preview = actual.useImagePreviewUrl(...args);
+      const url = new URL(preview.url);
+      const params = url.searchParams;
+      return {
+        ...preview,
+        url:
+          url.pathname === "/get_files/render"
+            ? `/render/${args[0]}.webp?width=${params.get("width")}&height=${params.get("height")}&quality=${params.get("render_quality")}`
+            : `/original/${args[0]}.png`,
+      };
+    },
     useImageDetailCheckpoints: (
       id: number,
       width: number,
@@ -64,7 +89,7 @@ vi.mock("@/hooks/use-url-with-api-key", () => {
 const originals: Array<HTMLImageElement> = [];
 const decodes: Array<Promise<void>> = [];
 const finishDecodes: Array<() => void> = [];
-let actions: ReturnType<typeof useReviewSettingsActions>;
+let actions: ReturnType<typeof useFileViewerSettingsActions>;
 
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
@@ -137,10 +162,10 @@ beforeEach(() => {
       return image;
     }),
   );
-  actions = renderHook(useReviewSettingsActions).result.current;
+  actions = renderHook(useFileViewerSettingsActions).result.current;
   act(() => {
-    actions.resetDataSettings();
-    actions.setRenderQuality(72);
+    actions.reset();
+    actions.setInitialPreviewQuality(72);
   });
 });
 
@@ -149,7 +174,7 @@ afterEach(async () => {
   await act(async () => {
     for (const finish of finishDecodes) finish();
     await Promise.allSettled(decodes);
-    actions.resetDataSettings();
+    actions.reset();
     await vi.runOnlyPendingTimersAsync();
   });
   vi.useRealTimers();
@@ -271,7 +296,7 @@ test.each([true, false])(
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(root.querySelector("[data-review-blurhash]")).toBeNull();
 
-    act(() => actions.setRenderQuality(80));
+    act(() => actions.setInitialPreviewQuality(80));
     expect(root.querySelector("[data-review-blurhash]")).toBeNull();
     fireEvent.error(image);
     expect(screen.getByText("Preview unavailable")).not.toBeNull();
@@ -320,27 +345,27 @@ test.each([true, false])(
     const { image } = setup({ isTop });
     await tick();
     expect(image.getAttribute("src")).toContain("quality=72");
-    act(() => actions.setRenderQuality(100));
+    act(() => actions.setInitialPreviewQuality(100));
     expect(image.getAttribute("src")).toContain("quality=101");
-    act(() => actions.setRenderQuality(99));
+    act(() => actions.setInitialPreviewQuality(99));
     expect(image.getAttribute("src")).toContain("quality=99");
     expect(originals).toHaveLength(0);
   },
 );
 
-test("also honors maximum-quality lossless rendering for Review project files", async () => {
+test("keeps full-size project rendering independent of initial preview quality", async () => {
   const { image } = setup({
     mime: "application/x-krita",
     width: 800,
     height: 600,
   });
   await tick();
-  act(() => actions.setRenderQuality(100));
+  act(() => actions.setInitialPreviewQuality(100));
   expect(image.getAttribute("src")).toContain(
-    "width=800&height=600&quality=101",
+    "width=800&height=600&quality=95",
   );
-  act(() => actions.setRenderQuality(72));
-  expect(image.getAttribute("src")).toContain("quality=72");
+  act(() => actions.setInitialPreviewQuality(72));
+  expect(image.getAttribute("src")).toContain("quality=95");
 });
 
 test("waits for a wheel burst to settle and requests only its final checkpoint", async () => {
@@ -730,7 +755,13 @@ test("retains original quality when double-clicking back to fit", async () => {
 });
 
 test.each([
-  { size: 1024 * 1024, numFrames: 1, mime: "image/png" },
+  {
+    width: 800,
+    height: 600,
+    size: 1024 * 1024,
+    numFrames: 1,
+    mime: "image/png",
+  },
   { size: 100 * 1024 * 1024, numFrames: 2, mime: "image/png" },
   { size: 100 * 1024 * 1024, numFrames: 10, mime: "image/gif" },
 ])(
@@ -746,12 +777,14 @@ test.each([
   },
 );
 
-test("keeps Review quality and size controls as policy rather than source modes", async () => {
+test("uses the same viewer quality and resize preference in Review", async () => {
   const { image } = setup();
   await tick();
-  act(() => actions.setRenderQuality(80));
+  act(() => actions.setInitialPreviewQuality(80));
   expect(image.getAttribute("src")).toContain("quality=80");
-  act(() => actions.setOptimizeSizeThresholdMB(20));
+  act(() => actions.setResizeInitialImage(false));
+  expect(image.getAttribute("src")).toBe("/original/42.png");
+  act(() => actions.setResizeInitialImage(true));
   expect(image.getAttribute("src")).toContain("/render/");
 });
 

@@ -15,11 +15,6 @@ import {
   isNumericalRatingService,
 } from "@/integrations/hydrus-api/models";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
-import {
-  MAX_OPTIMIZE_SIZE_THRESHOLD_MB,
-  MIN_OPTIMIZE_SIZE_THRESHOLD_MB,
-  normalizeOptimizeSizeThresholdMB,
-} from "@/lib/optimize-image-settings";
 import { getNextUniqueName } from "@/lib/unique-name";
 import { SWIPE_CARD_HORIZONTAL_THRESHOLD_PERCENT } from "@/lib/swipe-card-constants";
 
@@ -216,15 +211,6 @@ export const DEFAULT_SWIPE_BINDINGS: SwipeBindings = {
 export const DEFAULT_BINDING_PROFILE_NAME = "Default";
 export const NEW_BINDING_PROFILE_NAME = "Profile";
 
-export const DEFAULT_REVIEW_RENDER_QUALITY = 90;
-export const MIN_REVIEW_RENDER_QUALITY = 40;
-export const MAX_REVIEW_RENDER_QUALITY = 100;
-export const DEFAULT_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB = 3;
-export const MIN_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB =
-  MIN_OPTIMIZE_SIZE_THRESHOLD_MB;
-export const MAX_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB =
-  MAX_OPTIMIZE_SIZE_THRESHOLD_MB;
-
 // #endregion
 
 // #region Binding Profile Utilities
@@ -368,10 +354,6 @@ type ReviewSettingsState = {
   thresholds: SwipeThresholds;
   /** Track viewed files in watch history (local + remote sync) */
   trackWatchHistory: boolean;
-  /** WEBP quality used when review mode renders optimized images */
-  renderQuality: number;
-  /** Minimum file size in MB before review mode offers optimized rendering */
-  optimizeSizeThresholdMB: number;
   /** Start review in immersive (fullscreen overlay) mode */
   immersiveMode: boolean;
   /** Active swipe binding profile ID */
@@ -390,10 +372,6 @@ type ReviewSettingsState = {
     setThreshold: (direction: SwipeDirection, threshold: number) => void;
     /** Enable or disable watch history tracking */
     setTrackWatchHistory: (enabled: boolean) => void;
-    /** Set optimized render quality */
-    setRenderQuality: (quality: number) => void;
-    /** Set minimum file size before optimized rendering is used */
-    setOptimizeSizeThresholdMB: (sizeMB: number) => void;
     /** Set immersive mode */
     setImmersiveMode: (enabled: boolean) => void;
     /** Set the active swipe binding profile */
@@ -413,7 +391,7 @@ type ReviewSettingsState = {
     ) => void;
     /** Reset controls settings (shortcuts, gestures) to defaults */
     resetControlsSettings: () => void;
-    /** Reset data and image-loading preferences to defaults */
+    /** Reset data and immersive preferences to defaults */
     resetDataSettings: () => void;
     /** Reset all swipe bindings to defaults */
     resetBindings: () => void;
@@ -431,8 +409,6 @@ const useReviewSettingsStore = create<ReviewSettingsState>()(
         showGestureThresholds: false,
         thresholds: DEFAULT_SWIPE_THRESHOLDS,
         trackWatchHistory: true,
-        renderQuality: DEFAULT_REVIEW_RENDER_QUALITY,
-        optimizeSizeThresholdMB: DEFAULT_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB,
         immersiveMode: false,
         ...defaultBindingProfileState,
 
@@ -464,23 +440,6 @@ const useReviewSettingsStore = create<ReviewSettingsState>()(
 
           setTrackWatchHistory: (trackWatchHistory: boolean) => {
             set({ trackWatchHistory });
-          },
-
-          setRenderQuality: (renderQuality: number) => {
-            set({
-              renderQuality: Math.min(
-                MAX_REVIEW_RENDER_QUALITY,
-                Math.max(MIN_REVIEW_RENDER_QUALITY, renderQuality),
-              ),
-            });
-          },
-
-          setOptimizeSizeThresholdMB: (optimizeSizeThresholdMB: number) => {
-            set({
-              optimizeSizeThresholdMB: normalizeOptimizeSizeThresholdMB(
-                optimizeSizeThresholdMB,
-              ),
-            });
           },
 
           setImmersiveMode: (immersiveMode: boolean) => {
@@ -609,8 +568,6 @@ const useReviewSettingsStore = create<ReviewSettingsState>()(
             const initial = store.getInitialState();
             set({
               trackWatchHistory: initial.trackWatchHistory,
-              renderQuality: initial.renderQuality,
-              optimizeSizeThresholdMB: initial.optimizeSizeThresholdMB,
               immersiveMode: initial.immersiveMode,
             });
           },
@@ -639,8 +596,6 @@ const useReviewSettingsStore = create<ReviewSettingsState>()(
         showGestureThresholds: state.showGestureThresholds,
         thresholds: state.thresholds,
         trackWatchHistory: state.trackWatchHistory,
-        renderQuality: state.renderQuality,
-        optimizeSizeThresholdMB: state.optimizeSizeThresholdMB,
         immersiveMode: state.immersiveMode,
         activeBindingProfileId: state.activeBindingProfileId,
         bindingProfiles: state.bindingProfiles,
@@ -698,7 +653,7 @@ type PersistedReviewSettingsStateV5 = Omit<
 
 type PersistedReviewSettingsStateV6 = Omit<
   PersistedReviewSettingsStateV5,
-  "imageLoadMode"
+  "imageLoadMode" | "renderQuality" | "optimizeSizeThresholdMB"
 >;
 
 type MigratedReviewSettingsState = Partial<
@@ -922,13 +877,11 @@ function migrateReviewSettingsStateV4ToV5(
 function migrateReviewSettingsStateV5ToV6(
   state: PersistedReviewSettingsStateV5,
 ): PersistedReviewSettingsStateV6 {
-  const automatic = { ...state };
-  if (automatic.imageLoadMode === "original") {
-    automatic.renderQuality = MAX_REVIEW_RENDER_QUALITY;
-    automatic.optimizeSizeThresholdMB = MAX_REVIEW_OPTIMIZE_SIZE_THRESHOLD_MB;
-  }
-  delete automatic.imageLoadMode;
-  return automatic;
+  const migrated = { ...state };
+  delete migrated.imageLoadMode;
+  delete migrated.renderQuality;
+  delete migrated.optimizeSizeThresholdMB;
+  return migrated;
 }
 
 // #endregion
@@ -958,14 +911,6 @@ export const useReviewThreshold = (direction: SwipeDirection) =>
 /** Get track watch history setting */
 export const useReviewTrackWatchHistory = () =>
   useReviewSettingsStore((state) => state.trackWatchHistory);
-
-/** Get optimized render quality setting */
-export const useReviewRenderQuality = () =>
-  useReviewSettingsStore((state) => state.renderQuality);
-
-/** Get minimum file size before optimized rendering is used */
-export const useReviewOptimizeSizeThresholdMB = () =>
-  useReviewSettingsStore((state) => state.optimizeSizeThresholdMB);
 
 /** Get immersive mode setting */
 export const useReviewImmersiveMode = () =>

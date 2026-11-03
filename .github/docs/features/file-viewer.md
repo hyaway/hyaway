@@ -75,11 +75,13 @@ Media swipe cards use the same lifecycle as Review: the active card changes on r
 
 Image and rendered-project previews reserve their metadata width and height before the media loads. This keeps the fitted image box and its image-only background visible and stable on a cold first swipe, rather than collapsing to zero size and popping into place after load. Audio thumbnails retain their native sizing; video previews keep their existing natural/fill behavior.
 
-Upcoming image cards automatically use screen-sized WebP renders for eligible static images larger than the physical screen bounds. Eligibility is encoded size above the gallery's configured threshold **or** an estimated decoded RGBA bitmap strictly above 32 MiB (`width * height * 4`), including unknown/small encoded sizes. This is independent of the gallery's Thumbnail/Optimized/Full-size source toggle and quality setting: viewer-optimized renders use lossless WebP (`render_quality=101`), controlled by `VIEWER_OPTIMIZED_RENDER_QUALITY` in [optimize-image-settings.ts](../../../src/lib/optimize-image-settings.ts). Background cards, adjacent preloading, and optimized-first active viewing request the same screen-fit URL; they never prefetch detail checkpoints. Renderable project previews are also bounded to the screen when oversized. Fitting or animated images retain their existing source policy. Gallery-grid quality settings are unchanged.
+File pages, incoming cards/prefetches, and Review use the same `resizeInitialImage` and `initialPreviewQuality` preferences from `file-viewer-settings-store.ts`. They are shown under **Media viewer → Image quality**, separately from expanded-image/background settings, using the existing switch/slider fields. Resizing defaults to enabled and **Resized image quality** defaults to **95**, with numeric values displayed throughout the slider range.
+
+With resizing enabled, supported static images/project renders larger than physical screen bounds start screen-sized regardless of encoded file size. Quality 40-99 is passed to Hydrus unchanged; 100 requests lossless WebP (`render_quality=101`). It affects only resized initial images, not detail checkpoints, raw originals, or existing full-size project rendering. Background cards and adjacent prefetching request the same initial URL and never prefetch checkpoints. Disabling resizing loads originals/full-size projects directly. Smaller images are not upscaled and animated originals keep their source. Gallery-grid choices are independent.
 
 For eligible static images and rendered projects, the active viewer also starts with the optimized source. Original metadata dimensions remain the logical layout/zoom dimensions, regardless of the currently displayed bitmap resolution. Fit, 1x, panning bounds, and inline expansion therefore use the same geometry before and after a source upgrade.
 
-The shared [useProgressiveImageSource](../../../src/hooks/use-progressive-image-source.ts) selects from ordered, stably keyed detail checkpoints followed by the original/full-size project render. Above 32 MiB estimated decoded size, the lossless WebP ladder uses bitmap budgets of **16, 32, 64, 128, 256, and 512 MiB** (`render_quality=101`, controlled by `IMAGE_DETAIL_RENDER_QUALITY`). Dimensions preserve aspect ratio, round down within each budget, and remain within WebP's 16,383-pixel axis limit. There is no half-resolution ceiling. Skip levels adding less than 25% more pixels than the previous accepted source, or using more than 80% of the original's pixels. The original is always the final option, not an additional same-sized rendered checkpoint. Stable keys/URLs depend on dimensions and policy, not individual wheel ticks. The ladder is a set of available resolutions, never a mandatory download sequence. Lossless encoding preserves the resized/rendered pixels, not the original file or discarded resolution. Review retains its separate initial preview-quality setting.
+The shared [useProgressiveImageSource](../../../src/hooks/use-progressive-image-source.ts) selects from ordered, stably keyed detail checkpoints followed by the original/full-size project render. Above 32 MiB estimated decoded size, the lossless WebP ladder uses bitmap budgets of **16, 32, 64, 128, 256, and 512 MiB** (`render_quality=101`, controlled by `IMAGE_DETAIL_RENDER_QUALITY`). This trigger governs detail checkpoints, not initial resizing. Dimensions preserve aspect ratio, round down within each budget, and remain within WebP's 16,383-pixel axis limit. There is no half-resolution ceiling. Skip levels adding less than 25% more pixels than the previous accepted source, or using more than 80% of the original's pixels. The original is always the final option, not an additional same-sized rendered checkpoint. Stable keys/URLs depend on dimensions and policy, not individual wheel ticks. The ladder is a set of available resolutions, never a mandatory download sequence. Lossless encoding preserves the resized/rendered pixels, not the original file or discarded resolution.
 
 Theater/fullscreen zoom selects the first level satisfying original dimensions times scale times DPR (with one-pixel rounding tolerance), bypassing levels already outgrown. Review zoom away from Fit and expanded inline ("large") mode additionally request at least the first useful detail level even within the screen preview's budget. Initial expanded entry, navigation while expanded, and resizing expanded content use immediate detail selection. Images without useful checkpoints keep the direct-original upgrade. Review's O command always bypasses checkpoints. Idle viewing and theater/fullscreen Fit entry do not request extra detail.
 
@@ -194,15 +196,17 @@ useGetSingleFileMetadata() → FileMetadata
 
 Stored in `stores/file-viewer-settings-store.ts`:
 
-| Setting                | Type                                         | Description                                   |
-| ---------------------- | -------------------------------------------- | --------------------------------------------- |
-| `startExpanded`        | boolean                                      | Images start in expanded mode                 |
-| `imageBackground`      | `"solid"` \| `"checkerboard"` \| `"average"` | Background for images (including transparent) |
-| `fillCanvasBackground` | boolean                                      | Fill canvas with background color             |
-| `videoStartExpanded`   | boolean                                      | Videos start expanded                         |
-| `mediaAutoPlay`        | boolean                                      | Video/audio start automatically               |
-| `mediaStartWithSound`  | boolean                                      | Video/audio start with sound                  |
-| `notesOpenExpanded`    | boolean                                      | Long notes open expanded                      |
+| Setting                 | Type                                         | Description                                   |
+| ----------------------- | -------------------------------------------- | --------------------------------------------- |
+| `startExpanded`         | boolean                                      | Images start in expanded mode                 |
+| `imageBackground`       | `"solid"` \| `"checkerboard"` \| `"average"` | Background for images (including transparent) |
+| `fillCanvasBackground`  | boolean                                      | Fill canvas with background color             |
+| `resizeInitialImage`    | boolean                                      | Resize oversized initial images to the screen |
+| `initialPreviewQuality` | number                                       | Resized image quality 40-100; default 95      |
+| `videoStartExpanded`    | boolean                                      | Videos start expanded                         |
+| `mediaAutoPlay`         | boolean                                      | Video/audio start automatically               |
+| `mediaStartWithSound`   | boolean                                      | Video/audio start with sound                  |
+| `notesOpenExpanded`     | boolean                                      | Long notes open expanded                      |
 
 ## Watch History
 

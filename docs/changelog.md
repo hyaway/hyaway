@@ -8,6 +8,15 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-03
+
+### Changed
+
+- File pages and Review share a resize switch and **Resized image quality** slider under **Media viewer → Image quality**, separately from expanded-image settings; quality defaults to 95 and displays numeric values through 100
+- Resizing starts oversized static images with a screen-sized preview; zooming loads more detail automatically. Disabling it loads originals directly. Gallery settings remain independent
+
+---
+
 ## 2026-10-26
 
 ### Changed
@@ -32,7 +41,7 @@ All notable changes to hyAway are documented here.
 - Optimized images now account for decoded bitmap size over 50 MiB as well as the configured file-size threshold
 - Review and file viewers show a pulsing loading outline on all four sides for detail upgrades instead of a persistent Original control in Review; loads finishing within 200 ms show no outline
 - Any zoom on a Review card and expanded inline ("large") mode on file pages now request higher-resolution detail immediately, while theater/fullscreen Fit remains optimized
-- Review now loads images automatically from thumbnails to optimized previews and original detail on zoom; O loads the original without toggling modes, and legacy Original preferences migrate to maximum preview quality and optimization size threshold
+- Review now loads images automatically from thumbnails to optimized previews and original detail on zoom; O loads the original without toggling modes, and obsolete Review image-loading preferences are removed
 - Large images progressively load from thumbnails to lossless optimized previews; higher-resolution sources load on demand without changing scale or pan, independently of the gallery's quality setting
 - Review's maximum preview quality now uses lossless WebP and is labeled Lossless; lower quality settings and gallery-grid rendering are unchanged
 - Upcoming image cards use optimized screen-sized renders for eligible large images

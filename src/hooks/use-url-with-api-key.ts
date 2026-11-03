@@ -21,12 +21,14 @@ import {
 } from "@/lib/mime-utils";
 import {
   IMAGE_DETAIL_RENDER_QUALITY,
-  VIEWER_OPTIMIZED_RENDER_QUALITY,
+  LOSSLESS_WEBP_RENDER_QUALITY,
   getImageDetailCheckpointDimensions,
   getOptimizedRenderDimensions,
-  shouldOptimizeImage,
 } from "@/lib/optimize-image-settings";
-import { useGalleryOptimizeSizeThresholdMB } from "@/stores/gallery-settings-store";
+import {
+  useInitialPreviewQuality,
+  useResizeInitialImage,
+} from "@/stores/file-viewer-settings-store";
 import { refreshSessionKey } from "@/integrations/hydrus-api/clients/session-key-client";
 
 // Shared probe state to avoid hundreds of HEAD requests when many images fail at once
@@ -224,9 +226,11 @@ export const useRenderFileIdUrl = (
 
 export function useImagePreviewUrl(
   fileId: number,
-  metadata: FileMetadata | undefined,
+  metadata:
+    Pick<FileMetadata, "mime" | "width" | "height" | "num_frames"> | undefined,
 ) {
-  const sizeThresholdMB = useGalleryOptimizeSizeThresholdMB();
+  const resizeInitialImage = useResizeInitialImage();
+  const quality = useInitialPreviewQuality();
   const renderDimensions = getOptimizedRenderDimensions(
     metadata?.width,
     metadata?.height,
@@ -234,19 +238,11 @@ export function useImagePreviewUrl(
     Math.round(window.screen.height * window.devicePixelRatio),
   );
   const projectFile = !!metadata && isImageProjectFile(metadata.mime);
-  const exceedsThreshold =
-    !!metadata &&
-    shouldOptimizeImage(
-      metadata.size,
-      metadata.width,
-      metadata.height,
-      sizeThresholdMB,
-    );
   const optimize =
+    resizeInitialImage &&
     !!metadata &&
-    isStaticImage(metadata.mime) &&
-    (metadata.num_frames ?? 0) <= 1 &&
-    exceedsThreshold &&
+    (projectFile ||
+      (isStaticImage(metadata.mime) && (metadata.num_frames ?? 0) <= 1)) &&
     !!renderDimensions;
   const useRenderedImage = projectFile || optimize;
   const projectDimensions =
@@ -256,22 +252,24 @@ export function useImagePreviewUrl(
   const full = useFullFileIdUrl(fileId);
   const rendered = useRenderFileIdUrl(fileId, {
     renderFormat: RenderFormat.WEBP,
-    renderQuality:
-      useRenderedImage && renderDimensions
-        ? VIEWER_OPTIMIZED_RENDER_QUALITY
-        : 95,
-    ...(useRenderedImage ? (renderDimensions ?? projectDimensions) : undefined),
+    renderQuality: optimize
+      ? quality === 100
+        ? LOSSLESS_WEBP_RENDER_QUALITY
+        : quality
+      : 95,
+    ...(optimize ? renderDimensions : projectDimensions),
   });
 
   const dimensions = useRenderedImage
-    ? (renderDimensions ?? projectDimensions)
+    ? optimize
+      ? renderDimensions
+      : projectDimensions
     : metadata;
   return {
     ...(useRenderedImage ? rendered : full),
     width: dimensions?.width,
     height: dimensions?.height,
-    deferOriginal:
-      optimize || (projectFile && !!renderDimensions && exceedsThreshold),
+    deferOriginal: optimize,
   };
 }
 

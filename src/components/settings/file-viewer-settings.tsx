@@ -1,19 +1,23 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { AccordionSection, SwitchField } from "./setting-fields";
+import { AccordionSection, SliderField, SwitchField } from "./setting-fields";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
 import {
+  MAX_INITIAL_PREVIEW_QUALITY,
+  MIN_INITIAL_PREVIEW_QUALITY,
   useFileViewerSettingsActions,
   useFileViewerStartExpanded,
   useFillCanvasBackground,
   useImageBackground,
+  useInitialPreviewQuality,
   useMediaAutoPlay,
   useMediaStartWithSound,
+  useResizeInitialImage,
   useVideoStartExpanded,
 } from "@/stores/file-viewer-settings-store";
 import {
@@ -57,6 +61,8 @@ export function FileViewerSettings({
   const fileViewerStartExpanded = useFileViewerStartExpanded();
   const imageBackground = useImageBackground();
   const fillCanvasBackground = useFillCanvasBackground();
+  const resizeInitialImage = useResizeInitialImage();
+  const initialPreviewQuality = useInitialPreviewQuality();
   const videoStartExpanded = useVideoStartExpanded();
   const mediaAutoPlay = useMediaAutoPlay();
   const mediaStartWithSound = useMediaStartWithSound();
@@ -64,6 +70,8 @@ export function FileViewerSettings({
     setStartExpanded,
     setImageBackground,
     setFillCanvasBackground,
+    setResizeInitialImage,
+    setInitialPreviewQuality,
     setVideoStartExpanded,
     setMediaAutoPlay,
     setMediaStartWithSound,
@@ -83,7 +91,8 @@ export function FileViewerSettings({
 
   // Determine which sections to open by default
   const getDefaultSections = () => {
-    if (defaultSections === "all") return ["image", "video-audio"];
+    if (defaultSections === "all")
+      return ["image", "image-quality", "video-audio"];
     if (defaultSections === "default") return [getDefaultSection(mimeType)];
     return [];
   };
@@ -134,6 +143,32 @@ export function FileViewerSettings({
             onCheckedChange={setFillCanvasBackground}
           />
         </div>
+      </AccordionSection>
+
+      <AccordionSection value="image-quality" title="Image quality">
+        <SwitchField
+          id={`${idPrefix}resize-initial-image-switch`}
+          label="Ask Hydrus to resize preview image to fit screen"
+          checked={resizeInitialImage}
+          onCheckedChange={setResizeInitialImage}
+        />
+        {resizeInitialImage && (
+          <>
+            <SliderField
+              id={`${idPrefix}initial-preview-quality-slider`}
+              label="Resized image quality"
+              value={initialPreviewQuality}
+              min={MIN_INITIAL_PREVIEW_QUALITY}
+              max={MAX_INITIAL_PREVIEW_QUALITY}
+              step={1}
+              onValueChange={setInitialPreviewQuality}
+              commitOnRelease
+            />
+            <p className="text-muted-foreground text-xs">
+              Expand or zoom in to load more detail automatically.
+            </p>
+          </>
+        )}
       </AccordionSection>
 
       <AccordionSection value="video-audio" title="Video &amp; Audio">

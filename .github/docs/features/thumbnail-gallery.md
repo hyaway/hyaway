@@ -291,7 +291,7 @@ See [Settings Architecture](../settings-architecture.md) for the settings UI pat
 ## Performance Optimizations
 
 - **Optimized render sizing** - Gallery images and incoming file-viewer cards share the screen-fit dimension calculation in [optimize-image-settings.ts](../../../src/lib/optimize-image-settings.ts), preserving aspect ratio within physical screen bounds without upscaling.
-- **Bitmap-aware eligibility** - Optimized mode uses encoded size above the configured threshold or estimated decoded RGBA size strictly above 32 MiB. Explicit Thumbnail/Original selections and animated-image behavior are unchanged. Gallery/background cards only use the screen preview; the 16-512 MiB detail ladder is selected on demand by active viewers, not prefetched.
+- **Bitmap-aware eligibility** - Gallery Optimized mode uses encoded size above its configured threshold or estimated decoded RGBA size strictly above 32 MiB. Explicit Thumbnail/Original selections and animated-image behavior are unchanged. File-page/Review previews use the separate resize/initial-quality preferences in the existing viewer store; gallery settings do not control them. The 16-512 MiB detail ladder is selected on demand by active viewers, not prefetched.
 - **Window virtualization** - Only DOM nodes for visible items
 - **useDeferredValue** - Old grid stays visible while new items load
 - **Height caching** - Item heights cached, invalidated on width change

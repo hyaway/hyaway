@@ -17,28 +17,22 @@ import {
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { isImageProjectFile, isStaticImage } from "@/lib/mime-utils";
+import { isImageProjectFile } from "@/lib/mime-utils";
 import {
   RenderFormat,
   useFullFileIdUrl,
   useImageDetailCheckpoints,
+  useImagePreviewUrl,
   useRenderFileIdUrl,
 } from "@/hooks/use-url-with-api-key";
 import {
   useReviewImmersiveMode,
-  useReviewOptimizeSizeThresholdMB,
-  useReviewRenderQuality,
   useReviewSettingsActions,
 } from "@/stores/review-settings-store";
 import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
-import {
-  LOSSLESS_WEBP_RENDER_QUALITY,
-  getContainedImageStyle,
-  getOptimizedRenderDimensions,
-  shouldOptimizeImage,
-} from "@/lib/optimize-image-settings";
+import { getContainedImageStyle } from "@/lib/optimize-image-settings";
 import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { useBlurhashReveal } from "@/hooks/use-blurhash-reveal";
@@ -80,17 +74,12 @@ export function ReviewImageViewer({
   mime,
   width: metadataWidth,
   height: metadataHeight,
-  size: fileSize,
   numFrames,
   blurhash,
   onLoad,
   onError,
   isTop = false,
 }: ReviewImageViewerProps) {
-  const renderQuality = useReviewRenderQuality();
-  const webpRenderQuality =
-    renderQuality === 100 ? LOSSLESS_WEBP_RENDER_QUALITY : renderQuality;
-  const optimizeSizeThresholdMB = useReviewOptimizeSizeThresholdMB();
   const fillCanvasBackground = useFillCanvasBackground();
   const immersiveMode = useReviewImmersiveMode();
   const { setImmersiveMode } = useReviewSettingsActions();
@@ -98,28 +87,7 @@ export function ReviewImageViewer({
   // Image background with local override capability
   const { imageBackground, cycleImageBackground } = useImageBackgroundCycle();
 
-  // Check if this mime type is a static image or image project file
-  const staticImage = isStaticImage(mime);
   const imageProjectFile = isImageProjectFile(mime);
-  const isAnimated = (numFrames ?? 0) > 1;
-
-  const canOptimize = useMemo(() => {
-    if (!staticImage || isAnimated || imageProjectFile) return false;
-    return shouldOptimizeImage(
-      fileSize,
-      metadataWidth,
-      metadataHeight,
-      optimizeSizeThresholdMB,
-    );
-  }, [
-    staticImage,
-    isAnimated,
-    imageProjectFile,
-    fileSize,
-    optimizeSizeThresholdMB,
-    metadataWidth,
-    metadataHeight,
-  ]);
 
   // Compute average color from blurhash for backgrounds
   const averageColor = useMemo(
@@ -127,12 +95,6 @@ export function ReviewImageViewer({
     [blurhash],
   );
 
-  const renderDimensions = getOptimizedRenderDimensions(
-    metadataWidth ?? undefined,
-    metadataHeight ?? undefined,
-    Math.round(window.screen.width * window.devicePixelRatio),
-    Math.round(window.screen.height * window.devicePixelRatio),
-  );
   const projectFileFullDimensions =
     imageProjectFile && metadataWidth && metadataHeight
       ? { width: metadataWidth, height: metadataHeight }
@@ -140,19 +102,17 @@ export function ReviewImageViewer({
   const fullUrl = useFullFileIdUrl(fileId);
   const projectUrl = useRenderFileIdUrl(fileId, {
     renderFormat: RenderFormat.WEBP,
-    renderQuality: webpRenderQuality,
+    renderQuality: 95,
     ...projectFileFullDimensions,
   });
-  const renderUrl = useRenderFileIdUrl(fileId, {
-    renderFormat: RenderFormat.WEBP,
-    renderQuality: webpRenderQuality,
-    ...renderDimensions,
+  const preview = useImagePreviewUrl(fileId, {
+    mime,
+    width: metadataWidth ?? 0,
+    height: metadataHeight ?? 0,
+    num_frames: numFrames ?? null,
   });
   const originalSource = imageProjectFile ? projectUrl : fullUrl;
-  const optimizedSource =
-    renderDimensions && (canOptimize || imageProjectFile)
-      ? { ...renderUrl, ...renderDimensions }
-      : undefined;
+  const optimizedSource = preview.deferOriginal ? preview : undefined;
   const checkpoints = useImageDetailCheckpoints(
     fileId,
     metadataWidth ?? undefined,

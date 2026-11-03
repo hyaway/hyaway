@@ -66,6 +66,10 @@ const theme = getActiveThemeSnapshot();
 
 ## Available Hooks
 
+### File Viewer Loading Preferences (`stores/file-viewer-settings-store.ts`)
+
+`useResizeInitialImage`, `useInitialPreviewQuality`, and the corresponding setters in `useFileViewerSettingsActions` control the initial image on file pages and in Review. Defaults are resizing enabled and quality 95. They use the viewer store's persistence, cross-tab synchronization, and reset action.
+
 ### Theme Store (`stores/theme-store.ts`)
 
 | Hook                 | Returns                         |

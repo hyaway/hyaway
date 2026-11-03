@@ -12,25 +12,19 @@ import {
 } from "./use-url-with-api-key";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
-const auth = vi.hoisted(() => ({
-  useSession: false,
-  accessKey: "test-access",
-  sessionKey: "test-session",
-}));
-const renderSettings = vi.hoisted(() => ({ quality: 90, thresholdMB: 1 }));
-
+const settings = vi.hoisted(() => ({ resize: true, quality: 100 }));
 vi.mock("@/integrations/hydrus-api/hydrus-config-store", () => ({
   useApiEndpoint: () => "http://hydrus.test",
-  useApiAccessKey: () => auth.accessKey,
-  useApiSessionKey: () => auth.sessionKey,
-  useAuthWithSessionKey: () => auth.useSession,
+  useApiAccessKey: () => "test-access",
+  useApiSessionKey: () => "test-session",
+  useAuthWithSessionKey: () => false,
 }));
 vi.mock("@/integrations/hydrus-api/clients/session-key-client", () => ({
   refreshSessionKey: vi.fn(),
 }));
-vi.mock("@/stores/gallery-settings-store", () => ({
-  useGalleryRenderQuality: () => renderSettings.quality,
-  useGalleryOptimizeSizeThresholdMB: () => renderSettings.thresholdMB,
+vi.mock("@/stores/file-viewer-settings-store", () => ({
+  useResizeInitialImage: () => settings.resize,
+  useInitialPreviewQuality: () => settings.quality,
 }));
 
 const images: Array<{ src: string; fetchPriority: string }> = [];
@@ -53,10 +47,8 @@ const largeImage: FileMetadata = {
 
 beforeEach(() => {
   images.length = 0;
-  auth.useSession = false;
-  auth.sessionKey = "test-session";
-  renderSettings.quality = 90;
-  renderSettings.thresholdMB = 1;
+  settings.resize = true;
+  settings.quality = 100;
   vi.spyOn(window.screen, "width", "get").mockReturnValue(1920);
   vi.spyOn(window.screen, "height", "get").mockReturnValue(1080);
   vi.stubGlobal("devicePixelRatio", 1);
@@ -71,25 +63,30 @@ beforeEach(() => {
     },
   );
 });
-
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-test("uses a screen-sized WebP for large background images without consulting the gallery source mode", () => {
-  const { result } = renderHook(() => useImagePreviewUrl(42, largeImage));
-  const url = new URL(result.current.url);
-  expect(url.pathname).toBe("/get_files/render");
-  expect(url.searchParams.get("file_id")).toBe("42");
-  expect(url.searchParams.get("render_format")).toBe("33");
-  expect(url.searchParams.get("render_quality")).toBe("101");
-  expect(url.searchParams.get("width")).toBe("1920");
-  expect(url.searchParams.get("height")).toBe("960");
-});
+test.each([40, 72, 99, 100])(
+  "resizes initial images using shared quality %s",
+  (quality) => {
+    settings.quality = quality;
+    const { result } = renderHook(() => useImagePreviewUrl(42, largeImage));
+    const url = new URL(result.current.url);
+    expect(url.pathname).toBe("/get_files/render");
+    expect(url.searchParams.get("render_format")).toBe("33");
+    expect(url.searchParams.get("render_quality")).toBe(
+      String(quality === 100 ? 101 : quality),
+    );
+    expect(url.searchParams.get("width")).toBe("1920");
+    expect(url.searchParams.get("height")).toBe("960");
+    expect(result.current.deferOriginal).toBe(true);
+  },
+);
 
-test("uses physical-screen dimensions for high-DPI previews", () => {
+test("uses physical-screen dimensions on high-DPI screens", () => {
   vi.stubGlobal("devicePixelRatio", 2);
   const { result } = renderHook(() => useImagePreviewUrl(42, largeImage));
   const url = new URL(result.current.url);
@@ -97,27 +94,82 @@ test("uses physical-screen dimensions for high-DPI previews", () => {
   expect(url.searchParams.get("height")).toBe("1920");
 });
 
-test("optimizes a massive bitmap even below the file threshold or with unknown file size", () => {
-  renderSettings.thresholdMB = 20;
-  const initialProps: { size: number | null } = { size: 1 };
-  const { result, rerender } = renderHook(
-    ({ size }: { size: number | null }) =>
-      useImagePreviewUrl(42, {
-        ...largeImage,
-        width: 15000,
-        height: 14335,
-        size,
-      }),
-    { initialProps },
+test.each([null, 100, 1024 * 1024, 100 * 1024 * 1024])(
+  "resizes oversized images regardless of encoded file size %s",
+  (size) => {
+    const metadata = { ...largeImage, size };
+    const { result } = renderHook(() => useImagePreviewUrl(42, metadata));
+    expect(new URL(result.current.url).pathname).toBe("/get_files/render");
+    expect(result.current.deferOriginal).toBe(true);
+  },
+);
+
+test("loads originals directly when resizing is disabled and can reenable initial resizing", () => {
+  const { result, rerender } = renderHook(() =>
+    useImagePreviewUrl(42, largeImage),
   );
-  expect(result.current.deferOriginal).toBe(true);
-  rerender({ size: null });
-  expect(new URL(result.current.url).pathname).toBe("/get_files/render");
+  settings.resize = false;
+  rerender();
+  expect(new URL(result.current.url).pathname).toBe("/get_files/file");
+  expect(result.current.width).toBe(4000);
+  expect(result.current.height).toBe(2000);
+  expect(result.current.deferOriginal).toBe(false);
+  settings.resize = true;
+  settings.quality = 72;
+  rerender();
+  expect(new URL(result.current.url).searchParams.get("render_quality")).toBe(
+    "72",
+  );
   expect(result.current.deferOriginal).toBe(true);
 });
 
-test("builds lossless checkpoints without prefetching detail or originals", () => {
-  renderSettings.quality = 40;
+test.each([
+  { width: 800, height: 600 },
+  { width: 1920, height: 1080 },
+  { width: 0, height: 0 },
+  { num_frames: 2 },
+  { mime: "image/gif", num_frames: 10 },
+  { mime: "image/svg+xml" },
+])(
+  "preserves fitting, animated, unsupported, or unknown-dimension sources: %o",
+  (overrides) => {
+    const { result } = renderHook(() =>
+      useImagePreviewUrl(42, { ...largeImage, ...overrides }),
+    );
+    expect(new URL(result.current.url).pathname).toBe("/get_files/file");
+    expect(result.current.deferOriginal).toBe(false);
+  },
+);
+
+test("applies preview quality only to resized projects, not full-size project renders", () => {
+  settings.quality = 40;
+  const project = { ...largeImage, mime: "application/x-krita" };
+  const { result, rerender } = renderHook(
+    ({ metadata }) => useImagePreviewUrl(42, metadata),
+    { initialProps: { metadata: project } },
+  );
+  expect(new URL(result.current.url).searchParams.get("render_quality")).toBe(
+    "40",
+  );
+  expect(new URL(result.current.url).searchParams.get("width")).toBe("1920");
+  settings.resize = false;
+  rerender({ metadata: project });
+  expect(new URL(result.current.url).searchParams.get("render_quality")).toBe(
+    "95",
+  );
+  expect(new URL(result.current.url).searchParams.get("width")).toBe("4000");
+  expect(result.current.deferOriginal).toBe(false);
+  settings.resize = true;
+  rerender({ metadata: { ...project, width: 800, height: 600 } });
+  expect(new URL(result.current.url).searchParams.get("render_quality")).toBe(
+    "95",
+  );
+  expect(new URL(result.current.url).searchParams.get("width")).toBe("800");
+  expect(result.current.deferOriginal).toBe(false);
+});
+
+test("keeps all detail checkpoints lossless without requesting their images", () => {
+  settings.quality = 40;
   const { result } = renderHook(() =>
     useImageDetailCheckpoints(42, 15000, 14335, { width: 1507, height: 1440 }),
   );
@@ -127,142 +179,30 @@ test("builds lossless checkpoints without prefetching detail or originals", () =
     const url = new URL(source.url);
     expect(source.key).toBe(`bitmap-${budgets[index]}`);
     expect(url.searchParams.get("render_quality")).toBe("101");
-    expect(url.searchParams.get("render_format")).toBe("33");
     expect(url.searchParams.get("width")).toBe(String(source.width));
     expect(url.searchParams.get("height")).toBe(String(source.height));
     expect(source.width * source.height * 4).toBeLessThanOrEqual(
-      budgets[index] * 1024 * 1024,
+      budgets[index] * 1048576,
     );
   });
   expect(images).toHaveLength(0);
 });
 
-test.each([
-  { height: 2048, defer: false },
-  { height: 2049, defer: true },
-])(
-  "uses the strict 32 MiB bitmap trigger for 4096 x $height",
-  ({ height, defer }) => {
-    renderSettings.thresholdMB = 20;
-    const { result } = renderHook(() =>
-      useImagePreviewUrl(42, {
-        ...largeImage,
-        width: 4096,
-        height,
-        size: 1,
-      }),
-    );
-    expect(result.current.deferOriginal).toBe(defer);
-    expect(new URL(result.current.url).pathname).toBe(
-      defer ? "/get_files/render" : "/get_files/file",
-    );
-  },
-);
-
-test.each([
-  { sizeMB: 0.5, cutoff: 0, defer: true },
-  { sizeMB: 0.5, cutoff: 0.5, defer: false },
-  { sizeMB: 0.75, cutoff: 0.5, defer: true },
-  { sizeMB: 0.5, cutoff: 1, defer: false },
-  { sizeMB: 1, cutoff: 1, defer: false },
-  { sizeMB: 1.5, cutoff: 1, defer: true },
-  { sizeMB: 2, cutoff: 2, defer: false },
-  { sizeMB: 3, cutoff: 2, defer: true },
-])(
-  "defers the active original at the configured $cutoff MiB cutoff for a $sizeMB MiB image",
-  ({ sizeMB, cutoff, defer }) => {
-    renderSettings.thresholdMB = cutoff;
-    const { result } = renderHook(() =>
-      useImagePreviewUrl(42, {
-        ...largeImage,
-        size: sizeMB * 1024 * 1024,
-      }),
-    );
-    expect(result.current.deferOriginal).toBe(defer);
-    expect(result.current.width).toBe(defer ? 1920 : largeImage.width);
-    expect(result.current.height).toBe(defer ? 960 : largeImage.height);
-    expect(new URL(result.current.url).pathname).toBe(
-      defer ? "/get_files/render" : "/get_files/file",
-    );
-  },
-);
-
-test.each([
-  { name: "unknown file size", file: { ...largeImage, size: null } },
-  {
-    name: "below the size threshold",
-    file: { ...largeImage, size: 1024 * 1024 },
-  },
-  {
-    name: "already fits the screen",
-    file: { ...largeImage, width: 800, height: 600 },
-  },
-  { name: "animated PNG", file: { ...largeImage, num_frames: 2 } },
-  {
-    name: "animated GIF",
-    file: { ...largeImage, mime: "image/gif", num_frames: 10 },
-  },
-  {
-    name: "unsupported render type",
-    file: { ...largeImage, mime: "image/svg+xml" },
-  },
-  { name: "missing dimensions", file: { ...largeImage, width: 0, height: 0 } },
-])("keeps the original for an image that is $name", ({ file }) => {
-  const { result } = renderHook(() => useImagePreviewUrl(42, file));
-  expect(new URL(result.current.url).pathname).toBe("/get_files/file");
-});
-
-test("keeps viewer previews lossless independently of gallery quality while honoring its size threshold", () => {
-  const file = { ...largeImage, size: 10 * 1024 * 1024 };
-  const { result, rerender } = renderHook(() => useImagePreviewUrl(42, file));
-  const initialUrl = result.current.url;
-  renderSettings.quality = 72;
-  rerender();
-  expect(new URL(result.current.url).searchParams.get("render_quality")).toBe(
-    "101",
-  );
-  expect(result.current.url).toBe(initialUrl);
-  renderSettings.thresholdMB = 20;
-  rerender();
-  expect(new URL(result.current.url).pathname).toBe("/get_files/file");
-  renderSettings.thresholdMB = 0;
-  rerender();
-  expect(new URL(result.current.url).pathname).toBe("/get_files/render");
-});
-
-test("renders project previews within screen bounds while preserving full-size rendering for small projects", () => {
-  const file = { ...largeImage, mime: "application/x-krita" };
-  const { result, rerender } = renderHook(
-    ({ metadata }) => useImagePreviewUrl(42, metadata),
-    { initialProps: { metadata: file } },
-  );
-  let url = new URL(result.current.url);
-  expect(url.pathname).toBe("/get_files/render");
-  expect(url.searchParams.get("width")).toBe("1920");
-  expect(url.searchParams.get("render_quality")).toBe("101");
-  expect(result.current.deferOriginal).toBe(true);
-  rerender({ metadata: { ...file, width: 800, height: 600 } });
-  url = new URL(result.current.url);
-  expect(url.pathname).toBe("/get_files/render");
-  expect(url.searchParams.get("width")).toBe("800");
-  expect(url.searchParams.get("height")).toBe("600");
-  expect(url.searchParams.get("render_quality")).toBe("95");
-  expect(result.current.deferOriginal).toBe(false);
-});
-
-test("prefetches exactly the source used by a background card instead of its original", () => {
+test("prefetches exactly the current initial preview including shared quality changes", () => {
   const preview = renderHook(() => useImagePreviewUrl(42, largeImage));
   const prefetch = renderHook(() => usePrefetchFileImage(largeImage));
   expect(images).toHaveLength(1);
   expect(images[0].src).toBe(preview.result.current.url);
-  expect(new URL(images[0].src).pathname).toBe("/get_files/render");
-  renderSettings.quality = 40;
+  expect(images[0].fetchPriority).toBe("low");
+  settings.quality = 40;
+  preview.rerender();
   prefetch.rerender();
-  expect(images).toHaveLength(1);
+  expect(images[1].src).toBe(preview.result.current.url);
+  expect(new URL(images[1].src).searchParams.get("render_quality")).toBe("40");
 });
 
-test.each([72, 99, 100])(
-  "still respects caller quality %s outside the optimized viewer policy",
+test.each([72, 100])(
+  "leaves caller render quality %s unchanged outside viewer preview policy",
   (quality) => {
     const { result } = renderHook(() =>
       useRenderFileIdUrl(42, { renderFormat: 33, renderQuality: quality }),
@@ -273,7 +213,7 @@ test.each([72, 99, 100])(
   },
 );
 
-test("does not prefetch originals for missing metadata or non-image files", () => {
+test("does not prefetch for missing metadata or non-image files", () => {
   renderHook(() => usePrefetchFileImage(undefined));
   renderHook(() => usePrefetchFileImage({ ...largeImage, mime: "video/mp4" }));
   expect(images).toHaveLength(0);
