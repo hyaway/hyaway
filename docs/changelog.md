@@ -15,6 +15,10 @@ All notable changes to hyAway are documented here.
 - File pages and Review share a resize switch and **Resized image quality** slider under **Media viewer → Image quality**, separately from expanded-image settings; quality defaults to 95 and displays numeric values through 100
 - Resizing starts oversized static images with a screen-sized preview; zooming loads more detail automatically. Disabling it loads originals directly. Gallery settings remain independent
 
+### Fixed
+
+- Swiping between expanded images no longer makes the incoming image suddenly resize or shift vertically
+
 ---
 
 ## 2026-10-26

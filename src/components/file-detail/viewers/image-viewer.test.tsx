@@ -610,6 +610,122 @@ test.each(["click", "keyboard", "default"])(
   },
 );
 
+test.each([
+  { width: 1140, height: 1734 },
+  { width: 2000, height: 800 },
+])(
+  "keeps expanded $width x $height preview sizing through swipe and image handoff",
+  async ({ width, height }) => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT),
+    );
+    const navigate = vi.fn().mockResolvedValue(undefined);
+    const props = {
+      fileId: 42,
+      fileUrl: "/current.png",
+      width: 1001,
+      height: 1600,
+      optimizedImage: {
+        url: "/current-preview.webp",
+        width: 500,
+        height: 800,
+        onLoad: vi.fn(),
+        onError: vi.fn(),
+      },
+      onLoad: vi.fn(),
+      onError: vi.fn(),
+      navigation: {
+        previous: null,
+        next: {
+          fileId: 43,
+          metadata: {
+            file_id: 43,
+            mime: "image/png",
+            width,
+            height,
+            thumbnail_width: 200,
+            thumbnail_height: 200,
+            duration: null,
+            ext: "png",
+            filetype_enum: 2,
+            filetype_forced: false,
+            filetype_human: "image",
+            has_audio: false,
+            hash: "next-image-hash",
+            num_frames: 1,
+            num_words: null,
+            size: 1000,
+            blurhash: null,
+          },
+        },
+        navigate,
+      },
+    };
+    const { container, rerender } = render(<ImageViewer {...props} />);
+    const image = screen.getByAltText("File 42");
+    fireEvent.load(image);
+    fireEvent.click(image);
+
+    const expectExpandedPreview = (selector: string) => {
+      const preview = container.querySelector(selector);
+      const previewImage = preview?.querySelector("img");
+      if (!preview || !previewImage)
+        throw new Error("Expanded swipe preview did not mount");
+      expect(previewImage.style.width).toBe(`min(${width}px, 100%)`);
+      expect(previewImage.style.height).toBe("auto");
+      expect(previewImage.style.aspectRatio).toBe(`${width} / ${height}`);
+      expect(previewImage.classList.contains("max-h-full")).toBe(false);
+      expect(preview.classList.contains("@container-size")).toBe(false);
+      expect(preview.classList.contains("inset-0")).toBe(false);
+      expect(preview.classList.contains("min-h-(--viewer-height)")).toBe(true);
+    };
+
+    fireEvent.mouseDown(image, {
+      clientX: 800,
+      clientY: 500,
+      button: 0,
+      buttons: 1,
+    });
+    fireEvent.mouseMove(window, {
+      clientX: 400,
+      clientY: 500,
+      buttons: 1,
+    });
+    expectExpandedPreview('[data-swipe-preview="43"]');
+    fireEvent.mouseUp(window, {
+      clientX: 400,
+      clientY: 500,
+      button: 0,
+    });
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
+    expectExpandedPreview('[data-swipe-active-preview="43"]');
+
+    rerender(
+      <ImageViewer
+        {...props}
+        fileId={43}
+        fileUrl="/next.png"
+        width={width}
+        height={height}
+        optimizedImage={{
+          ...props.optimizedImage,
+          url: "/next-preview.webp",
+          width: width / 2,
+          height: height / 2,
+        }}
+      />,
+    );
+    expectExpandedPreview('[data-swipe-active-preview="43"]');
+    const nextImage = screen.getAllByAltText("File 43")[0];
+    expect(nextImage.style.width).toBe(`min(${width}px, 100%)`);
+    expect(nextImage.style.height).toBe("auto");
+    expect(nextImage.style.aspectRatio).toBe(`${width} / ${height}`);
+    fireEvent.load(nextImage);
+    expect(container.querySelector("[data-swipe-active-preview]")).toBeNull();
+  },
+);
+
 test("requests the next original when navigating with inline expansion active", async () => {
   act(() => viewerSettings.setStartExpanded(true));
   const { props, originals, rerender } = progressiveViewer();

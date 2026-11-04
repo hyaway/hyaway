@@ -1173,6 +1173,7 @@ function InlineViewer({
         <MediaSwipeUnderCard
           imageBackground={imageBackground}
           fillCanvasBackground={fillCanvasBackground}
+          imageSizing={isExpanded ? "expanded" : "fit"}
         />
       )}
       <MediaSwipeCard
@@ -1184,7 +1185,7 @@ function InlineViewer({
             "inset-ring-border rounded-lg shadow-lg inset-ring-1",
         )}
       >
-        <MediaSwipeContent>
+        <MediaSwipeContent imageSizing={isExpanded ? "expanded" : "fit"}>
           <ImageSwipeBackground
             style={
               !loaded && fillCanvasBackground

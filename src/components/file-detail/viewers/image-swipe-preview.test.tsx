@@ -104,6 +104,7 @@ function Preview({
   file = metadata,
   background = "average",
   fill = true,
+  imageSizing,
   videoSizing,
   includeMetadata = true,
   kind,
@@ -111,6 +112,7 @@ function Preview({
   file?: FileMetadata;
   background?: ImageBackground;
   fill?: boolean;
+  imageSizing?: "fit" | "expanded";
   videoSizing?: "natural" | "fill";
   includeMetadata?: boolean;
   kind?: "neighbor" | "active";
@@ -126,6 +128,7 @@ function Preview({
         scale={scale}
         imageBackground={background}
         fillCanvasBackground={fill}
+        imageSizing={imageSizing}
         videoSizing={videoSizing}
         kind={kind}
       />
@@ -222,6 +225,41 @@ test.each([
     } finally {
       Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
     }
+  },
+);
+
+test.each(["neighbor", "active"] as const)(
+  "uses expanded geometry for the cold $kind image and its blurhash",
+  (kind) => {
+    const { container } = render(
+      <Preview
+        file={{ ...metadata, mime: "image/png", width: 1140, height: 1734 }}
+        imageSizing="expanded"
+        fill={false}
+        kind={kind}
+      />,
+    );
+    const preview = container.querySelector(
+      kind === "neighbor"
+        ? "[data-swipe-preview]"
+        : "[data-swipe-active-preview]",
+    );
+    const image = preview?.querySelector("img");
+    const placeholder = preview?.querySelector<HTMLElement>(
+      "[data-swipe-placeholder]",
+    );
+    if (!preview || !image || !placeholder)
+      throw new Error("Cold expanded preview did not mount");
+    expect(image.style.width).toBe("min(1140px, 100%)");
+    expect(image.style.height).toBe("auto");
+    expect(image.style.aspectRatio).toBe("1140 / 1734");
+    expect(image.classList.contains("max-h-full")).toBe(false);
+    expect(preview.classList.contains("@container-size")).toBe(false);
+    expect(preview.classList.contains("min-h-(--viewer-height)")).toBe(true);
+    expect(placeholder.style.width).toBe(image.style.width);
+    expect(placeholder.style.height).toBe(image.style.height);
+    expect(placeholder.style.aspectRatio).toBe(image.style.aspectRatio);
+    expect(placeholder.querySelector("[data-swipe-blurhash]")).not.toBeNull();
   },
 );
 

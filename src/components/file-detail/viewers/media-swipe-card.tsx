@@ -427,7 +427,13 @@ function MediaSwipeCardFrame({
   );
 }
 
-export function MediaSwipeContent({ children }: { children: ReactNode }) {
+export function MediaSwipeContent({
+  children,
+  imageSizing,
+}: {
+  children: ReactNode;
+  imageSizing?: "fit" | "expanded";
+}) {
   const { activePreview, imageBackground, swipe } = useMediaSwipe();
   const fillCanvasBackground = useFillCanvasBackground();
   const scale = useMotionValue(1);
@@ -467,6 +473,7 @@ export function MediaSwipeContent({ children }: { children: ReactNode }) {
             scale={scale}
             imageBackground={imageBackground}
             fillCanvasBackground={fillCanvasBackground}
+            imageSizing={imageSizing}
             onRevealPendingChange={onRevealPendingChange}
           />
         </div>
@@ -496,10 +503,12 @@ export function MediaSwipeTint() {
 export function MediaSwipeUnderCard({
   imageBackground,
   fillCanvasBackground,
+  imageSizing,
   videoSizing,
 }: {
   imageBackground?: ImageBackground;
   fillCanvasBackground?: boolean;
+  imageSizing?: "fit" | "expanded";
   videoSizing?: "natural" | "fill";
 }) {
   const { swipe, imageBackground: viewerBackground } = useMediaSwipe();
@@ -513,6 +522,7 @@ export function MediaSwipeUnderCard({
       scale={swipe.previewScale}
       imageBackground={imageBackground ?? viewerBackground}
       fillCanvasBackground={fillCanvasBackground ?? globalFill}
+      imageSizing={imageSizing}
       videoSizing={videoSizing}
     />
   );

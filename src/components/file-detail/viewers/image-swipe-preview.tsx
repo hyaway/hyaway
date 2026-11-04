@@ -3,6 +3,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
+import { viewerMinHeight } from "./style-constants";
 import type { CSSProperties } from "react";
 import type { MotionValue } from "motion/react";
 import type { ImageSwipeTarget } from "./use-image-swipe";
@@ -46,6 +47,7 @@ export function ImageSwipePreview({
   scale,
   imageBackground,
   fillCanvasBackground,
+  imageSizing = "fit",
   videoSizing,
   kind = "neighbor",
   onRevealPendingChange,
@@ -54,6 +56,7 @@ export function ImageSwipePreview({
   scale: MotionValue<number>;
   imageBackground: ImageBackground;
   fillCanvasBackground: boolean;
+  imageSizing?: "fit" | "expanded";
   videoSizing?: "natural" | "fill";
   kind?: "neighbor" | "active";
   onRevealPendingChange?: (pending: boolean) => void;
@@ -67,6 +70,7 @@ export function ImageSwipePreview({
   const isVideo = metadata?.mime.startsWith("video/") ?? false;
   const isAudio = metadata?.mime.startsWith("audio/") ?? false;
   const isImage = !isVideo && !isAudio;
+  const expandedImage = isImage && imageSizing === "expanded";
   const videoStartExpanded = useVideoStartExpanded();
   const fillVideo = videoSizing ? videoSizing === "fill" : videoStartExpanded;
   const media =
@@ -126,7 +130,13 @@ export function ImageSwipePreview({
         ? "bg-background"
         : undefined;
   const imageSize = isImage
-    ? getContainedImageStyle(metadata?.width, metadata?.height)
+    ? expandedImage && metadata?.width && metadata.height
+      ? {
+          width: `min(${metadata.width}px, 100%)`,
+          height: "auto",
+          aspectRatio: `${metadata.width} / ${metadata.height}`,
+        }
+      : getContainedImageStyle(metadata?.width, metadata?.height)
     : undefined;
 
   return (
@@ -135,10 +145,13 @@ export function ImageSwipePreview({
       data-swipe-preview={kind === "neighbor" ? target.fileId : undefined}
       data-swipe-active-preview={kind === "active" ? target.fileId : undefined}
       className={cn(
-        "pointer-events-none absolute inset-0 isolate z-0 flex items-center justify-center overflow-hidden",
+        "pointer-events-none",
+        expandedImage ? "absolute inset-x-0 top-0" : "absolute inset-0",
+        "isolate z-0 flex items-center justify-center overflow-hidden",
+        expandedImage && viewerMinHeight,
         isVideo ? "bg-black" : isAudio && "bg-background",
         isAudio && fillCanvasBackground && backgroundClass,
-        imageSize && "@container-size",
+        imageSize && !expandedImage && "@container-size",
       )}
       style={{
         scale,
@@ -164,7 +177,8 @@ export function ImageSwipePreview({
           width={isVideo || imageSize ? metadata.width : undefined}
           height={isVideo || imageSize ? metadata.height : undefined}
           className={cn(
-            "block max-h-full max-w-full object-contain select-none",
+            "block max-w-full object-contain select-none",
+            !expandedImage && "max-h-full",
             hasFullImage && "relative z-10",
             !isVideo &&
               !fillCanvasBackground &&
