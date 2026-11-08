@@ -17,6 +17,7 @@ All notable changes to hyAway are documented here.
 - Review uses a fill-aware backing background; background choices persist while advancing through images
 - Review card rotation adapts to the viewer width, preserving phone sensitivity while rotating more gradually on wide desktops
 - Review uses compact counters in the progress row in both normal and theater mode, leaving more space for the image
+- Review keyboard decisions and Undo follow rendered frames in order, preventing rapid keys from acting on the same card twice; held repeats stop cleanly on release
 
 ### Fixed
 

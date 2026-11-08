@@ -1,0 +1,245 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useReviewKeyboardShortcuts } from "./use-review-keyboard-shortcuts";
+
+const settings = vi.hoisted(() => ({ enabled: true }));
+vi.mock("@/stores/review-settings-store", () => ({
+  useReviewShortcutsEnabled: () => settings.enabled,
+}));
+vi.setConfig({ testTimeout: 2000, hookTimeout: 2000 });
+const frames = new Map<number, FrameRequestCallback>();
+let frameId = 0;
+let time = 0;
+const decisions: Array<string> = [];
+const immersive = vi.fn();
+
+beforeEach(() => {
+  settings.enabled = true;
+  decisions.length = 0;
+  frames.clear();
+  frameId = 0;
+  time = 0;
+  immersive.mockClear();
+  vi.spyOn(performance, "now").mockImplementation(() => time);
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    frames.set(++frameId, callback);
+    return frameId;
+  });
+  vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function frame() {
+  time += 16;
+  act(() => {
+    const callbacks = [...frames.values()];
+    frames.clear();
+    for (const callback of callbacks) callback(time);
+  });
+}
+
+function Harness() {
+  const [index, setIndex] = useState(0);
+  useReviewKeyboardShortcuts(
+    (direction) => {
+      if (index >= 5) return false;
+      decisions.push(`${index}:${direction}`);
+      setIndex(index + 1);
+      return true;
+    },
+    () => {
+      if (index === 0) return false;
+      decisions.push(`${index}:undo`);
+      setIndex(index - 1);
+      return true;
+    },
+    immersive,
+    String(index),
+  );
+  return <div data-testid="card">{index}</div>;
+}
+
+test("presents each selected card before the next queued decision, preserving mixed action and Undo order", () => {
+  render(<Harness />);
+  for (const key of ["ArrowLeft", "ArrowRight", "Backspace", "ArrowUp"]) {
+    fireEvent.keyDown(window, { key });
+  }
+  expect(decisions).toEqual([]);
+  frame();
+  expect(decisions).toEqual(["0:left"]);
+  expect(screen.getByTestId("card").textContent).toBe("1");
+  frame();
+  expect(decisions).toEqual(["0:left", "1:right"]);
+  expect(screen.getByTestId("card").textContent).toBe("2");
+  frame();
+  expect(decisions.at(-1)).toBe("2:undo");
+  expect(screen.getByTestId("card").textContent).toBe("1");
+  frame();
+  expect(decisions.at(-1)).toBe("1:up");
+  expect(frames.size).toBe(0);
+});
+
+test("does not dispatch twice before a selection update commits", () => {
+  render(<Harness />);
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  act(() => {
+    const first = [...frames.values()][0];
+    frames.clear();
+    first(time);
+    expect(decisions).toEqual(["0:left"]);
+    expect(frames.size).toBe(0);
+  });
+  frame();
+  expect(decisions).toEqual(["0:left", "1:right"]);
+});
+
+test("throttles held repeats and drops pending repeats on release without dropping separate presses", () => {
+  render(<Harness />);
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  frame();
+  for (let n = 0; n < 20; n++)
+    fireEvent.keyDown(window, { key: "ArrowLeft", repeat: true });
+  expect(frames.size).toBe(0);
+  time += 70;
+  fireEvent.keyDown(window, { key: "ArrowLeft", repeat: true });
+  fireEvent.keyUp(window, { key: "ArrowLeft" });
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  frame();
+  expect(decisions).toEqual(["0:left", "1:right"]);
+  expect(frames.size).toBe(0);
+});
+
+test("no-op Undo does not block the following action", () => {
+  render(<Harness />);
+  fireEvent.keyDown(window, { key: "Backspace" });
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  frame();
+  expect(decisions).toEqual([]);
+  frame();
+  expect(decisions).toEqual(["0:right"]);
+});
+
+test("queue completion does not block a later Undo", () => {
+  render(<Harness />);
+  for (let i = 0; i < 7; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
+  fireEvent.keyDown(window, { key: "Backspace" });
+  for (let i = 0; i < 8; i++) frame();
+  expect(decisions).toEqual([
+    "0:right",
+    "1:right",
+    "2:right",
+    "3:right",
+    "4:right",
+    "5:undo",
+  ]);
+  expect(screen.getByTestId("card").textContent).toBe("4");
+  expect(frames.size).toBe(0);
+});
+
+test("holds the next decision until a delayed selection commit", () => {
+  let commit: (() => void) | undefined;
+  const handled = vi.fn();
+  function DelayedHarness() {
+    const [index, setIndex] = useState(0);
+    useReviewKeyboardShortcuts(
+      () => {
+        handled(index);
+        commit = () => setIndex(index + 1);
+        return true;
+      },
+      () => false,
+      immersive,
+      String(index),
+    );
+    return <div>{index}</div>;
+  }
+  render(<DelayedHarness />);
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  frame();
+  frame();
+  frame();
+  expect(handled.mock.calls).toEqual([[0]]);
+  expect(frames.size).toBe(0);
+  act(() => commit?.());
+  frame();
+  expect(handled.mock.calls).toEqual([[0], [1]]);
+});
+
+test.each(["blur", "disabled", "unmount", "hidden"])(
+  "clears queued actions on %s",
+  (reason) => {
+    const rendered = render(<Harness />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    if (reason === "blur") fireEvent.blur(window);
+    if (reason === "disabled") {
+      settings.enabled = false;
+      rendered.rerender(<Harness />);
+    }
+    if (reason === "unmount") rendered.unmount();
+    if (reason === "hidden") {
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      fireEvent(document, new Event("visibilitychange"));
+    }
+    frame();
+    expect(decisions).toEqual([]);
+    expect(frames.size).toBe(0);
+  },
+);
+
+test("keeps theater toggle immediate and ignores repeated toggle events", () => {
+  render(<Harness />);
+  fireEvent.keyDown(window, { key: "t" });
+  fireEvent.keyDown(window, { key: "t", repeat: true });
+  expect(immersive).toHaveBeenCalledTimes(1);
+  expect(frames.size).toBe(0);
+});
+
+test("ignores modified keys, text inputs, and open overlays", () => {
+  render(
+    <>
+      <Harness />
+      <input aria-label="Tags" />
+    </>,
+  );
+  fireEvent.keyDown(window, { key: "ArrowLeft", ctrlKey: true });
+  fireEvent.keyDown(screen.getByRole("textbox"), { key: "h" });
+  const overlay = document.createElement("div");
+  overlay.setAttribute("data-slot", "popover-content");
+  overlay.setAttribute("data-open", "");
+  document.body.append(overlay);
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  overlay.remove();
+  frame();
+  expect(decisions).toEqual([]);
+});
+
+test("does not execute a queued decision after a text input gains focus", () => {
+  render(
+    <>
+      <Harness />
+      <input aria-label="Tags" />
+    </>,
+  );
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  screen.getByRole("textbox").focus();
+  frame();
+  expect(decisions).toEqual([]);
+  expect(frames.size).toBe(0);
+});

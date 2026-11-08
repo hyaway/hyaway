@@ -234,7 +234,7 @@ export function useReviewSwipeDeck() {
 
   // Perform undo action (separate from swipe since undo doesn't animate current card)
   const performUndo = useCallback(() => {
-    if (history.length === 0) return;
+    if (history.length === 0) return false;
 
     const lastEntry = undo();
     if (lastEntry) {
@@ -278,6 +278,7 @@ export function useReviewSwipeDeck() {
         }
       }
     }
+    return !!lastEntry;
   }, [
     history.length,
     undo,
@@ -303,14 +304,12 @@ export function useReviewSwipeDeck() {
   // Perform action based on swipe direction
   const handleSwipe = useCallback(
     (direction: SwipeDirection) => {
-      if (!currentFileId) return;
+      if (!currentFileId || currentIndex >= fileIds.length) return false;
 
       const binding = getBindingForDirection(editableBindings, direction);
       // Undo path — reverse last action instead of advancing (no animation, instant swap)
       if (binding.fileAction === "undo") {
-        if (history.length === 0) return; // Nothing to undo
-        performUndo();
-        return;
+        return performUndo();
       }
 
       // Add to exiting cards to trigger exit animation
@@ -361,9 +360,12 @@ export function useReviewSwipeDeck() {
         fileAction: binding.fileAction,
         restore,
       });
+      return true;
     },
     [
       currentFileId,
+      currentIndex,
+      fileIds.length,
       currentMetadata,
       editableBindings,
       getFileState,
@@ -395,11 +397,16 @@ export function useReviewSwipeDeck() {
   const handleInstantSwipe = useCallback(
     (direction: SwipeDirection) => {
       skipAnimationRef.current = true;
-      handleSwipe(direction);
+      return handleSwipe(direction);
     },
     [handleSwipe],
   );
-  useReviewKeyboardShortcuts(handleInstantSwipe, performUndo, toggleImmersive);
+  useReviewKeyboardShortcuts(
+    handleInstantSwipe,
+    performUndo,
+    toggleImmersive,
+    `${currentIndex}:${currentFileId ?? "complete"}`,
+  );
 
   // Gesture swipe from card drag — resets skip flag so animations play
   const handleGestureSwipe = useCallback(

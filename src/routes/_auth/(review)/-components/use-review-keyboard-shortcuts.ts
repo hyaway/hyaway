@@ -1,79 +1,163 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import type { SwipeDirection } from "./review-swipe-card";
 import { useReviewShortcutsEnabled } from "@/stores/review-settings-store";
-import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
+import {
+  isInOpenOverlay,
+  isTextInputTarget,
+  shouldIgnoreKeyboardEvent,
+} from "@/lib/keyboard-utils";
+
+// Pages use 50 ms between presses plus a 20 ms allowance for held repeats.
+const HELD_REPEAT_INTERVAL_MS = 70;
 
 /**
  * Registers keyboard shortcuts for review swipe actions.
- * Uses `useEffectEvent` so the listener is stable and only
- * re-subscribes when the shortcuts toggle changes.
+ * Separate presses retain their order; held repeats never accumulate.
  */
 export function useReviewKeyboardShortcuts(
-  onSwipe: (direction: SwipeDirection) => void,
-  onUndo: () => void,
-  onToggleImmersive?: () => void,
+  onSwipe: (direction: SwipeDirection) => boolean,
+  onUndo: () => boolean,
+  onToggleImmersive: () => void,
+  selectionKey: string,
 ) {
   const shortcutsEnabled = useReviewShortcutsEnabled();
+  const queue = useRef<
+    Array<{ action: SwipeDirection | "undo"; key: string; repeat: boolean }>
+  >([]);
+  const frame = useRef<number | null>(null);
+  const waitingSelection = useRef<string | null>(null);
+  const currentSelection = useRef(selectionKey);
+  const lastActionTime = useRef(-Infinity);
 
-  const onSwipeKey = useEffectEvent((direction: SwipeDirection) => {
-    onSwipe(direction);
-  });
-  const onUndoKey = useEffectEvent(() => {
-    onUndo();
+  const dispatch = useEffectEvent((action: SwipeDirection | "undo") => {
+    return action === "undo" ? onUndo() : onSwipe(action);
   });
   const onImmersiveKey = useEffectEvent(() => {
-    onToggleImmersive?.();
+    onToggleImmersive();
   });
+  const schedule = () => {
+    if (
+      frame.current !== null ||
+      waitingSelection.current !== null ||
+      queue.current.length === 0
+    )
+      return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      if (
+        document.visibilityState === "hidden" ||
+        !shortcutsEnabled ||
+        isTextInputTarget(document.activeElement) ||
+        isInOpenOverlay(document.activeElement)
+      ) {
+        queue.current = [];
+        return;
+      }
+      const next = queue.current.shift();
+      if (!next) return;
+      waitingSelection.current = currentSelection.current;
+      lastActionTime.current = performance.now();
+      if (!dispatch(next.action)) waitingSelection.current = null;
+      schedule();
+    });
+  };
+  const scheduleAfterCommit = useEffectEvent(schedule);
+  useLayoutEffect(() => {
+    currentSelection.current = selectionKey;
+    if (
+      waitingSelection.current !== null &&
+      waitingSelection.current !== selectionKey
+    )
+      waitingSelection.current = null;
+  }, [selectionKey]);
+  useEffect(() => {
+    if (shortcutsEnabled) scheduleAfterCommit();
+  }, [selectionKey, shortcutsEnabled]);
 
   useEffect(() => {
     if (!shortcutsEnabled) return;
+    const clear = () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = null;
+      queue.current = [];
+      waitingSelection.current = null;
+    };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (shouldIgnoreKeyboardEvent(e, { checkOverlays: true })) return;
-
+      let action: SwipeDirection | "undo";
       switch (e.key) {
         case "ArrowLeft":
         case "h":
         case "H":
-          e.preventDefault();
-          onSwipeKey("left");
+          action = "left";
           break;
         case "ArrowRight":
         case "l":
         case "L":
-          e.preventDefault();
-          onSwipeKey("right");
+          action = "right";
           break;
         case "ArrowUp":
         case "k":
         case "K":
-          e.preventDefault();
-          onSwipeKey("up");
+          action = "up";
           break;
         case "ArrowDown":
         case "j":
         case "J":
-          e.preventDefault();
-          onSwipeKey("down");
+          action = "down";
           break;
         case "z":
         case "Z":
         case "Backspace":
-          e.preventDefault();
-          onUndoKey();
+          action = "undo";
           break;
         case "t":
         case "T":
           e.preventDefault();
-          onImmersiveKey();
-          break;
+          if (!e.repeat) onImmersiveKey();
+          return;
+        default:
+          return;
       }
+      e.preventDefault();
+      if (
+        e.repeat &&
+        (performance.now() - lastActionTime.current < HELD_REPEAT_INTERVAL_MS ||
+          queue.current.length > 0 ||
+          waitingSelection.current !== null)
+      )
+        return;
+      queue.current.push({
+        action,
+        key: e.code || e.key.toLowerCase(),
+        repeat: e.repeat,
+      });
+      scheduleAfterCommit();
+    };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      const key = event.code || event.key.toLowerCase();
+      queue.current = queue.current.filter(
+        (item) => !item.repeat || item.key !== key,
+      );
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") clear();
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", clear);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      clear();
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", clear);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [shortcutsEnabled]);
 }
