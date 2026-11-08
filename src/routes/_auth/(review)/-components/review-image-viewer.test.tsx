@@ -412,6 +412,28 @@ test("demoting a card clears its queued zoom request", async () => {
   expect(originals).toHaveLength(0);
 });
 
+test("keeps the original Toggle controls with translucent backgrounds and standard interaction styling", () => {
+  const { root } = setup();
+  const toolbar = root.querySelector("[data-review-controls]");
+  expect(toolbar).not.toBeNull();
+  expect(toolbar?.classList.contains("bg-card/60")).toBe(false);
+  expect(toolbar?.classList.contains("p-1")).toBe(false);
+  expect(toolbar?.classList.contains("border")).toBe(false);
+  expect(toolbar?.classList.contains("shadow-lg")).toBe(false);
+  expect(toolbar?.classList.contains("pointer-hover:opacity-0")).toBe(false);
+  for (const name of ["Cycle background (B)", "Theater mode (T)"]) {
+    const button = screen.getByRole("button", { name });
+    expect(button.parentElement).toBe(toolbar);
+    expect(button.classList.contains("border-input")).toBe(false);
+    expect(button.classList.contains("bg-card")).toBe(false);
+    expect(button.classList.contains("bg-card/60")).toBe(true);
+    expect(button.getAttribute("data-slot")).toBe("toggle");
+    expect(button.getAttribute("aria-pressed")).not.toBeNull();
+    expect(button.classList.contains("hover:bg-muted")).toBe(true);
+    expect(button.classList.contains("aria-pressed:bg-muted")).toBe(true);
+  }
+});
+
 test("uses the deck's shared background mode and cycle action", () => {
   act(() => actions.setFillCanvasBackground(true));
   const cycleImageBackground = vi.fn();

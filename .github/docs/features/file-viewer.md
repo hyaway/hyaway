@@ -131,6 +131,8 @@ Review's file-state overlay uses the existing `xs` badge size (28 px tall) to ke
 
 Review status badges, ratings, and image controls use consistent corner offsets: 8 px on mobile and 12 px at `sm` and above. Their sizes and internal gaps are unchanged.
 
+Review's image controls retain their original `Toggle` components and standard muted hover, focus, and pressed-state styling. Only their resting backgrounds use 60% opacity; icons stay fully opaque. Controls are always visible without a shared enclosing panel, and their actions and corner placement are unchanged.
+
 At the first or last file, dragging toward a missing neighbor gives a softly capped rubber-band pull and settles back without navigation, threshold tint, or a toast. Reversing toward an available neighbor restores normal dragging immediately.
 
 The underneath card scales from `1 - SWIPE_CARD_STACK_SCALE_STEP` to full size with a quadratic ease-in over the outgoing card's full exit distance, independently of the navigation threshold. It holds near its starting size longer, then accelerates toward full size. Pulling back reverses the growth. On release, entry scaling and outgoing movement share the same Web Animations timeline and exit easing; the entry keyframe applies the selected growth curve to the remaining scale change. Independent CSS `translate` and `scale` properties keep movement and growth compositor-eligible without interfering with each other.
