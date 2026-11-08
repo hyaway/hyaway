@@ -250,7 +250,15 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
 
       {/* File state badge overlay */}
       <div className="absolute top-2 left-2 sm:top-3 sm:left-3">
-        <FileStateBadge data={metadata} size="xs" />
+        <FileStateBadge
+          data={metadata}
+          size="xs"
+          className={
+            !metadata.is_trashed && !metadata.is_deleted
+              ? "bg-secondary/60"
+              : undefined
+          }
+        />
       </div>
 
       {/* Ratings overlay */}

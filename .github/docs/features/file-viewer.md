@@ -127,7 +127,7 @@ Review rotation uses the centered CSS origin throughout dragging and exit. Horiz
 
 Review card frames use the same one-pixel inset ring, corner radius, and shadow as navigable file viewers, rather than a CSS border that reduces the content area.
 
-Review's file-state overlay uses the existing `xs` badge size (28 px tall) to keep Inbox/Archived/Trashed status readable without obscuring as much of the image.
+Review's file-state overlay uses the existing `xs` badge size (28 px tall) to keep Inbox/Archived/Trashed status readable without obscuring as much of the image. Inbox/Archived badges use a 60%-opaque background while text and icons stay fully opaque; destructive status colors are unchanged.
 
 Review status badges, ratings, and image controls use consistent corner offsets: 8 px on mobile and 12 px at `sm` and above. Their sizes and internal gaps are unchanged.
 
