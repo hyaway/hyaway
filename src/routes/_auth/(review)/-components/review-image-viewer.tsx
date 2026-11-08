@@ -1227,7 +1227,7 @@ export function ReviewImageViewer({
       {/* Bottom-left controls */}
       {isTop && (
         <div
-          className="absolute bottom-2 left-2 z-30 flex gap-1"
+          className="absolute bottom-2 left-2 z-30 flex gap-1 sm:bottom-3 sm:left-3"
           onPointerDown={(event) => event.stopPropagation()}
           onPointerUp={(event) => event.stopPropagation()}
         >

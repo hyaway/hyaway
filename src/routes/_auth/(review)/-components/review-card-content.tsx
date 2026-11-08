@@ -249,12 +249,12 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
       )}
 
       {/* File state badge overlay */}
-      <div className="absolute top-3 left-3">
-        <FileStateBadge data={metadata} />
+      <div className="absolute top-2 left-2 sm:top-3 sm:left-3">
+        <FileStateBadge data={metadata} size="xs" />
       </div>
 
       {/* Ratings overlay */}
-      <div className="absolute top-3 right-3">
+      <div className="absolute top-2 right-2 sm:top-3 sm:right-3">
         <RatingsOverlay item={metadata} size="md" />
       </div>
     </div>
