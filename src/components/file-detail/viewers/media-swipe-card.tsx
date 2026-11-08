@@ -28,6 +28,7 @@ import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { cn } from "@/lib/utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+import { isImageProjectFile } from "@/lib/mime-utils";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import {
   MEDIA_SWIPE_TINT_MAX_OPACITY,
@@ -98,6 +99,7 @@ function MediaSwipeProvider({
 }) {
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
   const [enabled, setEnabled] = useState(true);
+  const fillCanvasBackground = useFillCanvasBackground();
   const { imageBackground, cycleImageBackground } = useImageBackgroundCycle();
   const [ready, setReady] = useState<{
     fileId: number;
@@ -122,8 +124,13 @@ function MediaSwipeProvider({
   const averageColor = metadata?.mime.startsWith("video/")
     ? undefined
     : getAverageColorFromBlurhash(metadata?.blurhash ?? undefined);
+  const isImageTarget =
+    !!metadata &&
+    (metadata.mime.startsWith("image/") || isImageProjectFile(metadata.mime));
   const viewportStyle: CSSProperties =
-    imageBackground === "average" && averageColor
+    (!isImageTarget || fillCanvasBackground) &&
+    imageBackground === "average" &&
+    averageColor
       ? {
           backgroundColor: averageColor,
         }

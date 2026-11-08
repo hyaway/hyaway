@@ -32,6 +32,7 @@ import {
 } from "@/lib/swipe-card-constants";
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+import { isImageProjectFile } from "@/lib/mime-utils";
 
 const { queryMetadata } = vi.hoisted(() => ({
   queryMetadata: vi.fn<
@@ -329,6 +330,7 @@ test("does not downgrade a decoded neighbor to its thumbnail when it becomes the
 test.each(["inline", "theater"])(
   "keeps the %s viewport color through release, loading, and rapid growth transitions",
   async (mode) => {
+    act(() => viewerSettings.setFillCanvasBackground(true));
     const metadata = previewMetadata;
     const props = {
       fileId: 42,
@@ -405,22 +407,38 @@ test.each(["inline", "theater"])(
 );
 
 test.each([
-  { mime: "image/png", background: "average", tinted: true },
-  { mime: "image/png", background: "checkerboard", tinted: false },
-  { mime: "image/png", background: "solid", tinted: false },
-  { mime: "video/mp4", background: "average", tinted: false },
-  { mime: "audio/mpeg", background: "average", tinted: true },
+  { mime: "image/png", background: "average", fill: true, tinted: true },
+  { mime: "image/png", background: "average", fill: false, tinted: false },
+  {
+    mime: "application/x-krita",
+    background: "average",
+    fill: true,
+    tinted: true,
+  },
+  {
+    mime: "application/x-krita",
+    background: "average",
+    fill: false,
+    tinted: false,
+  },
+  { mime: "image/png", background: "checkerboard", fill: false, tinted: false },
+  { mime: "image/png", background: "solid", fill: false, tinted: false },
+  { mime: "video/mp4", background: "average", fill: false, tinted: false },
+  { mime: "audio/mpeg", background: "average", fill: false, tinted: true },
 ] as const)(
-  "paints the stationary $mime $background viewport rather than a preview backdrop",
-  ({ mime, background, tinted }) => {
-    act(() => viewerSettings.setImageBackground(background));
+  "respects $mime $background viewport fill=$fill rather than painting a preview backdrop",
+  ({ mime, background, fill, tinted }) => {
+    act(() => {
+      viewerSettings.setImageBackground(background);
+      viewerSettings.setFillCanvasBackground(fill);
+    });
     queryMetadata.mockReturnValue({
       data: { ...previewMetadata, file_id: 42, mime },
       isError: false,
     });
     const navigate = vi.fn().mockResolvedValue(undefined);
     const { container } = render(
-      mime.startsWith("image/") ? (
+      mime.startsWith("image/") || isImageProjectFile(mime) ? (
         <ImageViewer
           fileId={42}
           fileUrl="/42"
@@ -445,6 +463,7 @@ test.each([
 );
 
 test("updates viewport color on metadata arrival, reversal, cancellation, settings, and direct navigation", async () => {
+  act(() => viewerSettings.setFillCanvasBackground(true));
   const current = { ...previewMetadata, file_id: 42 };
   const next = { ...previewMetadata, blurhash: "LKO2?U%2Tw=w]~RBVZRi};RPxuwH" };
   let nextReady = false;
@@ -492,6 +511,79 @@ test("updates viewport color on metadata arrival, reversal, cancellation, settin
   rerender(<ImageViewer {...props} fileId={44} fileUrl="/44" />);
   expect(viewport.style.backgroundColor).toBe("");
 });
+
+test.each(["inline", "theater"])(
+  "keeps the %s backing viewport neutral with image-only backgrounds during a swipe",
+  async (mode) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
+    const current = { ...previewMetadata, file_id: 42 };
+    const next = {
+      ...previewMetadata,
+      file_id: 43,
+      blurhash: "LKO2?U%2Tw=w]~RBVZRi};RPxuwH",
+    };
+    queryMetadata.mockImplementation((id) => ({
+      data: id === 42 ? current : next,
+      isError: false,
+    }));
+    const { container } = render(
+      <ImageViewer
+        fileId={42}
+        fileUrl="/42"
+        blurhash={current.blurhash ?? undefined}
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+        navigation={{
+          previous: null,
+          next: { fileId: 43, metadata: next },
+          navigate: vi.fn().mockResolvedValue(undefined),
+        }}
+      />,
+    );
+    const image = screen.getByAltText("File 42");
+    Object.defineProperties(image, {
+      naturalWidth: { value: current.width },
+      naturalHeight: { value: current.height },
+    });
+    fireEvent.load(image);
+    if (mode === "theater") {
+      fireEvent.keyDown(window, { key: "t" });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    }
+    const viewport = container.querySelector<HTMLElement>(
+      mode === "inline"
+        ? "[data-image-swipe]"
+        : "[data-viewer-overlay] [data-image-swipe]",
+    );
+    if (!viewport) throw new Error("Image viewport did not mount");
+    expect(viewport.style.backgroundColor).toBe("");
+    expect(
+      viewport.querySelector<HTMLImageElement>('img[alt="File 42"]')?.style
+        .backgroundColor,
+    ).toBe(getAverageColorFromBlurhash(current.blurhash ?? undefined));
+    mouseDrag(viewport);
+    expect(viewport.style.backgroundColor).toBe("");
+    expect(
+      viewport.querySelector<HTMLElement>(
+        "[data-swipe-preview] [data-swipe-card-background]",
+      )?.style.backgroundColor,
+    ).toBe("");
+    expect(
+      viewport.querySelector<HTMLElement>("[data-swipe-placeholder]")?.style
+        .backgroundColor,
+    ).toBe(getAverageColorFromBlurhash(next.blurhash));
+    act(() => viewerSettings.setFillCanvasBackground(true));
+    expect(viewport.style.backgroundColor).toBe(
+      getAverageColorFromBlurhash(next.blurhash),
+    );
+    act(() => viewerSettings.setFillCanvasBackground(false));
+    expect(viewport.style.backgroundColor).toBe("");
+    fireEvent.blur(window);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(viewport.style.backgroundColor).toBe("");
+  },
+);
 
 test.each([
   { mode: "inline", input: "mouse" },
