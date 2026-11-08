@@ -16,6 +16,7 @@ All notable changes to hyAway are documented here.
 - Review spans the full page width and uses the file viewer's gentler image reveal; decisions remain available while outgoing cards finish their native exits
 - Review uses a fill-aware backing background; background choices persist while advancing through images
 - Review card rotation adapts to the viewer width, preserving phone sensitivity while rotating more gradually on wide desktops
+- Review uses compact counters in the progress row in both normal and theater mode, leaving more space for the image
 
 ### Fixed
 

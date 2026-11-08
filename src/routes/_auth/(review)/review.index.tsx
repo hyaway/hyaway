@@ -115,40 +115,24 @@ function ReviewPage() {
         <ReviewSettingsPopover />
       </PageHeaderActions>
 
-      {/* Stats breakdown - shown above progress in normal mode */}
-      {!isImmersive && (
-        <div
-          data-review-stats=""
-          className="no-scrollbar h-9 shrink-0 overflow-x-auto"
-        >
-          {history.length > 0 && (
-            <ReviewStatsBreakdown
-              stats={directionStats}
-              bindings={deckState.bindings}
-              variant="inline"
-              className="h-full min-w-max flex-nowrap px-4"
-            />
-          )}
-        </div>
-      )}
       {/* Progress indicator */}
       <div
+        data-review-progress=""
         className={cn(
-          "text-muted-foreground flex items-center gap-2 text-sm tabular-nums",
+          "text-muted-foreground flex shrink-0 items-center gap-2 px-4 text-sm tabular-nums",
           isImmersive
-            ? "fixed inset-x-0 top-0 z-60 px-4 py-2"
-            : "px-4 pt-0 pb-1",
+            ? "fixed inset-x-0 top-0 z-60 py-2"
+            : "-mx-4 pt-0 pb-1 sm:-mx-6",
         )}
       >
-        <Progress value={progress} className="flex-1" />
-        {/* Immersive mode: show inline stats next to count */}
-        {isImmersive && history.length > 0 && (
+        <Progress value={progress} className="min-w-0 flex-1" />
+        {history.length > 0 && (
           <ReviewStatsBreakdown
             stats={directionStats}
             bindings={deckState.bindings}
             variant="inline"
             showLabels={false}
-            className="shrink-0"
+            className="shrink-0 flex-nowrap"
           />
         )}
         <span className="shrink-0">
@@ -178,7 +162,7 @@ function ReviewPage() {
           "group flex h-full flex-1 items-center justify-center",
           isImmersive
             ? "bg-background fixed inset-0 z-50 pt-12"
-            : "-mx-4 sm:-mx-6",
+            : "-mx-4 -mb-4 sm:-mx-6",
         )}
       >
         <ReviewSwipeDeckVisual

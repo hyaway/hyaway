@@ -45,8 +45,18 @@ vi.mock("./-components/review-swipe-deck", () => ({
   ReviewSwipeDeckVisual: () => <div data-testid="deck" />,
 }));
 vi.mock("./-components/review-stats-breakdown", () => ({
-  ReviewStatsBreakdown: ({ className }: { className?: string }) => (
-    <div data-testid="stats" className={className}>
+  ReviewStatsBreakdown: ({
+    className,
+    showLabels,
+  }: {
+    className?: string;
+    showLabels?: boolean;
+  }) => (
+    <div
+      data-testid="stats"
+      data-compact={showLabels === false}
+      className={className}
+    >
       Counts
     </div>
   ),
@@ -95,30 +105,37 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
-test("reserves the stats row before the first decision so counts cannot resize the deck", async () => {
-  const { container } = render(<Page />);
-  await screen.findByTestId("deck");
-  const row = container.querySelector("[data-review-stats]");
-  expect(row).not.toBeNull();
-  expect(row?.classList.contains("h-9")).toBe(true);
-  expect(screen.queryByTestId("stats")).toBeNull();
-  act(() => {
-    state.history = [
-      {
-        fileId: 1,
-        direction: "left",
-        fileAction: "skip",
-        restore: { fileState: null },
-      },
-    ];
-    for (const listener of state.listeners) listener();
-  });
-  expect(container.querySelector("[data-review-stats]")).toBe(row);
-  expect(screen.getByTestId("stats").parentElement).toBe(row);
-  expect(screen.getByTestId("stats").classList.contains("flex-nowrap")).toBe(
-    true,
-  );
-});
+test.each([false, true])(
+  "uses compact counters in the existing progress row without a separate overview (immersive=%s)",
+  async (immersive) => {
+    state.immersive = immersive;
+    const { container } = render(<Page />);
+    await screen.findByTestId("deck");
+    const row = container.querySelector("[data-review-progress]");
+    expect(row).not.toBeNull();
+    expect(container.querySelector("[data-review-stats]")).toBeNull();
+    expect(screen.queryByTestId("stats")).toBeNull();
+    act(() => {
+      state.history = [
+        {
+          fileId: 1,
+          direction: "left",
+          fileAction: "skip",
+          restore: { fileState: null },
+        },
+      ];
+      for (const listener of state.listeners) listener();
+    });
+    expect(container.querySelector("[data-review-progress]")).toBe(row);
+    expect(screen.getByTestId("stats").getAttribute("data-compact")).toBe(
+      "true",
+    );
+    expect(screen.getByTestId("stats").parentElement).toBe(row);
+    expect(screen.getByTestId("stats").classList.contains("flex-nowrap")).toBe(
+      true,
+    );
+  },
+);
 
 test.each([false, true])(
   "uses available page width without an extra horizontal inset (immersive=%s)",
@@ -131,5 +148,12 @@ test.each([false, true])(
     expect(wrapper?.classList.contains("p-4")).toBe(false);
     expect(wrapper?.classList.contains("-mx-4")).toBe(!immersive);
     expect(wrapper?.classList.contains("sm:-mx-6")).toBe(!immersive);
+    expect(wrapper?.classList.contains("-mb-4")).toBe(!immersive);
+    const header = screen
+      .getByTestId("deck")
+      .parentElement?.parentElement?.querySelector("[data-review-progress]");
+    expect(header?.classList.contains("px-4")).toBe(true);
+    expect(header?.classList.contains("-mx-4")).toBe(!immersive);
+    expect(header?.classList.contains("sm:-mx-6")).toBe(!immersive);
   },
 );
