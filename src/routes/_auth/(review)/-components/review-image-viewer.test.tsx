@@ -412,6 +412,103 @@ test("demoting a card clears its queued zoom request", async () => {
   expect(originals).toHaveLength(0);
 });
 
+test("uses the deck's shared background mode and cycle action", () => {
+  act(() => actions.setFillCanvasBackground(true));
+  const cycleImageBackground = vi.fn();
+  const { root, image, props, rerender } = setup({
+    background: { imageBackground: "checkerboard", cycleImageBackground },
+  });
+  fireEvent.load(image);
+  expect(root.className).toContain("bg-(image:--checkerboard-bg)");
+  fireEvent.keyDown(window, { key: "b" });
+  expect(cycleImageBackground).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "Cycle background (B)" }));
+  expect(cycleImageBackground).toHaveBeenCalledTimes(2);
+  rerender(
+    <ReviewImageViewer
+      {...props}
+      background={{ imageBackground: "solid", cycleImageBackground }}
+    />,
+  );
+  expect(root.classList.contains("bg-background")).toBe(true);
+  expect(root.classList.contains("bg-muted")).toBe(false);
+});
+
+test("keeps the full image background and controls outside media growth, including cold previews", () => {
+  act(() => actions.setFillCanvasBackground(true));
+  let contentNode: HTMLDivElement | null = null;
+  const { root, image } = setup({
+    blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+    contentRef: (node) => {
+      contentNode = node;
+    },
+  });
+  expect(contentNode).not.toBeNull();
+  expect(image.closest("[data-review-content]")).toBe(contentNode);
+  const placeholder = root.querySelector("[data-review-placeholder]");
+  expect(placeholder?.closest("[data-review-content]")).toBe(contentNode);
+  expect(root.style.backgroundColor).not.toBe("");
+  const background = root.style.backgroundColor;
+  expect(
+    screen
+      .getByRole("button", { name: "Cycle background (B)" })
+      .closest("[data-review-content]"),
+  ).toBeNull();
+  fireEvent.load(image);
+  expect(root.style.backgroundColor).toBe(background);
+});
+
+test.each([false, true])(
+  "retiring a zoomed card preserves geometry and cancels detail work (loaded=%s)",
+  async (isLoaded) => {
+    const { props, root, image, rerender, container } = setup({
+      blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+    });
+    if (isLoaded) fireEvent.load(image);
+    await tick();
+    fireEvent.wheel(root, { deltaY: -1600, clientX: 600, clientY: 200 });
+    await tick();
+    const geometry = () => ({
+      width: image.style.width,
+      height: image.style.height,
+      transform: image.style.transform,
+    });
+    const before = geometry();
+    const placeholder = container.querySelector<HTMLElement>(
+      "[data-review-placeholder]",
+    );
+    const placeholderBefore = placeholder && {
+      width: placeholder.style.width,
+      height: placeholder.style.height,
+      transform: placeholder.style.transform,
+    };
+    expect(parseFloat(image.style.width)).toBeGreaterThan(800);
+    rerender(<ReviewImageViewer {...props} isTop={false} isExiting />);
+    await tick();
+    expect(container.querySelector("[data-review-primary]")).toBe(image);
+    expect(geometry()).toEqual(before);
+    if (placeholderBefore) {
+      const currentPlaceholder = container.querySelector<HTMLElement>(
+        "[data-review-placeholder]",
+      );
+      expect(currentPlaceholder).toBe(placeholder);
+      expect({
+        width: currentPlaceholder?.style.width,
+        height: currentPlaceholder?.style.height,
+        transform: currentPlaceholder?.style.transform,
+      }).toEqual(placeholderBefore);
+    }
+    fireEvent.wheel(root, { deltaY: -800, clientX: 200, clientY: 250 });
+    fireEvent.keyDown(window, { key: "o" });
+    await settleZoom();
+    expect(geometry()).toEqual(before);
+    expect(originals).toHaveLength(0);
+    expect(
+      screen.queryByRole("button", { name: "Cycle background (B)" }),
+    ).toBeNull();
+  },
+);
+
 test("O starts the original immediately even during an unsettled wheel burst", async () => {
   const { root, image } = setup({ width: 15000, height: 14335 });
   fireEvent.load(image);

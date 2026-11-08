@@ -8,6 +8,24 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-08
+
+### Changed
+
+- Review uses full-size aligned cards with a subtle media-only reveal, replacing the stepped three-card stack; outgoing cards slide fully beyond the deck without fading
+- Review spans the full page width and uses the file viewer's gentler image reveal; decisions remain available while outgoing cards finish their native exits
+- Review uses a fill-aware backing background; background choices persist while advancing through images
+- Review card rotation adapts to the viewer width, preserving phone sensitivity while rotating more gradually on wide desktops
+
+### Fixed
+
+- Outgoing Review images retain their zoom and position until their exit finishes
+- Review images no longer suddenly resize when the first decision's stats appear
+- Review card frames match the file viewer's inset styling instead of using a separate border
+- Image-only backgrounds no longer color the backing viewport, avoiding a colored border around smaller swipe cards
+
+---
+
 ## 2026-11-03
 
 ### Changed

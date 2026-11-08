@@ -17,6 +17,7 @@ import type {
   MediaPlayerInstance,
   VideoMimeType,
 } from "@vidstack/react";
+import type { ComponentProps, Ref } from "react";
 import { getVideoPlayerMimeType, isImageProjectFile } from "@/lib/mime-utils";
 
 import { FileStateBadge } from "@/components/file-detail/file-state-badge";
@@ -40,11 +41,17 @@ interface ReviewCardContentProps {
   fileId: number;
   /** Whether this card is the top (active) card in the deck */
   isTop?: boolean;
+  isExiting?: boolean;
+  contentRef?: Ref<HTMLDivElement>;
+  background?: ComponentProps<typeof ReviewImageViewer>["background"];
 }
 
 export const ReviewCardContent = memo(function ReviewCardContentMemo({
   fileId,
   isTop = false,
+  isExiting = false,
+  contentRef,
+  background,
 }: ReviewCardContentProps) {
   const { data: metadata, isPending } = useGetSingleFileMetadata(fileId);
   const [loaded, setLoaded] = useState(false);
@@ -88,7 +95,11 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
 
   if (isPending) {
     return (
-      <div className="flex h-full w-full items-center justify-center">
+      <div
+        ref={contentRef}
+        data-review-content=""
+        className="flex h-full w-full items-center justify-center"
+      >
         <Skeleton className="h-full w-full" />
       </div>
     );
@@ -96,7 +107,11 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
 
   if (!metadata) {
     return (
-      <div className="text-muted-foreground flex h-full w-full items-center justify-center">
+      <div
+        ref={contentRef}
+        data-review-content=""
+        className="text-muted-foreground flex h-full w-full items-center justify-center"
+      >
         <p>File not found</p>
       </div>
     );
@@ -135,84 +150,95 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
           numFrames={metadata.num_frames}
           blurhash={metadata.blurhash ?? null}
           isTop={isTop}
+          isExiting={isExiting}
+          contentRef={contentRef}
+          background={background}
           onLoad={handleLoad}
           onError={handleError}
         />
       )}
 
-      {isVideo && isTop && (
-        <MediaPlayer
-          ref={videoPlayerRef}
-          title={`🎞️${fileId}`}
-          className={cn(
-            "h-full w-full transition-opacity duration-200",
-            loaded ? "opacity-100" : "opacity-0",
-          )}
-          src={{
-            src: mediaUrl,
-            type: getVideoPlayerMimeType(metadata.mime) as VideoMimeType,
-          }}
-          playsInline
-          crossOrigin={true}
-          onCanPlay={handleLoad}
-          onError={(err) => {
-            if (err.code === 2 || err.code === 4) handleError();
-          }}
-          draggable={false}
-          muted={!mediaStartWithSound}
-          loop
+      {!isImage && (
+        <div
+          ref={contentRef}
+          data-review-content=""
+          className="relative flex h-full w-full items-center justify-center"
         >
-          <MediaProvider
-            mediaProps={{
-              className: "h-full! w-full! object-contain",
-            }}
-          />
-          <DefaultVideoLayout
-            icons={defaultLayoutIcons}
-            colorScheme={activeTheme}
-            noGestures // Disable gesture handling so our swipe works
-            noScrubGesture // Disable scrub gesture on timeline
-          />
-        </MediaPlayer>
-      )}
+          {isVideo && isTop && (
+            <MediaPlayer
+              ref={videoPlayerRef}
+              title={`🎞️${fileId}`}
+              className={cn(
+                "h-full w-full transition-opacity duration-200",
+                loaded ? "opacity-100" : "opacity-0",
+              )}
+              src={{
+                src: mediaUrl,
+                type: getVideoPlayerMimeType(metadata.mime) as VideoMimeType,
+              }}
+              playsInline
+              crossOrigin={true}
+              onCanPlay={handleLoad}
+              onError={(err) => {
+                if (err.code === 2 || err.code === 4) handleError();
+              }}
+              draggable={false}
+              muted={!mediaStartWithSound}
+              loop
+            >
+              <MediaProvider
+                mediaProps={{
+                  className: "h-full! w-full! object-contain",
+                }}
+              />
+              <DefaultVideoLayout
+                icons={defaultLayoutIcons}
+                colorScheme={activeTheme}
+                noGestures // Disable gesture handling so our swipe works
+                noScrubGesture // Disable scrub gesture on timeline
+              />
+            </MediaPlayer>
+          )}
 
-      {isAudio && isTop && (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-4">
-          <MediaPlayer
-            ref={audioPlayerRef}
-            title={`🎵${fileId}`}
-            className="w-full"
-            src={{ src: mediaUrl, type: metadata.mime as AudioMimeType }}
-            playsInline
-            crossOrigin={true}
-            onCanPlay={handleLoad}
-            onError={(err) => {
-              if (err.code === 2 || err.code === 4) handleError();
-            }}
-            draggable={false}
-            muted={!mediaStartWithSound}
-            loop
-          >
-            <MediaProvider />
-            <DefaultAudioLayout
-              icons={defaultLayoutIcons}
-              colorScheme={activeTheme}
-            />
-          </MediaPlayer>
-        </div>
-      )}
+          {isAudio && isTop && (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-4">
+              <MediaPlayer
+                ref={audioPlayerRef}
+                title={`🎵${fileId}`}
+                className="w-full"
+                src={{ src: mediaUrl, type: metadata.mime as AudioMimeType }}
+                playsInline
+                crossOrigin={true}
+                onCanPlay={handleLoad}
+                onError={(err) => {
+                  if (err.code === 2 || err.code === 4) handleError();
+                }}
+                draggable={false}
+                muted={!mediaStartWithSound}
+                loop
+              >
+                <MediaProvider />
+                <DefaultAudioLayout
+                  icons={defaultLayoutIcons}
+                  colorScheme={activeTheme}
+                />
+              </MediaPlayer>
+            </div>
+          )}
 
-      {/* Non-top audio cards show fake player placeholder */}
-      {isAudio && !isTop && (
-        <div className="flex h-full w-full flex-col items-center justify-center p-4">
-          <div className="h-15 w-full rounded-[6px] bg-[rgb(250,250,250)] dark:bg-black" />
-        </div>
-      )}
+          {/* Non-top audio cards show fake player placeholder */}
+          {isAudio && !isTop && (
+            <div className="flex h-full w-full flex-col items-center justify-center p-4">
+              <div className="h-15 w-full rounded-[6px] bg-[rgb(250,250,250)] dark:bg-black" />
+            </div>
+          )}
 
-      {!isImage && !isVideo && !isAudio && (
-        <div className="text-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2 p-4">
-          <p className="text-lg font-medium">Unsupported file type</p>
-          <p className="text-sm">{metadata.mime}</p>
+          {!isVideo && !isAudio && (
+            <div className="text-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2 p-4">
+              <p className="text-lg font-medium">Unsupported file type</p>
+              <p className="text-sm">{metadata.mime}</p>
+            </div>
+          )}
         </div>
       )}
 

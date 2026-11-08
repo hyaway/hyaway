@@ -1,17 +1,20 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { memo, useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
   animate,
   motion,
   useDragControls,
   useMotionValue,
+  useMotionValueEvent,
+  useReducedMotion,
   useTransform,
 } from "motion/react";
 import { getSwipeBindingOverlayDescriptor } from "./review-swipe-descriptors";
 import { ReviewThresholdOverlay } from "./review-threshold-overlay";
 import type { MotionValue, PanInfo } from "motion/react";
+import type { RefCallback } from "react";
 import type {
   SwipeBindings,
   SwipeDirection,
@@ -30,9 +33,9 @@ import {
   SWIPE_CARD_MAX_ROTATION as MAX_ROTATION,
   SWIPE_CARD_INTENT_START as OVERLAY_START,
   SWIPE_CARD_EXIT_DURATION,
+  SWIPE_CARD_GROWTH_EASING,
   SWIPE_CARD_RETURN_DURATION,
   SWIPE_CARD_ROTATION_DISTANCE,
-  SWIPE_CARD_STACK_OFFSET,
   SWIPE_CARD_STACK_SCALE_STEP,
 } from "@/lib/swipe-card-constants";
 
@@ -43,6 +46,17 @@ export type { SwipeDirection } from "@/stores/review-settings-store";
 const VERTICAL_OVERLAY_START = 0.6;
 /** Touch movement (px) before we start a swipe drag */
 const TOUCH_SWIPE_START_DISTANCE = 6;
+const EXIT_CLEARANCE_PX = 8;
+const EXIT_TIMING = {
+  duration: 120,
+  easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+  fill: "both",
+} satisfies KeyframeAnimationOptions;
+const ENTRY_TIMING = {
+  duration: SWIPE_CARD_EXIT_DURATION * 1000,
+  easing: "cubic-bezier(0, 0, 0.58, 1)",
+  fill: "both",
+} satisfies KeyframeAnimationOptions;
 
 /**
  * CSS selector for interactive elements that should block swipe initiation.
@@ -190,6 +204,12 @@ export interface CardSize {
   height: number;
 }
 
+export interface ReviewSwipeGrowth {
+  gestureId: number;
+  progress: number;
+  releaseTime?: number;
+}
+
 export interface ReviewSwipeCardProps {
   /** The file ID being displayed */
   fileId: number;
@@ -200,7 +220,7 @@ export interface ReviewSwipeCardProps {
   /** Card dimensions for calculating percentage-based thresholds */
   cardSize: CardSize;
   /** Content to render inside the card */
-  children: React.ReactNode;
+  children: (contentRef: RefCallback<HTMLDivElement>) => React.ReactNode;
   /** Current swipe bindings for overlay display */
   bindings: SwipeBindings;
   /** Whether undo is available (history has entries) */
@@ -211,25 +231,35 @@ export interface ReviewSwipeCardProps {
   gesturesEnabled?: boolean;
   /** Ref controlling whether to skip transition animations */
   skipAnimationRef: React.RefObject<boolean>;
+  /** Shared visual progress for the cards underneath the active drag. */
+  growth?: MotionValue<ReviewSwipeGrowth>;
   /** Callback when swipe completes with a direction (only called if direction has a binding) */
   onSwipe: (direction: SwipeDirection) => void;
+  onDragStateChange?: (fileId: number, dragging: boolean) => void;
   /** Callback when exit animation completes */
   onExitComplete?: () => void;
 }
 
 /** Get exit animation coordinates based on direction */
-function getExitCoords(direction: SwipeDirection) {
+function getExitCoords(
+  direction: SwipeDirection,
+  cardSize: CardSize,
+  maxRotation = MAX_ROTATION,
+) {
+  const rotation = Math.sin((maxRotation * Math.PI) / 180);
+  const horizontal =
+    cardSize.width + cardSize.height * rotation + EXIT_CLEARANCE_PX;
+  const vertical =
+    cardSize.height + cardSize.width * rotation + EXIT_CLEARANCE_PX;
   switch (direction) {
     case "left":
-      return { x: -500, y: 0 };
+      return { x: -horizontal, y: 0 };
     case "right":
-      return { x: 500, y: 0 };
+      return { x: horizontal, y: 0 };
     case "up":
-      return { x: 0, y: -400 };
+      return { x: 0, y: -vertical };
     case "down":
-      return { x: 0, y: 400 };
-    default:
-      return { x: 0, y: 0 };
+      return { x: 0, y: vertical };
   }
 }
 
@@ -244,14 +274,28 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
   exitDirection,
   gesturesEnabled = true,
   skipAnimationRef,
+  growth,
   onSwipe,
+  onDragStateChange,
   onExitComplete,
 }: ReviewSwipeCardProps) {
   const isExiting = exitDirection != null;
+  const reducedMotion = useReducedMotion();
   const dragControls = useDragControls();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
-  const constraintsRef = useRef<HTMLDivElement>(null);
+  const pullProgress = useMotionValue(0);
+  const [contentNode, setContentNode] = useState<HTMLDivElement | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const contentAnimationRef = useRef<Animation | null>(null);
+  const releasePoseRef = useRef<{
+    x: number;
+    y: number;
+    rotate: number;
+    startTime: number;
+  } | null>(null);
+  const onExitCompleteRef = useRef(onExitComplete);
+  onExitCompleteRef.current = onExitComplete;
   const [isPinching, setIsPinching] = useState(false);
   // Prevent accidental swipe when a pinch gesture ends.
   // We require all touch pointers to lift before allowing a swipe to complete.
@@ -271,10 +315,13 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
   const { ratingServicesByKey } = useRatingServices();
   const { localTagServicesByKey } = useLocalTagServices();
 
-  // Calculate rotation based on horizontal drag
+  const rotationDistance = Math.max(
+    SWIPE_CARD_ROTATION_DISTANCE,
+    cardSize.width / 2,
+  );
   const rotate = useTransform(
     x,
-    [-SWIPE_CARD_ROTATION_DISTANCE, 0, SWIPE_CARD_ROTATION_DISTANCE],
+    [-rotationDistance, 0, rotationDistance],
     [-MAX_ROTATION, 0, MAX_ROTATION],
   );
 
@@ -300,9 +347,148 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
     down: downOpacity,
   };
 
-  // Scale for stacked cards (cards behind are slightly smaller)
-  const stackScale = 1 - stackIndex * SWIPE_CARD_STACK_SCALE_STEP;
-  const stackY = stackIndex * SWIPE_CARD_STACK_OFFSET;
+  const targetScale =
+    isTop || isExiting || reducedMotion ? 1 : 1 - SWIPE_CARD_STACK_SCALE_STEP;
+  const scale = useMotionValue(targetScale);
+  const growthStartRef = useRef({
+    gestureId: -1,
+    scale: targetScale,
+  });
+  const instant = skipAnimationRef.current || !!reducedMotion;
+  const captureContentScale = useCallback(() => {
+    const animation = contentAnimationRef.current;
+    if (!animation) return;
+    const node = contentNode;
+    if (node) {
+      const style = getComputedStyle(node);
+      const currentScale = Number(style.scale);
+      scale.set(currentScale);
+    }
+    animation.cancel();
+    contentAnimationRef.current = null;
+  }, [contentNode, scale]);
+  useLayoutEffect(() => {
+    const node = contentNode;
+    if (!node) return;
+    const updateScale = (value: number) => {
+      node.style.scale = String(value);
+    };
+    updateScale(scale.get());
+    const stopScale = scale.on("change", updateScale);
+    return () => {
+      stopScale();
+      node.style.removeProperty("scale");
+    };
+  }, [contentNode, scale]);
+  useLayoutEffect(() => {
+    const node = contentNode;
+    if (!node || isExiting) return;
+    captureContentScale();
+    const fromScale = scale.get();
+    scale.set(targetScale);
+    if (instant || fromScale === targetScale) return;
+    const animation = node.animate(
+      [
+        {
+          scale: String(fromScale),
+          easing: `cubic-bezier(${SWIPE_CARD_GROWTH_EASING.join(",")})`,
+        },
+        { scale: String(targetScale) },
+      ],
+      ENTRY_TIMING,
+    );
+    animation.startTime = growth?.get().releaseTime ?? performance.now();
+    contentAnimationRef.current = animation;
+    animation.addEventListener(
+      "finish",
+      () => {
+        if (contentAnimationRef.current !== animation) return;
+        animation.cancel();
+        contentAnimationRef.current = null;
+      },
+      { once: true },
+    );
+    return captureContentScale;
+  }, [
+    captureContentScale,
+    contentNode,
+    growth,
+    isExiting,
+    instant,
+    scale,
+    targetScale,
+  ]);
+  useLayoutEffect(() => {
+    if (!isExiting) return;
+    if (instant) {
+      onExitCompleteRef.current?.();
+      return;
+    }
+    const node = cardRef.current;
+    if (!node) return;
+    const pose = releasePoseRef.current ?? {
+      x: x.get(),
+      y: y.get(),
+      rotate: rotate.get(),
+      startTime: performance.now(),
+    };
+    x.stop();
+    y.stop();
+    x.set(pose.x);
+    y.set(pose.y);
+    const targetRotate =
+      exitDirection === "left"
+        ? -MAX_ROTATION
+        : exitDirection === "right"
+          ? MAX_ROTATION
+          : 0;
+    const exitCoords = getExitCoords(exitDirection, cardSize);
+    const animation = node.animate(
+      [
+        {
+          transform: `translateX(${pose.x}px) translateY(${pose.y}px) rotate(${pose.rotate}deg)`,
+        },
+        {
+          transform: `translateX(${exitCoords.x}px) translateY(${exitCoords.y}px) rotate(${targetRotate}deg)`,
+        },
+      ],
+      EXIT_TIMING,
+    );
+    animation.startTime = pose.startTime;
+    animation.addEventListener("finish", () => onExitCompleteRef.current?.(), {
+      once: true,
+    });
+    return () => {
+      animation.cancel();
+    };
+  }, [
+    isExiting,
+    instant,
+    exitDirection,
+    cardSize.width,
+    cardSize.height,
+    x,
+    y,
+    rotate,
+  ]);
+  useLayoutEffect(() => {
+    if (!growth || isTop || isExiting || reducedMotion) return;
+    return growth.on("change", ({ gestureId, progress }) => {
+      if (growthStartRef.current.gestureId !== gestureId) {
+        captureContentScale();
+        growthStartRef.current = {
+          gestureId,
+          scale: scale.get(),
+        };
+      }
+      const start = growthStartRef.current;
+      scale.set(start.scale + (1 - start.scale) * progress);
+    });
+  }, [growth, captureContentScale, isTop, isExiting, reducedMotion, scale]);
+  useMotionValueEvent(pullProgress, "change", (progress) => {
+    if (growth && isTop && !isExiting && !reducedMotion)
+      growth.set({ gestureId: growth.get().gestureId, progress });
+  });
 
   const handleDragEnd = (
     _event: MouseEvent | TouchEvent | PointerEvent,
@@ -319,24 +505,35 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
     const visualX = offset.x * DRAG_ELASTIC;
     const visualY = offset.y * DRAG_ELASTIC;
     const direction = getSwipeDirection(visualX, visualY, thresholds, cardSize);
+    onDragStateChange?.(fileId, false);
 
     // Only trigger if direction crossed threshold
-    if (direction) {
+    if (direction && !(bindings[direction].fileAction === "undo" && !canUndo)) {
+      const startTime = performance.now();
+      releasePoseRef.current = {
+        x: x.get(),
+        y: y.get(),
+        rotate: rotate.get(),
+        startTime,
+      };
+      growth?.set({ ...growth.get(), releaseTime: startTime });
       onSwipe(direction);
+    } else {
+      animate(pullProgress, 0, {
+        duration: reducedMotion ? 0 : SWIPE_CARD_RETURN_DURATION,
+        ease: "easeOut",
+      });
     }
   };
-
-  // Exit animation values
-  const exitCoords = exitDirection
-    ? getExitCoords(exitDirection)
-    : { x: 0, y: 0 };
 
   // Exiting cards need highest z-index to stay on top during animation
   const zIndex = isExiting ? 20 : 10 - stackIndex;
 
   return (
     <div
-      ref={constraintsRef}
+      data-review-card={fileId}
+      data-review-exiting={isExiting || undefined}
+      inert={isExiting}
       className={cn(
         "absolute inset-0",
         // Exiting cards must not capture pointer events - let them pass through to the new top card
@@ -355,8 +552,9 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
       )}
       <motion.div
         key={fileId}
+        ref={cardRef}
         className={cn(
-          "bg-card border-border absolute inset-0 touch-none overflow-hidden rounded-lg border shadow-lg",
+          "bg-background inset-ring-border absolute inset-0 touch-none overflow-hidden rounded-lg opacity-100 shadow-lg inset-ring-1",
           isTop && gesturesEnabled
             ? "cursor-grab active:cursor-grabbing"
             : "pointer-events-none",
@@ -364,15 +562,33 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
         style={{
           x,
           y,
-          rotate,
-          scale: stackScale,
-          translateY: stackY,
+          rotate: reducedMotion ? 0 : rotate,
         }}
         drag={isTop && !isExiting && gesturesEnabled && !isPinching}
         dragListener={false}
         dragControls={dragControls}
         dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
         dragElastic={DRAG_ELASTIC}
+        onDragStart={() => {
+          onDragStateChange?.(fileId, true);
+          releasePoseRef.current = null;
+          pullProgress.stop();
+          growth?.set({ gestureId: growth.get().gestureId + 1, progress: 0 });
+          pullProgress.set(0);
+        }}
+        onDrag={() => {
+          if (reducedMotion) return;
+          const exit = getExitCoords("right", cardSize);
+          const verticalExit = getExitCoords("down", cardSize);
+          const progress = Math.min(
+            1,
+            Math.max(
+              Math.abs(x.get()) / exit.x,
+              Math.abs(y.get()) / verticalExit.y,
+            ),
+          );
+          pullProgress.set(progress * progress);
+        }}
         onDragEnd={handleDragEnd}
         onPointerMove={(e) => {
           if (!isTop || isExiting || !gesturesEnabled) return;
@@ -418,6 +634,13 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
           }
         }}
         onPointerCancel={(e) => {
+          if (isTop && !isExiting) {
+            onDragStateChange?.(fileId, false);
+            animate(pullProgress, 0, {
+              duration: reducedMotion ? 0 : SWIPE_CARD_RETURN_DURATION,
+              ease: "easeOut",
+            });
+          }
           if (e.pointerType !== "touch") return;
           activeTouchPointersRef.current.delete(e.pointerId);
 
@@ -465,8 +688,13 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
               pinchCooldownRef.current = true;
               // If a swipe drag was started by the first finger, cancel it immediately.
               dragControls.cancel();
+              onDragStateChange?.(fileId, false);
               x.stop();
               y.stop();
+              animate(pullProgress, 0, {
+                duration: reducedMotion ? 0 : SWIPE_CARD_RETURN_DURATION,
+                ease: "easeOut",
+              });
               pendingTouchSwipeRef.current = null;
               return;
             }
@@ -508,37 +736,16 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
           dragControls.start(e, { snapToCursor: false });
         }}
         initial={false}
-        animate={
-          isExiting
-            ? {
-                x: exitCoords.x,
-                y: exitCoords.y,
-                opacity: 0,
-              }
-            : {
-                x: 0,
-                y: 0,
-                opacity: 1,
-                scale: stackScale,
-                translateY: stackY,
-              }
-        }
-        onAnimationComplete={() => {
-          if (isExiting) {
-            onExitComplete?.();
-          }
-        }}
+        animate={isExiting ? undefined : { x: 0, y: 0 }}
         transition={
-          skipAnimationRef.current
+          instant
             ? { duration: 0 }
-            : isExiting
-              ? { duration: SWIPE_CARD_EXIT_DURATION }
-              : { duration: SWIPE_CARD_RETURN_DURATION, ease: "easeOut" }
+            : { duration: SWIPE_CARD_RETURN_DURATION, ease: "easeOut" }
         }
       >
         {/* Card content */}
         <div className="relative h-full w-full overflow-hidden">
-          {children}
+          {children(setContentNode)}
 
           {/* Intent overlays - show on top card during drag, or locked during exit */}
           {(isTop || isExiting) &&

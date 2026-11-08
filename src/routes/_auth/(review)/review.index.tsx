@@ -116,13 +116,20 @@ function ReviewPage() {
       </PageHeaderActions>
 
       {/* Stats breakdown - shown above progress in normal mode */}
-      {history.length > 0 && !isImmersive && (
-        <ReviewStatsBreakdown
-          stats={directionStats}
-          bindings={deckState.bindings}
-          variant="inline"
-          className="px-4"
-        />
+      {!isImmersive && (
+        <div
+          data-review-stats=""
+          className="no-scrollbar h-9 shrink-0 overflow-x-auto"
+        >
+          {history.length > 0 && (
+            <ReviewStatsBreakdown
+              stats={directionStats}
+              bindings={deckState.bindings}
+              variant="inline"
+              className="h-full min-w-max flex-nowrap px-4"
+            />
+          )}
+        </div>
       )}
       {/* Progress indicator */}
       <div
@@ -168,8 +175,10 @@ function ReviewPage() {
       {/* Swipe deck — goes fullscreen in theater mode via CSS only */}
       <div
         className={cn(
-          "group flex h-full flex-1 items-center justify-center px-4",
-          isImmersive && "bg-background fixed inset-0 z-50 p-4 pt-12",
+          "group flex h-full flex-1 items-center justify-center",
+          isImmersive
+            ? "bg-background fixed inset-0 z-50 pt-12"
+            : "-mx-4 sm:-mx-6",
         )}
       >
         <ReviewSwipeDeckVisual

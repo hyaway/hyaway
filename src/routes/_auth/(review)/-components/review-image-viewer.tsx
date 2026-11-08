@@ -16,6 +16,7 @@ import {
 } from "@tabler/icons-react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { toast } from "sonner";
+import type { Ref } from "react";
 import { cn } from "@/lib/utils";
 import { isImageProjectFile } from "@/lib/mime-utils";
 import {
@@ -67,6 +68,10 @@ interface ReviewImageViewerProps {
   onError: () => void;
   /** Whether this is the top (active) card */
   isTop?: boolean;
+  /** Keep the outgoing image's visual geometry until its card unmounts. */
+  isExiting?: boolean;
+  contentRef?: Ref<HTMLDivElement>;
+  background?: ReturnType<typeof useImageBackgroundCycle>;
 }
 
 export function ReviewImageViewer({
@@ -79,13 +84,18 @@ export function ReviewImageViewer({
   onLoad,
   onError,
   isTop = false,
+  isExiting = false,
+  contentRef,
+  background,
 }: ReviewImageViewerProps) {
   const fillCanvasBackground = useFillCanvasBackground();
   const immersiveMode = useReviewImmersiveMode();
   const { setImmersiveMode } = useReviewSettingsActions();
 
   // Image background with local override capability
-  const { imageBackground, cycleImageBackground } = useImageBackgroundCycle();
+  const localBackground = useImageBackgroundCycle();
+  const { imageBackground, cycleImageBackground } =
+    background ?? localBackground;
 
   const imageProjectFile = isImageProjectFile(mime);
 
@@ -241,8 +251,8 @@ export function ReviewImageViewer({
 
   // Sync motion value with computed scale
   useLayoutEffect(() => {
-    scaleMotion.set(zoomScale);
-  }, [zoomScale, scaleMotion]);
+    if (!isExiting) scaleMotion.set(zoomScale);
+  }, [zoomScale, scaleMotion, isExiting]);
 
   // Derived motion values for image dimensions
   const scaledWidth = useTransform(scaleMotion, (s) => naturalSize.width * s);
@@ -292,7 +302,7 @@ export function ReviewImageViewer({
 
   const dragConstraints = useMemo(() => {
     if (
-      !isTop ||
+      (!isTop && !isExiting) ||
       naturalSize.width === 0 ||
       naturalSize.height === 0 ||
       containerSize.width === 0 ||
@@ -317,7 +327,7 @@ export function ReviewImageViewer({
       top: -maxPanY,
       bottom: maxPanY,
     };
-  }, [isTop, naturalSize, containerSize, zoomScale]);
+  }, [isTop, isExiting, naturalSize, containerSize, zoomScale]);
 
   // Track container size
   useLayoutEffect(() => {
@@ -337,16 +347,24 @@ export function ReviewImageViewer({
     return () => resizeObserver.disconnect();
   }, []);
 
-  // Reset zoom when card is no longer top
-  useEffect(() => {
+  // Retiring cards stop interacting without resetting their visible geometry.
+  useLayoutEffect(() => {
     if (!isTop) {
-      setZoomMode("fit");
+      if (zoomModeRafRef.current !== null) {
+        cancelAnimationFrame(zoomModeRafRef.current);
+        zoomModeRafRef.current = null;
+      }
+      pendingZoomModeRef.current = null;
+      scaleMotion.stop();
       dragX.stop();
       dragY.stop();
-      dragX.set(0);
-      dragY.set(0);
+      if (!isExiting) {
+        setZoomMode("fit");
+        dragX.set(0);
+        dragY.set(0);
+      }
     }
-  }, [isTop, dragX, dragY]);
+  }, [isTop, isExiting, scaleMotion, dragX, dragY]);
 
   // Keyboard shortcuts for background (B) and original detail (O)
   useEffect(() => {
@@ -1018,12 +1036,12 @@ export function ReviewImageViewer({
 
   // Container background (when fillCanvasBackground is enabled)
   const getContainerBackgroundClass = () => {
-    if (!fillCanvasBackground || !loaded) return "";
+    if (!fillCanvasBackground) return "";
     switch (imageBackground) {
       case "checkerboard":
         return "bg-(image:--checkerboard-bg) bg-size-[20px_20px]";
       case "solid":
-        return "bg-muted";
+        return "bg-background";
       case "average":
         return ""; // Handled via inline style
       default:
@@ -1032,12 +1050,7 @@ export function ReviewImageViewer({
   };
 
   const getContainerStyle = () => {
-    if (
-      fillCanvasBackground &&
-      imageBackground === "average" &&
-      averageColor &&
-      loaded
-    ) {
+    if (fillCanvasBackground && imageBackground === "average" && averageColor) {
       return { backgroundColor: averageColor };
     }
     return {};
@@ -1068,7 +1081,7 @@ export function ReviewImageViewer({
     return {};
   };
   const hasScaledDimensions =
-    isTop &&
+    (isTop || isExiting) &&
     naturalSize.width > 0 &&
     containerSize.width > 0 &&
     containerSize.height > 0;
@@ -1108,86 +1121,92 @@ export function ReviewImageViewer({
         <div className="ring-destructive/60 pointer-events-none absolute inset-0 z-20 ring-6 ring-inset" />
       )}
 
-      <motion.img
-        ref={imageRef}
-        data-review-primary=""
-        src={fileUrl}
-        alt={`File ${fileId}`}
-        decoding="async"
-        fetchPriority={isTop ? "high" : "low"}
-        draggable={false}
-        drag={isTop && isZoomed && !isPinching}
-        dragConstraints={dragConstraints}
-        // Keep panning strictly constrained to the image bounds (no overscroll / spring-back).
-        dragElastic={0}
-        dragMomentum={false}
-        onDragStart={() => {
-          setIsDragging(true);
-        }}
-        onDragEnd={() => {
-          setIsDragging(false);
-        }}
-        onLoad={handleLoad}
-        onError={handleError}
-        style={{
-          x: isTop ? dragX : 0,
-          y: isTop ? dragY : 0,
-          ...getImageStyle(),
-          ...imageDimensions,
-        }}
-        className={cn(
-          "relative z-10",
-          failedUrl === fileUrl && "invisible",
-          getImageBackgroundClass(),
-          isTop && getCursor(),
-          // Motion dimensions must not be capped before batched zoom state commits.
-          hasScaledDimensions
-            ? "max-h-none! max-w-none!"
-            : "max-h-full max-w-full object-contain",
-          isTop && isZoomed && "touch-none select-none",
-        )}
-      />
-      {(reveal.visible || failedUrl === fileUrl) && (
-        <motion.div
-          data-review-placeholder=""
-          aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
-            reveal.covering ? "z-10" : "z-0",
-            reveal.fading &&
-              "opacity-0 transition-opacity duration-100 motion-reduce:transition-none",
-            !fillCanvasBackground &&
-              imageBackground === "checkerboard" &&
-              "bg-(image:--checkerboard-bg) bg-size-[20px_20px]",
-            !fillCanvasBackground &&
-              imageBackground === "solid" &&
-              "bg-background",
-          )}
-          style={{
-            x: isTop ? dragX : 0,
-            y: isTop ? dragY : 0,
-            ...(containedStyle
-              ? imageDimensions
-              : { width: "100%", height: "100%" }),
-            ...(!fillCanvasBackground &&
-            imageBackground === "average" &&
-            averageColor
-              ? { backgroundColor: averageColor }
-              : undefined),
+      <div
+        ref={contentRef}
+        data-review-content=""
+        className="absolute inset-0 flex items-center justify-center"
+      >
+        <motion.img
+          ref={imageRef}
+          data-review-primary=""
+          src={fileUrl}
+          alt={`File ${fileId}`}
+          decoding="async"
+          fetchPriority={isTop ? "high" : "low"}
+          draggable={false}
+          drag={isTop && isZoomed && !isPinching}
+          dragConstraints={dragConstraints}
+          // Keep panning strictly constrained to the image bounds (no overscroll / spring-back).
+          dragElastic={0}
+          dragMomentum={false}
+          onDragStart={() => {
+            setIsDragging(true);
           }}
-        >
-          {blurhash && (
-            <BlurhashCanvas
-              data-review-blurhash=""
-              blurhash={blurhash}
-              className={cn(
-                "block size-full object-fill select-none",
-                failedUrl !== fileUrl && "motion-safe:animate-blurhash-pulse",
-              )}
-            />
+          onDragEnd={() => {
+            setIsDragging(false);
+          }}
+          onLoad={handleLoad}
+          onError={handleError}
+          style={{
+            x: isTop || isExiting ? dragX : 0,
+            y: isTop || isExiting ? dragY : 0,
+            ...getImageStyle(),
+            ...imageDimensions,
+          }}
+          className={cn(
+            "relative z-10",
+            failedUrl === fileUrl && "invisible",
+            getImageBackgroundClass(),
+            isTop && getCursor(),
+            // Motion dimensions must not be capped before batched zoom state commits.
+            hasScaledDimensions
+              ? "max-h-none! max-w-none!"
+              : "max-h-full max-w-full object-contain",
+            isTop && isZoomed && "touch-none select-none",
           )}
-        </motion.div>
-      )}
+        />
+        {(reveal.visible || failedUrl === fileUrl) && (
+          <motion.div
+            data-review-placeholder=""
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
+              reveal.covering ? "z-10" : "z-0",
+              reveal.fading &&
+                "opacity-0 transition-opacity duration-100 motion-reduce:transition-none",
+              !fillCanvasBackground &&
+                imageBackground === "checkerboard" &&
+                "bg-(image:--checkerboard-bg) bg-size-[20px_20px]",
+              !fillCanvasBackground &&
+                imageBackground === "solid" &&
+                "bg-background",
+            )}
+            style={{
+              x: isTop || isExiting ? dragX : 0,
+              y: isTop || isExiting ? dragY : 0,
+              ...(containedStyle
+                ? imageDimensions
+                : { width: "100%", height: "100%" }),
+              ...(!fillCanvasBackground &&
+              imageBackground === "average" &&
+              averageColor
+                ? { backgroundColor: averageColor }
+                : undefined),
+            }}
+          >
+            {blurhash && (
+              <BlurhashCanvas
+                data-review-blurhash=""
+                blurhash={blurhash}
+                className={cn(
+                  "block size-full object-fill select-none",
+                  failedUrl !== fileUrl && "motion-safe:animate-blurhash-pulse",
+                )}
+              />
+            )}
+          </motion.div>
+        )}
+      </div>
       {failedUrl === fileUrl && (
         <div className="text-destructive pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
           Preview unavailable

@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence } from "motion/react";
+import { AnimatePresence, useMotionValue } from "motion/react";
 import { ReviewSwipeCard } from "./review-swipe-card";
 import { ReviewCardContent } from "./review-card-content";
 import { useReviewKeyboardShortcuts } from "./use-review-keyboard-shortcuts";
@@ -17,7 +17,7 @@ import {
   executeSecondaryTagActions,
   getReverseContentUpdateAction,
 } from "./review-tag-actions";
-import type { SwipeDirection } from "./review-swipe-card";
+import type { ReviewSwipeGrowth, SwipeDirection } from "./review-swipe-card";
 import type {
   PreviousFileState,
   RestoreData,
@@ -62,9 +62,14 @@ import {
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { getFileMetadata } from "@/integrations/hydrus-api/api-client";
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
+import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
+import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
+import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
+import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+import { isImageProjectFile } from "@/lib/mime-utils";
 
-/** Number of cards to render in the stack */
-const STACK_SIZE = 3;
+/** Current card and one full-size preview */
+const VISIBLE_CARD_COUNT = 2;
 /** Number of next cards to prefetch metadata for */
 const PREFETCH_COUNT = 3;
 
@@ -77,8 +82,10 @@ export interface CardSize {
 /** Container that measures deck size once and passes it to children */
 function DeckContainer({
   children,
+  style,
 }: {
   children: (cardSize: CardSize) => React.ReactNode;
+  style?: React.CSSProperties;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [cardSize, setCardSize] = useState<CardSize>({ width: 0, height: 0 });
@@ -100,7 +107,12 @@ function DeckContainer({
   }, []);
 
   return (
-    <div ref={containerRef} className="relative h-full w-full" data-review-deck>
+    <div
+      ref={containerRef}
+      style={style}
+      className="bg-background relative h-full w-full"
+      data-review-deck
+    >
       {children(cardSize)}
     </div>
   );
@@ -113,6 +125,10 @@ export function useReviewSwipeDeck() {
   const history = useReviewQueueHistory();
   const reviewSources = useReviewQueueSources();
   const nextFileIds = useReviewQueueNextFileIds(PREFETCH_COUNT);
+  const { data: warmImageMetadata } = useGetSingleFileMetadata(
+    nextFileIds[1] ?? 0,
+  );
+  usePrefetchFileImage(warmImageMetadata);
   const { recordAction, undo } = useReviewQueueActions();
   const bindings = useReviewSwipeBindings();
 
@@ -395,7 +411,10 @@ export function useReviewSwipeDeck() {
   );
 
   // Get visible cards for the stack (current + next few)
-  const visibleFileIds = fileIds.slice(currentIndex, currentIndex + STACK_SIZE);
+  const visibleFileIds = fileIds.slice(
+    currentIndex,
+    currentIndex + VISIBLE_CARD_COUNT,
+  );
   const gesturesEnabled = useReviewGesturesEnabled();
 
   return {
@@ -433,6 +452,49 @@ export function ReviewSwipeDeckVisual({
   handleSwipe: (direction: SwipeDirection) => void;
   handleExitComplete: (fileId: number) => void;
 }) {
+  const growth = useMotionValue<ReviewSwipeGrowth>({
+    gestureId: 0,
+    progress: 0,
+  });
+  const [dragSourceId, setDragSourceId] = useState<number | null>(null);
+  const { imageBackground, cycleImageBackground } = useImageBackgroundCycle();
+  const background = useMemo(
+    () => ({ imageBackground, cycleImageBackground }),
+    [imageBackground, cycleImageBackground],
+  );
+  const fillCanvasBackground = useFillCanvasBackground();
+  const currentFileId = visibleFileIds.at(0);
+  const backgroundFileId =
+    dragSourceId === currentFileId
+      ? (visibleFileIds.at(1) ?? currentFileId)
+      : currentFileId;
+  const { data: backgroundMetadata } = useGetSingleFileMetadata(
+    backgroundFileId ?? 0,
+  );
+  const averageColor = useMemo(
+    () =>
+      getAverageColorFromBlurhash(backgroundMetadata?.blurhash ?? undefined),
+    [backgroundMetadata?.blurhash],
+  );
+  const isImageBackground =
+    !!backgroundMetadata &&
+    (backgroundMetadata.mime.startsWith("image/") ||
+      isImageProjectFile(backgroundMetadata.mime));
+  const viewportStyle: React.CSSProperties =
+    fillCanvasBackground &&
+    imageBackground === "average" &&
+    isImageBackground &&
+    averageColor
+      ? { backgroundColor: averageColor }
+      : {};
+  const handleDragStateChange = useCallback(
+    (fileId: number, dragging: boolean) => {
+      setDragSourceId((current) =>
+        dragging ? fileId : current === fileId ? null : current,
+      );
+    },
+    [],
+  );
   // Combine visible cards with exiting cards (exiting cards may not be in visible list anymore)
   const allVisibleFileIds = [...visibleFileIds];
   for (const exitingId of exitingCards.keys()) {
@@ -443,7 +505,7 @@ export function ReviewSwipeDeckVisual({
   }
 
   return (
-    <DeckContainer>
+    <DeckContainer style={viewportStyle}>
       {(cardSize) => (
         <AnimatePresence>
           {allVisibleFileIds.map((fileId, index) => {
@@ -473,10 +535,20 @@ export function ReviewSwipeDeckVisual({
                 exitDirection={exitDirection}
                 gesturesEnabled={gesturesEnabled}
                 skipAnimationRef={skipAnimationRef}
+                growth={growth}
                 onSwipe={handleSwipe}
+                onDragStateChange={handleDragStateChange}
                 onExitComplete={() => handleExitComplete(fileId)}
               >
-                <ReviewCardContent fileId={fileId} isTop={isTopCard} />
+                {(contentRef) => (
+                  <ReviewCardContent
+                    fileId={fileId}
+                    isTop={isTopCard}
+                    isExiting={isExiting}
+                    contentRef={contentRef}
+                    background={background}
+                  />
+                )}
               </ReviewSwipeCard>
             );
           })}
