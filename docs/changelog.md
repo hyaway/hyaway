@@ -14,6 +14,10 @@ All notable changes to hyAway are documented here.
 
 - Review swipe feedback uses a half-strength full-card tint while keeping action labels readable, without an extra color flash on release
 
+### Added
+
+- Ctrl+Z undoes Review decisions without overriding Undo in text fields
+
 ---
 
 ## 2026-11-08

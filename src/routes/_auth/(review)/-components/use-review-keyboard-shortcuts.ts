@@ -87,7 +87,23 @@ export function useReviewKeyboardShortcuts(
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (shouldIgnoreKeyboardEvent(e, { checkOverlays: true })) return;
+      if (e.isComposing) return;
+      const ctrlUndo =
+        e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        e.key.toLowerCase() === "z";
+      if (ctrlUndo) {
+        if (
+          e.defaultPrevented ||
+          isTextInputTarget(e.target) ||
+          isInOpenOverlay(e.target)
+        )
+          return;
+      } else if (shouldIgnoreKeyboardEvent(e, { checkOverlays: true })) {
+        return;
+      }
       let action: SwipeDirection | "undo";
       switch (e.key) {
         case "ArrowLeft":

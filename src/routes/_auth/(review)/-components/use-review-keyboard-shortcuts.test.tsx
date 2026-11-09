@@ -135,6 +135,56 @@ test("no-op Undo does not block the following action", () => {
   expect(decisions).toEqual(["0:right"]);
 });
 
+test("queues Ctrl+Z as Undo in order and prevents the browser shortcut", () => {
+  render(<Harness />);
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  const allowed = fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+  fireEvent.keyDown(window, { key: "ArrowUp" });
+  expect(allowed).toBe(false);
+  frame();
+  frame();
+  frame();
+  expect(decisions).toEqual(["0:right", "1:undo", "0:up"]);
+});
+
+test("leaves Ctrl+Z native in text fields and open overlays", () => {
+  render(
+    <>
+      <Harness />
+      <input aria-label="Tags" />
+      <div contentEditable data-testid="editor" />
+    </>,
+  );
+  expect(
+    fireEvent.keyDown(screen.getByRole("textbox"), { key: "z", ctrlKey: true }),
+  ).toBe(true);
+  const editor = screen.getByTestId("editor");
+  Object.defineProperty(editor, "isContentEditable", { value: true });
+  expect(fireEvent.keyDown(editor, { key: "z", ctrlKey: true })).toBe(true);
+  const overlay = document.createElement("div");
+  overlay.setAttribute("data-slot", "popover-content");
+  overlay.setAttribute("data-open", "");
+  document.body.append(overlay);
+  try {
+    expect(fireEvent.keyDown(window, { key: "z", ctrlKey: true })).toBe(true);
+  } finally {
+    overlay.remove();
+  }
+  frame();
+  expect(decisions).toEqual([]);
+});
+
+test.each([
+  { ctrlKey: true, shiftKey: true },
+  { ctrlKey: true, altKey: true },
+  { ctrlKey: true, isComposing: true },
+])("does not capture modified or composing Ctrl+Z (%o)", (modifiers) => {
+  render(<Harness />);
+  expect(fireEvent.keyDown(window, { key: "z", ...modifiers })).toBe(true);
+  frame();
+  expect(decisions).toEqual([]);
+});
+
 test("queue completion does not block a later Undo", () => {
   render(<Harness />);
   for (let i = 0; i < 7; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
