@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "vitest";
-import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
+import {
+  getSwipeBindingDescriptor,
+  getSwipeBindingOverlayDescriptor,
+} from "./review-swipe-descriptors";
 import type { ReviewSwipeBinding } from "@/stores/review-settings-store";
 import type {
   LocalTagServiceInfo,
@@ -36,6 +39,20 @@ const ratingServices = new Map<string, RatingServiceInfo>([
     } as RatingServiceInfo,
   ],
 ]);
+
+it.each(["skip", "undo"] as const)(
+  "uses readable %s overlay icons without changing normal badge colors",
+  (fileAction) => {
+    const binding = { fileAction };
+    expect(getSwipeBindingOverlayDescriptor(binding)).toMatchObject({
+      textClass: "text-primary-foreground",
+      bgClass: "bg-neutral-900/40",
+    });
+    expect(getSwipeBindingDescriptor(binding).textClass).toBe(
+      "text-muted-foreground",
+    );
+  },
+);
 
 describe("review swipe descriptors tag actions", () => {
   it("includes add tag actions in swipe descriptors", () => {

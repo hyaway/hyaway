@@ -23,11 +23,20 @@ import {
   SWIPE_CARD_STACK_OFFSET,
 } from "@/lib/swipe-card-constants";
 
-type MotionDivProps = ComponentProps<typeof MotionModule.motion.div>;
+type MotionDivProps = Omit<
+  ComponentProps<typeof MotionModule.motion.div>,
+  "style"
+> & {
+  style?: MotionModule.MotionStyle & {
+    opacity?: number | MotionModule.MotionValue<number>;
+  };
+  "data-review-intent"?: string;
+};
 const { reducedMotion } = vi.hoisted(() => ({
   reducedMotion: vi.fn(() => false),
 }));
 const cards = new Map<symbol, MotionDivProps>();
+const cues = new Map<symbol, MotionDivProps>();
 const nativeAnimations: Array<{
   node: HTMLElement;
   frames: Array<Keyframe>;
@@ -59,6 +68,8 @@ vi.mock("motion/react", async (original) => {
       div: function MockMotionDiv(props: MotionDivProps) {
         const key = useRef(Symbol());
         if (props.dragControls) cards.set(key.current, props);
+        const cue = props["data-review-intent"];
+        if (cue) cues.set(key.current, props);
         return (
           <div
             ref={props.ref}
@@ -91,6 +102,7 @@ vi.setConfig({ testTimeout: 2_000, hookTimeout: 2_000 });
 
 beforeEach(() => {
   cards.clear();
+  cues.clear();
   nativeAnimations.length = 0;
   reducedMotion.mockReturnValue(false);
   vi.useFakeTimers({ loopLimit: 1_000 });
@@ -146,6 +158,47 @@ afterEach(async () => {
     vi.useRealTimers();
   }
 });
+
+test.each([
+  { direction: "left", x: -180, y: 0 },
+  { direction: "right", x: 180, y: 0 },
+  { direction: "up", x: 0, y: -100 },
+  { direction: "down", x: 0, y: 100 },
+] as const)(
+  "keeps the half-strength $direction overlay stable on release",
+  async ({ direction, x: dx, y: dy }) => {
+    const { card, promote } = setup();
+    const x = card(0).style?.x;
+    const y = card(0).style?.y;
+    if (!isMotionValue(x) || !isMotionValue(y))
+      throw new Error("Card motion missing");
+    act(() => {
+      x.set(dx);
+      y.set(dy);
+    });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    const intent = () =>
+      [...cues.values()].find((cue) => cue["data-review-intent"] === direction);
+    const before = value(intent()?.style?.opacity);
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBeLessThan(1);
+    expect(intent()?.className).toContain("inset-0");
+    expect(intent()?.className).toMatch(
+      /bg-(primary|destructive|neutral-900)\/40/,
+    );
+    act(() =>
+      card(0).onDragEnd?.(new MouseEvent("mouseup"), {
+        point: { x: dx, y: dy },
+        delta: { x: dx, y: dy },
+        offset: { x: dx * 3, y: dy * 3 },
+        velocity: { x: 0, y: 0 },
+      }),
+    );
+    promote(direction);
+    await act(() => vi.advanceTimersByTimeAsync(30));
+    expect(value(intent()?.style?.opacity)).toBeCloseTo(before, 5);
+  },
+);
 
 test("keeps the centered pivot across touch grabs and exit", () => {
   const { node, promote } = setup();

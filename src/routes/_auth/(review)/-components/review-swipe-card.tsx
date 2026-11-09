@@ -293,6 +293,7 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
     y: number;
     rotate: number;
     startTime: number;
+    intent: number;
   } | null>(null);
   const onExitCompleteRef = useRef(onExitComplete);
   onExitCompleteRef.current = onExitComplete;
@@ -515,6 +516,7 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
         y: y.get(),
         rotate: rotate.get(),
         startTime,
+        intent: directionOpacities[direction].get(),
       };
       growth?.set({ ...growth.get(), releaseTime: startTime });
       onSwipe(direction);
@@ -758,10 +760,12 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
                 localTagServicesByKey,
               );
               const Icon = descriptor.icon;
-              const opacity =
-                isExiting && exitDirection === direction
-                  ? 1
-                  : directionOpacities[direction];
+              const opacity = isExiting
+                ? exitDirection === direction
+                  ? (releasePoseRef.current?.intent ??
+                    directionOpacities[direction].get())
+                  : 0
+                : directionOpacities[direction];
 
               // Undo-bound direction with nothing to undo: show disabled overlay
               const isDisabledUndo = binding.fileAction === "undo" && !canUndo;
@@ -769,6 +773,7 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
               return (
                 <IntentOverlay
                   key={direction}
+                  direction={direction}
                   opacity={opacity}
                   className={cn(
                     descriptor.bgClass,
@@ -797,16 +802,19 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
 
 /** Intent overlay component */
 function IntentOverlay({
+  direction,
   opacity,
   className,
   children,
 }: {
+  direction: SwipeDirection;
   opacity: MotionValue<number> | number;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
     <motion.div
+      data-review-intent={direction}
       className={cn(
         "pointer-events-none absolute inset-0 flex items-center justify-center",
         className,

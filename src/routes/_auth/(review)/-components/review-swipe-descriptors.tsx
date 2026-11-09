@@ -137,10 +137,13 @@ const FILE_ACTION_STYLES: Record<ReviewFileAction, DescriptorStyle> = {
 
 /** Overlay styling for file actions (stronger backgrounds) */
 const FILE_ACTION_OVERLAY_STYLES: Record<ReviewFileAction, DescriptorStyle> = {
-  archive: { textClass: "text-primary-foreground", bgClass: "bg-primary/80" },
-  trash: { textClass: "text-white", bgClass: "bg-destructive/80" },
-  skip: { textClass: "text-muted-foreground", bgClass: "bg-muted/80" },
-  undo: { textClass: "text-muted-foreground", bgClass: "bg-muted/80" },
+  archive: { textClass: "text-primary-foreground", bgClass: "bg-primary/40" },
+  trash: {
+    textClass: "text-primary-foreground",
+    bgClass: "bg-destructive/40",
+  },
+  skip: { textClass: "text-primary-foreground", bgClass: "bg-neutral-900/40" },
+  undo: { textClass: "text-primary-foreground", bgClass: "bg-neutral-900/40" },
 };
 
 /** Internal helper to build a swipe binding descriptor */

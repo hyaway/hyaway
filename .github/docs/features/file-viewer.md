@@ -127,6 +127,8 @@ Review's background control is shared by the deck and image cards, so cycling pe
 
 Review rotation uses the centered CSS origin throughout dragging and exit. Horizontal exits finish at 12 degrees; vertical exits finish unrotated. Exit distances retain clearance for rotated bounds. File-viewer rotation and its lower-pivot arc are unchanged.
 
+Review swipe intent uses the existing full-card overlay with 40%-opacity action background classes. Skip/Undo use fixed `bg-neutral-900/40` rather than a theme-dependent muted background. The icon, label, and background follow the same drag-progress opacity, captured on release and held throughout exit rather than jumping brighter. All action overlays use `text-primary-foreground`. The overlay is pointer-transparent and does not affect decision thresholds.
+
 Review card frames use the same one-pixel inset ring, corner radius, and shadow as navigable file viewers, rather than a CSS border that reduces the content area.
 
 Review's file-state overlay uses the existing `xs` badge size (28 px tall) to keep Inbox/Archived/Trashed status readable without obscuring as much of the image. Inbox/Archived badges use a 60%-opaque background while text and icons stay fully opaque; destructive status colors are unchanged.
