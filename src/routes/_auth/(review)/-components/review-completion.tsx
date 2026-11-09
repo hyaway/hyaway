@@ -385,7 +385,7 @@ const DecisionFilmstripSection = memo(function DecisionFilmstripSectionMemo({
   return (
     <div
       id={`review-${direction}`}
-      className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] flex w-full scroll-mt-[calc(var(--header-height)+0.5rem)] flex-col gap-1"
+      className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] flex w-full scroll-mt-[calc(var(--header-height)+0.5rem)] flex-col"
     >
       <Heading
         level={4}
