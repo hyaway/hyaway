@@ -260,12 +260,27 @@ export const useReviewQueueCurrentIndex = () =>
   useReviewQueueStore((state) => state.currentIndex);
 
 /** Get the action history */
+export const getReviewQueueHistory = () =>
+  useReviewQueueStore.getState().history;
+
 export const useReviewQueueHistory = () =>
   useReviewQueueStore((state) => state.history);
 
 /** Get the source views that contributed files to the active review. */
 export const useReviewQueueSources = () =>
   useReviewQueueStore((state) => state.sources);
+
+/** Reject decision callbacks for completed, cleared, or no-longer-selected files. */
+export function isActiveReviewFile(
+  fileId: number | undefined,
+): fileId is number {
+  const { fileIds, currentIndex } = useReviewQueueStore.getState();
+  return (
+    fileId !== undefined &&
+    currentIndex < fileIds.length &&
+    fileIds[currentIndex] === fileId
+  );
+}
 
 /** Get the current file ID (or undefined if done) */
 export const useReviewQueueCurrentFileId = () =>
@@ -285,6 +300,9 @@ export const useReviewQueueRemaining = () =>
   );
 
 /** Check if the queue is complete */
+export const getReviewQueueIsComplete = () =>
+  isReviewQueueComplete(useReviewQueueStore.getState());
+
 export const useReviewQueueIsComplete = () =>
   useReviewQueueStore(isReviewQueueComplete);
 

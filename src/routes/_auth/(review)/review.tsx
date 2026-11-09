@@ -4,11 +4,12 @@
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 import { PagePermissionGate } from "@/components/page-shell/page-permission-gate";
 import { Permission } from "@/integrations/hydrus-api/models";
+import { getReviewQueueIsComplete } from "@/stores/review-queue-store";
 
 export const Route = createFileRoute("/_auth/(review)/review")({
   component: RouteComponent,
   beforeLoad: () => ({
-    getTitle: () => "Review queue",
+    getTitle: getReviewQueueIsComplete() ? undefined : () => "Review queue",
   }),
 });
 

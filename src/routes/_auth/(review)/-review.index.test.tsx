@@ -3,14 +3,19 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Route } from "./review.index";
 import type { ReviewHistoryEntry } from "@/stores/review-queue-store";
+import type * as Router from "@tanstack/react-router";
 
 const state = vi.hoisted(() => ({
   history: [] as Array<ReviewHistoryEntry>,
   immersive: false,
+  complete: false,
+  empty: false,
+  deckMounted: vi.fn(),
+  deckUnmounted: vi.fn(),
   listeners: new Set<() => void>(),
 }));
 vi.mock("@/stores/review-queue-store", () => ({
@@ -34,14 +39,35 @@ vi.mock("@/stores/review-queue-store", () => ({
       },
       () => state.history,
     ),
-  useReviewQueueIsComplete: () => false,
-  useReviewQueueIsEmpty: () => false,
+  useReviewQueueIsComplete: () =>
+    useSyncExternalStore(
+      (listener) => {
+        state.listeners.add(listener);
+        return () => {
+          state.listeners.delete(listener);
+        };
+      },
+      () => state.complete,
+    ),
+  useReviewQueueIsEmpty: () => state.empty,
+}));
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<typeof Router>()),
+  Navigate: ({ to }: { to: string }) => (
+    <div data-testid="redirect" data-to={to} />
+  ),
 }));
 vi.mock("@/stores/review-settings-store", () => ({
   useReviewImmersiveMode: () => state.immersive,
 }));
 vi.mock("./-components/review-swipe-deck", () => ({
-  useReviewSwipeDeck: () => ({ bindings: {}, visibleFileIds: [1, 2] }),
+  useReviewSwipeDeck: () => {
+    useEffect(() => {
+      state.deckMounted();
+      return () => state.deckUnmounted();
+    }, []);
+    return { bindings: {}, visibleFileIds: [1, 2] };
+  },
   ReviewSwipeDeckVisual: () => <div data-testid="deck" />,
 }));
 vi.mock("./-components/review-stats-breakdown", () => ({
@@ -85,6 +111,14 @@ vi.mock("@/components/ui-primitives/tooltip", () => ({
   TooltipTrigger: () => null,
   TooltipContent: () => null,
 }));
+vi.mock("@/components/ui-primitives/button", () => ({
+  Button: ({ children }: { children: React.ReactNode }) => (
+    <button>{children}</button>
+  ),
+  LinkButton: ({ children }: { children: React.ReactNode }) => (
+    <a>{children}</a>
+  ),
+}));
 
 function Page() {
   const Component = Route.options.component;
@@ -94,6 +128,10 @@ function Page() {
 beforeEach(async () => {
   state.history = [];
   state.immersive = false;
+  state.complete = false;
+  state.empty = false;
+  state.deckMounted.mockClear();
+  state.deckUnmounted.mockClear();
   const Component = Route.options.component;
   if (
     Component &&
@@ -104,6 +142,36 @@ beforeEach(async () => {
   }
 });
 afterEach(cleanup);
+
+test("completion unmounts active decision handlers and redirects to Results", async () => {
+  render(<Page />);
+  await screen.findByTestId("deck");
+  expect(state.deckMounted).toHaveBeenCalledTimes(1);
+  act(() => {
+    state.complete = true;
+    for (const listener of state.listeners) listener();
+  });
+  expect(screen.getByTestId("redirect").getAttribute("data-to")).toBe(
+    "/review/results",
+  );
+  expect(screen.queryByTestId("deck")).toBeNull();
+  expect(state.deckUnmounted).toHaveBeenCalledTimes(1);
+});
+
+test.each(["completed", "empty"])(
+  "does not mount decision handlers when opened with an %s queue",
+  async (queueState) => {
+    state.complete = queueState === "completed";
+    state.empty = queueState === "empty";
+    render(<Page />);
+    if (state.complete) await screen.findByTestId("redirect");
+    else
+      await screen.findByText(
+        "No items in review queue. Add files from a page to start reviewing.",
+      );
+    expect(state.deckMounted).not.toHaveBeenCalled();
+  },
+);
 
 test.each([false, true])(
   "uses compact counters in the existing progress row without a separate overview (immersive=%s)",

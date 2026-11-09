@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconPlayerStopFilled } from "@tabler/icons-react";
-import { createFileRoute } from "@tanstack/react-router";
-import { ReviewCompletion } from "./-components/review-completion";
+import { Navigate, createFileRoute } from "@tanstack/react-router";
 import { ReviewFooter } from "./-components/review-footer";
 import { useReviewImmersiveEffects } from "./-components/use-review-immersive-effects";
 import { ReviewSettingsPopover } from "./-components/review-settings-popover";
@@ -45,17 +44,7 @@ export const Route = createFileRoute("/_auth/(review)/review/")({
 function ReviewPage() {
   const isEmpty = useReviewQueueIsEmpty();
   const isComplete = useReviewQueueIsComplete();
-  const count = useReviewQueueCount();
-  const currentFileId = useReviewQueueCurrentFileId();
-  const currentIndex = useReviewQueueCurrentIndex();
-  const history = useReviewQueueHistory();
-  const directionStats = useReviewDirectionStats();
-  const { skipToEnd } = useReviewQueueActions();
-
-  // All hooks must be called unconditionally - call deck hook here
-  const deckState = useReviewSwipeDeck();
-  const isImmersive = useReviewImmersiveMode();
-  useReviewImmersiveEffects();
+  if (isComplete) return <Navigate to="/review/results" replace />;
 
   if (isEmpty) {
     return (
@@ -82,25 +71,19 @@ function ReviewPage() {
     );
   }
 
-  if (isComplete) {
-    return (
-      <div className="flex min-h-[calc(100dvh-8rem)] flex-col items-center justify-center">
-        <PageHeaderActions>
-          <ReviewSettingsPopover />
-        </PageHeaderActions>
-        <ReviewCompletion
-          stats={directionStats}
-          bindings={deckState.bindings}
-        />
-        <ReviewFooter
-          onSwipe={deckState.handleInstantSwipe}
-          onUndo={deckState.performUndo}
-          undoCount={history.length}
-          disabled
-        />
-      </div>
-    );
-  }
+  return <ActiveReview />;
+}
+
+function ActiveReview() {
+  const count = useReviewQueueCount();
+  const currentFileId = useReviewQueueCurrentFileId();
+  const currentIndex = useReviewQueueCurrentIndex();
+  const history = useReviewQueueHistory();
+  const directionStats = useReviewDirectionStats();
+  const { skipToEnd } = useReviewQueueActions();
+  const deckState = useReviewSwipeDeck();
+  const isImmersive = useReviewImmersiveMode();
+  useReviewImmersiveEffects();
 
   const progress = count > 0 ? (currentIndex / count) * 100 : 0;
 

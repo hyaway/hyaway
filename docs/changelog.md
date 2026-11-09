@@ -13,10 +13,18 @@ All notable changes to hyAway are documented here.
 ### Changed
 
 - Review swipe feedback uses a half-strength full-card tint while keeping action labels readable, without an extra color flash on release
+- Completed Review summaries now live on a dedicated Results page, separate from active Review; group breadcrumbs return to the corresponding result section
 
 ### Added
 
 - Ctrl+Z undoes Review decisions without overriding Undo in text fields
+- Review completion thumbnails open in decision-group file viewers, with previous/next navigation, keyboard shortcuts, and swiping within that group's results for the current session
+- Review result viewers show action-group breadcrumbs and are accessible only while the review is complete
+
+### Fixed
+
+- Review shortcuts stop when review concludes, so queued actions or Undo cannot reopen completed results
+- Clicking Review navigation on completed results no longer briefly leaves and reloads the Results page
 
 ---
 

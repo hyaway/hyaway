@@ -383,7 +383,10 @@ const DecisionFilmstripSection = memo(function DecisionFilmstripSectionMemo({
   const DirectionIcon = DIRECTION_ICONS[direction];
 
   return (
-    <div className="w-full">
+    <div
+      id={`review-${direction}`}
+      className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] w-full scroll-mt-[calc(var(--header-height)+0.5rem)]"
+    >
       <Heading
         level={4}
         className="flex items-center justify-center gap-2 text-lg/normal 2xl:text-2xl/loose"
@@ -405,7 +408,11 @@ const DecisionFilmstripSection = memo(function DecisionFilmstripSectionMemo({
           </span>
         </span>
       </Heading>
-      <ReviewDecisionFilmstrip fileIds={fileIds} scrollKey={direction} />
+      <ReviewDecisionFilmstrip
+        direction={direction}
+        fileIds={fileIds}
+        scrollKey={direction}
+      />
     </div>
   );
 });

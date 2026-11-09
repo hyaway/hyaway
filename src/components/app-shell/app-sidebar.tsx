@@ -55,7 +55,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui-primitives/tooltip";
-import { useReviewQueueRemaining } from "@/stores/review-queue-store";
+import {
+  useReviewQueueIsComplete,
+  useReviewQueueRemaining,
+} from "@/stores/review-queue-store";
 import { cn } from "@/lib/utils";
 
 /** Icon pair component that shows outline icon normally, filled when parent has data-active */
@@ -130,6 +133,7 @@ function ReviewQueueNavItem({
   hasPermission,
 }: Omit<SidebarNavLinkProps, "children" | "requiredPermissions">) {
   const remaining = useReviewQueueRemaining();
+  const isComplete = useReviewQueueIsComplete();
 
   return (
     <SidebarMenuItem>
@@ -142,7 +146,10 @@ function ReviewQueueNavItem({
         hasPermission={hasPermission}
       >
         {(variant) => (
-          <SidebarMenuLinkButton to="/review" variant={variant}>
+          <SidebarMenuLinkButton
+            to={isComplete ? "/review/results" : "/review"}
+            variant={variant}
+          >
             <TouchTarget>
               <SidebarIcon icon={IconCards} filledIcon={IconCardsFilled} />
               <span>Review queue</span>

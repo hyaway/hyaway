@@ -33,6 +33,7 @@ import {
   useReviewSwipeBindings,
 } from "@/stores/review-settings-store";
 import {
+  isActiveReviewFile,
   useReviewQueueActions,
   useReviewQueueCurrentFileId,
   useReviewQueueCurrentIndex,
@@ -118,31 +119,8 @@ function DeckContainer({
   );
 }
 
-export function useReviewSwipeDeck() {
-  const fileIds = useReviewQueueFileIds();
-  const currentIndex = useReviewQueueCurrentIndex();
-  const currentFileId = useReviewQueueCurrentFileId();
-  const history = useReviewQueueHistory();
-  const reviewSources = useReviewQueueSources();
-  const nextFileIds = useReviewQueueNextFileIds(PREFETCH_COUNT);
-  const { data: warmImageMetadata } = useGetSingleFileMetadata(
-    nextFileIds[1] ?? 0,
-  );
-  usePrefetchFileImage(warmImageMetadata);
-  const { recordAction, undo } = useReviewQueueActions();
+export function useReviewBindings() {
   const bindings = useReviewSwipeBindings();
-
-  const queryClient = useQueryClient();
-
-  // Mutations — destructure to stable .mutate refs to avoid dep churn
-  const { mutate: archiveFiles } = useArchiveFilesMutation();
-  const { mutate: trashFiles } = useDeleteFilesMutation();
-  const { mutate: unarchiveFiles } = useUnarchiveFilesMutation();
-  const { mutate: undeleteFiles } = useUndeleteFilesMutation();
-  const { mutate: setRating } = useSetRatingMutation();
-  const { mutate: updateTags } = useUpdateFileTagsMutation();
-  const { hideFilteredFiles, hideFilteredFilesEvenWhenSkipped } =
-    useHydrusHideFromViewOptions();
 
   // Rating services (for filtering orphaned actions)
   const {
@@ -194,6 +172,45 @@ export function useReviewSwipeDeck() {
     readOnlyRatingServiceKeys,
   ]);
 
+  return {
+    bindings: editableBindings,
+    canEditRatings,
+    canEditTags,
+    validRatingServiceKeys,
+    validLocalTagServiceKeys,
+  };
+}
+
+export function useReviewSwipeDeck() {
+  const fileIds = useReviewQueueFileIds();
+  const currentIndex = useReviewQueueCurrentIndex();
+  const currentFileId = useReviewQueueCurrentFileId();
+  const history = useReviewQueueHistory();
+  const reviewSources = useReviewQueueSources();
+  const nextFileIds = useReviewQueueNextFileIds(PREFETCH_COUNT);
+  const { data: warmImageMetadata } = useGetSingleFileMetadata(
+    nextFileIds[1] ?? 0,
+  );
+  usePrefetchFileImage(warmImageMetadata);
+  const { recordAction, undo } = useReviewQueueActions();
+  const queryClient = useQueryClient();
+  // Mutations — destructure to stable .mutate refs to avoid dep churn
+  const { mutate: archiveFiles } = useArchiveFilesMutation();
+  const { mutate: trashFiles } = useDeleteFilesMutation();
+  const { mutate: unarchiveFiles } = useUnarchiveFilesMutation();
+  const { mutate: undeleteFiles } = useUndeleteFilesMutation();
+  const { mutate: setRating } = useSetRatingMutation();
+  const { mutate: updateTags } = useUpdateFileTagsMutation();
+  const { hideFilteredFiles, hideFilteredFilesEvenWhenSkipped } =
+    useHydrusHideFromViewOptions();
+  const {
+    bindings: editableBindings,
+    canEditRatings,
+    canEditTags,
+    validRatingServiceKeys,
+    validLocalTagServiceKeys,
+  } = useReviewBindings();
+
   // Current file metadata
   const { data: currentMetadata } = useGetSingleFileMetadata(
     currentFileId ?? 0,
@@ -234,7 +251,8 @@ export function useReviewSwipeDeck() {
 
   // Perform undo action (separate from swipe since undo doesn't animate current card)
   const performUndo = useCallback(() => {
-    if (history.length === 0) return false;
+    if (history.length === 0 || !isActiveReviewFile(currentFileId))
+      return false;
 
     const lastEntry = undo();
     if (lastEntry) {
@@ -280,6 +298,7 @@ export function useReviewSwipeDeck() {
     }
     return !!lastEntry;
   }, [
+    currentFileId,
     history.length,
     undo,
     unarchiveFiles,
@@ -304,7 +323,7 @@ export function useReviewSwipeDeck() {
   // Perform action based on swipe direction
   const handleSwipe = useCallback(
     (direction: SwipeDirection) => {
-      if (!currentFileId || currentIndex >= fileIds.length) return false;
+      if (!isActiveReviewFile(currentFileId)) return false;
 
       const binding = getBindingForDirection(editableBindings, direction);
       // Undo path — reverse last action instead of advancing (no animation, instant swap)
@@ -364,8 +383,6 @@ export function useReviewSwipeDeck() {
     },
     [
       currentFileId,
-      currentIndex,
-      fileIds.length,
       currentMetadata,
       editableBindings,
       getFileState,
@@ -396,25 +413,28 @@ export function useReviewSwipeDeck() {
   // Keyboard shortcuts
   const handleInstantSwipe = useCallback(
     (direction: SwipeDirection) => {
+      if (!isActiveReviewFile(currentFileId)) return false;
       skipAnimationRef.current = true;
       return handleSwipe(direction);
     },
-    [handleSwipe],
+    [currentFileId, handleSwipe],
   );
   useReviewKeyboardShortcuts(
     handleInstantSwipe,
     performUndo,
     toggleImmersive,
     `${currentIndex}:${currentFileId ?? "complete"}`,
+    currentFileId !== undefined,
   );
 
   // Gesture swipe from card drag — resets skip flag so animations play
   const handleGestureSwipe = useCallback(
     (direction: SwipeDirection) => {
+      if (!isActiveReviewFile(currentFileId)) return;
       skipAnimationRef.current = false;
       handleSwipe(direction);
     },
-    [handleSwipe],
+    [currentFileId, handleSwipe],
   );
 
   // Get visible cards for the stack (current + next few)
@@ -422,7 +442,8 @@ export function useReviewSwipeDeck() {
     currentIndex,
     currentIndex + VISIBLE_CARD_COUNT,
   );
-  const gesturesEnabled = useReviewGesturesEnabled();
+  const gesturesEnabled =
+    useReviewGesturesEnabled() && currentFileId !== undefined;
 
   return {
     visibleFileIds,
@@ -430,7 +451,7 @@ export function useReviewSwipeDeck() {
     gesturesEnabled,
     bindings: editableBindings,
     skipAnimationRef,
-    canUndo: history.length > 0,
+    canUndo: currentFileId !== undefined && history.length > 0,
     handleGestureSwipe,
     handleInstantSwipe,
     handleExitComplete,

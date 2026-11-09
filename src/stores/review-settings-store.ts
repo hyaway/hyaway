@@ -939,6 +939,11 @@ export const useReviewSwipeBindings = () =>
   useReviewSettingsStore((state) => getActiveBindingProfile(state).bindings);
 
 /** Get the binding for a specific direction */
+export const getReviewSwipeBinding = (direction: SwipeDirection) =>
+  getActiveBindingProfile(useReviewSettingsStore.getState()).bindings[
+    direction
+  ];
+
 export const useReviewSwipeBinding = (direction: SwipeDirection) =>
   useReviewSettingsStore(
     (state) => getActiveBindingProfile(state).bindings[direction],

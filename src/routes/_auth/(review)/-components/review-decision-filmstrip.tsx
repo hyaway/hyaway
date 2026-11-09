@@ -16,6 +16,7 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { SwipeDirection } from "@/stores/review-settings-store";
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-item-context-menu";
@@ -52,6 +53,7 @@ const MAX_FILMSTRIP_HEIGHT = 250;
 interface ReviewDecisionFilmstripProps {
   /** File IDs to display in this filmstrip */
   fileIds: Array<number>;
+  direction: SwipeDirection;
   /** Unique key for scroll restoration (e.g., direction name) */
   scrollKey?: string;
 }
@@ -63,6 +65,7 @@ interface ReviewDecisionFilmstripProps {
  */
 export function ReviewDecisionFilmstrip({
   fileIds,
+  direction,
   scrollKey,
 }: ReviewDecisionFilmstripProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -331,6 +334,7 @@ export function ReviewDecisionFilmstrip({
                 >
                   {item ? (
                     <FilmstripItem
+                      direction={direction}
                       item={item}
                       fileId={fileId}
                       itemIndex={virtualItem.index}
@@ -359,6 +363,7 @@ export function ReviewDecisionFilmstrip({
 // --- Filmstrip Item (with optional context menu) ---
 
 interface FilmstripItemProps {
+  direction: SwipeDirection;
   item: FileMetadata;
   fileId: number;
   itemIndex: number;
@@ -371,6 +376,7 @@ interface FilmstripItemProps {
 }
 
 function FilmstripItem({
+  direction,
   item,
   fileId,
   itemIndex,
@@ -385,8 +391,8 @@ function FilmstripItem({
     <ThumbnailGalleryItemFrame menuOpen={enableContextMenu && isMenuOpen}>
       <ThumbnailGalleryItemPrimaryLink
         fileLink={linkOptions({
-          to: "/file/$fileId",
-          params: { fileId: String(fileId) },
+          to: "/review/results/$direction/$fileId",
+          params: { direction, fileId: String(fileId) },
         })}
         itemIndex={itemIndex}
         tabIndex={tabIndex}

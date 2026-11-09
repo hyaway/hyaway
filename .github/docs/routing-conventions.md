@@ -83,6 +83,14 @@ src/routes/
     │   ├── -components/    # Gallery-specific components
     │   └── ...gallery routes
     │
+    ├── (review)/           # Review queue and session-only result viewers
+    │   ├── review.tsx      # /review layout
+    │   ├── review.index.tsx # Empty/active Review; redirects completed queues
+    │   ├── review.results.tsx # Completed-only Results layout
+    │   ├── review.results.index.tsx # /review/results summary and filmstrips
+    │   ├── review.results.$direction.tsx # Action breadcrumb and hash redirect
+    │   └── review.results.$direction.$fileId.tsx # /review/results/:direction/:fileId
+    │
     └── (remote-pages)/     # Pages routes group
         ├── -components/    # Pages-specific components
         └── ...pages routes
@@ -124,6 +132,14 @@ import { FileViewer } from "../(file)/-components/file-viewer"; // Wrong!
 - Or duplicate if truly route-specific (rare)
 
 ## Dynamic Segments
+
+`/review` owns empty and active Review states. Completion or early ending redirects with replacement to `/review/results`; only active Review mounts decision handlers, keyboard shortcuts, or immersive-mode effects. The Results index renders the existing completion summary/filmstrips using shared editable-binding derivation, without the active deck or mutation handlers.
+
+The sidebar's Review link points directly to `/review/results` for completed queues and `/review` otherwise, avoiding an intermediate redirect and remount when Results is already open.
+
+Completion filmstrips link to `/review/results/$direction/$fileId`. The `/review/results` layout permits access only while the queue is complete, checking both before load and reactively while open. Active, cleared, or replaced queues redirect to `/review`. Breadcrumbs show **Review results → action label → File**; directions are prefixed only when multiple populated result groups have the same label, such as **Left skip** and **Up skip**. The redundant Review queue ancestor is omitted for concluded sessions. Group labels use the same binding descriptor and cached service names as completion. Clicking a group crumb redirects to `/review/results#review-{direction}` and scrolls to that filmstrip. Group anchors account for the floating header with scroll margin.
+
+The viewer derives its ordered group from the existing Review history in session storage; no Hydrus page or saved-results store is created. Previous/next, keyboard navigation, and swipes stay within the selected direction. Within a completed review, missing or invalid group membership follows the standard contextual-viewer fallback to `/file/$fileId`. Starting a new review or clearing the queue discards the old results.
 
 Use `$` prefix for dynamic URL segments:
 

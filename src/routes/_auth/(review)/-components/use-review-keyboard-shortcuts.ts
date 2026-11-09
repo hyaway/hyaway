@@ -22,8 +22,9 @@ export function useReviewKeyboardShortcuts(
   onUndo: () => boolean,
   onToggleImmersive: () => void,
   selectionKey: string,
+  active = true,
 ) {
-  const shortcutsEnabled = useReviewShortcutsEnabled();
+  const shortcutsEnabled = useReviewShortcutsEnabled() && active;
   const queue = useRef<
     Array<{ action: SwipeDirection | "undo"; key: string; repeat: boolean }>
   >([]);

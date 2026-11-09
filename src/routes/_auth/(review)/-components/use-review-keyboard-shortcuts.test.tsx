@@ -53,7 +53,7 @@ function frame() {
   });
 }
 
-function Harness() {
+function Harness({ ended = false }: { ended?: boolean }) {
   const [index, setIndex] = useState(0);
   useReviewKeyboardShortcuts(
     (direction) => {
@@ -70,6 +70,7 @@ function Harness() {
     },
     immersive,
     String(index),
+    !ended && index < 5,
   );
   return <div data-testid="card">{index}</div>;
 }
@@ -185,7 +186,7 @@ test.each([
   expect(decisions).toEqual([]);
 });
 
-test("queue completion does not block a later Undo", () => {
+test("completion discards remaining decisions and Undo, leaving results concluded", () => {
   render(<Harness />);
   for (let i = 0; i < 7; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
   fireEvent.keyDown(window, { key: "Backspace" });
@@ -196,9 +197,29 @@ test("queue completion does not block a later Undo", () => {
     "2:right",
     "3:right",
     "4:right",
-    "5:undo",
   ]);
-  expect(screen.getByTestId("card").textContent).toBe("4");
+  expect(screen.getByTestId("card").textContent).toBe("5");
+  for (const key of ["z", "Backspace", "ArrowRight", "t"]) {
+    fireEvent.keyDown(window, { key });
+  }
+  const allowed = fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+  frame();
+  expect(allowed).toBe(true);
+  expect(screen.getByTestId("card").textContent).toBe("5");
+  expect(immersive).not.toHaveBeenCalled();
+  expect(frames.size).toBe(0);
+});
+
+test("ending review early cancels pending actions and ignores Undo without discarding history", () => {
+  const { rerender } = render(<Harness />);
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  frame();
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  rerender(<Harness ended />);
+  fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+  frame();
+  expect(decisions).toEqual(["0:right"]);
+  expect(screen.getByTestId("card").textContent).toBe("1");
   expect(frames.size).toBe(0);
 });
 
