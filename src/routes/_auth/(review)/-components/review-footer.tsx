@@ -26,7 +26,6 @@ import {
   stripRatingActionsForMissingPermission,
   stripRatingActionsForServicesFromBindings,
   stripTagActionsForMissingPermission,
-  useReviewShortcutsEnabled,
   useReviewSwipeBindings,
 } from "@/stores/review-settings-store";
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
@@ -92,7 +91,6 @@ export function ReviewFooter({
   undoCount,
   disabled,
 }: ReviewFooterProps) {
-  const showShortcuts = useReviewShortcutsEnabled();
   const bindings = useReviewSwipeBindings();
   const readOnlyRatingServiceKeys = useReadOnlyRatingServiceKeys();
   const { ratingServicesByKey, isFetched: ratingServicesFetched } =
@@ -213,7 +211,6 @@ export function ReviewFooter({
                 icon={<IconArrowBackUp className="size-6" />}
                 onClick={onUndo}
                 disabled={undoCount === 0}
-                kbd={showShortcuts ? "Z" : undefined}
                 badge={undoCount > 0 ? undoCount : undefined}
               />
             )}
