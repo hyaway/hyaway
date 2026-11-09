@@ -10,7 +10,7 @@ import {
   IconCheck,
 } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { linkOptions, useNavigate } from "@tanstack/react-router";
+import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
 
 import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
 import { ReviewDecisionFilmstrip } from "./review-decision-filmstrip";
@@ -385,28 +385,34 @@ const DecisionFilmstripSection = memo(function DecisionFilmstripSectionMemo({
   return (
     <div
       id={`review-${direction}`}
-      className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] w-full scroll-mt-[calc(var(--header-height)+0.5rem)]"
+      className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] flex w-full scroll-mt-[calc(var(--header-height)+0.5rem)] flex-col gap-1"
     >
       <Heading
         level={4}
-        className="flex items-center justify-center gap-2 text-lg/normal 2xl:text-2xl/loose"
+        className="text-center text-lg/normal 2xl:text-2xl/loose"
       >
-        <div
-          className={cn(
-            "hidden aspect-square size-7 items-center justify-center rounded-lg min-[400px]:inline-flex 2xl:size-10",
-            descriptor.bgClass,
-            descriptor.textClass,
-          )}
+        <Link
+          to="/review/results/$direction"
+          params={{ direction }}
+          className="focus-visible:ring-ring hover:bg-accent/30 inline-flex items-center gap-2 rounded-md p-2 transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
-          <ActionIcon className="size-3 2xl:size-4" />
-          <DirectionIcon className="size-3 2xl:size-4" />
-        </div>
-        <span>
-          {descriptor.label}{" "}
-          <span className="text-muted-foreground font-normal tabular-nums">
-            ({fileIds.length})
+          <div
+            className={cn(
+              "hidden aspect-square size-7 items-center justify-center rounded-lg min-[400px]:inline-flex 2xl:size-10",
+              descriptor.bgClass,
+              descriptor.textClass,
+            )}
+          >
+            <ActionIcon className="size-3 2xl:size-4" />
+            <DirectionIcon className="size-3 2xl:size-4" />
+          </div>
+          <span>
+            {descriptor.label}{" "}
+            <span className="text-muted-foreground font-normal tabular-nums">
+              ({fileIds.length})
+            </span>
           </span>
-        </span>
+        </Link>
       </Heading>
       <ReviewDecisionFilmstrip
         direction={direction}

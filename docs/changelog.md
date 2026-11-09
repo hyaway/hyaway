@@ -13,13 +13,15 @@ All notable changes to hyAway are documented here.
 ### Changed
 
 - Review swipe feedback uses a half-strength full-card tint while keeping action labels readable, without an extra color flash on release
-- Completed Review summaries now live on a dedicated Results page, separate from active Review; group breadcrumbs return to the corresponding result section
+- Completed Review summaries now live on a dedicated Results page, separate from active Review
 
 ### Added
 
 - Ctrl+Z undoes Review decisions without overriding Undo in text fields
 - Review completion thumbnails open in decision-group file viewers, with previous/next navigation, keyboard shortcuts, and swiping within that group's results for the current session
 - Review result viewers show action-group breadcrumbs and are accessible only while the review is complete
+- Each completed Review filmstrip can open as a full, session-only gallery; file-viewer group breadcrumbs return to that gallery
+- Review result galleries can start a fresh review of their files, making it easy to revisit skipped decisions
 
 ### Fixed
 

@@ -57,6 +57,7 @@ import { Route as AuthreviewReviewResultsIndexRouteImport } from "./routes/_auth
 import { Route as AuthreviewReviewResultsDirectionRouteImport } from "./routes/_auth/(review)/review.results.$direction";
 import { Route as AuthsearchSearchSearchIdIndexRouteImport } from "./routes/_auth/(search)/search.$searchId.index";
 import { Route as AuthsearchSearchSearchIdFileIdRouteImport } from "./routes/_auth/(search)/search.$searchId.$fileId";
+import { Route as AuthreviewReviewResultsDirectionIndexRouteImport } from "./routes/_auth/(review)/review.results.$direction.index";
 import { Route as AuthreviewReviewResultsDirectionFileIdRouteImport } from "./routes/_auth/(review)/review.results.$direction.$fileId";
 
 const IndexRoute = IndexRouteImport.update({
@@ -331,6 +332,12 @@ const AuthsearchSearchSearchIdFileIdRoute =
     path: "/$fileId",
     getParentRoute: () => AuthsearchSearchSearchIdRoute,
   } as any);
+const AuthreviewReviewResultsDirectionIndexRoute =
+  AuthreviewReviewResultsDirectionIndexRouteImport.update({
+    id: "/",
+    path: "/",
+    getParentRoute: () => AuthreviewReviewResultsDirectionRoute,
+  } as any);
 const AuthreviewReviewResultsDirectionFileIdRoute =
   AuthreviewReviewResultsDirectionFileIdRouteImport.update({
     id: "/$fileId",
@@ -387,6 +394,7 @@ export interface FileRoutesByFullPath {
   "/review/results/": typeof AuthreviewReviewResultsIndexRoute;
   "/search/$searchId/": typeof AuthsearchSearchSearchIdIndexRoute;
   "/review/results/$direction/$fileId": typeof AuthreviewReviewResultsDirectionFileIdRoute;
+  "/review/results/$direction/": typeof AuthreviewReviewResultsDirectionIndexRoute;
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute;
@@ -416,12 +424,12 @@ export interface FileRoutesByTo {
   "/review": typeof AuthreviewReviewIndexRoute;
   "/search": typeof AuthsearchSearchIndexRoute;
   "/pages/$pageId/$fileId": typeof AuthremotePagesPagesPageIdFileIdRoute;
-  "/review/results/$direction": typeof AuthreviewReviewResultsDirectionRouteWithChildren;
   "/search/$searchId/$fileId": typeof AuthsearchSearchSearchIdFileIdRoute;
   "/pages/$pageId": typeof AuthremotePagesPagesPageIdIndexRoute;
   "/review/results": typeof AuthreviewReviewResultsIndexRoute;
   "/search/$searchId": typeof AuthsearchSearchSearchIdIndexRoute;
   "/review/results/$direction/$fileId": typeof AuthreviewReviewResultsDirectionFileIdRoute;
+  "/review/results/$direction": typeof AuthreviewReviewResultsDirectionIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
@@ -474,6 +482,7 @@ export interface FileRoutesById {
   "/_auth/(review)/review/results/": typeof AuthreviewReviewResultsIndexRoute;
   "/_auth/(search)/search/$searchId/": typeof AuthsearchSearchSearchIdIndexRoute;
   "/_auth/(review)/review/results/$direction/$fileId": typeof AuthreviewReviewResultsDirectionFileIdRoute;
+  "/_auth/(review)/review/results/$direction/": typeof AuthreviewReviewResultsDirectionIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
@@ -525,7 +534,8 @@ export interface FileRouteTypes {
     | "/pages/$pageId/"
     | "/review/results/"
     | "/search/$searchId/"
-    | "/review/results/$direction/$fileId";
+    | "/review/results/$direction/$fileId"
+    | "/review/results/$direction/";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
@@ -555,12 +565,12 @@ export interface FileRouteTypes {
     | "/review"
     | "/search"
     | "/pages/$pageId/$fileId"
-    | "/review/results/$direction"
     | "/search/$searchId/$fileId"
     | "/pages/$pageId"
     | "/review/results"
     | "/search/$searchId"
-    | "/review/results/$direction/$fileId";
+    | "/review/results/$direction/$fileId"
+    | "/review/results/$direction";
   id:
     | "__root__"
     | "/"
@@ -611,7 +621,8 @@ export interface FileRouteTypes {
     | "/_auth/(remote-pages)/pages/$pageId/"
     | "/_auth/(review)/review/results/"
     | "/_auth/(search)/search/$searchId/"
-    | "/_auth/(review)/review/results/$direction/$fileId";
+    | "/_auth/(review)/review/results/$direction/$fileId"
+    | "/_auth/(review)/review/results/$direction/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
@@ -958,6 +969,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthsearchSearchSearchIdFileIdRouteImport;
       parentRoute: typeof AuthsearchSearchSearchIdRoute;
     };
+    "/_auth/(review)/review/results/$direction/": {
+      id: "/_auth/(review)/review/results/$direction/";
+      path: "/";
+      fullPath: "/review/results/$direction/";
+      preLoaderRoute: typeof AuthreviewReviewResultsDirectionIndexRouteImport;
+      parentRoute: typeof AuthreviewReviewResultsDirectionRoute;
+    };
     "/_auth/(review)/review/results/$direction/$fileId": {
       id: "/_auth/(review)/review/results/$direction/$fileId";
       path: "/$fileId";
@@ -1133,12 +1151,15 @@ const AuthremotePagesPagesRouteWithChildren =
 
 interface AuthreviewReviewResultsDirectionRouteChildren {
   AuthreviewReviewResultsDirectionFileIdRoute: typeof AuthreviewReviewResultsDirectionFileIdRoute;
+  AuthreviewReviewResultsDirectionIndexRoute: typeof AuthreviewReviewResultsDirectionIndexRoute;
 }
 
 const AuthreviewReviewResultsDirectionRouteChildren: AuthreviewReviewResultsDirectionRouteChildren =
   {
     AuthreviewReviewResultsDirectionFileIdRoute:
       AuthreviewReviewResultsDirectionFileIdRoute,
+    AuthreviewReviewResultsDirectionIndexRoute:
+      AuthreviewReviewResultsDirectionIndexRoute,
   };
 
 const AuthreviewReviewResultsDirectionRouteWithChildren =

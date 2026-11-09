@@ -79,6 +79,15 @@ The review filmstrip is not a route-facing gallery runtime. It uses the
 lower-level item context adapter for the shared item frame while retaining its
 own horizontal metadata and virtualization behavior.
 
+Completed Review groups also expose a full gallery at
+`/review/results/$direction`. This route uses `useThumbnailGalleryModel`,
+`ThumbnailGalleryRoot`, `ThumbnailGallery`, the display-settings popover, and
+the review-enabled gallery footer. Its source IDs come from the completed session's
+Review history, and its links preserve direction-group file-viewer navigation.
+It creates neither a saved search nor a Hydrus page. The footer's **Review**
+action can start a fresh review from that group's files, such as skipped items,
+using the standard gallery review ordering and replacing the old result session.
+
 ### Gallery footer
 
 `ThumbnailGalleryFloatingFooter` combines review actions, model-owned standard

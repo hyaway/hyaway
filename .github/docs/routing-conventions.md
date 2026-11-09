@@ -88,7 +88,8 @@ src/routes/
     │   ├── review.index.tsx # Empty/active Review; redirects completed queues
     │   ├── review.results.tsx # Completed-only Results layout
     │   ├── review.results.index.tsx # /review/results summary and filmstrips
-    │   ├── review.results.$direction.tsx # Action breadcrumb and hash redirect
+    │   ├── review.results.$direction.tsx # Action breadcrumb layout
+    │   ├── review.results.$direction.index.tsx # Session-only group gallery
     │   └── review.results.$direction.$fileId.tsx # /review/results/:direction/:fileId
     │
     └── (remote-pages)/     # Pages routes group
@@ -137,7 +138,9 @@ import { FileViewer } from "../(file)/-components/file-viewer"; // Wrong!
 
 The sidebar's Review link points directly to `/review/results` for completed queues and `/review` otherwise, avoiding an intermediate redirect and remount when Results is already open.
 
-Completion filmstrips link to `/review/results/$direction/$fileId`. The `/review/results` layout permits access only while the queue is complete, checking both before load and reactively while open. Active, cleared, or replaced queues redirect to `/review`. Breadcrumbs show **Review results → action label → File**; directions are prefixed only when multiple populated result groups have the same label, such as **Left skip** and **Up skip**. The redundant Review queue ancestor is omitted for concluded sessions. Group labels use the same binding descriptor and cached service names as completion. Clicking a group crumb redirects to `/review/results#review-{direction}` and scrolls to that filmstrip. Group anchors account for the floating header with scroll margin.
+Completion filmstrips link to `/review/results/$direction/$fileId`. Each non-empty summary item and filmstrip heading (label and count) links to `/review/results/$direction`, a session-only gallery built from that group's exact ordered file IDs, without a separate gallery button. Summary links use internal padding for hover/focus feedback; zero-count items stay non-interactive. The file viewer's parent breadcrumb opens this gallery. Group galleries and file viewers share `useReviewDirectionFileIds`, so previous/next stays in the same group. The standard gallery model, settings, and review-enabled footer are reused; **Review** starts a fresh queue from the group's gallery review order and returns to `/review`, replacing the concluded session. No search entry or Hydrus page is created.
+
+The `/review/results` layout permits access only while the queue is complete, checking both before load and reactively while open. Active, cleared, or replaced queues redirect to `/review`. Breadcrumbs show **Review results → action label → File**; directions are prefixed only when multiple populated result groups have the same label, such as **Left skip** and **Up skip**. The redundant Review queue ancestor is omitted for concluded sessions. Group labels use the same binding descriptor and cached service names as completion. Summary filmstrip anchors remain available at `/review/results#review-{direction}` and account for the floating header with scroll margin.
 
 The viewer derives its ordered group from the existing Review history in session storage; no Hydrus page or saved-results store is created. Previous/next, keyboard navigation, and swipes stay within the selected direction. Within a completed review, missing or invalid group membership follows the standard contextual-viewer fallback to `/file/$fileId`. Starting a new review or clearing the queue discards the old results.
 

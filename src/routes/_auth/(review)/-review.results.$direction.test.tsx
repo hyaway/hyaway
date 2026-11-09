@@ -155,14 +155,8 @@ test("adds direction only to matching labels among groups present in the results
 });
 
 test.each(["/review/results/left", "/review/results/left/"])(
-  "returns to completion when the group breadcrumb is opened (%s)",
-  (pathname) =>
-    expect(() => load("left", pathname)).toThrow(
-      expect.objectContaining({
-        redirect: "/review/results",
-        hash: "review-left",
-      }),
-    ),
+  "allows the group gallery when its breadcrumb is opened (%s)",
+  (pathname) => expect(load("left", pathname).getTitle()).toBeTruthy(),
 );
 
 test("handles invalid direction labels without reading a nonexistent binding", () => {

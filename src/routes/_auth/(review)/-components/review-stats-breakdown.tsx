@@ -8,6 +8,7 @@ import {
   IconArrowUp,
   IconCircleFilled,
 } from "@tabler/icons-react";
+import { Link } from "@tanstack/react-router";
 import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
 import type { Icon } from "@tabler/icons-react";
 import type { ReviewDirectionStats } from "@/stores/review-queue-store";
@@ -135,7 +136,7 @@ export function ReviewStatsBreakdown({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-start justify-center gap-4 text-center",
+        "flex flex-wrap items-start justify-center text-center",
         className,
       )}
     >
@@ -287,7 +288,7 @@ function GridStatItem({
   const ActionIcon = descriptor.icon;
   const DirectionIcon = DIRECTION_ICONS[direction];
   const content = (
-    <div className="flex max-w-40 min-w-20 flex-col items-center gap-1">
+    <div className="flex max-w-44 min-w-24 flex-col items-center gap-1 p-2">
       <div
         className={cn(
           "flex size-10 items-center justify-center",
@@ -295,8 +296,8 @@ function GridStatItem({
           descriptor.textClass,
         )}
       >
-        <ActionIcon className="size-4" />
-        <DirectionIcon className="size-4" />
+        <ActionIcon aria-hidden="true" className="size-4" />
+        <DirectionIcon aria-hidden="true" className="size-4" />
       </div>
       <span className="text-2xl font-semibold tabular-nums">{count}</span>
       <span className="text-muted-foreground text-center text-xs leading-tight break-all whitespace-pre-line">
@@ -304,17 +305,30 @@ function GridStatItem({
       </span>
     </div>
   );
+  const item =
+    count > 0 ? (
+      <Link
+        to="/review/results/$direction"
+        params={{ direction }}
+        className="focus-visible:ring-ring hover:bg-accent/30 rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        aria-label={`Open ${descriptor.label.replace(/\n/g, " · ")} gallery (${direction}, ${count} ${count === 1 ? "file" : "files"})`}
+      >
+        {content}
+      </Link>
+    ) : (
+      content
+    );
 
   if (
     descriptor.secondaryTagActionLabels.length === 0 &&
     descriptor.secondaryRatingActionLabels.length === 0
   ) {
-    return content;
+    return item;
   }
 
   return (
     <Tooltip>
-      <TooltipTrigger render={content} />
+      <TooltipTrigger render={item} />
       <TooltipContent side="top" className="text-center whitespace-pre-line">
         {descriptor.label}
       </TooltipContent>

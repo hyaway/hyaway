@@ -266,6 +266,15 @@ export const getReviewQueueHistory = () =>
 export const useReviewQueueHistory = () =>
   useReviewQueueStore((state) => state.history);
 
+export const useReviewDirectionFileIds = (direction: string) =>
+  useReviewQueueStore(
+    useShallow((state) =>
+      state.history
+        .filter((entry) => entry.direction === direction)
+        .map((entry) => entry.fileId),
+    ),
+  );
+
 /** Get the source views that contributed files to the active review. */
 export const useReviewQueueSources = () =>
   useReviewQueueStore((state) => state.sources);

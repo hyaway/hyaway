@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { Outlet, createFileRoute } from "@tanstack/react-router";
 import { getSwipeBindingDescriptor } from "./-components/review-swipe-descriptors";
 import type {
   GetServicesResponse,
@@ -20,16 +20,7 @@ export const Route = createFileRoute(
   "/_auth/(review)/review/results/$direction",
 )({
   component: () => <Outlet />,
-  beforeLoad: ({ params, location, context }) => {
-    if (
-      location.pathname.replace(/\/$/, "") ===
-      `/review/results/${params.direction}`
-    ) {
-      throw redirect({
-        to: "/review/results",
-        hash: `review-${params.direction}`,
-      });
-    }
+  beforeLoad: ({ params, context }) => {
     return {
       getTitle: () => {
         const direction = SWIPE_DIRECTIONS.find(
