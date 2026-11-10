@@ -189,30 +189,40 @@ function ThumbnailGalleryItemContextMenuBody({
   // Show clear actions based on infoMode
   const showClearViewtime = infoMode === "viewtime";
   const showClearViews = infoMode === "views";
+  const newReviewItem = (
+    <ContextMenuItem onClick={handleNewReview}>
+      <IconCards />
+      New review from here
+    </ContextMenuItem>
+  );
 
   return (
     <>
       {/* Review actions */}
-      {!hideReviewActions && (
-        <>
-          <ContextMenuItem onClick={handleNewReview}>
-            <IconCards />
-            New review from here
-          </ContextMenuItem>
-          {queueRemaining > 0 && (
-            <ContextMenuItem onClick={handleAddToReview}>
-              <span className="inline-flex items-center">
-                <IconCards />
-                <span className="-ml-1.5 text-xl font-normal [-webkit-text-stroke:3px_var(--color-muted)]">
-                  +
+      {!hideReviewActions &&
+        (queueRemaining > 0 ? (
+          <ContextMenuSub>
+            <ContextMenuSubTrigger className="gap-3">
+              <IconCards />
+              Review
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              {newReviewItem}
+              <ContextMenuItem onClick={handleAddToReview}>
+                <span aria-hidden className="inline-flex items-center">
+                  <IconCards />
+                  <span className="-ml-1.5 text-xl font-normal [-webkit-text-stroke:3px_var(--color-muted)]">
+                    +
+                  </span>
+                  <span className="ml-[-1ch] text-xl font-normal">+</span>
                 </span>
-                <span className="ml-[-1ch] text-xl font-normal">+</span>
-              </span>
-              Add to review from here
-            </ContextMenuItem>
-          )}
-        </>
-      )}
+                Add to review from here
+              </ContextMenuItem>
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+        ) : (
+          newReviewItem
+        ))}
 
       {/* Clear viewtime/views actions based on infoMode */}
       {(showClearViewtime || showClearViews) && !hideReviewActions && (

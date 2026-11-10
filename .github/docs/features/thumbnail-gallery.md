@@ -119,7 +119,10 @@ Individual item component (memoized). Renders thumbnail, blurhash placeholder, s
 
 The thumbnail context menu groups file-page, original-file, thumbnail, and
 download actions in an **Open** submenu at the former file-page
-opening action's position. Review and file-management actions remain top-level.
+opening action's position. **New review from here** remains top-level when it
+is the only review action. When an existing queue also allows **Add to review
+from here**, both appear in a **Review** submenu. File-management actions remain
+top-level.
 
 ### Item interaction seam
 
