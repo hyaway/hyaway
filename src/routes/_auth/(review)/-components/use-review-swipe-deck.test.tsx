@@ -19,6 +19,7 @@ import type {
   RatingValue,
 } from "@/integrations/hydrus-api/models";
 import type { ValidRatingSecondarySwipeAction } from "@/stores/review-settings-store";
+import * as RatingOperations from "@/hooks/use-file-rating-operations";
 import { Permission, ServiceType } from "@/integrations/hydrus-api/models";
 import {
   useReviewQueueActions,
@@ -741,6 +742,9 @@ test("Undo does not reverse Archive or pop history while a rating restore is pen
   await act(() => result.current.handleInstantSwipe("up"));
   act(() => expect(result.current.performUndo()).toBe(false));
   expect(mocks.unarchive).not.toHaveBeenCalled();
+  expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
+    "A rating operation is already in progress for this file and service.",
+  );
   expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
   await act(() => request.resolve());
   await settleRatings();
@@ -748,4 +752,48 @@ test("Undo does not reverse Archive or pop history while a rating restore is pen
   await settleRatings();
   expect(mocks.unarchive).toHaveBeenCalledWith({ file_id: 42 });
   expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
+});
+
+test("Undo reports a refused rating preflight without calling execution just for feedback", async () => {
+  const useActualRatingOperations = RatingOperations.useFileRatingOperations;
+  const execute =
+    vi.fn<ReturnType<typeof useActualRatingOperations>["execute"]>();
+  const hookSpy = vi
+    .spyOn(RatingOperations, "useFileRatingOperations")
+    .mockImplementation(function useObservedRatingOperations(reader) {
+      const operations = useActualRatingOperations(reader);
+      execute.mockImplementation(operations.execute);
+      return { ...operations, execute };
+    });
+  try {
+    configureFavourite({ favorite: false });
+    const { result, rerender } = setup();
+    await act(() => result.current.handleInstantSwipe("up"));
+    await settleRatings();
+    execute.mockClear();
+    mocks.error.mockClear();
+    mocks.readOnly.add("favorite");
+    rerender();
+
+    act(() => expect(result.current.performUndo()).toBe(false));
+
+    expect(execute).not.toHaveBeenCalled();
+    expect(mocks.rate).toHaveBeenCalledTimes(1);
+    expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
+      "The selected rating service is read-only.",
+    );
+    expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
+
+    mocks.readOnly.clear();
+    rerender();
+    await act(() => expect(result.current.performUndo()).toBe(true));
+    await settleRatings();
+    expect(execute).toHaveBeenCalledExactlyOnceWith(
+      { type: "set", serviceKey: "favorite", value: false },
+      42,
+    );
+    expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
+  } finally {
+    hookSpy.mockRestore();
+  }
 });

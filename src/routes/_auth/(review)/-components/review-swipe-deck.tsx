@@ -63,6 +63,7 @@ import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { isImageProjectFile } from "@/lib/mime-utils";
+import { notifyFileOperationUnavailable } from "@/lib/file-operation-feedback";
 
 /** Current card and one full-size preview */
 const VISIBLE_CARD_COUNT = 2;
@@ -266,14 +267,7 @@ export function useReviewSwipeDeck() {
         pendingEntry.fileId,
       );
       if (availability.status === "unavailable") {
-        executeRating(
-          {
-            type: "set",
-            serviceKey: rating.serviceKey,
-            value: rating.previousValue,
-          },
-          pendingEntry.fileId,
-        );
+        notifyFileOperationUnavailable(availability);
         return false;
       }
     }

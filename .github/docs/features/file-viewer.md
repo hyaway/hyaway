@@ -274,7 +274,12 @@ Only `dispatched` includes a completion promise, which resolves to `succeeded`
 after mutation success or `failed` with the original error. Success acknowledges
 the request, not a proven state transition when prior metadata was unknown.
 Refusals and failures
-are notified explicitly. Mutation completion clears pending state on either
+are notified explicitly through shared helpers in
+[`file-operation-feedback.ts`](../../../src/lib/file-operation-feedback.ts).
+Normal execution automatically reports refusals and request failures; Review
+Undo reports an unavailable rating preflight directly from that result without
+calling execution again just to display a toast. Feedback does not dispatch
+operations or change history. Mutation completion clears pending state on either
 outcome; no controller-owned lock, queue, or automatic retry is introduced.
 There is no atomic multi-operation execution or generic undo.
 

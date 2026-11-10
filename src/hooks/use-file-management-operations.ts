@@ -3,7 +3,6 @@
 
 import { useCallback } from "react";
 import { useMutationState, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import type { QueryClient } from "@tanstack/react-query";
 import type {
   FileManagementOperation,
@@ -16,6 +15,10 @@ import type {
 } from "@/lib/file-operation-results";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import { resolveFileManagementOperation } from "@/lib/file-management-operations";
+import {
+  notifyFileOperationFailure,
+  notifyFileOperationUnavailable,
+} from "@/lib/file-operation-feedback";
 import { Permission } from "@/integrations/hydrus-api/models";
 import {
   FILE_MANAGEMENT_MUTATION_KEYS,
@@ -118,7 +121,7 @@ export function useFileManagementOperations(
       const availability = getAvailability(operation, fileId);
       switch (availability.status) {
         case "unavailable":
-          toast.error(availability.message);
+          notifyFileOperationUnavailable(availability);
           return availability;
         case "unchanged":
           return availability;
@@ -140,9 +143,7 @@ export function useFileManagementOperations(
           await mutations[operation]();
           return { status: "succeeded" };
         } catch (error) {
-          toast.error(FAILURE_MESSAGES[operation], {
-            description: error instanceof Error ? error.message : String(error),
-          });
+          notifyFileOperationFailure(FAILURE_MESSAGES[operation], error);
           return { status: "failed", error };
         }
       })();

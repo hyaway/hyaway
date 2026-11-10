@@ -3,7 +3,6 @@
 
 import { useCallback } from "react";
 import { useMutationState, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 import type { QueryClient } from "@tanstack/react-query";
 import type {
   RatingExecution,
@@ -13,6 +12,10 @@ import type {
 } from "@/lib/file-rating-operations";
 import type { FileOperationCompletion } from "@/lib/file-operation-results";
 import { resolveRatingOperation } from "@/lib/file-rating-operations";
+import {
+  notifyFileOperationFailure,
+  notifyFileOperationUnavailable,
+} from "@/lib/file-operation-feedback";
 import { Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { useSetRatingMutation } from "@/integrations/hydrus-api/queries/ratings";
@@ -119,7 +122,7 @@ export function useFileRatingOperations(readMetadata: RatingMetadataReader) {
       const availability = getAvailability(operation, fileId);
       switch (availability.status) {
         case "unavailable":
-          toast.error(availability.message);
+          notifyFileOperationUnavailable(availability);
           return availability;
         case "unchanged":
           return availability;
@@ -139,9 +142,7 @@ export function useFileRatingOperations(readMetadata: RatingMetadataReader) {
           });
           return { status: "succeeded" };
         } catch (error) {
-          toast.error("Could not set file rating", {
-            description: error instanceof Error ? error.message : String(error),
-          });
+          notifyFileOperationFailure("Could not set file rating", error);
           return { status: "failed", error };
         }
       })();
