@@ -179,6 +179,15 @@ Execution also checks the live mutation cache before dispatch: a render-time
 subscription alone cannot prevent two events arriving before React re-renders.
 This coordination works across executor instances using the same query client.
 
+Rating executors also receive an explicit live metadata reader at their owning
+surface. Calls pass a file ID, not a render-time metadata snapshot. The reader
+accesses that surface's current query data when availability/execution is
+requested; it must not capture an earlier `query.data` value. Viewers and Review
+use `getCachedSingleFileMetadata`; a gallery reader uses its own batch/infinite
+source without requiring a single-file query. Source selection is explicit,
+not inferred from query timestamps or the existence of another view's cache.
+This adds no queries, per-thumbnail subscriptions, or age-based refusal rules.
+
 Optimistic rating rollback belongs in `useSetRatingMutation`, not in individual
 buttons or Review. It records prior values by file and restores only the failed
 service's field across the single/batch/infinite metadata caches. Other service

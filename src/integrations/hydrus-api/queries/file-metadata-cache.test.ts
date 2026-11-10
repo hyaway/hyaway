@@ -3,9 +3,12 @@
 
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { updateFileMetadataCaches } from "./file-metadata-cache";
-import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
+import {
+  getCachedSingleFileMetadata,
+  updateFileMetadataCaches,
+} from "./file-metadata-cache";
 import type { FileMetadata } from "../models";
+import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 
 function createQueryClient(staleTime = Infinity) {
   return new QueryClient({
@@ -23,6 +26,20 @@ function metadata(fileId: number, isInbox = true): FileMetadata {
 }
 
 describe("updateFileMetadataCaches", () => {
+  it("reads the selected single-file source without borrowing or creating other cache data", () => {
+    const queryClient = createQueryClient();
+    const file = metadata(42);
+    queryClient.setQueryData(["getFilesMetadata", [42], false], {
+      metadata: [file],
+    });
+    expect(getCachedSingleFileMetadata(queryClient, 42)).toBeUndefined();
+    expect(
+      queryClient.getQueryState(["getSingleFileMetadata", 42]),
+    ).toBeUndefined();
+    queryClient.setQueryData(["getSingleFileMetadata", 42], file);
+    expect(getCachedSingleFileMetadata(queryClient, 42)).toBe(file);
+  });
+
   it("fingerprints the full file ID order", () => {
     expect(fileIdsFingerprint([1, 2, 3, 4])).toEqual(
       fileIdsFingerprint([1, 2, 3, 4]),

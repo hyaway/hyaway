@@ -66,19 +66,14 @@ describe("Review rating composition", () => {
         previousValue: 2,
         completion: Promise.resolve({ status: "succeeded" }),
       });
-      expect(
-        executeSecondaryRatingActions([action], 42, { count: 2 }, execute),
-      ).toEqual([
+      expect(executeSecondaryRatingActions([action], 42, execute)).toEqual([
         {
           serviceKey: action.serviceKey,
           actionType: action.type,
           previousValue: 2,
         },
       ]);
-      expect(execute).toHaveBeenCalledExactlyOnceWith(operation, {
-        file_id: 42,
-        ratings: { count: 2 },
-      });
+      expect(execute).toHaveBeenCalledExactlyOnceWith(operation, 42);
     },
   );
 
@@ -104,9 +99,7 @@ describe("Review rating composition", () => {
         completion: Promise.resolve({ status: "succeeded" }),
       });
     for (let i = 0; i < 3; i++) {
-      expect(
-        executeSecondaryRatingActions([action], 42, undefined, execute),
-      ).toEqual([]);
+      expect(executeSecondaryRatingActions([action], 42, execute)).toEqual([]);
     }
   });
 
@@ -119,9 +112,7 @@ describe("Review rating composition", () => {
       serviceKey: "tags",
       tag: "reviewed",
     } satisfies ValidSecondarySwipeAction;
-    expect(
-      executeSecondaryRatingActions([action], 42, undefined, execute),
-    ).toEqual([]);
+    expect(executeSecondaryRatingActions([action], 42, execute)).toEqual([]);
     expect(execute).not.toHaveBeenCalled();
   });
 });

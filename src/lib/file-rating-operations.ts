@@ -68,7 +68,7 @@ export type RatingExecution =
 
 export type RatingExecutor = (
   operation: RatingOperation,
-  target: RatingTarget,
+  fileId: number,
 ) => RatingExecution;
 
 export interface RatingCapabilities {

@@ -4,6 +4,7 @@
 import { useCallback } from "react";
 import { useMutationState, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import type { QueryClient } from "@tanstack/react-query";
 import type {
   RatingExecution,
   RatingOperation,
@@ -38,7 +39,12 @@ function matchesRatingTarget(
   );
 }
 
-export function useFileRatingOperations() {
+export type RatingMetadataReader = (
+  queryClient: QueryClient,
+  fileId: number,
+) => RatingTarget | undefined;
+
+export function useFileRatingOperations(readMetadata: RatingMetadataReader) {
   const { hasPermission, isFetched } = usePermissions();
   const canEditRatings = isFetched
     ? hasPermission(Permission.EDIT_FILE_RATINGS)
@@ -60,33 +66,48 @@ export function useFileRatingOperations() {
   );
 
   const resolve = useCallback(
-    (operation: RatingOperation, target: RatingTarget, pending: boolean) => {
+    (operation: RatingOperation, fileId: number, pending: boolean) => {
+      const metadata = readMetadata(queryClient, fileId);
+      if (metadata !== undefined && metadata.file_id !== fileId) {
+        throw new Error("Rating metadata reader returned a different file.");
+      }
       const services: RatingServices =
         servicesStatus === "success"
           ? { status: servicesStatus, byKey: servicesData.services }
           : { status: servicesStatus };
-      return resolveRatingOperation(operation, target, {
-        canEditRatings,
-        services,
-        readOnlyServiceKeys,
-        isPending: pending,
-      });
+      return resolveRatingOperation(
+        operation,
+        metadata ?? { file_id: fileId },
+        {
+          canEditRatings,
+          services,
+          readOnlyServiceKeys,
+          isPending: pending,
+        },
+      );
     },
-    [canEditRatings, servicesStatus, servicesData, readOnlyServiceKeys],
+    [
+      canEditRatings,
+      servicesStatus,
+      servicesData,
+      readOnlyServiceKeys,
+      readMetadata,
+      queryClient,
+    ],
   );
 
   const getAvailability = useCallback(
-    (operation: RatingOperation, target: RatingTarget) =>
+    (operation: RatingOperation, fileId: number) =>
       resolve(
         operation,
-        target,
+        fileId,
         queryClient.isMutating({
           mutationKey: ["setRating"],
           predicate: (mutation) =>
             matchesRatingTarget(
               mutation.state.variables,
               operation.serviceKey,
-              target.file_id,
+              fileId,
             ),
         }) > 0,
       ),
@@ -94,8 +115,8 @@ export function useFileRatingOperations() {
   );
 
   const execute = useCallback(
-    (operation: RatingOperation, target: RatingTarget): RatingExecution => {
-      const availability = getAvailability(operation, target);
+    (operation: RatingOperation, fileId: number): RatingExecution => {
+      const availability = getAvailability(operation, fileId);
       switch (availability.status) {
         case "unavailable":
           toast.error(availability.message);
@@ -112,7 +133,7 @@ export function useFileRatingOperations() {
       const completion = (async (): Promise<FileOperationCompletion> => {
         try {
           await setRating({
-            file_id: target.file_id,
+            file_id: fileId,
             rating_service_key: operation.serviceKey,
             rating: availability.value,
           });

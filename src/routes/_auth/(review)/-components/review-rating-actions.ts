@@ -3,7 +3,6 @@
 
 import type { RatingRestoreEntry } from "@/stores/review-queue-store";
 import type { ValidSecondarySwipeAction } from "@/stores/review-settings-store";
-import type { RatingValue } from "@/integrations/hydrus-api/models";
 import type {
   RatingExecutor,
   RatingOperation,
@@ -12,7 +11,6 @@ import type {
 export function executeSecondaryRatingActions(
   secondaryActions: Array<ValidSecondarySwipeAction>,
   fileId: number,
-  ratings: Record<string, RatingValue> | undefined,
   execute: RatingExecutor,
 ): Array<RatingRestoreEntry> {
   const restoreEntries: Array<RatingRestoreEntry> = [];
@@ -39,7 +37,7 @@ export function executeSecondaryRatingActions(
         action satisfies never;
         throw new Error("Unhandled secondary rating action.");
     }
-    const result = execute(operation, { file_id: fileId, ratings });
+    const result = execute(operation, fileId);
     switch (result.status) {
       case "dispatched":
         if (result.previousValue !== undefined) {

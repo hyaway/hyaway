@@ -268,19 +268,36 @@ within the service's minimum/maximum; counts are nonnegative safe integers.
 Rating-value validation is also used by Review's configuration validation.
 
 [`useFileRatingOperations`](../../../src/hooks/use-file-rating-operations.ts)
-exposes `getAvailability`, `execute`, and `isPending(serviceKey, fileId)`:
+binds a live metadata reader at the owning surface and exposes
+`getAvailability(operation, fileId)`, `execute(operation, fileId)`, and
+`isPending(serviceKey, fileId)`:
 
 ```ts
-const ratings = useFileRatingOperations();
-ratings.execute(
-  { type: "set", serviceKey: "stars", value: 4 },
-  { file_id: 42, ratings: { stars: 2 } },
-);
-ratings.execute(
-  { type: "adjust", serviceKey: "count", delta: -1 },
-  { file_id: 42, ratings: { count: 3 } },
-);
+const ratings = useFileRatingOperations(getCachedSingleFileMetadata);
+ratings.execute({ type: "set", serviceKey: "stars", value: 4 }, 42);
+ratings.execute({ type: "adjust", serviceKey: "count", delta: -1 }, 42);
 ```
+
+The reader receives the query client and requested file ID. Current file-detail
+and Review surfaces use
+[`getCachedSingleFileMetadata`](../../../src/integrations/hydrus-api/queries/file-metadata-cache.ts)
+to read their own single-file query. A gallery owner can bind a reader for its
+own batch/infinite query; thumbnail actions still pass only intent and file ID.
+No detail-page cache or another view is a prerequisite.
+
+Both availability and execution invoke the reader at call time, including when
+an older callback is retained. Readers must access current cache data, not close
+over a render's metadata. Consecutive count increments therefore read `3`, then
+`4`, and write `4`, then `5`; prior values for restoration come from the same
+live read. Rollback is also observed by the next action. The pure resolver still
+accepts explicit snapshots for deterministic validation and calculation.
+
+This is source ownership, not a cache-wide timestamp ranking or a new freshness
+gate. Cache age/invalidation does not itself block an action, and unrelated
+cache copies are not consulted. The reader performs no fetching or subscription.
+If the selected source has no metadata, absolute sets keep the existing
+best-effort behavior with an unknown prior value; the existing requirement for
+a known count before a relative adjustment is unchanged.
 
 The resolver checks rating permission, service query state, service existence
 and type, read-only settings, pending writes, and both requested/current values.

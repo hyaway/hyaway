@@ -18,6 +18,13 @@ type InfiniteMetadataData = {
   pageParams: Array<number>;
 };
 
+export function getCachedSingleFileMetadata(
+  queryClient: QueryClient,
+  fileId: number,
+): FileMetadata | undefined {
+  return queryClient.getQueryData(["getSingleFileMetadata", fileId]);
+}
+
 export type ViewCacheData = object & {
   hyaway?: {
     hiddenFileIds?: Array<number>;

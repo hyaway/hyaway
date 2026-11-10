@@ -41,7 +41,10 @@ import {
   useReviewQueueNextFileIds,
   useReviewQueueSources,
 } from "@/stores/review-queue-store";
-import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import {
+  getCachedSingleFileMetadata,
+  hideFileIdsInViewCaches,
+} from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useFileManagementOperations } from "@/hooks/use-file-management-operations";
 import { useFileRatingOperations } from "@/hooks/use-file-rating-operations";
@@ -189,7 +192,7 @@ export function useReviewSwipeDeck() {
   // Mutations — destructure to stable .mutate refs to avoid dep churn
   const { execute: executeFileOperation } = useFileManagementOperations();
   const { execute: executeRating, getAvailability: getRatingAvailability } =
-    useFileRatingOperations();
+    useFileRatingOperations(getCachedSingleFileMetadata);
   const { mutate: updateTags } = useUpdateFileTagsMutation();
   const { hideFilteredFiles, hideFilteredFilesEvenWhenSkipped } =
     useHydrusHideFromViewOptions();
@@ -256,7 +259,7 @@ export function useReviewSwipeDeck() {
           serviceKey: rating.serviceKey,
           value: rating.previousValue,
         },
-        { file_id: pendingEntry.fileId },
+        pendingEntry.fileId,
       );
       if (availability.status === "unavailable") {
         executeRating(
@@ -265,7 +268,7 @@ export function useReviewSwipeDeck() {
             serviceKey: rating.serviceKey,
             value: rating.previousValue,
           },
-          { file_id: pendingEntry.fileId },
+          pendingEntry.fileId,
         );
         return false;
       }
@@ -289,7 +292,7 @@ export function useReviewSwipeDeck() {
             serviceKey: rating.serviceKey,
             value: rating.previousValue,
           },
-          { file_id: lastEntry.fileId },
+          lastEntry.fileId,
         );
       }
 
@@ -371,7 +374,6 @@ export function useReviewSwipeDeck() {
       const ratingsRestore = executeSecondaryRatingActions(
         binding.secondaryActions ?? [],
         currentFileId,
-        currentMetadata?.ratings,
         executeRating,
       );
       const tagsRestore = executeSecondaryTagActions(

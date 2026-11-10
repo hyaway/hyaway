@@ -3,15 +3,19 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useReviewBindings, useReviewSwipeDeck } from "./review-swipe-deck";
 import type { ReactNode } from "react";
+import type * as RatingQueries from "@/integrations/hydrus-api/queries/ratings";
 import type {
   LikeRatingServiceInfo,
   RatingServiceInfo,
   RatingValue,
-  SetRatingOptions,
 } from "@/integrations/hydrus-api/models";
 import type { ValidRatingSecondarySwipeAction } from "@/stores/review-settings-store";
 import { Permission, ServiceType } from "@/integrations/hydrus-api/models";
@@ -61,13 +65,20 @@ vi.mock("@/hooks/use-url-with-api-key", () => ({
 }));
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
   getFileMetadata: () => Promise.resolve({ metadata: [] }),
+  setRating: mocks.rate,
 }));
 vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
-  useGetSingleFileMetadata: (fileId: number) => ({
-    data: mocks.hasMetadata
-      ? { file_id: fileId, ...mocks.metadata }
-      : undefined,
-  }),
+  useGetSingleFileMetadata: (fileId: number) => {
+    const client = useQueryClient();
+    return {
+      data: mocks.hasMetadata
+        ? client.getQueryData<typeof mocks.metadata & { file_id: number }>([
+            "getSingleFileMetadata",
+            fileId,
+          ])
+        : undefined,
+    };
+  },
   useArchiveFilesMutation: () => ({ mutateAsync: mocks.archive }),
   useDeleteFilesMutation: () => ({ mutateAsync: mocks.trash }),
   useUnarchiveFilesMutation: () => ({ mutateAsync: mocks.unarchive }),
@@ -89,15 +100,11 @@ vi.mock("@/integrations/hydrus-api/queries/options", () => ({
     hideFilteredFilesEvenWhenSkipped: false,
   }),
 }));
-vi.mock("@/integrations/hydrus-api/queries/ratings", async () => {
-  const { useMutation } = await import("@tanstack/react-query");
+vi.mock("@/integrations/hydrus-api/queries/ratings", async (importOriginal) => {
+  const actual = await importOriginal<typeof RatingQueries>();
   return {
+    ...actual,
     useCanEditFileRatings: () => mocks.canRate,
-    useSetRatingMutation: () =>
-      useMutation({
-        mutationKey: ["setRating"],
-        mutationFn: (options: SetRatingOptions) => mocks.rate(options),
-      }),
   };
 });
 vi.mock("@/integrations/hydrus-api/queries/tags", () => ({
@@ -171,6 +178,14 @@ afterEach(() => {
   queryClient.clear();
 });
 function setup() {
+  if (mocks.hasMetadata) {
+    for (const fileId of [42, 43]) {
+      queryClient.setQueryData(["getSingleFileMetadata", fileId], {
+        file_id: fileId,
+        ...mocks.metadata,
+      });
+    }
+  }
   return renderHook(useReviewSwipeDeck, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

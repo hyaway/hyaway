@@ -160,11 +160,14 @@ test.each([
   ["Increase", { type: "adjust", serviceKey: "count", delta: 1 }],
   ["Decrease", { type: "adjust", serviceKey: "count", delta: -1 }],
 ])(
-  "%s uses the shared operation with the actual metadata",
+  "%s sends intent and file identity to the shared operation",
   (label, operation) => {
     render(<FileRatingsSection data={metadata} />);
     fireEvent.click(screen.getByRole("button", { name: label }));
-    expect(mocks.execute).toHaveBeenCalledExactlyOnceWith(operation, metadata);
+    expect(mocks.execute).toHaveBeenCalledExactlyOnceWith(
+      operation,
+      metadata.file_id,
+    );
     expect(mocks.mount).toHaveBeenCalledTimes(1);
   },
 );

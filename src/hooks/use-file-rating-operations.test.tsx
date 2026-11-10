@@ -7,9 +7,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useFileRatingOperations } from "./use-file-rating-operations";
 import { useFileManagementOperations } from "./use-file-management-operations";
+import type { RatingMetadataReader } from "./use-file-rating-operations";
 import type { ReactNode } from "react";
 import type {
   RatingExecution,
+  RatingExecutor,
   RatingOperation,
   RatingTarget,
 } from "@/lib/file-rating-operations";
@@ -20,6 +22,7 @@ import type {
 } from "@/integrations/hydrus-api/models";
 import { useSetRatingMutation } from "@/integrations/hydrus-api/queries/ratings";
 import { ServiceType } from "@/integrations/hydrus-api/models";
+import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 const mocks = vi.hoisted(() => {
   const serviceQuery: {
@@ -106,8 +109,8 @@ function Wrapper({ children }: { children: ReactNode }) {
 function pendingRequest() {
   let resolve: (() => void) | undefined;
   let reject: ((error: Error) => void) | undefined;
-  const promise = new Promise<void>((complete, fail) => {
-    resolve = complete;
+  const promise = new Promise<void>((finish, fail) => {
+    resolve = finish;
     reject = fail;
   });
   return {
@@ -123,12 +126,16 @@ function pendingRequest() {
   };
 }
 
-function setup() {
-  const hook = renderHook(useFileRatingOperations, { wrapper: Wrapper });
+function setup(
+  readMetadata: RatingMetadataReader = getCachedSingleFileMetadata,
+) {
+  const hook = renderHook(() => useFileRatingOperations(readMetadata), {
+    wrapper: Wrapper,
+  });
   const execute = (operation: RatingOperation, target: RatingTarget) => {
     let result: RatingExecution | undefined;
     act(() => {
-      result = hook.result.current.execute(operation, target);
+      result = hook.result.current.execute(operation, target.file_id);
     });
     if (!result) throw new Error("Missing execution result");
     return result;
@@ -144,6 +151,255 @@ function cachedTarget() {
   if (!target) throw new Error("Missing cached target");
   return target;
 }
+
+function dispatch(
+  execute: RatingExecutor,
+  operation: RatingOperation,
+  fileId = 42,
+) {
+  let result: RatingExecution | undefined;
+  act(() => {
+    result = execute(operation, fileId);
+  });
+  if (result?.status !== "dispatched") throw new Error("Not dispatched");
+  return result;
+}
+
+async function complete(execution: ReturnType<typeof dispatch>) {
+  await act(async () => {
+    expect(await execution.completion).toEqual({ status: "succeeded" });
+  });
+}
+
+test.each(["single", "batch", "infinite"] as const)(
+  "retained actions read the %s source live for consecutive increments",
+  async (source) => {
+    const metadata = { file_id: 42, ratings: { count: 3 } };
+    let readMetadata: RatingMetadataReader;
+    switch (source) {
+      case "single":
+        queryClient.setQueryData(["getSingleFileMetadata", 42], metadata);
+        readMetadata = getCachedSingleFileMetadata;
+        break;
+      case "batch": {
+        const key = ["getFilesMetadata", [42], false];
+        queryClient.setQueryData(key, { metadata: [metadata] });
+        readMetadata = (client, fileId) =>
+          client
+            .getQueryData<{ metadata: Array<RatingTarget> }>(key)
+            ?.metadata.find((file) => file.file_id === fileId);
+        break;
+      }
+      case "infinite": {
+        const key = ["infiniteGetFilesMetadata", "gallery", false];
+        queryClient.setQueryData(key, {
+          pages: [{ metadata: [metadata] }],
+          pageParams: [0],
+        });
+        readMetadata = (client, fileId) =>
+          client
+            .getQueryData<{ pages: Array<{ metadata: Array<RatingTarget> }> }>(
+              key,
+            )
+            ?.pages.flatMap((page) => page.metadata)
+            .find((file) => file.file_id === fileId);
+        break;
+      }
+      default:
+        source satisfies never;
+        throw new Error("Unhandled metadata source");
+    }
+    const { result } = setup(readMetadata);
+    const retainedExecute = result.current.execute;
+    const retainedAvailability = result.current.getAvailability;
+    const operation: RatingOperation = {
+      type: "adjust",
+      serviceKey: "count",
+      delta: 1,
+    };
+    const first = dispatch(retainedExecute, operation);
+    expect(first.previousValue).toBe(3);
+    await complete(first);
+    expect(retainedAvailability(operation, 42)).toMatchObject({
+      status: "ready",
+      value: 5,
+      previousValue: 4,
+    });
+    const second = dispatch(retainedExecute, operation);
+    expect(second.previousValue).toBe(4);
+    await complete(second);
+    expect(
+      mocks.setRating.mock.calls.map(([options]) => options.rating),
+    ).toEqual([4, 5]);
+    expect(readMetadata(queryClient, 42)?.ratings?.count).toBe(5);
+    if (source !== "single") {
+      expect(
+        queryClient.getQueryState(["getSingleFileMetadata", 42]),
+      ).toBeUndefined();
+    }
+  },
+);
+
+test.each([
+  ["favorite", false, true],
+  ["stars", 2, 4],
+] as const)(
+  "a retained %s setter does not infer a no-op from an earlier render",
+  async (serviceKey, before, after) => {
+    queryClient.setQueryData(["getSingleFileMetadata", 42], {
+      file_id: 42,
+      ratings: { [serviceKey]: before },
+    });
+    const { result } = setup();
+    const retainedExecute = result.current.execute;
+    await complete(
+      dispatch(retainedExecute, { type: "set", serviceKey, value: after }),
+    );
+    const reset = dispatch(retainedExecute, {
+      type: "set",
+      serviceKey,
+      value: before,
+    });
+    expect(reset.previousValue).toBe(after);
+    await complete(reset);
+    expect(
+      mocks.setRating.mock.calls.map(([options]) => options.rating),
+    ).toEqual([after, before]);
+    expect(cachedTarget().ratings?.[serviceKey]).toBe(before);
+  },
+);
+
+test("a gallery action uses its own source even when another cache has different metadata", async () => {
+  const key = ["getFilesMetadata", [42], false];
+  queryClient.setQueryData(
+    key,
+    {
+      metadata: [{ file_id: 42, ratings: { count: 3 } }],
+    },
+    { updatedAt: 1 },
+  );
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    ratings: { count: 100 },
+  });
+  const { result } = setup((client, fileId) =>
+    client
+      .getQueryData<{ metadata: Array<RatingTarget> }>(key)
+      ?.metadata.find((file) => file.file_id === fileId),
+  );
+  const first = dispatch(result.current.execute, {
+    type: "adjust",
+    serviceKey: "count",
+    delta: 1,
+  });
+  expect(first.previousValue).toBe(3);
+  await complete(first);
+  expect(mocks.setRating).toHaveBeenCalledExactlyOnceWith({
+    file_id: 42,
+    rating_service_key: "count",
+    rating: 4,
+  });
+});
+
+test("an absolute set does not require the selected source or borrow another source's prior value", async () => {
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    ratings: { favorite: true },
+  });
+  const key = ["getFilesMetadata", [42], false];
+  const { result } = setup((client, fileId) =>
+    client
+      .getQueryData<{ metadata: Array<RatingTarget> }>(key)
+      ?.metadata.find((file) => file.file_id === fileId),
+  );
+  const execution = dispatch(result.current.execute, {
+    type: "set",
+    serviceKey: "favorite",
+    value: true,
+  });
+  expect(execution.previousValue).toBeUndefined();
+  await complete(execution);
+  expect(mocks.setRating).toHaveBeenCalledExactlyOnceWith({
+    file_id: 42,
+    rating_service_key: "favorite",
+    rating: true,
+  });
+  expect(queryClient.getQueryState(key)).toBeUndefined();
+});
+
+test("query invalidation is not an additional gate on available source metadata", async () => {
+  const key = ["getSingleFileMetadata", 42];
+  queryClient.setQueryData(key, { file_id: 42, ratings: { count: 3 } });
+  await queryClient.invalidateQueries({ queryKey: key, refetchType: "none" });
+  const { result } = setup();
+  await complete(
+    dispatch(result.current.execute, {
+      type: "adjust",
+      serviceKey: "count",
+      delta: 1,
+    }),
+  );
+  expect(mocks.setRating).toHaveBeenCalledExactlyOnceWith({
+    file_id: 42,
+    rating_service_key: "count",
+    rating: 4,
+  });
+});
+
+test("retained actions observe rollback before calculating another increment", async () => {
+  const error = new Error("Write failed");
+  mocks.setRating.mockRejectedValueOnce(error);
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    ratings: { count: 3 },
+  });
+  const { result } = setup();
+  const retainedExecute = result.current.execute;
+  const operation: RatingOperation = {
+    type: "adjust",
+    serviceKey: "count",
+    delta: 1,
+  };
+  const failed = dispatch(retainedExecute, operation);
+  await act(async () => {
+    expect(await failed.completion).toEqual({ status: "failed", error });
+  });
+  const retry = dispatch(retainedExecute, operation);
+  expect(retry.previousValue).toBe(3);
+  await complete(retry);
+  expect(mocks.setRating.mock.calls.map(([options]) => options.rating)).toEqual(
+    [4, 4],
+  );
+});
+
+test("the source reader receives the requested file identity, not the current viewer position", async () => {
+  for (const [fileId, count] of [
+    [42, 3],
+    [43, 7],
+  ]) {
+    queryClient.setQueryData(["getSingleFileMetadata", fileId], {
+      file_id: fileId,
+      ratings: { count },
+    });
+  }
+  const { result } = setup();
+  const operation: RatingOperation = {
+    type: "adjust",
+    serviceKey: "count",
+    delta: 1,
+  };
+  await complete(dispatch(result.current.execute, operation, 42));
+  await complete(dispatch(result.current.execute, operation, 43));
+  expect(
+    mocks.setRating.mock.calls.map(([options]) => [
+      options.file_id,
+      options.rating,
+    ]),
+  ).toEqual([
+    [42, 4],
+    [43, 8],
+  ]);
+});
 
 test.each([
   [{ type: "set", serviceKey: "favorite", value: true }, false, true],
@@ -181,6 +437,10 @@ test.each([
 );
 
 test("unchanged values do not toggle or clear, and unknown adjustments do not guess zero", () => {
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    ratings: { favorite: true },
+  });
   const { execute } = setup();
   expect(
     execute(
@@ -195,7 +455,7 @@ test("unchanged values do not toggle or clear, and unknown adjustments do not gu
     ),
   ).toEqual({ status: "unchanged" });
   expect(
-    execute({ type: "adjust", serviceKey: "count", delta: 1 }, { file_id: 42 }),
+    execute({ type: "adjust", serviceKey: "count", delta: 1 }, { file_id: 43 }),
   ).toMatchObject({ status: "unavailable", reason: "metadata-required" });
   expect(mocks.setRating).not.toHaveBeenCalled();
 });
@@ -346,7 +606,11 @@ test("unchanged cache copies do not become the rollback baseline for changed cop
     ratings: { favorite: true },
   });
   queryClient.setQueryData(batchKey, { metadata: [target] });
-  const { execute } = setup();
+  const { execute } = setup((client, fileId) =>
+    client
+      .getQueryData<{ metadata: Array<RatingTarget> }>(batchKey)
+      ?.metadata.find((metadata) => metadata.file_id === fileId),
+  );
   const result = execute(
     { type: "set", serviceKey: "favorite", value: true },
     target,

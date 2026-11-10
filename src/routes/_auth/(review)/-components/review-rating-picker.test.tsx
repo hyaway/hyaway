@@ -145,7 +145,7 @@ test.each([
     else fireEvent.contextMenu(button);
     expect(mocks.execute).toHaveBeenCalledExactlyOnceWith(
       { type: "set", serviceKey: "favorite", value },
-      mocks.metadata,
+      mocks.metadata.file_id,
     );
   },
 );
@@ -160,12 +160,12 @@ test("count primary/secondary gestures send relative intent rather than guessed 
   expect(mocks.execute).toHaveBeenNthCalledWith(
     1,
     { type: "adjust", serviceKey: "count", delta: 1 },
-    mocks.metadata,
+    mocks.metadata.file_id,
   );
   expect(mocks.execute).toHaveBeenNthCalledWith(
     2,
     { type: "adjust", serviceKey: "count", delta: -1 },
-    mocks.metadata,
+    mocks.metadata.file_id,
   );
 });
 
@@ -177,12 +177,12 @@ test("single numerical controls send explicit sets and clears", () => {
   expect(mocks.execute).toHaveBeenNthCalledWith(
     1,
     { type: "set", serviceKey: "stars", value: 4 },
-    mocks.metadata,
+    mocks.metadata.file_id,
   );
   expect(mocks.execute).toHaveBeenNthCalledWith(
     2,
     { type: "set", serviceKey: "stars", value: null },
-    mocks.metadata,
+    mocks.metadata.file_id,
   );
 });
 
