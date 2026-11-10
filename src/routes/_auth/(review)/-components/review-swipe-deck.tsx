@@ -190,7 +190,9 @@ export function useReviewSwipeDeck() {
   const { recordAction, undo } = useReviewQueueActions();
   const queryClient = useQueryClient();
   // Mutations — destructure to stable .mutate refs to avoid dep churn
-  const { execute: executeFileOperation } = useFileManagementOperations();
+  const { execute: executeFileOperation } = useFileManagementOperations(
+    getCachedSingleFileMetadata,
+  );
   const { execute: executeRating, getAvailability: getRatingAvailability } =
     useFileRatingOperations(getCachedSingleFileMetadata);
   const { mutate: updateTags } = useUpdateFileTagsMutation();
@@ -234,11 +236,13 @@ export function useReviewSwipeDeck() {
 
   // Determine previous state for undo purposes
   const getFileState = useCallback((): PreviousFileState => {
-    if (!currentMetadata) return null;
-    if (currentMetadata.is_trashed) return "trashed";
-    if (currentMetadata.is_inbox) return "inbox";
+    if (currentFileId === undefined) return null;
+    const metadata = getCachedSingleFileMetadata(queryClient, currentFileId);
+    if (!metadata) return null;
+    if (metadata.is_trashed) return "trashed";
+    if (metadata.is_inbox) return "inbox";
     return "archived";
-  }, [currentMetadata]);
+  }, [currentFileId, queryClient]);
 
   // Perform undo action (separate from swipe since undo doesn't animate current card)
   const performUndo = useCallback(() => {
@@ -274,9 +278,10 @@ export function useReviewSwipeDeck() {
       }
     }
     if (reverseOperation) {
-      const result = executeFileOperation(reverseOperation, {
-        file_id: pendingEntry.fileId,
-      });
+      const result = executeFileOperation(
+        reverseOperation,
+        pendingEntry.fileId,
+      );
       if (result.status === "unavailable") return false;
     }
 
@@ -356,10 +361,7 @@ export function useReviewSwipeDeck() {
       const fileResult =
         binding.fileAction === "skip"
           ? undefined
-          : executeFileOperation(
-              binding.fileAction,
-              currentMetadata ?? { file_id: currentFileId },
-            );
+          : executeFileOperation(binding.fileAction, currentFileId);
 
       if (
         shouldHideFromViewAfterReviewAction(binding.fileAction, {

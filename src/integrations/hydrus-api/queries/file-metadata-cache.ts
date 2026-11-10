@@ -8,6 +8,7 @@ import type {
   SearchFilesResponse,
 } from "../models";
 import type { ReviewSource } from "@/stores/review-queue-store";
+import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 
 type BatchMetadataData = {
   metadata: Array<FileMetadata>;
@@ -23,6 +24,30 @@ export function getCachedSingleFileMetadata(
   fileId: number,
 ): FileMetadata | undefined {
   return queryClient.getQueryData(["getSingleFileMetadata", fileId]);
+}
+
+export function getInfiniteFileMetadataQueryKey(
+  fileIds: ReadonlyArray<number>,
+  onlyReturnBasicInformation = false,
+) {
+  return [
+    "infiniteGetFilesMetadata",
+    fileIdsFingerprint(fileIds),
+    onlyReturnBasicInformation,
+  ] as const;
+}
+
+export function getCachedInfiniteFileMetadata(
+  queryClient: QueryClient,
+  fileId: number,
+  queryKey: ReadonlyArray<unknown>,
+): FileMetadata | undefined {
+  const data = queryClient.getQueryData<InfiniteMetadataData>(queryKey);
+  for (const page of data?.pages ?? []) {
+    const metadata = page.metadata.find((file) => file.file_id === fileId);
+    if (metadata) return metadata;
+  }
+  return undefined;
 }
 
 export type ViewCacheData = object & {

@@ -104,6 +104,13 @@ export const useInfiniteGetFilesMetadata = (file_ids: Array<number>) => {
 
 Used by `ThumbnailGallery` for infinite scroll.
 
+The production metadata query uses
+`getInfiniteFileMetadataQueryKey(fileIds, onlyReturnBasicInformation)` from
+`file-metadata-cache.ts`, preserving the existing full-ID-order fingerprint key.
+Gallery command readers bind that same key and call
+`getCachedInfiniteFileMetadata(queryClient, fileId, key)` to read current pages
+without fetching or subscribing.
+
 ### Derived Query
 
 Build on top of other queries:
@@ -199,12 +206,14 @@ Execution also checks the live mutation cache before dispatch: a render-time
 subscription alone cannot prevent two events arriving before React re-renders.
 This coordination works across executor instances using the same query client.
 
-Rating executors also receive an explicit live metadata reader at their owning
+Management and rating executors receive an explicit live metadata reader at their owning
 surface. Calls pass a file ID, not a render-time metadata snapshot. The reader
 accesses that surface's current query data when availability/execution is
 requested; it must not capture an earlier `query.data` value. Viewers and Review
-use `getCachedSingleFileMetadata`; a gallery reader uses its own batch/infinite
-source without requiring a single-file query. Source selection is explicit,
+use `getCachedSingleFileMetadata`; gallery menus and filmstrips bind
+`getCachedInfiniteFileMetadata` to their own infinite query key without requiring
+a single-file query. Other owners can supply a reader for their batch source.
+Source selection is explicit,
 not inferred from query timestamps or the existence of another view's cache.
 This adds no queries, per-thumbnail subscriptions, or age-based refusal rules.
 

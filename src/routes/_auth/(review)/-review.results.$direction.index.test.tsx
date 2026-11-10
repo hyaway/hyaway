@@ -41,7 +41,10 @@ vi.mock("@tanstack/react-router", async (original) => ({
 vi.mock("@/components/thumbnail-gallery/use-thumbnail-gallery-model", () => ({
   useThumbnailGalleryModel: ({ fileIds }: { fileIds: Array<number> }) => {
     state.sourceIds = fileIds;
-    return { state: { view: { reviewFileIds: fileIds } }, meta: {} };
+    return {
+      state: { sourceFileIds: fileIds, view: { reviewFileIds: fileIds } },
+      meta: {},
+    };
   },
 }));
 vi.mock("@/components/thumbnail-gallery/thumbnail-gallery", () => ({

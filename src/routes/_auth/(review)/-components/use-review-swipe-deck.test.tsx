@@ -403,6 +403,32 @@ test("missing metadata still permits best-effort explicit operations", async () 
   ).toMatchObject({ fileState: null, fileActionDispatched: true });
 });
 
+test("a retained Review decision reads live management state for execution and history", async () => {
+  mocks.metadata = { is_inbox: false, is_trashed: false, is_deleted: false };
+  const { result } = setup();
+  const swipe = result.current.handleInstantSwipe;
+  await act(() => {
+    queryClient.setQueryData(["getSingleFileMetadata", 42], {
+      file_id: 42,
+      is_inbox: true,
+      is_trashed: false,
+      is_deleted: false,
+    });
+    swipe("left");
+  });
+  expect(mocks.archive).toHaveBeenCalledWith({ file_id: 42 });
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore,
+  ).toMatchObject({
+    fileState: "inbox",
+    fileActionDispatched: true,
+  });
+  await act(() => {
+    expect(result.current.performUndo()).toBe(true);
+  });
+  expect(mocks.unarchive).toHaveBeenCalledWith({ file_id: 42 });
+});
+
 test("pending Undo retains history until the shared operation permits it", async () => {
   const request = pendingRequest();
   mocks.archive.mockReturnValueOnce(request.promise);

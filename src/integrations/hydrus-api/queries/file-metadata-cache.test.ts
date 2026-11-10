@@ -4,7 +4,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import {
+  getCachedInfiniteFileMetadata,
   getCachedSingleFileMetadata,
+  getInfiniteFileMetadataQueryKey,
   updateFileMetadataCaches,
 } from "./file-metadata-cache";
 import type { FileMetadata } from "../models";
@@ -26,6 +28,39 @@ function metadata(fileId: number, isInbox = true): FileMetadata {
 }
 
 describe("updateFileMetadataCaches", () => {
+  it("reads only the selected infinite metadata query and sees later cache changes", () => {
+    const queryClient = createQueryClient();
+    const key = getInfiniteFileMetadataQueryKey([41, 42]);
+    const file = metadata(42);
+    queryClient.setQueryData(key, {
+      pages: [{ metadata: [metadata(41)] }, { metadata: [file] }],
+      pageParams: [0, 1],
+    });
+    expect(key).toEqual([
+      "infiniteGetFilesMetadata",
+      fileIdsFingerprint([41, 42]),
+      false,
+    ]);
+    expect(getCachedInfiniteFileMetadata(queryClient, 42, key)).toBe(file);
+    const updated = { ...file, is_inbox: false };
+    queryClient.setQueryData(key, {
+      pages: [{ metadata: [updated] }],
+      pageParams: [0],
+    });
+    expect(getCachedInfiniteFileMetadata(queryClient, 42, key)).toEqual(
+      updated,
+    );
+    expect(getCachedInfiniteFileMetadata(queryClient, 43, key)).toBeUndefined();
+    const otherKey = getInfiniteFileMetadataQueryKey([42]);
+    expect(
+      getCachedInfiniteFileMetadata(queryClient, 42, otherKey),
+    ).toBeUndefined();
+    expect(queryClient.getQueryState(otherKey)).toBeUndefined();
+    expect(
+      queryClient.getQueryState(["getSingleFileMetadata", 42]),
+    ).toBeUndefined();
+  });
+
   it("reads the selected single-file source without borrowing or creating other cache data", () => {
     const queryClient = createQueryClient();
     const file = metadata(42);

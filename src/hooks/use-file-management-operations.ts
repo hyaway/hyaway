@@ -4,6 +4,7 @@
 import { useCallback } from "react";
 import { useMutationState, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import type { QueryClient } from "@tanstack/react-query";
 import type {
   FileManagementOperation,
   FileManagementTarget,
@@ -54,7 +55,14 @@ function targetsFile(variables: unknown, fileId: number) {
   );
 }
 
-export function useFileManagementOperations() {
+export type FileManagementMetadataReader = (
+  queryClient: QueryClient,
+  fileId: number,
+) => FileManagementTarget | undefined;
+
+export function useFileManagementOperations(
+  readMetadata: FileManagementMetadataReader,
+) {
   const { hasPermission, isFetched } = usePermissions();
   const canManageFiles = isFetched
     ? hasPermission(Permission.IMPORT_AND_DELETE_FILES)
@@ -77,26 +85,37 @@ export function useFileManagementOperations() {
   });
 
   const getAvailability = useCallback(
-    (operation: FileManagementOperation, target: FileManagementTarget) =>
-      resolveFileManagementOperation(operation, target, {
-        canManageFiles,
-        isPending:
-          queryClient.isMutating({
-            predicate: (mutation) =>
-              isManagementMutation(mutation.options.mutationKey) &&
-              targetsFile(mutation.state.variables, target.file_id),
-          }) > 0,
-      }),
-    [canManageFiles, queryClient],
+    (operation: FileManagementOperation, fileId: number) => {
+      const metadata = readMetadata(queryClient, fileId);
+      if (metadata !== undefined && metadata.file_id !== fileId) {
+        throw new Error(
+          "Management metadata reader returned a different file.",
+        );
+      }
+      return resolveFileManagementOperation(
+        operation,
+        metadata ?? { file_id: fileId },
+        {
+          canManageFiles,
+          isPending:
+            queryClient.isMutating({
+              predicate: (mutation) =>
+                isManagementMutation(mutation.options.mutationKey) &&
+                targetsFile(mutation.state.variables, fileId),
+            }) > 0,
+        },
+      );
+    },
+    [canManageFiles, queryClient, readMetadata],
   );
 
   const execute = useCallback(
     (
       operation: FileManagementOperation,
-      target: FileManagementTarget,
+      fileId: number,
       source?: ReviewSource | Array<ReviewSource>,
     ): FileManagementExecution => {
-      const availability = getAvailability(operation, target);
+      const availability = getAvailability(operation, fileId);
       switch (availability.status) {
         case "unavailable":
           toast.error(availability.message);
@@ -113,11 +132,10 @@ export function useFileManagementOperations() {
       const completion = (async (): Promise<FileManagementCompletion> => {
         try {
           const mutations = {
-            archive: () => archive({ file_id: target.file_id }),
-            unarchive: () => unarchive({ file_id: target.file_id }),
-            trash: () =>
-              trash({ file_id: target.file_id, reviewSource: source }),
-            untrash: () => untrash({ file_id: target.file_id }),
+            archive: () => archive({ file_id: fileId }),
+            unarchive: () => unarchive({ file_id: fileId }),
+            trash: () => trash({ file_id: fileId, reviewSource: source }),
+            untrash: () => untrash({ file_id: fileId }),
           } satisfies Record<FileManagementOperation, () => Promise<void>>;
           await mutations[operation]();
           return { status: "succeeded" };

@@ -17,6 +17,11 @@ import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-contex
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type { FileActionsGroup } from "@/hooks/use-file-actions";
 import type { FileManagementTarget } from "@/lib/file-management-operations";
+import type { FileManagementMetadataReader } from "@/hooks/use-file-management-operations";
+import {
+  getCachedInfiniteFileMetadata,
+  getInfiniteFileMetadataQueryKey,
+} from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { CanvasType } from "@/integrations/hydrus-api/models";
 import {
   ContextMenu,
@@ -57,7 +62,15 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => mocks.navigate,
 }));
 vi.mock("./thumbnail-gallery-context", () => ({
-  useThumbnailGalleryItemContext: () => mocks.context,
+  useThumbnailGalleryItemContext: () => ({
+    ...mocks.context,
+    readMetadata: (queryClient: QueryClient, fileId: number) =>
+      getCachedInfiniteFileMetadata(
+        queryClient,
+        fileId,
+        getInfiniteFileMetadataQueryKey([42, 43]),
+      ),
+  }),
 }));
 vi.mock("./use-thumbnail-gallery-view", () => ({
   getFileIdsFromFileId: (ids: Array<number>, fileId: number) => {
@@ -116,10 +129,11 @@ vi.mock("@/hooks/use-file-actions", async () => {
   return {
     useFileActions: function useFileActions(
       item: FileManagementTarget,
+      { readMetadata }: { readMetadata: FileManagementMetadataReader },
     ): Array<FileActionsGroup> {
       mocks.fileActions();
-      const operations = useFileManagementOperations();
-      const availability = operations.getAvailability("archive", item);
+      const operations = useFileManagementOperations(readMetadata);
+      const availability = operations.getAvailability("archive", item.file_id);
       return [
         {
           id: "management",
@@ -134,7 +148,7 @@ vi.mock("@/hooks/use-file-actions", async () => {
                   ? availability.message
                   : undefined,
               onClick: () => {
-                operations.execute("archive", item);
+                operations.execute("archive", item.file_id);
               },
             },
           ],
@@ -154,6 +168,10 @@ beforeEach(() => {
   mocks.context.infoMode = "none";
   activeMutationSubscriptions = 0;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(getInfiniteFileMetadataQueryKey([42, 43]), {
+    pages: [{ metadata: [{ file_id: 42, is_inbox: true }] }],
+    pageParams: [0],
+  });
   const cache = client.getMutationCache();
   const subscribe = cache.subscribe.bind(cache);
   vi.spyOn(cache, "subscribe").mockImplementation((listener) => {

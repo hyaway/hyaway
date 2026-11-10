@@ -13,7 +13,11 @@ import type {
   FileManagementOperation,
   FileManagementTarget,
 } from "@/lib/file-management-operations";
-import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import {
+  getCachedInfiniteFileMetadata,
+  getCachedSingleFileMetadata,
+  getInfiniteFileMetadataQueryKey,
+} from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useArchiveFilesMutation } from "@/integrations/hydrus-api/queries/manage-files";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 
@@ -93,16 +97,16 @@ function Wrapper({ children }: { children: ReactNode }) {
 }
 
 function setup() {
-  const hook = renderHook(useFileManagementOperations, {
-    wrapper: Wrapper,
-  });
-  const execute = (
-    operation: FileManagementOperation,
-    target: FileManagementTarget,
-  ) => {
+  const hook = renderHook(
+    () => useFileManagementOperations(getCachedSingleFileMetadata),
+    {
+      wrapper: Wrapper,
+    },
+  );
+  const execute = (operation: FileManagementOperation, fileId: number) => {
     let execution: FileManagementExecution | undefined;
     act(() => {
-      execution = hook.result.current.execute(operation, target);
+      execution = hook.result.current.execute(operation, fileId);
     });
     if (!execution) throw new Error("Missing execution result");
     return execution;
@@ -148,7 +152,7 @@ test.each([
     const target = { file_id: 42, ...state };
     queryClient.setQueryData(["getSingleFileMetadata", 42], target);
     const { execute } = setup();
-    const execution = execute(operation, target);
+    const execution = execute(operation, target.file_id);
     expect(execution.status).toBe("dispatched");
     if (execution.status !== "dispatched") throw new Error("Not dispatched");
     await act(async () => {
@@ -168,12 +172,174 @@ test.each([
 );
 
 test("configured Archive never turns into Unarchive", () => {
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    is_inbox: false,
+  });
   const { execute } = setup();
-  expect(execute("archive", { file_id: 42, is_inbox: false })).toEqual({
+  expect(execute("archive", 42)).toEqual({
     status: "unchanged",
   });
   expect(mocks.archive).not.toHaveBeenCalled();
   expect(mocks.unarchive).not.toHaveBeenCalled();
+});
+
+test.each(["single", "batch", "infinite"] as const)(
+  "retained management commands read current %s metadata without another view",
+  async (source) => {
+    const cases = [
+      ["archive", "unarchive", "is_inbox", true],
+      ["unarchive", "archive", "is_inbox", false],
+      ["trash", "untrash", "is_trashed", false],
+      ["untrash", "trash", "is_trashed", true],
+    ] as const;
+    for (const [operation, inverse, field, initial] of cases) {
+      queryClient.clear();
+      const key =
+        source === "single"
+          ? ["getSingleFileMetadata", 42]
+          : source === "batch"
+            ? ["getFilesMetadata", [42, 43], false]
+            : getInfiniteFileMetadataQueryKey([42, 43]);
+      const write = (value: boolean) => {
+        const target = { file_id: 42, [field]: value };
+        queryClient.setQueryData(
+          key,
+          source === "single"
+            ? target
+            : source === "batch"
+              ? { metadata: [target] }
+              : {
+                  pages: [{ metadata: [] }, { metadata: [target] }],
+                  pageParams: [0, 1],
+                },
+        );
+      };
+      write(!initial);
+      const controller = renderHook(
+        () =>
+          useFileManagementOperations((client, fileId) => {
+            switch (source) {
+              case "single":
+                return getCachedSingleFileMetadata(client, fileId);
+              case "batch":
+                return client
+                  .getQueryData<{ metadata: Array<FileManagementTarget> }>(key)
+                  ?.metadata.find((file) => file.file_id === fileId);
+              case "infinite":
+                return getCachedInfiniteFileMetadata(client, fileId, key);
+            }
+          }),
+        { wrapper: Wrapper },
+      );
+      const { execute, getAvailability } = controller.result.current;
+      expect(getAvailability(operation, 42)).toEqual({ status: "unchanged" });
+      write(initial);
+      expect(getAvailability(operation, 42)).toEqual({ status: "ready" });
+      let forward: FileManagementExecution | undefined;
+      act(() => {
+        forward = execute(operation, 42);
+      });
+      if (forward?.status !== "dispatched") throw new Error("Not dispatched");
+      const completion = forward.completion;
+      await act(async () => {
+        expect(await completion).toEqual({ status: "succeeded" });
+      });
+      expect(getAvailability(operation, 42)).toEqual({ status: "unchanged" });
+      expect(execute(operation, 42)).toEqual({ status: "unchanged" });
+      let reverse: FileManagementExecution | undefined;
+      act(() => {
+        reverse = execute(inverse, 42);
+      });
+      if (reverse?.status !== "dispatched") throw new Error("Not dispatched");
+      const reversed = reverse.completion;
+      await act(async () => {
+        expect(await reversed).toEqual({ status: "succeeded" });
+      });
+      expect(getAvailability(operation, 42)).toEqual({ status: "ready" });
+      let repeated: FileManagementExecution | undefined;
+      act(() => {
+        repeated = execute(operation, 42);
+      });
+      if (repeated?.status !== "dispatched") throw new Error("Not dispatched");
+      const repeatedCompletion = repeated.completion;
+      await act(async () => {
+        expect(await repeatedCompletion).toEqual({ status: "succeeded" });
+      });
+      if (source !== "single") {
+        expect(
+          queryClient.getQueryState(["getSingleFileMetadata", 42]),
+        ).toBeUndefined();
+      }
+      controller.unmount();
+    }
+  },
+);
+
+test("the selected source is authoritative, including invalidated or missing metadata", async () => {
+  const key = getInfiniteFileMetadataQueryKey([42, 43]);
+  queryClient.setQueryData(key, {
+    pages: [{ metadata: [{ file_id: 42, is_inbox: false }] }],
+    pageParams: [0],
+  });
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    is_inbox: true,
+    is_deleted: true,
+    is_trashed: false,
+  });
+  const { result } = renderHook(
+    () =>
+      useFileManagementOperations((client, id) =>
+        getCachedInfiniteFileMetadata(client, id, key),
+      ),
+    { wrapper: Wrapper },
+  );
+  const { execute, getAvailability } = result.current;
+  expect(getAvailability("archive", 42)).toEqual({ status: "unchanged" });
+  await queryClient.invalidateQueries({ queryKey: key, refetchType: "none" });
+  expect(getAvailability("archive", 42)).toEqual({ status: "unchanged" });
+  queryClient.removeQueries({ queryKey: key });
+  expect(getAvailability("archive", 42)).toEqual({ status: "ready" });
+  let dispatched: FileManagementExecution | undefined;
+  act(() => {
+    dispatched = execute("archive", 42);
+  });
+  if (dispatched?.status !== "dispatched") throw new Error("Not dispatched");
+  const completion = dispatched.completion;
+  await act(async () => {
+    expect(await completion).toEqual({ status: "succeeded" });
+  });
+  expect(mocks.archive).toHaveBeenCalledWith({ file_id: 42 });
+});
+
+test("retained execution observes newly known permanent deletion", () => {
+  const { result } = setup();
+  const { execute } = result.current;
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    is_deleted: true,
+    is_trashed: false,
+  });
+  expect(execute("archive", 42)).toMatchObject({
+    status: "unavailable",
+    reason: "permanently-deleted",
+  });
+  expect(mocks.archive).not.toHaveBeenCalled();
+});
+
+test("a reader returning another file is a programming error, not unknown metadata", () => {
+  const { result } = renderHook(
+    () => useFileManagementOperations(() => ({ file_id: 43 })),
+    { wrapper: Wrapper },
+  );
+  expect(() => result.current.getAvailability("archive", 42)).toThrow(
+    "Management metadata reader returned a different file.",
+  );
+  expect(() => result.current.execute("archive", 42)).toThrow(
+    "Management metadata reader returned a different file.",
+  );
+  expect(mocks.archive).not.toHaveBeenCalled();
 });
 
 test("guards same-file events before re-render without blocking another file", async () => {
@@ -185,9 +351,9 @@ test("guards same-file events before re-render without blocking another file", a
   let otherFile: FileManagementExecution | undefined;
   act(() => {
     const execute = result.current.execute;
-    first = execute("archive", { file_id: 42 });
-    second = execute("unarchive", { file_id: 42 });
-    otherFile = execute("trash", { file_id: 43 });
+    first = execute("archive", 42);
+    second = execute("unarchive", 42);
+    otherFile = execute("trash", 43);
   });
   expect(second).toMatchObject({ status: "unavailable", reason: "pending" });
   expect(mocks.unarchive).not.toHaveBeenCalled();
@@ -207,7 +373,7 @@ test("guards same-file events before re-render without blocking another file", a
   await waitFor(() =>
     expect(result.current.isPending("archive", 42)).toBe(false),
   );
-  expect(result.current.getAvailability("unarchive", { file_id: 42 })).toEqual({
+  expect(result.current.getAvailability("unarchive", 42)).toEqual({
     status: "ready",
   });
 });
@@ -222,17 +388,18 @@ test.each(["archive", "unarchive", "trash", "untrash"] as const)(
     const blocked: Array<FileManagementExecution> = [];
     let active: FileManagementExecution | undefined;
     act(() => {
-      active = first.result.current.execute(operation, { file_id: 42 });
+      active = first.result.current.execute(operation, 42);
       for (const other of [
         "archive",
         "unarchive",
         "trash",
         "untrash",
       ] as const) {
-        expect(
-          second.result.current.getAvailability(other, { file_id: 42 }),
-        ).toMatchObject({ status: "unavailable", reason: "pending" });
-        blocked.push(second.result.current.execute(other, { file_id: 42 }));
+        expect(second.result.current.getAvailability(other, 42)).toMatchObject({
+          status: "unavailable",
+          reason: "pending",
+        });
+        blocked.push(second.result.current.execute(other, 42));
       }
     });
     expect(blocked).toHaveLength(4);
@@ -261,9 +428,9 @@ test.each(["archive", "unarchive", "trash", "untrash"] as const)(
     await waitFor(() =>
       expect(second.result.current.isPending(operation, 42)).toBe(false),
     );
-    expect(
-      second.result.current.getAvailability("archive", { file_id: 42 }),
-    ).toEqual({ status: "ready" });
+    expect(second.result.current.getAvailability("archive", 42)).toEqual({
+      status: "ready",
+    });
   },
 );
 
@@ -273,12 +440,12 @@ test.each(["success", "failure"] as const)(
     const request = pendingRequest();
     mocks.archive.mockReturnValueOnce(request.promise);
     const owner = setup();
-    const active = owner.execute("archive", { file_id: 42 });
+    const active = owner.execute("archive", 42);
     if (active.status !== "dispatched") throw new Error("Not dispatched");
     owner.unmount();
     const reopened = setup();
     expect(reopened.result.current.isPending("archive", 42)).toBe(true);
-    expect(reopened.execute("trash", { file_id: 42 })).toMatchObject({
+    expect(reopened.execute("trash", 42)).toMatchObject({
       status: "unavailable",
       reason: "pending",
     });
@@ -293,7 +460,7 @@ test.each(["success", "failure"] as const)(
     await waitFor(() =>
       expect(reopened.result.current.isPending("archive", 42)).toBe(false),
     );
-    const retry = reopened.execute("unarchive", { file_id: 42 });
+    const retry = reopened.execute("unarchive", 42);
     if (retry.status !== "dispatched")
       throw new Error("Pending lock was not released");
     await act(async () => {
@@ -313,12 +480,12 @@ test("pending numeric-ID batch mutations block their members, not unrelated file
   });
   for (const fileId of [42, 43]) {
     expect(
-      controller.result.current.getAvailability("trash", { file_id: fileId }),
+      controller.result.current.getAvailability("trash", fileId),
     ).toMatchObject({ status: "unavailable", reason: "pending" });
   }
-  expect(
-    controller.result.current.getAvailability("trash", { file_id: 44 }),
-  ).toEqual({ status: "ready" });
+  expect(controller.result.current.getAvailability("trash", 44)).toEqual({
+    status: "ready",
+  });
   await waitFor(() =>
     expect(controller.result.current.isPending("archive", 43)).toBe(true),
   );
@@ -338,7 +505,7 @@ test("management pending state does not block ratings for the same file", async 
     () => useFileRatingOperations(getCachedSingleFileMetadata),
     { wrapper: Wrapper },
   );
-  const active = management.execute("archive", { file_id: 42 });
+  const active = management.execute("archive", 42);
   let rating: ReturnType<typeof ratings.result.current.execute> | undefined;
   act(() => {
     rating = ratings.result.current.execute(
@@ -366,14 +533,19 @@ test("the pending guard belongs to a query client, not a process-wide lock", asy
   mocks.archive.mockReturnValueOnce(request.promise);
   const first = setup();
   const otherClient = new QueryClient();
-  const second = renderHook(useFileManagementOperations, {
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={otherClient}>{children}</QueryClientProvider>
-    ),
-  });
+  const second = renderHook(
+    () => useFileManagementOperations(getCachedSingleFileMetadata),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={otherClient}>
+          {children}
+        </QueryClientProvider>
+      ),
+    },
+  );
   try {
-    const a = first.execute("archive", { file_id: 42 });
-    const b = second.result.current.execute("archive", { file_id: 42 });
+    const a = first.execute("archive", 42);
+    const b = second.result.current.execute("archive", 42);
     if (a.status !== "dispatched" || b.status !== "dispatched")
       throw new Error("Not dispatched");
     const completions = [a.completion, b.completion];
@@ -391,12 +563,12 @@ test("the pending guard belongs to a query client, not a process-wide lock", asy
 
 test("execution rechecks permission instead of trusting an enabled button", () => {
   const { result, rerender } = setup();
-  expect(result.current.getAvailability("trash", { file_id: 42 })).toEqual({
+  expect(result.current.getAvailability("trash", 42)).toEqual({
     status: "ready",
   });
   mocks.canManage = false;
   rerender();
-  expect(result.current.execute("trash", { file_id: 42 })).toMatchObject({
+  expect(result.current.execute("trash", 42)).toMatchObject({
     status: "unavailable",
     reason: "missing-permission",
   });
@@ -410,7 +582,7 @@ test("reports rejection, releases pending state, and permits retry", async () =>
   const error = new Error("Hydrus rejected the operation");
   mocks.archive.mockRejectedValueOnce(error);
   const { result, execute } = setup();
-  const execution = execute("archive", { file_id: 42, is_inbox: true });
+  const execution = execute("archive", 42);
   if (execution.status !== "dispatched") throw new Error("Not dispatched");
   await act(async () => {
     expect(await execution.completion).toEqual({ status: "failed", error });
@@ -419,7 +591,7 @@ test("reports rejection, releases pending state, and permits retry", async () =>
     description: error.message,
   });
   expect(result.current.isPending("archive", 42)).toBe(false);
-  const retry = execute("archive", { file_id: 42, is_inbox: true });
+  const retry = execute("archive", 42);
   if (retry.status !== "dispatched") throw new Error("Retry not dispatched");
   await act(async () => {
     expect(await retry.completion).toEqual({ status: "succeeded" });
@@ -435,7 +607,7 @@ test("trash preserves source-scoped hiding after success", async () => {
   const { result } = setup();
   let execution: FileManagementExecution | undefined;
   act(() => {
-    execution = result.current.execute("trash", { file_id: 42 }, source);
+    execution = result.current.execute("trash", 42, source);
   });
   if (execution?.status !== "dispatched") throw new Error("Not dispatched");
   const completion = execution.completion;

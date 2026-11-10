@@ -7,7 +7,7 @@
  * while still incorporating every ID in order.
  */
 export function fileIdsFingerprint(
-  ids: Array<number>,
+  ids: ReadonlyArray<number>,
 ): [length: number, hash: number] {
   let hash = 2166136261;
 

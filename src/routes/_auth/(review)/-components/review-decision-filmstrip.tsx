@@ -17,6 +17,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { SwipeDirection } from "@/stores/review-settings-store";
+import type { FileManagementMetadataReader } from "@/hooks/use-file-management-operations";
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-item-context-menu";
@@ -30,6 +31,10 @@ import { ThumbnailGalleryItemContextRoot } from "@/components/thumbnail-gallery/
 import { ScrollArea } from "@/components/ui-primitives/scroll-area";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";
+import {
+  getCachedInfiniteFileMetadata,
+  getInfiniteFileMetadataQueryKey,
+} from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useThumbnailDimensions } from "@/integrations/hydrus-api/queries/options";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 import {
@@ -168,6 +173,11 @@ export function ReviewDecisionFilmstrip({
   // Fetch metadata for the file IDs (same as ThumbnailGallery)
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteGetFilesMetadata(fileIds, false);
+  const readMetadata = useMemo<FileManagementMetadataReader>(() => {
+    const key = getInfiniteFileMetadataQueryKey(fileIds);
+    return (queryClient, fileId) =>
+      getCachedInfiniteFileMetadata(queryClient, fileId, key);
+  }, [fileIds]);
 
   // Flatten pages into items array (same pattern as ThumbnailGallery)
   const items = useMemo(
@@ -293,7 +303,10 @@ export function ReviewDecisionFilmstrip({
   }
 
   return (
-    <ThumbnailGalleryItemContextRoot infoMode="filesize">
+    <ThumbnailGalleryItemContextRoot
+      infoMode="filesize"
+      readMetadata={readMetadata}
+    >
       <div
         className="group/gallery"
         data-image-bg={imageBackground}

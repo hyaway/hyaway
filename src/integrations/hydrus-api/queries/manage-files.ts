@@ -19,6 +19,7 @@ import {
 import { CanvasType } from "../models";
 import { useIsApiConfigured } from "../hydrus-config-store";
 import {
+  getInfiniteFileMetadataQueryKey,
   hideFileIdsInViewCaches,
   updateFileMetadataCaches,
 } from "./file-metadata-cache";
@@ -32,7 +33,6 @@ import type {
 import type { FileMetadata, FileViewingStatistics } from "../models";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import type { FileManagementOperation } from "@/lib/file-management-operations";
-import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 
 const METADATA_BATCH_SIZE = 256;
 const LOAD_ALL_METADATA_BATCH_SIZE = 1024;
@@ -100,11 +100,10 @@ export const useInfiniteGetFilesMetadata = (
 
   // eslint-disable-next-line @tanstack/query/exhaustive-deps -- file_ids accessed via ref intentionally; fingerprint covers invalidation
   return useInfiniteQuery({
-    queryKey: [
-      "infiniteGetFilesMetadata",
-      fileIdsFingerprint(file_ids),
+    queryKey: getInfiniteFileMetadataQueryKey(
+      file_ids,
       only_return_basic_information,
-    ],
+    ),
     queryFn: async ({ pageParam = 0 }) => {
       const currentIds = fileIdsRef.current;
       const batchSize = loadAllRef.current

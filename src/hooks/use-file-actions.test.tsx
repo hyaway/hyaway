@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useFileActions } from "./use-file-actions";
 import type { ReactNode } from "react";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
+import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -99,6 +100,12 @@ afterEach(() => {
 
 function setup(isInbox: boolean, isTrashed: boolean, isDeleted = false) {
   const source = { type: "searchPage", entryKey: "gallery" } as const;
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    is_inbox: isInbox,
+    is_trashed: isTrashed,
+    is_deleted: isDeleted,
+  });
   return renderHook(
     () =>
       useFileActions(
@@ -111,7 +118,11 @@ function setup(isInbox: boolean, isTrashed: boolean, isDeleted = false) {
           filetype_human: "PNG",
           mime: "image/png",
         },
-        { includeOpen: true, reviewSource: source },
+        {
+          readMetadata: getCachedSingleFileMetadata,
+          includeOpen: true,
+          reviewSource: source,
+        },
       ),
     {
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -186,6 +197,27 @@ test("menus retain disabled actions and an explicit reason when permission is mi
 test("permanently deleted files still omit management actions", () => {
   const { result } = setup(false, false, true);
   expect(result.current.map((group) => group.id)).toEqual(["navigation"]);
+});
+
+test("a retained menu action uses live metadata rather than its presentation snapshot", async () => {
+  const { result } = setup(false, false);
+  const action = result.current.find((group) => group.id === "management")
+    ?.actions[1];
+  if (!action) throw new Error("Missing Unarchive action");
+  expect(action.label).toBe("Unarchive");
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    is_inbox: true,
+  });
+  await act(() => action.onClick());
+  expect(mocks.unarchive).not.toHaveBeenCalled();
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    is_inbox: false,
+  });
+  await act(() => action.onClick());
+  expect(mocks.unarchive).toHaveBeenCalledWith({ file_id: 42 });
+  expect(mocks.archive).not.toHaveBeenCalled();
 });
 
 test("scratchpad completion feedback and source hiding survive the initiating menu unmount", async () => {

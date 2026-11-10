@@ -75,9 +75,17 @@ genuinely variable presentation inputs `infoMode` and
 `localHistoryEntries`. Accessing gallery context outside a root throws instead
 of silently falling back to unrelated defaults.
 
+Item context includes a live management metadata reader bound once to the
+model's infinite query key. Commands pass only an operation and file ID; the
+reader accesses current query-cache pages at activation rather than closing over
+the projected items. It does not subscribe or fetch, and needs no detail-page
+cache. The query producer and reader share `getInfiniteFileMetadataQueryKey`
+so query identity cannot drift.
+
 The review filmstrip is not a route-facing gallery runtime. It uses the
 lower-level item context adapter for the shared item frame while retaining its
-own horizontal metadata and virtualization behavior.
+own horizontal metadata and virtualization behavior. It supplies its own live
+infinite-query reader to that adapter.
 
 Completed Review groups also expose a full gallery at
 `/review/results/$direction`. This route uses `useThumbnailGalleryModel`,

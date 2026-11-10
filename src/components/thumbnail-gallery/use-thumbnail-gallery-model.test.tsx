@@ -9,11 +9,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ThumbnailGalleryRoot,
   useThumbnailGalleryContext,
+  useThumbnailGalleryItemContext,
 } from "./thumbnail-gallery-context";
 import { useThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ReactNode } from "react";
 import { TagStatus } from "@/integrations/hydrus-api/models";
+import { getInfiniteFileMetadataQueryKey } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 const { useInfiniteGetFilesMetadata } = vi.hoisted(() => ({
   useInfiniteGetFilesMetadata: vi.fn(),
@@ -210,6 +212,40 @@ describe("useThumbnailGalleryModel", () => {
 });
 
 describe("ThumbnailGalleryRoot", () => {
+  it("binds item commands to the model's live metadata query, not projected render data", () => {
+    const client = new QueryClient();
+    const fileIds = [1, 2, 3];
+    const key = getInfiniteFileMetadataQueryKey(fileIds);
+    function Gallery({ children }: { children: ReactNode }) {
+      const model = useThumbnailGalleryModel({ fileIds });
+      return (
+        <ThumbnailGalleryRoot model={model}>{children}</ThumbnailGalleryRoot>
+      );
+    }
+    const { result, unmount } = renderHook(useThumbnailGalleryItemContext, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>
+          <Gallery>{children}</Gallery>
+        </QueryClientProvider>
+      ),
+    });
+    const { readMetadata } = result.current;
+    expect(readMetadata(client, 1)).toBeUndefined();
+    client.setQueryData(key, {
+      pages: [{ metadata: [{ file_id: 1, is_inbox: true }] }],
+      pageParams: [0],
+    });
+    expect(readMetadata(client, 1)?.is_inbox).toBe(true);
+    client.setQueryData(key, {
+      pages: [{ metadata: [{ file_id: 1, is_inbox: false }] }],
+      pageParams: [0],
+    });
+    expect(readMetadata(client, 1)?.is_inbox).toBe(false);
+    expect(client.getQueryState(["getSingleFileMetadata", 1])).toBeUndefined();
+    unmount();
+    client.clear();
+  });
+
   it("derives review IDs and source from the model", () => {
     function ContextProbe() {
       const { state, meta } = useThumbnailGalleryContext();

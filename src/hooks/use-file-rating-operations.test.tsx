@@ -507,14 +507,17 @@ test("pending ratings do not lock Archive on the same file", async () => {
   const request = pendingRequest();
   mocks.setRating.mockReturnValueOnce(request.promise);
   const ratings = setup();
-  const management = renderHook(useFileManagementOperations, {
-    wrapper: Wrapper,
-  });
+  const management = renderHook(
+    () => useFileManagementOperations(getCachedSingleFileMetadata),
+    {
+      wrapper: Wrapper,
+    },
+  );
   const rating = ratings.execute(
     { type: "set", serviceKey: "favorite", value: true },
     { file_id: 42 },
   );
-  const archive = management.result.current.execute("archive", { file_id: 42 });
+  const archive = management.result.current.execute("archive", 42);
   if (rating.status !== "dispatched" || archive.status !== "dispatched")
     throw new Error("Not dispatched");
   const completions = [rating.completion, archive.completion];

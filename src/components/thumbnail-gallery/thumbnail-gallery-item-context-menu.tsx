@@ -83,7 +83,7 @@ function ThumbnailGalleryItemContextMenuBody({
   const queryClient = useQueryClient();
   const { setQueue, addToQueue } = useReviewQueueActions();
   const queueRemaining = useReviewQueueRemaining();
-  const { reviewFileIds, infoMode, reviewSource } =
+  const { reviewFileIds, infoMode, reviewSource, readMetadata } =
     useThumbnailGalleryItemContext();
 
   const clearViewtimeMutation = useClearFileViewtimeMutation();
@@ -114,6 +114,7 @@ function ThumbnailGalleryItemContextMenuBody({
     });
 
   const actionGroups = useFileActions(item, {
+    readMetadata,
     includeOpen: true,
     includeExternal: true,
     reviewSource,

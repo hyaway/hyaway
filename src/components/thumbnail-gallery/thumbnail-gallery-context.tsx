@@ -5,6 +5,11 @@ import { createContext, useContext, useMemo } from "react";
 import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import type { WatchHistoryEntry } from "@/stores/watch-history-store";
+import type { FileManagementMetadataReader } from "@/hooks/use-file-management-operations";
+import {
+  getCachedInfiniteFileMetadata,
+  getInfiniteFileMetadataQueryKey,
+} from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 /**
  * Display mode for the thumbnail info slot.
@@ -18,6 +23,7 @@ export type ThumbnailInfoMode =
   "filesize" | "views" | "viewtime" | "lastViewedLocal" | "lastViewedRemote";
 
 interface ThumbnailGalleryItemContextValue {
+  readMetadata: FileManagementMetadataReader;
   /** What to show in the info slot (default: 'filesize') */
   infoMode: ThumbnailInfoMode;
   /** Local watch history entries for looking up lastViewedLocal */
@@ -42,6 +48,7 @@ const ThumbnailGalleryItemContext =
 
 interface ThumbnailGalleryItemContextRootProps {
   children: React.ReactNode;
+  readMetadata: FileManagementMetadataReader;
   /** What to show in the info slot (default: 'filesize') */
   infoMode?: ThumbnailInfoMode;
   /** Local watch history entries for looking up lastViewedLocal */
@@ -54,6 +61,7 @@ interface ThumbnailGalleryItemContextRootProps {
 
 export function ThumbnailGalleryItemContextRoot({
   children,
+  readMetadata,
   infoMode = "filesize",
   localHistoryEntries,
   reviewFileIds,
@@ -61,12 +69,13 @@ export function ThumbnailGalleryItemContextRoot({
 }: ThumbnailGalleryItemContextRootProps) {
   const value = useMemo(
     () => ({
+      readMetadata,
       infoMode,
       localHistoryEntries,
       reviewFileIds,
       reviewSource,
     }),
-    [infoMode, localHistoryEntries, reviewFileIds, reviewSource],
+    [readMetadata, infoMode, localHistoryEntries, reviewFileIds, reviewSource],
   );
 
   return (
@@ -91,6 +100,11 @@ export function ThumbnailGalleryRoot({
   infoMode,
   localHistoryEntries,
 }: ThumbnailGalleryRootProps) {
+  const readMetadata = useMemo<FileManagementMetadataReader>(() => {
+    const key = getInfiniteFileMetadataQueryKey(model.state.sourceFileIds);
+    return (queryClient, fileId) =>
+      getCachedInfiniteFileMetadata(queryClient, fileId, key);
+  }, [model.state.sourceFileIds]);
   const value = useMemo(
     () => ({
       state: model.state,
@@ -107,6 +121,7 @@ export function ThumbnailGalleryRoot({
   return (
     <ThumbnailGalleryContext.Provider value={value}>
       <ThumbnailGalleryItemContextRoot
+        readMetadata={readMetadata}
         infoMode={value.presentation.infoMode}
         localHistoryEntries={value.presentation.localHistoryEntries}
         reviewFileIds={value.state.view.reviewFileIds}

@@ -228,8 +228,27 @@ Thumbnail menu command hooks live inside the existing popup portal, so closed
 items mount no action mutations or pending-state subscriptions. This extraction
 adds no rating/tag queries or mutations to thumbnails.
 
-For example, `execute("archive", { file_id: 42, is_inbox: false })` returns
-`unchanged`; it never becomes Unarchive. The default menu independently chooses
+The executor binds a live metadata reader at its owning surface, just like
+ratings. Calls pass intent and identity, not a render-time metadata snapshot:
+
+```ts
+const management = useFileManagementOperations(getCachedSingleFileMetadata);
+management.execute("archive", 42);
+```
+
+Availability and execution read the selected source's current cache data on
+every call, including retained callbacks. File-detail and Review use their own
+single-file query; gallery menus and Review filmstrips read their own infinite
+metadata query through item context. No other view's cache is required or
+consulted, and a reader returning a different file throws a programming error.
+Readers add no fetching, subscriptions, or age/invalidation-based refusal rules.
+The pure resolver still accepts snapshots for deterministic rule tests.
+
+For example, `execute("archive", 42)` returns `unchanged` when the selected
+source currently says `is_inbox: false`; it never becomes Unarchive. If a local
+Unarchive completes, the same retained Archive callback reads the updated inbox
+state and dispatches Archive rather than skipping it based on an old snapshot.
+The default menu independently chooses
 Archive or Unarchive from the file's inbox state, preserving its adaptive labels
 and order. Unavailable menu actions retain a reason in their `title`.
 
@@ -264,6 +283,8 @@ and advances without waiting for mutation completion, including unchanged or
 refused decisions. A failed request reports an error without automatically
 reversing advancement or local hiding. History records whether the file
 operation was dispatched, so unchanged/refused operations are not reversed.
+Prior file state for history is read from the same live single-file source at
+decision time rather than from the rendered card's snapshot.
 Undo uses the same executor for Unarchive/Untrash; if it is unavailable (for
 example while the forward request is pending), history remains intact for retry.
 Older session history without the optional dispatch marker keeps its previous

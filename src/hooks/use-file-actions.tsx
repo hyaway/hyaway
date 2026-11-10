@@ -26,6 +26,7 @@ import type {
   FileManagementOperation,
   FileManagementTarget,
 } from "@/lib/file-management-operations";
+import type { FileManagementMetadataReader } from "@/hooks/use-file-management-operations";
 
 import {
   useDownloadFileIdUrl,
@@ -101,20 +102,21 @@ const MANAGEMENT_PRESENTATION = {
 
 function useManagementActions(
   data: FileManagementTarget,
+  readMetadata: FileManagementMetadataReader,
   reviewSource?: ReviewSource | Array<ReviewSource>,
 ): Array<FileAction> {
-  const operations = useFileManagementOperations();
+  const operations = useFileManagementOperations(readMetadata);
   const selected: Array<FileManagementOperation> = [
     data.is_trashed ? "untrash" : "trash",
     data.is_inbox ? "archive" : "unarchive",
   ];
 
   return selected.map((operation) => {
-    const availability = operations.getAvailability(operation, data);
+    const availability = operations.getAvailability(operation, data.file_id);
     return {
       ...MANAGEMENT_PRESENTATION[operation],
       onClick: () => {
-        operations.execute(operation, data, reviewSource);
+        operations.execute(operation, data.file_id, reviewSource);
       },
       isPending: operations.isPending(operation, data.file_id),
       disabled: availability.status === "unavailable",
@@ -306,6 +308,8 @@ export const LOADING_ACTIONS = [
 // --- Main Composed Hook ---
 
 interface UseFileActionsOptions {
+  /** Read current management metadata from this surface's owning query. */
+  readMetadata: FileManagementMetadataReader;
   /** Include the "Open" action (navigate to file detail page) */
   includeOpen?: boolean;
   /** Include download and open in new tab actions */
@@ -331,7 +335,7 @@ export function useFileActions(
     | "filetype_human"
     | "mime"
   >,
-  options: UseFileActionsOptions = {},
+  options: UseFileActionsOptions,
 ): Array<FileActionsGroup> {
   const {
     includeOpen = false,
@@ -340,13 +344,18 @@ export function useFileActions(
     onRefetch,
     isRefetching,
     reviewSource,
+    readMetadata,
   } = options;
 
   const isPermanentlyDeleted = data.is_deleted && !data.is_trashed;
 
   // Always call hooks (rules of hooks), but conditionally include results
   const navigationActions = useNavigationActions(data.file_id);
-  const managementActions = useManagementActions(data, reviewSource);
+  const managementActions = useManagementActions(
+    data,
+    readMetadata,
+    reviewSource,
+  );
   const pageActions = usePageActions({
     fileId: data.file_id,
     reviewSource,
