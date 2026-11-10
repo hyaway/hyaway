@@ -74,7 +74,7 @@ test.each([
       name: "Read the v692 security notice",
     });
     expect(link.getAttribute("href")).toBe(
-      "https://github.com/hydrusnetwork/hydrus/releases/tag/v692",
+      "https://hydrusnetwork.github.io/hydrus/getting_started_installing.html#v691_vuln",
     );
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
