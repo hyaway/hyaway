@@ -33,8 +33,10 @@ export interface TagRestoreEntry {
 
 /** Data needed to restore a file to its previous state */
 export interface RestoreData {
-  /** File state to restore (null means no file action was taken) */
+  /** Coarse state before the decision; null when metadata was unavailable. */
   fileState: PreviousFileState;
+  /** Absent in older history; false prevents undoing a refused or unchanged operation. */
+  fileActionDispatched?: boolean;
   /** Ratings to restore (if any rating actions were taken) */
   ratings?: Array<RatingRestoreEntry>;
   /** Tags to restore (if any tag actions changed storage mappings) */

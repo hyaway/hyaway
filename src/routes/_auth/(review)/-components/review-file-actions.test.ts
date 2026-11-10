@@ -1,84 +1,64 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  executeFileAction,
-  reverseFileAction,
+  getReviewUndoFileOperation,
   shouldHideFromViewAfterReviewAction,
 } from "./review-file-actions";
-import type { ReviewFileMutationAction } from "@/stores/review-settings-store";
+import type { PreviousFileState } from "@/stores/review-queue-store";
+import type { ReviewFileAction } from "@/stores/review-settings-store";
 
-type FileMutateArgs = { file_ids: Array<number> };
-
-function fileMutations() {
-  return {
-    archive: vi.fn<(args: FileMutateArgs) => void>(),
-    trash: vi.fn<(args: FileMutateArgs) => void>(),
-  } satisfies Record<ReviewFileMutationAction, (args: FileMutateArgs) => void>;
-}
-
-describe("executeFileAction", () => {
-  it("executes archive and trash actions that change state", () => {
-    const mutations = fileMutations();
-
-    executeFileAction("archive", 123, "inbox", mutations);
-    executeFileAction("trash", 456, "archived", mutations);
-
-    expect(mutations.archive).toHaveBeenCalledWith({ file_ids: [123] });
-    expect(mutations.trash).toHaveBeenCalledWith({ file_ids: [456] });
+describe("getReviewUndoFileOperation", () => {
+  it("rejects unsupported actions instead of choosing Untrash", () => {
+    expect(() => {
+      // @ts-expect-error Exercise unsupported runtime input and keep the action type narrow.
+      getReviewUndoFileOperation("rotate", "inbox", true);
+    }).toThrow("Unhandled review file action or state: rotate");
   });
 
-  it("skips archive and trash actions that would not change state", () => {
-    const mutations = fileMutations();
-
-    executeFileAction("archive", 123, "archived", mutations);
-    executeFileAction("trash", 456, "trashed", mutations);
-
-    expect(mutations.archive).not.toHaveBeenCalled();
-    expect(mutations.trash).not.toHaveBeenCalled();
+  it("rejects unsupported legacy states instead of interpreting them as known states", () => {
+    expect(() => {
+      // @ts-expect-error Exercise unsupported persisted state.
+      getReviewUndoFileOperation("archive", "restored");
+    }).toThrow("Unhandled review file action or state: restored");
   });
 
-  it("treats skip and undo as file mutation no-ops", () => {
-    const mutations = fileMutations();
+  it.each([
+    ["archive", "inbox", "unarchive"],
+    ["archive", "archived", undefined],
+    ["archive", "trashed", "unarchive"],
+    ["archive", null, "unarchive"],
+    ["trash", "inbox", "untrash"],
+    ["trash", "archived", "untrash"],
+    ["trash", "trashed", undefined],
+    ["trash", null, "untrash"],
+    ["skip", "inbox", undefined],
+    ["undo", "inbox", undefined],
+  ] satisfies Array<[ReviewFileAction, PreviousFileState, string | undefined]>)(
+    "preserves legacy undo for %s from %s",
+    (action, state, expected) => {
+      expect(getReviewUndoFileOperation(action, state)).toBe(expected);
+    },
+  );
 
-    executeFileAction("skip", 123, "inbox", mutations);
-    executeFileAction("undo", 456, "archived", mutations);
-
-    expect(mutations.archive).not.toHaveBeenCalled();
-    expect(mutations.trash).not.toHaveBeenCalled();
-  });
-});
-
-describe("reverseFileAction", () => {
-  it("executes reverse archive and trash actions when original actions changed state", () => {
-    const undoMutations = fileMutations();
-
-    reverseFileAction("archive", 123, "inbox", undoMutations);
-    reverseFileAction("trash", 456, "archived", undoMutations);
-
-    expect(undoMutations.archive).toHaveBeenCalledWith({ file_ids: [123] });
-    expect(undoMutations.trash).toHaveBeenCalledWith({ file_ids: [456] });
-  });
-
-  it("skips reverse archive and trash actions when original actions were unchanged", () => {
-    const undoMutations = fileMutations();
-
-    reverseFileAction("archive", 123, "archived", undoMutations);
-    reverseFileAction("trash", 456, "trashed", undoMutations);
-
-    expect(undoMutations.archive).not.toHaveBeenCalled();
-    expect(undoMutations.trash).not.toHaveBeenCalled();
+  it("never reverses a refused or unchanged operation", () => {
+    expect(
+      getReviewUndoFileOperation("archive", "inbox", false),
+    ).toBeUndefined();
+    expect(
+      getReviewUndoFileOperation("trash", "archived", false),
+    ).toBeUndefined();
   });
 
-  it("treats skip and undo as reverse mutation no-ops", () => {
-    const undoMutations = fileMutations();
-
-    reverseFileAction("skip", 123, "inbox", undoMutations);
-    reverseFileAction("undo", 456, "archived", undoMutations);
-
-    expect(undoMutations.archive).not.toHaveBeenCalled();
-    expect(undoMutations.trash).not.toHaveBeenCalled();
+  it("uses the actual dispatch decision instead of a coarse trash/inbox state", () => {
+    expect(
+      getReviewUndoFileOperation("archive", "trashed", false),
+    ).toBeUndefined();
+    expect(getReviewUndoFileOperation("archive", "trashed", true)).toBe(
+      "unarchive",
+    );
+    expect(getReviewUndoFileOperation("trash", "inbox", true)).toBe("untrash");
   });
 });
 
@@ -88,44 +68,30 @@ describe("shouldHideFromViewAfterReviewAction", () => {
       hideFilteredFiles: false,
       hideFilteredFilesEvenWhenSkipped: true,
     };
-
-    expect(shouldHideFromViewAfterReviewAction("archive", options)).toBe(false);
-    expect(shouldHideFromViewAfterReviewAction("trash", options)).toBe(false);
-    expect(shouldHideFromViewAfterReviewAction("skip", options)).toBe(false);
-    expect(shouldHideFromViewAfterReviewAction("undo", options)).toBe(false);
+    for (const action of ["archive", "trash", "skip", "undo"] as const) {
+      expect(shouldHideFromViewAfterReviewAction(action, options)).toBe(false);
+    }
   });
 
-  it("hides archive and trash actions when hiding filtered files is enabled", () => {
+  it("hides archive and trash decisions when hiding filtered files is enabled", () => {
     const options = {
       hideFilteredFiles: true,
       hideFilteredFilesEvenWhenSkipped: false,
     };
-
     expect(shouldHideFromViewAfterReviewAction("archive", options)).toBe(true);
     expect(shouldHideFromViewAfterReviewAction("trash", options)).toBe(true);
   });
 
-  it("uses the skip-specific option for skip actions", () => {
-    expect(
-      shouldHideFromViewAfterReviewAction("skip", {
+  it("uses the skip-specific option for skip decisions but never hides undo", () => {
+    for (const hideSkipped of [false, true]) {
+      const options = {
         hideFilteredFiles: true,
-        hideFilteredFilesEvenWhenSkipped: false,
-      }),
-    ).toBe(false);
-    expect(
-      shouldHideFromViewAfterReviewAction("skip", {
-        hideFilteredFiles: true,
-        hideFilteredFilesEvenWhenSkipped: true,
-      }),
-    ).toBe(true);
-  });
-
-  it("does not hide undo actions", () => {
-    expect(
-      shouldHideFromViewAfterReviewAction("undo", {
-        hideFilteredFiles: true,
-        hideFilteredFilesEvenWhenSkipped: true,
-      }),
-    ).toBe(false);
+        hideFilteredFilesEvenWhenSkipped: hideSkipped,
+      };
+      expect(shouldHideFromViewAfterReviewAction("skip", options)).toBe(
+        hideSkipped,
+      );
+      expect(shouldHideFromViewAfterReviewAction("undo", options)).toBe(false);
+    }
   });
 });

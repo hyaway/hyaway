@@ -2,59 +2,63 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { PreviousFileState } from "@/stores/review-queue-store";
+import type { ReviewFileAction } from "@/stores/review-settings-store";
 import type {
-  ReviewFileAction,
-  ReviewFileMutationAction,
-} from "@/stores/review-settings-store";
-
-/** Mutation function signature for file management operations */
-type FileMutate = (args: { file_ids: Array<number> }) => void;
+  FileManagementOperation,
+  FileManagementTarget,
+} from "@/lib/file-management-operations";
+import { getFileManagementChange } from "@/lib/file-management-operations";
 
 function assertNever(value: never): never {
-  throw new Error(`Unhandled review file action: ${String(value)}`);
+  throw new Error(`Unhandled review file action or state: ${String(value)}`);
 }
 
-/** Check if a mutation action didn't change the file state (e.g., archiving already archived) */
-function wasMutationUnchanged(
-  action: ReviewFileMutationAction,
-  fileState: PreviousFileState,
-): boolean {
-  return (
-    (action === "archive" && fileState === "archived") ||
-    (action === "trash" && fileState === "trashed")
-  );
-}
-
-/**
- * Execute the primary file action if it would change state.
- * "skip" and "undo" are explicit no-ops. Mutation actions use a complete
- * (non-Partial) map so adding a new mutation action forces a compile error
- * until handled.
- */
-export function executeFileAction(
+export function getReviewUndoFileOperation(
   fileAction: ReviewFileAction,
-  fileId: number,
   fileState: PreviousFileState,
-  mutations: Record<ReviewFileMutationAction, FileMutate>,
-): void {
-  if (fileAction === "skip" || fileAction === "undo") return;
-  if (wasMutationUnchanged(fileAction, fileState)) return;
-  mutations[fileAction]({ file_ids: [fileId] });
-}
+  fileActionDispatched?: boolean,
+): FileManagementOperation | undefined {
+  let inverse: FileManagementOperation;
+  switch (fileAction) {
+    case "skip":
+    case "undo":
+      return undefined;
+    case "archive":
+      inverse = "unarchive";
+      break;
+    case "trash":
+      inverse = "untrash";
+      break;
+    default:
+      return assertNever(fileAction);
+  }
+  if (fileActionDispatched === false) return undefined;
 
-/**
- * Reverse a previously-applied file action for undo.
- * Maps each forward action to its inverse mutation.
- */
-export function reverseFileAction(
-  fileAction: ReviewFileAction,
-  fileId: number,
-  fileState: PreviousFileState,
-  undoMutations: Record<ReviewFileMutationAction, FileMutate>,
-): void {
-  if (fileAction === "skip" || fileAction === "undo") return;
-  if (wasMutationUnchanged(fileAction, fileState)) return;
-  undoMutations[fileAction]({ file_ids: [fileId] });
+  // Older history only recorded a coarse state, not the dispatch decision.
+  if (fileActionDispatched === undefined) {
+    let previousState: Omit<FileManagementTarget, "file_id">;
+    switch (fileState) {
+      case "inbox":
+        previousState = { is_inbox: true, is_trashed: false };
+        break;
+      case "archived":
+        previousState = { is_inbox: false, is_trashed: false };
+        break;
+      case "trashed":
+        previousState = { is_trashed: true };
+        break;
+      case null:
+        previousState = {};
+        break;
+      default:
+        return assertNever(fileState);
+    }
+    if (getFileManagementChange(fileAction, previousState) === "unchanged") {
+      return undefined;
+    }
+  }
+
+  return inverse;
 }
 
 export function shouldHideFromViewAfterReviewAction(

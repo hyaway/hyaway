@@ -207,6 +207,56 @@ const actionGroups = useFileActions(fileMetadata, {
 | Management | Trash/Undelete, Archive/Unarchive   |
 | External   | Download, Open file, Open thumbnail |
 
+### Shared file-management operations
+
+[`file-management-operations.ts`](../../../src/lib/file-management-operations.ts)
+defines explicit `archive`, `unarchive`, `trash`, and `untrash` operations,
+known-state change detection, and availability reasons. These operations have
+no labels, icons, input bindings, or Review workflow dependencies.
+Operation/state mappings and availability dispatch use exhaustive switches:
+adding a variant requires an explicit implementation rather than falling
+through to another operation's behavior. Unknown metadata remains an explicit
+state, distinct from an unsupported operation.
+
+[`useFileManagementOperations`](../../../src/hooks/use-file-management-operations.ts)
+is their React execution adapter. Both `useFileActions` and the Review deck use
+the same permission, permanent-deletion, and per-file pending checks. The hook
+reuses the existing Hydrus mutation hooks, including their cache updates and
+source-scoped trash hiding. Mount an executor at the owning surface, not one
+per configurable button; resolving an operation itself requires no hooks.
+This extraction adds no rating/tag queries or mutations to thumbnails.
+
+For example, `execute("archive", { file_id: 42, is_inbox: false })` returns
+`unchanged`; it never becomes Unarchive. The default menu independently chooses
+Archive or Unarchive from the file's inbox state, preserving its adaptive labels
+and order. Unavailable menu actions retain a reason in their `title`.
+
+All four operations are explicit setters: missing prior-state metadata permits
+best-effort execution, but does not count as a known state change or a known
+permanent deletion. Invalid IDs, unresolved/missing management permission,
+known permanent deletion, or another pending operation on the same file refuse
+dispatch. Different files can execute concurrently within an executor.
+No new API-version gate is introduced for these existing endpoints.
+
+`execute` immediately returns `unchanged`, `unavailable`, or `dispatched`.
+Only `dispatched` includes a completion promise, which resolves to `succeeded`
+after mutation success or `failed` with the original error. Success acknowledges
+the request, not a proven state transition when prior metadata was unknown.
+Refusals and failures
+are notified explicitly. Pending state is cleared on either completion outcome.
+There is no atomic multi-operation execution or generic undo.
+
+Review still animates, hides according to its Review options, records history,
+and advances without waiting for mutation completion, including unchanged or
+refused decisions. A failed request reports an error without automatically
+reversing advancement or local hiding. History records whether the file
+operation was dispatched, so unchanged/refused operations are not reversed.
+Undo uses the same executor for Unarchive/Untrash; if it is unavailable (for
+example while the forward request is pending), history remains intact for retry.
+Older session history without the optional dispatch marker keeps its previous
+coarse-state undo interpretation; no persistence migration or version bump is
+needed.
+
 ## Data Flow
 
 ```

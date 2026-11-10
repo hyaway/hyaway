@@ -22,18 +22,17 @@ import type { ComponentType, SVGProps } from "react";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ReviewSource } from "@/stores/review-queue-store";
+import type {
+  FileManagementOperation,
+  FileManagementTarget,
+} from "@/lib/file-management-operations";
 
 import {
   useDownloadFileIdUrl,
   useFullFileIdUrl,
   useThumbnailUrl,
 } from "@/hooks/use-url-with-api-key";
-import {
-  useArchiveFilesMutation,
-  useDeleteFilesMutation,
-  useUnarchiveFilesMutation,
-  useUndeleteFilesMutation,
-} from "@/integrations/hydrus-api/queries/manage-files";
+import { useFileManagementOperations } from "@/hooks/use-file-management-operations";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useAddFilesToScratchpadMutation } from "@/integrations/hydrus-api/queries/manage-pages";
 import {
@@ -56,6 +55,7 @@ export interface FileAction {
   isPending?: boolean;
   /** If true, the action is disabled (e.g., due to missing permissions) */
   disabled?: boolean;
+  title?: string;
   /** If true, this action will always be in the overflow menu */
   overflowOnly?: boolean;
 }
@@ -84,65 +84,46 @@ function useNavigationActions(fileId: number): Array<FileAction> {
 
 // --- Management Actions (Trash/Archive) ---
 
-interface ManagementActionData {
-  file_id: number;
-  is_inbox?: boolean;
-  is_trashed?: boolean;
-}
+const MANAGEMENT_PRESENTATION = {
+  archive: { id: "archive", label: "Archive", icon: IconArchive },
+  unarchive: { id: "unarchive", label: "Unarchive", icon: IconArchiveOff },
+  trash: {
+    id: "delete",
+    label: "Trash",
+    icon: IconTrash,
+    variant: "destructive",
+  },
+  untrash: { id: "undelete", label: "Undelete", icon: IconTrashOff },
+} satisfies Record<
+  FileManagementOperation,
+  Pick<FileAction, "id" | "label" | "icon" | "variant">
+>;
 
 function useManagementActions(
-  data: ManagementActionData,
+  data: FileManagementTarget,
   reviewSource?: ReviewSource | Array<ReviewSource>,
 ): Array<FileAction> {
-  const { hasPermission } = usePermissions();
-  const canManageFiles = hasPermission(Permission.IMPORT_AND_DELETE_FILES);
-  const deleteFilesMutation = useDeleteFilesMutation();
-  const undeleteFilesMutation = useUndeleteFilesMutation();
-  const archiveFilesMutation = useArchiveFilesMutation();
-  const unarchiveFilesMutation = useUnarchiveFilesMutation();
+  const operations = useFileManagementOperations();
+  const selected: Array<FileManagementOperation> = [
+    data.is_trashed ? "untrash" : "trash",
+    data.is_inbox ? "archive" : "unarchive",
+  ];
 
-  const trashAction: FileAction = data.is_trashed
-    ? {
-        id: "undelete",
-        label: "Undelete",
-        icon: IconTrashOff,
-        onClick: () => undeleteFilesMutation.mutate({ file_id: data.file_id }),
-        isPending: undeleteFilesMutation.isPending,
-        disabled: !canManageFiles,
-      }
-    : {
-        id: "delete",
-        label: "Trash",
-        icon: IconTrash,
-        onClick: () =>
-          deleteFilesMutation.mutate({
-            file_id: data.file_id,
-            reviewSource,
-          }),
-        variant: "destructive",
-        isPending: deleteFilesMutation.isPending,
-        disabled: !canManageFiles,
-      };
-
-  const archiveAction: FileAction = data.is_inbox
-    ? {
-        id: "archive",
-        label: "Archive",
-        icon: IconArchive,
-        onClick: () => archiveFilesMutation.mutate({ file_id: data.file_id }),
-        isPending: archiveFilesMutation.isPending,
-        disabled: !canManageFiles,
-      }
-    : {
-        id: "unarchive",
-        label: "Unarchive",
-        icon: IconArchiveOff,
-        onClick: () => unarchiveFilesMutation.mutate({ file_id: data.file_id }),
-        isPending: unarchiveFilesMutation.isPending,
-        disabled: !canManageFiles,
-      };
-
-  return [trashAction, archiveAction];
+  return selected.map((operation) => {
+    const availability = operations.getAvailability(operation, data);
+    return {
+      ...MANAGEMENT_PRESENTATION[operation],
+      onClick: () => {
+        operations.execute(operation, data, reviewSource);
+      },
+      isPending: operations.isPending(operation, data.file_id),
+      disabled: availability.status === "unavailable",
+      title:
+        availability.status === "unavailable"
+          ? availability.message
+          : undefined,
+    };
+  });
 }
 
 // --- Page Actions ---

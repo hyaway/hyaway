@@ -183,6 +183,7 @@ export function ThumbnailGalleryItemContextMenu({
               onClick={action.disabled ? undefined : action.onClick}
               variant={action.variant}
               disabled={action.disabled}
+              title={action.title}
             >
               <action.icon />
               {action.label}

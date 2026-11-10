@@ -8,8 +8,7 @@ import { ReviewSwipeCard } from "./review-swipe-card";
 import { ReviewCardContent } from "./review-card-content";
 import { useReviewKeyboardShortcuts } from "./use-review-keyboard-shortcuts";
 import {
-  executeFileAction,
-  reverseFileAction,
+  getReviewUndoFileOperation,
   shouldHideFromViewAfterReviewAction,
 } from "./review-file-actions";
 import { executeSecondaryRatingActions } from "./review-rating-actions";
@@ -43,13 +42,8 @@ import {
   useReviewQueueSources,
 } from "@/stores/review-queue-store";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
-import {
-  useArchiveFilesMutation,
-  useDeleteFilesMutation,
-  useGetSingleFileMetadata,
-  useUnarchiveFilesMutation,
-  useUndeleteFilesMutation,
-} from "@/integrations/hydrus-api/queries/manage-files";
+import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
+import { useFileManagementOperations } from "@/hooks/use-file-management-operations";
 import { useHydrusHideFromViewOptions } from "@/integrations/hydrus-api/queries/options";
 import {
   useCanEditFileRatings,
@@ -195,10 +189,7 @@ export function useReviewSwipeDeck() {
   const { recordAction, undo } = useReviewQueueActions();
   const queryClient = useQueryClient();
   // Mutations — destructure to stable .mutate refs to avoid dep churn
-  const { mutate: archiveFiles } = useArchiveFilesMutation();
-  const { mutate: trashFiles } = useDeleteFilesMutation();
-  const { mutate: unarchiveFiles } = useUnarchiveFilesMutation();
-  const { mutate: undeleteFiles } = useUndeleteFilesMutation();
+  const { execute: executeFileOperation } = useFileManagementOperations();
   const { mutate: setRating } = useSetRatingMutation();
   const { mutate: updateTags } = useUpdateFileTagsMutation();
   const { hideFilteredFiles, hideFilteredFilesEvenWhenSkipped } =
@@ -254,15 +245,23 @@ export function useReviewSwipeDeck() {
     if (history.length === 0 || !isActiveReviewFile(currentFileId))
       return false;
 
+    const pendingEntry = history.at(-1);
+    if (!pendingEntry) return false;
+    const reverseOperation = getReviewUndoFileOperation(
+      pendingEntry.fileAction,
+      pendingEntry.restore.fileState,
+      pendingEntry.restore.fileActionDispatched,
+    );
+    if (reverseOperation) {
+      const result = executeFileOperation(reverseOperation, {
+        file_id: pendingEntry.fileId,
+      });
+      if (result.status === "unavailable") return false;
+    }
+
     const lastEntry = undo();
     if (lastEntry) {
-      const { restore, fileAction } = lastEntry;
-
-      // Reverse file action if it actually changed the state
-      reverseFileAction(fileAction, lastEntry.fileId, restore.fileState, {
-        archive: unarchiveFiles,
-        trash: undeleteFiles,
-      });
+      const { restore } = lastEntry;
 
       // Reverse rating actions
       if (canEditRatings) {
@@ -299,10 +298,9 @@ export function useReviewSwipeDeck() {
     return !!lastEntry;
   }, [
     currentFileId,
-    history.length,
+    history,
     undo,
-    unarchiveFiles,
-    undeleteFiles,
+    executeFileOperation,
     setRating,
     updateTags,
     canEditRatings,
@@ -336,10 +334,13 @@ export function useReviewSwipeDeck() {
 
       // Execute primary file action
       const fileState = getFileState();
-      executeFileAction(binding.fileAction, currentFileId, fileState, {
-        archive: archiveFiles,
-        trash: trashFiles,
-      });
+      const fileResult =
+        binding.fileAction === "skip"
+          ? undefined
+          : executeFileOperation(
+              binding.fileAction,
+              currentMetadata ?? { file_id: currentFileId },
+            );
 
       if (
         shouldHideFromViewAfterReviewAction(binding.fileAction, {
@@ -370,6 +371,7 @@ export function useReviewSwipeDeck() {
       // Record the action in history (always record, even if unchanged)
       const restore: RestoreData = {
         fileState,
+        fileActionDispatched: fileResult?.status === "dispatched",
         ratings: ratingsRestore.length > 0 ? ratingsRestore : undefined,
         tags: tagsRestore.length > 0 ? tagsRestore : undefined,
       };
@@ -387,8 +389,7 @@ export function useReviewSwipeDeck() {
       editableBindings,
       getFileState,
       recordAction,
-      archiveFiles,
-      trashFiles,
+      executeFileOperation,
       setRating,
       updateTags,
       validRatingServiceKeys,

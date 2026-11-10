@@ -29,6 +29,10 @@ const mocks = vi.hoisted(() => ({
   ratingsByKey: new Map(),
   tagsByKey: new Map(),
   readOnly: new Set<string>(),
+  canManage: true,
+  hasMetadata: true,
+  metadata: { is_inbox: true, is_trashed: false, is_deleted: false },
+  error: vi.fn(),
 }));
 vi.mock("./use-review-keyboard-shortcuts", () => ({
   useReviewKeyboardShortcuts: mocks.keyboard,
@@ -42,12 +46,23 @@ vi.mock("@/integrations/hydrus-api/api-client", () => ({
   getFileMetadata: () => Promise.resolve({ metadata: [] }),
 }));
 vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
-  useGetSingleFileMetadata: () => ({ data: { is_inbox: true } }),
-  useArchiveFilesMutation: () => ({ mutate: mocks.archive }),
-  useDeleteFilesMutation: () => ({ mutate: mocks.trash }),
-  useUnarchiveFilesMutation: () => ({ mutate: mocks.unarchive }),
-  useUndeleteFilesMutation: () => ({ mutate: mocks.undelete }),
+  useGetSingleFileMetadata: (fileId: number) => ({
+    data: mocks.hasMetadata
+      ? { file_id: fileId, ...mocks.metadata }
+      : undefined,
+  }),
+  useArchiveFilesMutation: () => ({ mutateAsync: mocks.archive }),
+  useDeleteFilesMutation: () => ({ mutateAsync: mocks.trash }),
+  useUnarchiveFilesMutation: () => ({ mutateAsync: mocks.unarchive }),
+  useUndeleteFilesMutation: () => ({ mutateAsync: mocks.undelete }),
 }));
+vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
+  usePermissions: () => ({
+    isFetched: true,
+    hasPermission: () => mocks.canManage,
+  }),
+}));
+vi.mock("sonner", () => ({ toast: { error: mocks.error } }));
 vi.mock("@/integrations/hydrus-api/queries/options", () => ({
   useHydrusHideFromViewOptions: () => ({
     hideFilteredFiles: false,
@@ -86,6 +101,17 @@ let settings: ReturnType<typeof useReviewSettingsActions>;
 let queryClient: QueryClient;
 beforeEach(() => {
   vi.clearAllMocks();
+  for (const mutation of [
+    mocks.archive,
+    mocks.trash,
+    mocks.unarchive,
+    mocks.undelete,
+  ]) {
+    mutation.mockReset().mockResolvedValue(undefined);
+  }
+  mocks.canManage = true;
+  mocks.hasMetadata = true;
+  mocks.metadata = { is_inbox: true, is_trashed: false, is_deleted: false };
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -127,6 +153,20 @@ function expectNoMutations() {
     expect(mock).not.toHaveBeenCalled();
 }
 
+function pendingRequest() {
+  let resolve: (() => void) | undefined;
+  const promise = new Promise<void>((complete) => {
+    resolve = complete;
+  });
+  return {
+    promise,
+    resolve: () => {
+      if (!resolve) throw new Error("Missing request resolver");
+      resolve();
+    },
+  };
+}
+
 test.each(["completed", "ended early", "cleared"])(
   "rejects every retained decision callback when review is %s",
   (reason) => {
@@ -157,10 +197,10 @@ test.each(["completed", "ended early", "cleared"])(
   },
 );
 
-test("a stale card callback cannot make a second decision on an already-advanced file", () => {
+test("a stale card callback cannot make a second decision on an already-advanced file", async () => {
   const { result } = setup();
   const callbacks = result.current;
-  act(() => {
+  await act(() => {
     callbacks.handleInstantSwipe("left");
     callbacks.handleGestureSwipe("right");
   });
@@ -169,12 +209,122 @@ test("a stale card callback cannot make a second decision on an already-advanced
   expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
 });
 
-test("active Review Undo still works before completion", () => {
+test("active Review Undo still works before completion", async () => {
   const { result } = setup();
-  act(() => result.current.handleInstantSwipe("left"));
-  act(() => result.current.performUndo());
+  await act(() => {
+    result.current.handleInstantSwipe("left");
+  });
+  await act(() => {
+    result.current.performUndo();
+  });
   expect(mocks.archive).toHaveBeenCalledTimes(1);
   expect(mocks.unarchive).toHaveBeenCalledTimes(1);
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
+});
+
+test("Review advances before the shared file operation settles", async () => {
+  const request = pendingRequest();
+  mocks.archive.mockReturnValueOnce(request.promise);
+  const { result } = setup();
+  act(() => result.current.handleInstantSwipe("left"));
+  const history = renderHook(useReviewQueueHistory).result.current;
+  expect(history).toHaveLength(1);
+  expect(history[0].restore.fileActionDispatched).toBe(true);
+  expect(result.current.visibleFileIds[0]).toBe(43);
+  await act(() => {
+    request.resolve();
+  });
+});
+
+test("Review uses shared permission checks and never reverses a refused action", () => {
+  mocks.canManage = false;
+  const { result, rerender } = setup();
+  act(() => result.current.handleInstantSwipe("left"));
+  expect(mocks.archive).not.toHaveBeenCalled();
+  expect(mocks.error).toHaveBeenCalledWith(
+    "No permission to archive or trash files.",
+  );
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore,
+  ).toMatchObject({ fileActionDispatched: false });
+  mocks.canManage = true;
+  rerender();
+  act(() => result.current.performUndo());
+  expect(mocks.unarchive).not.toHaveBeenCalled();
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
+});
+
+test("already archived trashed files are not archived or unarchived by Review", () => {
+  mocks.metadata = { is_inbox: false, is_trashed: true, is_deleted: true };
+  const { result } = setup();
+  act(() => result.current.handleInstantSwipe("left"));
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore,
+  ).toMatchObject({ fileState: "trashed", fileActionDispatched: false });
+  act(() => result.current.performUndo());
+  expectNoMutations();
+});
+
+test("missing metadata still permits best-effort explicit operations", async () => {
+  mocks.hasMetadata = false;
+  const { result } = setup();
+  await act(() => {
+    result.current.handleInstantSwipe("left");
+  });
+  expect(mocks.archive).toHaveBeenCalledWith({ file_id: 42 });
+  expect(mocks.unarchive).not.toHaveBeenCalled();
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore,
+  ).toMatchObject({ fileState: null, fileActionDispatched: true });
+});
+
+test("pending Undo retains history until the shared operation permits it", async () => {
+  const request = pendingRequest();
+  mocks.archive.mockReturnValueOnce(request.promise);
+  const { result } = setup();
+  act(() => result.current.handleInstantSwipe("left"));
+  act(() => {
+    expect(result.current.performUndo()).toBe(false);
+  });
+  expect(mocks.unarchive).not.toHaveBeenCalled();
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
+  await act(() => {
+    request.resolve();
+  });
+  await act(() => {
+    expect(result.current.performUndo()).toBe(true);
+  });
+  expect(mocks.unarchive).toHaveBeenCalledWith({ file_id: 42 });
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
+});
+
+test("failed mutations report an error without rolling back Review advancement", async () => {
+  const error = new Error("Archive failed");
+  mocks.archive.mockRejectedValueOnce(error);
+  const { result } = setup();
+  await act(() => {
+    result.current.handleInstantSwipe("left");
+  });
+  expect(mocks.error).toHaveBeenCalledWith("Could not archive file", {
+    description: error.message,
+  });
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
+  expect(result.current.visibleFileIds[0]).toBe(43);
+});
+
+test("Review Trash and Undo use the same explicit Trash and Untrash executor", async () => {
+  const { result } = setup();
+  await act(() => {
+    result.current.handleInstantSwipe("right");
+  });
+  expect(mocks.trash).toHaveBeenCalledWith({
+    file_id: 42,
+    reviewSource: undefined,
+  });
+  await act(() => {
+    result.current.performUndo();
+  });
+  expect(mocks.undelete).toHaveBeenCalledWith({ file_id: 42 });
   expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
 });
 
