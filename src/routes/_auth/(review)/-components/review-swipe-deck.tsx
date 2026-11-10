@@ -44,11 +44,9 @@ import {
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useFileManagementOperations } from "@/hooks/use-file-management-operations";
+import { useFileRatingOperations } from "@/hooks/use-file-rating-operations";
 import { useHydrusHideFromViewOptions } from "@/integrations/hydrus-api/queries/options";
-import {
-  useCanEditFileRatings,
-  useSetRatingMutation,
-} from "@/integrations/hydrus-api/queries/ratings";
+import { useCanEditFileRatings } from "@/integrations/hydrus-api/queries/ratings";
 import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
 import {
   useCanEditFileTags,
@@ -190,15 +188,14 @@ export function useReviewSwipeDeck() {
   const queryClient = useQueryClient();
   // Mutations — destructure to stable .mutate refs to avoid dep churn
   const { execute: executeFileOperation } = useFileManagementOperations();
-  const { mutate: setRating } = useSetRatingMutation();
+  const { execute: executeRating, getAvailability: getRatingAvailability } =
+    useFileRatingOperations();
   const { mutate: updateTags } = useUpdateFileTagsMutation();
   const { hideFilteredFiles, hideFilteredFilesEvenWhenSkipped } =
     useHydrusHideFromViewOptions();
   const {
     bindings: editableBindings,
-    canEditRatings,
     canEditTags,
-    validRatingServiceKeys,
     validLocalTagServiceKeys,
   } = useReviewBindings();
 
@@ -252,6 +249,27 @@ export function useReviewSwipeDeck() {
       pendingEntry.restore.fileState,
       pendingEntry.restore.fileActionDispatched,
     );
+    for (const rating of pendingEntry.restore.ratings ?? []) {
+      const availability = getRatingAvailability(
+        {
+          type: "set",
+          serviceKey: rating.serviceKey,
+          value: rating.previousValue,
+        },
+        { file_id: pendingEntry.fileId },
+      );
+      if (availability.status === "unavailable") {
+        executeRating(
+          {
+            type: "set",
+            serviceKey: rating.serviceKey,
+            value: rating.previousValue,
+          },
+          { file_id: pendingEntry.fileId },
+        );
+        return false;
+      }
+    }
     if (reverseOperation) {
       const result = executeFileOperation(reverseOperation, {
         file_id: pendingEntry.fileId,
@@ -264,16 +282,15 @@ export function useReviewSwipeDeck() {
       const { restore } = lastEntry;
 
       // Reverse rating actions
-      if (canEditRatings) {
-        for (const rating of restore.ratings ?? []) {
-          if (!validRatingServiceKeys.has(rating.serviceKey)) continue;
-
-          setRating({
-            file_id: lastEntry.fileId,
-            rating_service_key: rating.serviceKey,
-            rating: rating.previousValue,
-          });
-        }
+      for (const rating of restore.ratings ?? []) {
+        executeRating(
+          {
+            type: "set",
+            serviceKey: rating.serviceKey,
+            value: rating.previousValue,
+          },
+          { file_id: lastEntry.fileId },
+        );
       }
 
       // Reverse tag actions that changed state
@@ -301,10 +318,9 @@ export function useReviewSwipeDeck() {
     history,
     undo,
     executeFileOperation,
-    setRating,
+    executeRating,
+    getRatingAvailability,
     updateTags,
-    canEditRatings,
-    validRatingServiceKeys,
     canEditTags,
     validLocalTagServiceKeys,
   ]);
@@ -356,8 +372,7 @@ export function useReviewSwipeDeck() {
         binding.secondaryActions ?? [],
         currentFileId,
         currentMetadata?.ratings,
-        validRatingServiceKeys,
-        setRating,
+        executeRating,
       );
       const tagsRestore = executeSecondaryTagActions(
         binding.secondaryActions ?? [],
@@ -390,9 +405,8 @@ export function useReviewSwipeDeck() {
       getFileState,
       recordAction,
       executeFileOperation,
-      setRating,
+      executeRating,
       updateTags,
-      validRatingServiceKeys,
       validLocalTagServiceKeys,
       canEditTags,
       queryClient,

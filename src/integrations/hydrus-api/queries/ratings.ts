@@ -30,22 +30,6 @@ const updateRating = (
 };
 
 /**
- * Helper to update file metadata ratings in all relevant caches
- */
-const updateFileMetadataRating = (
-  queryClient: ReturnType<typeof useQueryClient>,
-  fileIds: Array<number> | undefined,
-  serviceKey: string,
-  rating: RatingValue,
-) => {
-  if (!fileIds) return;
-
-  updateFileMetadataCaches(queryClient, fileIds, (meta) =>
-    updateRating(meta, serviceKey, rating),
-  );
-};
-
-/**
  * Helper to extract file IDs from SetRatingOptions for cache updates
  */
 const getFileIdsFromOptions = (
@@ -68,7 +52,7 @@ export const useSetRatingMutation = () => {
   return useMutation({
     mutationFn: (options: SetRatingOptions) => {
       if (readOnlyServiceKeys.has(options.rating_service_key)) {
-        return Promise.resolve();
+        throw new Error("The selected rating service is read-only.");
       }
 
       return setRating(options);
@@ -89,16 +73,56 @@ export const useSetRatingMutation = () => {
         });
       }
 
-      // Optimistically update the cache
-      updateFileMetadataRating(
+      const previous = new Map<
+        number,
+        {
+          hadRatings: boolean;
+          value: RatingValue | undefined;
+        }
+      >();
+      updateFileMetadataCaches(queryClient, fileIds, (meta) => {
+        const next = updateRating(
+          meta,
+          variables.rating_service_key,
+          variables.rating,
+        );
+        if (next !== meta && !previous.has(meta.file_id)) {
+          previous.set(meta.file_id, {
+            hadRatings: meta.ratings !== undefined,
+            value: meta.ratings?.[variables.rating_service_key],
+          });
+        }
+        return next;
+      });
+      return { previous };
+    },
+    onError: (_error, variables, context) => {
+      if (!context?.previous) return;
+      updateFileMetadataCaches(
         queryClient,
-        fileIds,
-        variables.rating_service_key,
-        variables.rating,
+        [...context.previous.keys()],
+        (meta) => {
+          const previous = context.previous.get(meta.file_id);
+          if (
+            !previous ||
+            meta.ratings?.[variables.rating_service_key] !== variables.rating
+          ) {
+            return meta;
+          }
+          const ratings = { ...meta.ratings };
+          if (previous.value === undefined)
+            delete ratings[variables.rating_service_key];
+          else ratings[variables.rating_service_key] = previous.value;
+          return {
+            ...meta,
+            ratings:
+              !previous.hadRatings && Object.keys(ratings).length === 0
+                ? undefined
+                : ratings,
+          };
+        },
       );
     },
-    // No need to update on success - already done optimistically
-    // If there's an error, React Query will automatically rollback
     mutationKey: ["setRating"],
   });
 };

@@ -170,6 +170,21 @@ const updateFileMetadataFlags = (
 };
 ```
 
+### Shared rating execution and rollback
+
+`useFileRatingOperations` observes pending `["setRating"]` mutations with
+`useMutationState`. Pending checks match the numeric file ID and rating service,
+not the entire mutation family, so independent services/files remain usable.
+Execution also checks the live mutation cache before dispatch: a render-time
+subscription alone cannot prevent two events arriving before React re-renders.
+This coordination works across executor instances using the same query client.
+
+Optimistic rating rollback belongs in `useSetRatingMutation`, not in individual
+buttons or Review. It records prior values by file and restores only the failed
+service's field across the single/batch/infinite metadata caches. Other service
+changes are preserved, and a newer different value is not overwritten. React
+Query does not provide automatic rollback without this explicit error handler.
+
 ## Query Key Conventions
 
 | Pattern         | Example                                              |

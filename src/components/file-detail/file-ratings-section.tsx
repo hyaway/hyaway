@@ -9,6 +9,7 @@ import type {
   RatingServiceInfo,
   RatingValue,
 } from "@/integrations/hydrus-api/models";
+import type { RatingTarget } from "@/lib/file-rating-operations";
 import {
   Permission,
   isIncDecRatingService,
@@ -17,7 +18,7 @@ import {
 } from "@/integrations/hydrus-api/models";
 import { SectionHeading } from "@/components/page-shell/section-heading";
 import { useRatingsToShow } from "@/hooks/use-ratings-to-show";
-import { useSetRatingMutation } from "@/integrations/hydrus-api/queries/ratings";
+import { useFileRatingOperations } from "@/hooks/use-file-rating-operations";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
@@ -40,6 +41,7 @@ interface FileRatingsSectionProps {
 }
 
 export function FileRatingsSection({ data }: FileRatingsSectionProps) {
+  const operations = useFileRatingOperations();
   const { ratingServices, isLoading: servicesLoading } = useRatingServices();
   const ratingsToShow = useRatingsToShow(data);
   const readOnlyServiceKeys = useReadOnlyRatingServiceKeys();
@@ -83,7 +85,8 @@ export function FileRatingsSection({ data }: FileRatingsSectionProps) {
               key={serviceKey}
               serviceKey={serviceKey}
               service={service}
-              fileId={data.file_id}
+              target={data}
+              operations={operations}
               currentRating={data.ratings?.[serviceKey] ?? null}
               disabled={!canEditRatings}
               readOnly={readOnly}
@@ -98,7 +101,8 @@ export function FileRatingsSection({ data }: FileRatingsSectionProps) {
 interface RatingControlProps {
   serviceKey: string;
   service: RatingServiceInfo;
-  fileId: number;
+  target: RatingTarget;
+  operations: ReturnType<typeof useFileRatingOperations>;
   currentRating: RatingValue;
   disabled?: boolean;
   readOnly?: boolean;
@@ -107,12 +111,13 @@ interface RatingControlProps {
 function RatingControl({
   serviceKey,
   service,
-  fileId,
+  target,
+  operations,
   currentRating,
   disabled,
   readOnly,
 }: RatingControlProps) {
-  const { mutate: setRating, isPending } = useSetRatingMutation();
+  const isPending = operations.isPending(serviceKey, target.file_id);
 
   // Get icons for this service - handles both predefined shapes and custom SVGs
   const { filled: FilledServiceIcon } = useShapeIcons(
@@ -123,11 +128,7 @@ function RatingControl({
   const handleSetRating = (rating: RatingValue) => {
     if (disabled || readOnly) return;
 
-    setRating({
-      file_id: fileId,
-      rating_service_key: serviceKey,
-      rating,
-    });
+    operations.execute({ type: "set", serviceKey, value: rating }, target);
   };
 
   const iconColors = isIncDecRatingService(service)
@@ -223,7 +224,9 @@ function RatingControl({
         ) : isIncDecRatingService(service) ? (
           <IncDecRatingControl
             value={currentRating as number}
-            onChange={handleSetRating}
+            onAdjust={(delta) =>
+              operations.execute({ type: "adjust", serviceKey, delta }, target)
+            }
             disabled={disabled || isPending}
             service={service}
           />

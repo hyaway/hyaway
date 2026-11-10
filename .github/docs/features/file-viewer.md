@@ -257,6 +257,63 @@ Older session history without the optional dispatch marker keeps its previous
 coarse-state undo interpretation; no persistence migration or version bump is
 needed.
 
+### Shared rating operations
+
+[`file-rating-operations.ts`](../../../src/lib/file-rating-operations.ts) defines
+explicit `set` requests and relative `adjust` requests for increment/decrement
+services. Both resolve to one absolute set-rating write. Favourite is simply
+`{ type: "set", serviceKey, value: true }`, not a separate operation family.
+Like/Dislike values are boolean/null; numerical values are null or safe integers
+within the service's minimum/maximum; counts are nonnegative safe integers.
+Rating-value validation is also used by Review's configuration validation.
+
+[`useFileRatingOperations`](../../../src/hooks/use-file-rating-operations.ts)
+exposes `getAvailability`, `execute`, and `isPending(serviceKey, fileId)`:
+
+```ts
+const ratings = useFileRatingOperations();
+ratings.execute(
+  { type: "set", serviceKey: "stars", value: 4 },
+  { file_id: 42, ratings: { stars: 2 } },
+);
+ratings.execute(
+  { type: "adjust", serviceKey: "count", delta: -1 },
+  { file_id: 42, ratings: { count: 3 } },
+);
+```
+
+The resolver checks rating permission, service query state, service existence
+and type, read-only settings, pending writes, and both requested/current values.
+Matching explicit sets and decrements at zero are `unchanged`, never toggles.
+Missing metadata permits a best-effort absolute set without inventing a prior
+value; relative adjustments require known ratings. A known unrated count is
+zero, whereas an absent ratings map is unknown.
+
+Management and ratings share the result contracts in
+[`file-operation-results.ts`](../../../src/lib/file-operation-results.ts), not
+their state rules. Rating pending state comes from the query client's mutation
+cache and is shared across executor instances, including pre-render events.
+It is scoped to file **and service**, allowing other services/files and Archive
+to run concurrently. Each viewer/picker mounts one executor, not one per rating
+control. Raw services queries are reused without rating-SVG prefetching.
+Gallery thumbnails gain no rating executors or new UI in this slice.
+
+All existing rating writes in file-detail controls, Review's picker, Review
+bindings, and Review restoration use this executor. UI toggle gestures remain
+surface-owned: for example, the Review picker may translate a click on an
+existing Like into an explicit null set, while a configured Favourite always
+sets true. Persisted Review bindings/profiles are unchanged.
+
+`useSetRatingMutation` retains optimistic updates and now rolls back the failed
+rating field across metadata cache shapes, preserving concurrent edits to other
+services and refusing to overwrite a newer different value. Unknown metadata
+remains unknown after rollback. Read-only raw mutations reject explicitly.
+Refusals/failures are notified and dispatch is distinct from server completion.
+Review still advances immediately and records attempted history, not proof of
+server success. Undo checks rating availability before reversing any file
+operation or popping history; a pending/unavailable restoration leaves history
+intact for retry. Multiple inverse requests are not atomic.
+
 ## Data Flow
 
 ```

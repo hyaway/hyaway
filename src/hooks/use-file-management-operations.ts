@@ -4,10 +4,14 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import type {
-  FileManagementAvailability,
   FileManagementOperation,
   FileManagementTarget,
+  FileManagementUnavailableReason,
 } from "@/lib/file-management-operations";
+import type {
+  FileOperationCompletion,
+  FileOperationExecution,
+} from "@/lib/file-operation-results";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import { resolveFileManagementOperation } from "@/lib/file-management-operations";
 import { Permission } from "@/integrations/hydrus-api/models";
@@ -19,12 +23,9 @@ import {
 } from "@/integrations/hydrus-api/queries/manage-files";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 
-export type FileManagementCompletion =
-  { status: "succeeded" } | { status: "failed"; error: unknown };
-
+export type FileManagementCompletion = FileOperationCompletion;
 export type FileManagementExecution =
-  | Exclude<FileManagementAvailability, { status: "ready" }>
-  | { status: "dispatched"; completion: Promise<FileManagementCompletion> };
+  FileOperationExecution<FileManagementUnavailableReason>;
 
 const FAILURE_MESSAGES: Record<FileManagementOperation, string> = {
   archive: "Could not archive file",

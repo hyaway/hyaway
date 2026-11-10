@@ -12,13 +12,15 @@ import type {
   RatingValue,
 } from "@/integrations/hydrus-api/models";
 
+import type { RatingTarget } from "@/lib/file-rating-operations";
 import {
   Permission,
+  ServiceType,
   isIncDecRatingService,
   isLikeRatingService,
   isNumericalRatingService,
 } from "@/integrations/hydrus-api/models";
-import { useSetRatingMutation } from "@/integrations/hydrus-api/queries/ratings";
+import { useFileRatingOperations } from "@/hooks/use-file-rating-operations";
 import { useReviewRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { useReviewQueueCurrentFileId } from "@/stores/review-queue-store";
@@ -81,6 +83,7 @@ export function ReviewRatingButton({
   className,
   truncateLabel,
 }: ReviewRatingButtonProps) {
+  const operations = useFileRatingOperations();
   const {
     enabledServices,
     isLoading,
@@ -122,7 +125,8 @@ export function ReviewRatingButton({
       <SingleServiceRatingButton
         serviceKey={serviceKey}
         service={service}
-        fileId={currentFileId}
+        target={currentMetadata ?? { file_id: currentFileId }}
+        operations={operations}
         currentRating={currentRating}
         className={className}
         truncateLabel={truncateLabel}
@@ -135,6 +139,7 @@ export function ReviewRatingButton({
     <MultiServiceRatingButton
       services={enabledServices}
       metadata={currentMetadata}
+      operations={operations}
       className={className}
       truncateLabel={truncateLabel}
     />
@@ -148,7 +153,8 @@ export function ReviewRatingButton({
 interface SingleServiceRatingButtonProps {
   serviceKey: string;
   service: RatingServiceInfo;
-  fileId: number;
+  target: RatingTarget;
+  operations: ReturnType<typeof useFileRatingOperations>;
   currentRating: RatingValue;
   className?: string;
   truncateLabel?: boolean;
@@ -157,48 +163,53 @@ interface SingleServiceRatingButtonProps {
 function SingleServiceRatingButton({
   serviceKey,
   service,
-  fileId,
+  target,
+  operations,
   currentRating,
   className,
   truncateLabel,
 }: SingleServiceRatingButtonProps) {
-  if (isLikeRatingService(service)) {
-    return (
-      <LikeDislikeRatingButton
-        serviceKey={serviceKey}
-        service={service}
-        fileId={fileId}
-        currentRating={currentRating as boolean | null}
-        className={className}
-        truncateLabel={truncateLabel}
-      />
-    );
+  switch (service.type) {
+    case ServiceType.RATING_LIKE:
+      return (
+        <LikeDislikeRatingButton
+          serviceKey={serviceKey}
+          service={service}
+          target={target}
+          operations={operations}
+          currentRating={currentRating as boolean | null}
+          className={className}
+          truncateLabel={truncateLabel}
+        />
+      );
+    case ServiceType.RATING_INC_DEC:
+      return (
+        <IncDecRatingButton
+          serviceKey={serviceKey}
+          service={service}
+          target={target}
+          operations={operations}
+          currentRating={(currentRating as number | null) ?? 0}
+          className={className}
+          truncateLabel={truncateLabel}
+        />
+      );
+    case ServiceType.RATING_NUMERICAL:
+      return (
+        <NumericRatingButton
+          serviceKey={serviceKey}
+          service={service}
+          target={target}
+          operations={operations}
+          currentRating={currentRating as number | null}
+          className={className}
+          truncateLabel={truncateLabel}
+        />
+      );
+    default:
+      service satisfies never;
+      throw new Error("Unhandled rating service type.");
   }
-
-  if (isIncDecRatingService(service)) {
-    return (
-      <IncDecRatingButton
-        serviceKey={serviceKey}
-        service={service}
-        fileId={fileId}
-        currentRating={(currentRating as number | null) ?? 0}
-        className={className}
-        truncateLabel={truncateLabel}
-      />
-    );
-  }
-
-  // Numeric
-  return (
-    <NumericRatingButton
-      serviceKey={serviceKey}
-      service={service}
-      fileId={fileId}
-      currentRating={currentRating as number | null}
-      className={className}
-      truncateLabel={truncateLabel}
-    />
-  );
 }
 
 // ----------------------------------------------------------------------------
@@ -208,7 +219,8 @@ function SingleServiceRatingButton({
 interface LikeDislikeRatingButtonProps {
   serviceKey: string;
   service: LikeRatingServiceInfo;
-  fileId: number;
+  target: RatingTarget;
+  operations: ReturnType<typeof useFileRatingOperations>;
   currentRating: boolean | null;
   className?: string;
   truncateLabel?: boolean;
@@ -217,12 +229,13 @@ interface LikeDislikeRatingButtonProps {
 function LikeDislikeRatingButton({
   serviceKey,
   service,
-  fileId,
+  target,
+  operations,
   currentRating,
   className,
   truncateLabel,
 }: LikeDislikeRatingButtonProps) {
-  const { mutate: setRating, isPending } = useSetRatingMutation();
+  const isPending = operations.isPending(serviceKey, target.file_id);
   const { filled: FilledIcon, outline: OutlineIcon } = useShapeIcons(
     serviceKey,
     service.star_shape,
@@ -251,21 +264,23 @@ function LikeDislikeRatingButton({
 
   const handlePrimaryAction = () => {
     // If any rating exists, clear it. Otherwise set to like.
-    setRating({
-      file_id: fileId,
-      rating_service_key: serviceKey,
-      rating: currentRating !== null ? null : true,
-    });
+    operations.execute(
+      { type: "set", serviceKey, value: currentRating !== null ? null : true },
+      target,
+    );
   };
 
   const handleSecondaryAction = (e: React.MouseEvent) => {
     e.preventDefault();
     // Toggle dislike: null -> false, false -> null, true -> false
-    setRating({
-      file_id: fileId,
-      rating_service_key: serviceKey,
-      rating: currentRating === false ? null : false,
-    });
+    operations.execute(
+      {
+        type: "set",
+        serviceKey,
+        value: currentRating === false ? null : false,
+      },
+      target,
+    );
   };
 
   return (
@@ -288,7 +303,8 @@ function LikeDislikeRatingButton({
 interface IncDecRatingButtonProps {
   serviceKey: string;
   service: IncDecRatingServiceInfo;
-  fileId: number;
+  target: RatingTarget;
+  operations: ReturnType<typeof useFileRatingOperations>;
   currentRating: number;
   className?: string;
   truncateLabel?: boolean;
@@ -297,29 +313,22 @@ interface IncDecRatingButtonProps {
 function IncDecRatingButton({
   serviceKey,
   service,
-  fileId,
+  target,
+  operations,
   currentRating,
   className,
   truncateLabel,
 }: IncDecRatingButtonProps) {
-  const { mutate: setRating, isPending } = useSetRatingMutation();
+  const isPending = operations.isPending(serviceKey, target.file_id);
   const sign = currentRating > 0 ? "+" : "";
 
   const handlePrimaryAction = () => {
-    setRating({
-      file_id: fileId,
-      rating_service_key: serviceKey,
-      rating: currentRating + 1,
-    });
+    operations.execute({ type: "adjust", serviceKey, delta: 1 }, target);
   };
 
   const handleSecondaryAction = (e: React.MouseEvent) => {
     e.preventDefault();
-    setRating({
-      file_id: fileId,
-      rating_service_key: serviceKey,
-      rating: Math.max(0, currentRating - 1),
-    });
+    operations.execute({ type: "adjust", serviceKey, delta: -1 }, target);
   };
 
   return (
@@ -347,7 +356,8 @@ function IncDecRatingButton({
 interface NumericRatingButtonProps {
   serviceKey: string;
   service: NumericalRatingServiceInfo;
-  fileId: number;
+  target: RatingTarget;
+  operations: ReturnType<typeof useFileRatingOperations>;
   currentRating: number | null;
   className?: string;
   truncateLabel?: boolean;
@@ -356,13 +366,14 @@ interface NumericRatingButtonProps {
 function NumericRatingButton({
   serviceKey,
   service,
-  fileId,
+  target,
+  operations,
   currentRating,
   className,
   truncateLabel,
 }: NumericRatingButtonProps) {
   const [open, setOpen] = useState(false);
-  const { mutate: setRating, isPending } = useSetRatingMutation();
+  const isPending = operations.isPending(serviceKey, target.file_id);
   const { filled: FilledIcon, outline: OutlineIcon } = useShapeIcons(
     serviceKey,
     service.star_shape,
@@ -388,11 +399,7 @@ function NumericRatingButton({
     );
 
   const handleSetRating = (rating: RatingValue) => {
-    setRating({
-      file_id: fileId,
-      rating_service_key: serviceKey,
-      rating,
-    });
+    operations.execute({ type: "set", serviceKey, value: rating }, target);
   };
 
   return (
@@ -444,6 +451,7 @@ function NumericRatingButton({
 interface MultiServiceRatingButtonProps {
   services: Array<[string, RatingServiceInfo]>;
   metadata?: FileMetadata;
+  operations: ReturnType<typeof useFileRatingOperations>;
   className?: string;
   truncateLabel?: boolean;
 }
@@ -451,6 +459,7 @@ interface MultiServiceRatingButtonProps {
 function MultiServiceRatingButton({
   services,
   metadata,
+  operations,
   className,
   truncateLabel,
 }: MultiServiceRatingButtonProps) {
@@ -528,6 +537,7 @@ function MultiServiceRatingButton({
                   serviceKey={serviceKey}
                   service={service}
                   fileId={metadata?.file_id ?? 0}
+                  operations={operations}
                 />
               </div>
             ))}
@@ -542,25 +552,24 @@ interface ServiceRatingControlProps {
   serviceKey: string;
   service: RatingServiceInfo;
   fileId: number;
+  operations: ReturnType<typeof useFileRatingOperations>;
 }
 
 function ServiceRatingControl({
   serviceKey,
   service,
   fileId,
+  operations,
 }: ServiceRatingControlProps) {
   // Get rating directly from the query - this will update when cache updates
   const { data: metadata } = useGetSingleFileMetadata(fileId);
   const currentRating = metadata?.ratings?.[serviceKey] ?? null;
 
-  const { mutate: setRating, isPending } = useSetRatingMutation();
+  const isPending = operations.isPending(serviceKey, fileId);
+  const target = metadata ?? { file_id: fileId };
 
   const handleSetRating = (rating: RatingValue) => {
-    setRating({
-      file_id: fileId,
-      rating_service_key: serviceKey,
-      rating,
-    });
+    operations.execute({ type: "set", serviceKey, value: rating }, target);
   };
 
   // Numerical ratings with star grid need vertical layout
@@ -603,7 +612,9 @@ function ServiceRatingControl({
       {isIncDecRatingService(service) && (
         <IncDecRatingControl
           value={(currentRating as number | null) ?? 0}
-          onChange={handleSetRating}
+          onAdjust={(delta) =>
+            operations.execute({ type: "adjust", serviceKey, delta }, target)
+          }
           disabled={isPending}
           service={service}
         />

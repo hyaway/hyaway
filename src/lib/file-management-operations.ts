@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { FileOperationAvailability } from "@/lib/file-operation-results";
 
 export type FileManagementOperation =
   "archive" | "unarchive" | "trash" | "untrash";
@@ -17,14 +18,9 @@ const UNAVAILABLE_MESSAGES = {
   pending: "A file-management operation is already in progress for this file.",
 } as const;
 
+export type FileManagementUnavailableReason = keyof typeof UNAVAILABLE_MESSAGES;
 export type FileManagementAvailability =
-  | { status: "ready" }
-  | { status: "unchanged" }
-  | {
-      status: "unavailable";
-      reason: keyof typeof UNAVAILABLE_MESSAGES;
-      message: string;
-    };
+  FileOperationAvailability<FileManagementUnavailableReason>;
 
 export function getFileManagementChange(
   operation: FileManagementOperation,

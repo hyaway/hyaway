@@ -2,11 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useReviewBindings, useReviewSwipeDeck } from "./review-swipe-deck";
 import type { ReactNode } from "react";
+import type {
+  LikeRatingServiceInfo,
+  RatingServiceInfo,
+  RatingValue,
+  SetRatingOptions,
+} from "@/integrations/hydrus-api/models";
+import type { ValidRatingSecondarySwipeAction } from "@/stores/review-settings-store";
+import { Permission, ServiceType } from "@/integrations/hydrus-api/models";
 import {
   useReviewQueueActions,
   useReviewQueueHistory,
@@ -16,24 +24,33 @@ import {
   useReviewSettingsActions,
 } from "@/stores/review-settings-store";
 
-const mocks = vi.hoisted(() => ({
-  archive: vi.fn(),
-  trash: vi.fn(),
-  unarchive: vi.fn(),
-  undelete: vi.fn(),
-  rate: vi.fn(),
-  tags: vi.fn(),
-  keyboard: vi.fn(),
-  ratingServices: [],
-  tagServices: [],
-  ratingsByKey: new Map(),
-  tagsByKey: new Map(),
-  readOnly: new Set<string>(),
-  canManage: true,
-  hasMetadata: true,
-  metadata: { is_inbox: true, is_trashed: false, is_deleted: false },
-  error: vi.fn(),
-}));
+const mocks = vi.hoisted(() => {
+  const metadata: {
+    is_inbox: boolean;
+    is_trashed: boolean;
+    is_deleted: boolean;
+    ratings?: Record<string, RatingValue>;
+  } = { is_inbox: true, is_trashed: false, is_deleted: false };
+  return {
+    archive: vi.fn(),
+    trash: vi.fn(),
+    unarchive: vi.fn(),
+    undelete: vi.fn(),
+    rate: vi.fn(),
+    tags: vi.fn(),
+    keyboard: vi.fn(),
+    ratingServices: new Array<[string, RatingServiceInfo]>(),
+    tagServices: [],
+    ratingsByKey: new Map<string, RatingServiceInfo>(),
+    tagsByKey: new Map(),
+    readOnly: new Set<string>(),
+    canManage: true,
+    canRate: true,
+    hasMetadata: true,
+    metadata,
+    error: vi.fn(),
+  };
+});
 vi.mock("./use-review-keyboard-shortcuts", () => ({
   useReviewKeyboardShortcuts: mocks.keyboard,
 }));
@@ -59,7 +76,10 @@ vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({
     isFetched: true,
-    hasPermission: () => mocks.canManage,
+    hasPermission: (permission: Permission) =>
+      permission === Permission.EDIT_FILE_RATINGS
+        ? mocks.canRate
+        : mocks.canManage,
   }),
 }));
 vi.mock("sonner", () => ({ toast: { error: mocks.error } }));
@@ -69,15 +89,26 @@ vi.mock("@/integrations/hydrus-api/queries/options", () => ({
     hideFilteredFilesEvenWhenSkipped: false,
   }),
 }));
-vi.mock("@/integrations/hydrus-api/queries/ratings", () => ({
-  useCanEditFileRatings: () => true,
-  useSetRatingMutation: () => ({ mutate: mocks.rate }),
-}));
+vi.mock("@/integrations/hydrus-api/queries/ratings", async () => {
+  const { useMutation } = await import("@tanstack/react-query");
+  return {
+    useCanEditFileRatings: () => mocks.canRate,
+    useSetRatingMutation: () =>
+      useMutation({
+        mutationKey: ["setRating"],
+        mutationFn: (options: SetRatingOptions) => mocks.rate(options),
+      }),
+  };
+});
 vi.mock("@/integrations/hydrus-api/queries/tags", () => ({
   useCanEditFileTags: () => true,
   useUpdateFileTagsMutation: () => ({ mutate: mocks.tags }),
 }));
 vi.mock("@/integrations/hydrus-api/queries/services", () => ({
+  useGetServicesQuery: () => ({
+    status: "success",
+    data: { services: Object.fromEntries(mocks.ratingsByKey) },
+  }),
   useLocalTagServices: () => ({
     localTagServices: mocks.tagServices,
     localTagServicesByKey: mocks.tagsByKey,
@@ -106,10 +137,15 @@ beforeEach(() => {
     mocks.trash,
     mocks.unarchive,
     mocks.undelete,
+    mocks.rate,
   ]) {
     mutation.mockReset().mockResolvedValue(undefined);
   }
   mocks.canManage = true;
+  mocks.canRate = true;
+  mocks.ratingServices.length = 0;
+  mocks.ratingsByKey.clear();
+  mocks.readOnly.clear();
   mocks.hasMetadata = true;
   mocks.metadata = { is_inbox: true, is_trashed: false, is_deleted: false };
   queryClient = new QueryClient({
@@ -165,6 +201,71 @@ function pendingRequest() {
       resolve();
     },
   };
+}
+
+function configureFavourite(ratings: Record<string, RatingValue> | undefined) {
+  const service = {
+    name: "Favourites",
+    type_pretty: "like/dislike rating",
+    type: ServiceType.RATING_LIKE,
+    star_shape: "heart",
+  } satisfies LikeRatingServiceInfo;
+  mocks.ratingServices.push(["favorite", service]);
+  mocks.ratingsByKey.set("favorite", service);
+  mocks.metadata.ratings = ratings;
+  act(() => {
+    settings.setBinding("up", {
+      fileAction: "skip",
+      secondaryActions: [
+        {
+          id: "favourite",
+          actionType: "rating",
+          type: "setLike",
+          serviceKey: "favorite",
+          value: true,
+        },
+      ],
+    });
+  });
+}
+
+function configureRating(
+  action: ValidRatingSecondarySwipeAction,
+  ratings: Record<string, RatingValue> | undefined,
+) {
+  configureFavourite(ratings);
+  const extraServices = {
+    stars: {
+      name: "Stars",
+      type_pretty: "numerical",
+      type: ServiceType.RATING_NUMERICAL,
+      star_shape: "fat star",
+      min_stars: 0,
+      max_stars: 5,
+    },
+    count: {
+      name: "Count",
+      type_pretty: "inc/dec",
+      type: ServiceType.RATING_INC_DEC,
+      star_shape: "incDecServiceIcon",
+    },
+  } satisfies Record<string, RatingServiceInfo>;
+  for (const [key, service] of Object.entries(extraServices)) {
+    mocks.ratingServices.push([key, service]);
+    mocks.ratingsByKey.set(key, service);
+  }
+  act(() =>
+    settings.setBinding("up", {
+      fileAction: "skip",
+      secondaryActions: [action],
+    }),
+  );
+}
+
+async function settleRatings() {
+  await waitFor(() =>
+    expect(queryClient.isMutating({ mutationKey: ["setRating"] })).toBe(0),
+  );
 }
 
 test.each(["completed", "ended early", "cleared"])(
@@ -345,4 +446,256 @@ test("Results can derive editable bindings without subscribing to Review actions
   expect(result.current.bindings.right.fileAction).toBe("trash");
   expect(mocks.keyboard).not.toHaveBeenCalled();
   expectNoMutations();
+});
+
+test.each([false, null, true])(
+  "Review composes the shared Favourite operation from a prior %s rating",
+  async (previousValue) => {
+    configureFavourite({ favorite: previousValue });
+    const { result } = setup();
+    await act(() => {
+      result.current.handleInstantSwipe("up");
+    });
+    await settleRatings();
+    const history = renderHook(useReviewQueueHistory).result.current;
+    expect(history).toHaveLength(1);
+    if (previousValue === true) {
+      expect(mocks.rate).not.toHaveBeenCalled();
+      expect(history[0].restore.ratings).toBeUndefined();
+    } else {
+      expect(mocks.rate).toHaveBeenCalledExactlyOnceWith({
+        file_id: 42,
+        rating_service_key: "favorite",
+        rating: true,
+      });
+      expect(history[0].restore.ratings).toEqual([
+        {
+          serviceKey: "favorite",
+          actionType: "setLike",
+          previousValue,
+        },
+      ]);
+    }
+    expect(result.current.visibleFileIds[0]).toBe(43);
+  },
+);
+
+test("Favourite does not delay advancement and Review owns restoration", async () => {
+  configureFavourite({ favorite: false });
+  const request = pendingRequest();
+  mocks.rate.mockReturnValueOnce(request.promise);
+  const { result } = setup();
+  act(() => result.current.handleInstantSwipe("up"));
+  expect(result.current.visibleFileIds[0]).toBe(43);
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore.ratings,
+  ).toEqual([
+    {
+      serviceKey: "favorite",
+      actionType: "setLike",
+      previousValue: false,
+    },
+  ]);
+  await act(() => request.resolve());
+  await settleRatings();
+  await act(() => result.current.performUndo());
+  await settleRatings();
+  expect(mocks.rate).toHaveBeenLastCalledWith({
+    file_id: 42,
+    rating_service_key: "favorite",
+    rating: false,
+  });
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
+});
+
+test("best-effort Favourite does not fabricate a restore entry for unknown ratings", async () => {
+  configureFavourite(undefined);
+  mocks.hasMetadata = false;
+  const { result } = setup();
+  await act(() => result.current.handleInstantSwipe("up"));
+  await settleRatings();
+  expect(mocks.rate).toHaveBeenCalledWith({
+    file_id: 42,
+    rating_service_key: "favorite",
+    rating: true,
+  });
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore.ratings,
+  ).toBeUndefined();
+  act(() => result.current.performUndo());
+  expect(mocks.rate).toHaveBeenCalledTimes(1);
+});
+
+test("read-only Favourite configurations do not create mutations or restore entries", () => {
+  configureFavourite({ favorite: false });
+  mocks.readOnly.add("favorite");
+  const { result } = setup();
+  act(() => result.current.handleInstantSwipe("up"));
+  expect(mocks.rate).not.toHaveBeenCalled();
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore.ratings,
+  ).toBeUndefined();
+});
+
+test("Favourite failure reports the error without undoing Review advancement", async () => {
+  configureFavourite({ favorite: false });
+  const error = new Error("Like failed");
+  mocks.rate.mockRejectedValueOnce(error);
+  const { result } = setup();
+  await act(() => result.current.handleInstantSwipe("up"));
+  await settleRatings();
+  expect(mocks.error).toHaveBeenCalledWith("Could not set file rating", {
+    description: error.message,
+  });
+  expect(result.current.visibleFileIds[0]).toBe(43);
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
+});
+
+test.each([
+  [
+    {
+      id: "dislike",
+      actionType: "rating",
+      type: "setLike",
+      serviceKey: "favorite",
+      value: false,
+    },
+    true,
+    false,
+  ],
+  [
+    {
+      id: "clear",
+      actionType: "rating",
+      type: "setLike",
+      serviceKey: "favorite",
+      value: null,
+    },
+    true,
+    null,
+  ],
+  [
+    {
+      id: "stars",
+      actionType: "rating",
+      type: "setNumerical",
+      serviceKey: "stars",
+      value: 4,
+    },
+    2,
+    4,
+  ],
+  [
+    {
+      id: "clear-stars",
+      actionType: "rating",
+      type: "setNumerical",
+      serviceKey: "stars",
+      value: null,
+    },
+    4,
+    null,
+  ],
+  [
+    {
+      id: "inc",
+      actionType: "rating",
+      type: "incDecDelta",
+      serviceKey: "count",
+      delta: 1,
+    },
+    3,
+    4,
+  ],
+  [
+    {
+      id: "dec",
+      actionType: "rating",
+      type: "incDecDelta",
+      serviceKey: "count",
+      delta: -1,
+    },
+    3,
+    2,
+  ],
+] satisfies Array<[ValidRatingSecondarySwipeAction, RatingValue, RatingValue]>)(
+  "Review executes and restores %j through the same rating executor",
+  async (action, previousValue, value) => {
+    configureRating(action, { [action.serviceKey]: previousValue });
+    const { result } = setup();
+    await act(() => result.current.handleInstantSwipe("up"));
+    await settleRatings();
+    expect(mocks.rate).toHaveBeenCalledExactlyOnceWith({
+      file_id: 42,
+      rating_service_key: action.serviceKey,
+      rating: value,
+    });
+    expect(
+      renderHook(useReviewQueueHistory).result.current[0].restore.ratings,
+    ).toEqual([
+      { serviceKey: action.serviceKey, actionType: action.type, previousValue },
+    ]);
+    await act(() => result.current.performUndo());
+    await settleRatings();
+    expect(mocks.rate).toHaveBeenLastCalledWith({
+      file_id: 42,
+      rating_service_key: action.serviceKey,
+      rating: previousValue,
+    });
+    expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
+  },
+);
+
+test("unknown count adjustments advance without guessing or recording an inverse", () => {
+  configureRating(
+    {
+      id: "inc",
+      actionType: "rating",
+      type: "incDecDelta",
+      serviceKey: "count",
+      delta: 1,
+    },
+    undefined,
+  );
+  const { result } = setup();
+  act(() => result.current.handleInstantSwipe("up"));
+  expect(mocks.rate).not.toHaveBeenCalled();
+  expect(mocks.error).toHaveBeenCalledWith(
+    "Load the current rating before adjusting it.",
+  );
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore.ratings,
+  ).toBeUndefined();
+  expect(result.current.visibleFileIds[0]).toBe(43);
+});
+
+test("Undo does not reverse Archive or pop history while a rating restore is pending", async () => {
+  configureFavourite({ favorite: false });
+  act(() =>
+    settings.setBinding("up", {
+      fileAction: "archive",
+      secondaryActions: [
+        {
+          id: "like",
+          actionType: "rating",
+          type: "setLike",
+          serviceKey: "favorite",
+          value: true,
+        },
+      ],
+    }),
+  );
+  const request = pendingRequest();
+  mocks.rate.mockReturnValueOnce(request.promise);
+  const { result } = setup();
+  await act(() => result.current.handleInstantSwipe("up"));
+  act(() => expect(result.current.performUndo()).toBe(false));
+  expect(mocks.unarchive).not.toHaveBeenCalled();
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
+  await act(() => request.resolve());
+  await settleRatings();
+  await act(() => expect(result.current.performUndo()).toBe(true));
+  await settleRatings();
+  expect(mocks.unarchive).toHaveBeenCalledWith({ file_id: 42 });
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
 });

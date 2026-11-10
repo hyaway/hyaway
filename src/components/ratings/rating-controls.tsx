@@ -20,7 +20,6 @@ import {
 import type {
   RatingColor,
   RatingServiceInfo,
-  RatingValue,
   StarShape,
 } from "@/integrations/hydrus-api/models";
 import { Button } from "@/components/ui-primitives/button";
@@ -543,7 +542,7 @@ function NumericalRatingDropdown({
 
 interface IncDecRatingControlProps {
   value: number;
-  onChange: (value: RatingValue) => void;
+  onAdjust: (delta: 1 | -1) => void;
   disabled?: boolean;
   service: RatingServiceInfo;
   /** Size variant for the control */
@@ -552,7 +551,7 @@ interface IncDecRatingControlProps {
 
 export function IncDecRatingControl({
   value,
-  onChange,
+  onAdjust,
   disabled,
   service,
   size = "default",
@@ -577,7 +576,7 @@ export function IncDecRatingControl({
         variant="outline"
         size="sm"
         className={cn(buttonSize, "p-0")}
-        onClick={() => onChange(Math.max(0, value - 1))}
+        onClick={() => onAdjust(-1)}
         disabled={disabled || value <= 0}
         aria-label="Decrease"
       >
@@ -607,7 +606,7 @@ export function IncDecRatingControl({
         variant="outline"
         size="sm"
         className={cn(buttonSize, "p-0")}
-        onClick={() => onChange(value + 1)}
+        onClick={() => onAdjust(1)}
         disabled={disabled}
         aria-label="Increase"
       >

@@ -17,6 +17,7 @@ import {
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 import { getNextUniqueName } from "@/lib/unique-name";
 import { SWIPE_CARD_HORIZONTAL_THRESHOLD_PERCENT } from "@/lib/swipe-card-constants";
+import { isValidRatingValue } from "@/lib/file-rating-operations";
 
 // #region Types
 
@@ -1126,10 +1127,16 @@ export function isValidRatingSecondarySwipeAction(
       return false;
     case "setLike":
       if (service && !isLikeRatingService(service)) return false;
-      return action.value !== undefined;
+      return (
+        action.value !== undefined &&
+        (!service || isValidRatingValue(service, action.value))
+      );
     case "setNumerical":
       if (service && !isNumericalRatingService(service)) return false;
-      return action.value !== undefined;
+      return (
+        action.value !== undefined &&
+        (!service || isValidRatingValue(service, action.value))
+      );
     case "incDecDelta":
       if (service && !isIncDecRatingService(service)) return false;
       return action.delta === 1 || action.delta === -1;
