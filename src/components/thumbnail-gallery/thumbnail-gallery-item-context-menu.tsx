@@ -9,6 +9,7 @@ import {
   IconClockX,
   IconExternalLink,
   IconEyeOff,
+  IconPhoto,
 } from "@tabler/icons-react";
 
 import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
@@ -20,6 +21,9 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
 } from "@/components/ui-primitives/context-menu";
 import { useFileActions } from "@/hooks/use-file-actions";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
@@ -156,6 +160,12 @@ function ThumbnailGalleryItemContextMenuBody({
     includeExternal: true,
     reviewSource,
   });
+  const menuActionGroups = actionGroups.filter(
+    (group) => group.id !== "external",
+  );
+  const openActions = actionGroups
+    .filter((group) => group.id === "navigation" || group.id === "external")
+    .flatMap((group) => group.actions);
 
   const getFileIdsFromHere = () =>
     reviewFileIds
@@ -236,10 +246,10 @@ function ThumbnailGalleryItemContextMenuBody({
           <ContextMenuSeparator />
         )}
 
-      {actionGroups.map((group, groupIndex) => (
-        <div key={group.id}>
-          {groupIndex > 0 && <ContextMenuSeparator />}
-          {group.actions.map((action) => (
+      {menuActionGroups.map((group, groupIndex) => {
+        const isOpenGroup = group.id === "navigation";
+        const actionItems = (isOpenGroup ? openActions : group.actions).map(
+          (action) => (
             <ContextMenuItem
               key={action.id}
               onClick={action.disabled ? undefined : action.onClick}
@@ -253,9 +263,26 @@ function ThumbnailGalleryItemContextMenuBody({
                 <IconExternalLink className="ml-auto opacity-50" />
               )}
             </ContextMenuItem>
-          ))}
-        </div>
-      ))}
+          ),
+        );
+
+        return (
+          <div key={group.id}>
+            {groupIndex > 0 && <ContextMenuSeparator />}
+            {isOpenGroup ? (
+              <ContextMenuSub>
+                <ContextMenuSubTrigger className="gap-3">
+                  <IconPhoto />
+                  Open
+                </ContextMenuSubTrigger>
+                <ContextMenuSubContent>{actionItems}</ContextMenuSubContent>
+              </ContextMenuSub>
+            ) : (
+              actionItems
+            )}
+          </div>
+        );
+      })}
 
       {reviewSource && (
         <>

@@ -117,6 +117,10 @@ Individual item component (memoized). Renders thumbnail, blurhash placeholder, s
 - Smart hover scale origin based on position in grid
 - Context menu with file actions
 
+The thumbnail context menu groups file-page, original-file, thumbnail, and
+download actions in an **Open** submenu at the former file-page
+opening action's position. Review and file-management actions remain top-level.
+
 ### Item interaction seam
 
 The main gallery and review filmstrip compose the same item frame. The frame
