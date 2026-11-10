@@ -197,6 +197,18 @@ Completion work that must outlive a popup uses `mutateAsync` and its promise:
 per-call `mutate(..., { onSuccess })` callbacks can be lost when that observer
 unmounts. Scratchpad feedback and source hiding use this promise-based path.
 
+### Shared viewing-statistics execution
+
+Viewing-statistics clears use the same operation pattern through
+`useFileViewingStatisticsOperations`: live owning-source metadata, an immediate
+execution-time guard, and shared result/feedback helpers. Both keys in
+`FILE_VIEWING_STATISTICS_MUTATION_KEYS` share one per-file clear guard because the
+Hydrus setter writes views and viewtime together. The adapter supplies the live
+value to preserve to the existing mutation hooks; it does not fetch another
+view's metadata or substitute zero for unknown statistics. Its subscriptions
+remain inside the menu portal. This guard is independent of management, ratings,
+and automatic watch-history syncing.
+
 ### Shared rating execution and rollback
 
 `useFileRatingOperations` observes pending `["setRating"]` mutations with

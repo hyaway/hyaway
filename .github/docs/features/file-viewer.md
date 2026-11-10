@@ -264,9 +264,10 @@ Closing or unmounting a menu does not release an outstanding request's lock;
 reopening observes it until success or failure.
 No new API-version gate is introduced for these existing endpoints.
 
-Ancillary scratchpad and view-stat actions retain their own per-action pending
-indicators across popup lifetimes; they do not join the four-operation management
-guard. Scratchpad completion uses the mutation promise so its success toast,
+Scratchpad and view-stat actions remain independent of the four-operation
+management guard. Scratchpad retains its own pending indicator; the two view-stat
+clear actions share a separate per-file guard across popup lifetimes.
+Scratchpad completion uses the mutation promise so its success toast,
 navigation action, and optional source hiding still run after the menu closes.
 
 `execute` immediately returns `unchanged`, `unavailable`, or `dispatched`.

@@ -22,7 +22,7 @@ import {
   getCachedInfiniteFileMetadata,
   getInfiniteFileMetadataQueryKey,
 } from "@/integrations/hydrus-api/queries/file-metadata-cache";
-import { CanvasType } from "@/integrations/hydrus-api/models";
+import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
 import {
   ContextMenu,
   ContextMenuTrigger,
@@ -56,6 +56,7 @@ const mocks = vi.hoisted(() => {
     setQueue: vi.fn(),
     addToQueue: vi.fn(),
     error: vi.fn(),
+    canEditTimes: true,
   };
 });
 vi.mock("@tanstack/react-router", () => ({
@@ -83,7 +84,11 @@ vi.mock("@/integrations/hydrus-api/api-client", () => ({
   archiveFiles: mocks.archive,
 }));
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
-  usePermissions: () => ({ hasPermission: () => true, isFetched: true }),
+  usePermissions: () => ({
+    hasPermission: (permission: Permission) =>
+      permission !== Permission.EDIT_FILE_TIMES || mocks.canEditTimes,
+    isFetched: true,
+  }),
 }));
 vi.mock("@/integrations/hydrus-api/queries/options", () => ({
   useHydrusHideFromViewOptions: () => ({ hideTrashedFiles: false }),
@@ -166,10 +171,29 @@ beforeEach(() => {
   mocks.clearViews.mockReset().mockResolvedValue(undefined);
   mocks.clearViewtime.mockReset().mockResolvedValue(undefined);
   mocks.context.infoMode = "none";
+  mocks.canEditTimes = true;
   activeMutationSubscriptions = 0;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(getInfiniteFileMetadataQueryKey([42, 43]), {
-    pages: [{ metadata: [{ file_id: 42, is_inbox: true }] }],
+    pages: [
+      {
+        metadata: [
+          {
+            file_id: 42,
+            is_inbox: true,
+            file_viewing_statistics: [
+              {
+                canvas_type: CanvasType.CLIENT_API,
+                canvas_type_pretty: "Client API",
+                views: 5,
+                viewtime: 1.25,
+                last_viewed_timestamp: null,
+              },
+            ],
+          },
+        ],
+      },
+    ],
     pageParams: [0],
   });
   const cache = client.getMutationCache();
@@ -359,5 +383,120 @@ test.each(["views", "viewtime"] as const)(
           .getAttribute("aria-disabled"),
       ).not.toBe("true");
     });
+  },
+);
+
+test("clear actions read the owning query rather than the item's rendered statistics", async () => {
+  mocks.context.infoMode = "views";
+  render(<Menus />);
+  await openFirstMenu();
+  client.setQueryData(getInfiniteFileMetadataQueryKey([42, 43]), {
+    pages: [
+      {
+        metadata: [
+          {
+            file_id: 42,
+            file_viewing_statistics: [
+              {
+                canvas_type: CanvasType.CLIENT_API,
+                canvas_type_pretty: "Client API",
+                views: 8,
+                viewtime: 25.75,
+                last_viewed_timestamp: null,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    pageParams: [0],
+  });
+  fireEvent.click(screen.getByRole("menuitem", { name: "Clear API views" }));
+  await waitFor(() =>
+    expect(mocks.clearViews).toHaveBeenCalledExactlyOnceWith({
+      fileId: 42,
+      currentViewtime: 25.75,
+    }),
+  );
+  expect(client.getQueryState(["getSingleFileMetadata", 42])).toBeUndefined();
+});
+
+test.each(["missing permission", "missing metadata"] as const)(
+  "clear actions retain an explicit disabled reason for %s",
+  async (reason) => {
+    mocks.context.infoMode = "views";
+    if (reason === "missing permission") mocks.canEditTimes = false;
+    else
+      client.removeQueries({
+        queryKey: getInfiniteFileMetadataQueryKey([42, 43]),
+      });
+    render(<Menus />);
+    await openFirstMenu();
+    const item = screen.getByRole("menuitem", { name: "Clear API views" });
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    expect(item.getAttribute("title")).toBe(
+      reason === "missing permission"
+        ? "No permission to edit file viewing statistics."
+        : "Load the current viewing statistics before clearing them.",
+    );
+    fireEvent.click(item);
+    expect(mocks.clearViews).not.toHaveBeenCalled();
+  },
+);
+
+test("clear failures still report feedback after closing the menu", async () => {
+  mocks.context.infoMode = "views";
+  const error = new Error("Hydrus rejected the clear");
+  mocks.clearViews.mockRejectedValueOnce(error);
+  render(<Menus />);
+  await openFirstMenu();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Clear API views" }));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  await waitFor(() =>
+    expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
+      "Could not clear file views",
+      { description: error.message },
+    ),
+  );
+});
+
+test.each(["views", "viewtime"] as const)(
+  "a pending %s clear disables the opposite clear when reopening another display mode",
+  async (mode) => {
+    mocks.context.infoMode = mode;
+    let release: (() => void) | undefined;
+    const request = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const active = mode === "views" ? mocks.clearViews : mocks.clearViewtime;
+    const other = mode === "views" ? mocks.clearViewtime : mocks.clearViews;
+    active.mockReturnValueOnce(request);
+    render(<Menus />);
+    await openFirstMenu();
+    fireEvent.click(
+      screen.getByRole("menuitem", {
+        name: mode === "views" ? "Clear API views" : "Clear API viewtime",
+      }),
+    );
+    await waitFor(() => expect(active).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    mocks.context.infoMode = mode === "views" ? "viewtime" : "views";
+    await openFirstMenu();
+    const item = screen.getByRole("menuitem", {
+      name: mode === "views" ? "Clear API viewtime" : "Clear API views",
+    });
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    expect(item.getAttribute("title")).toBe(
+      "A viewing-statistics clear is already in progress for this file.",
+    );
+    fireEvent.click(item);
+    expect(other).not.toHaveBeenCalled();
+    await act(() => {
+      if (!release) throw new Error("Missing resolver");
+      release();
+    });
+    await waitFor(() =>
+      expect(item.getAttribute("aria-disabled")).not.toBe("true"),
+    );
   },
 );

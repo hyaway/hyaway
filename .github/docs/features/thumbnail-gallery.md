@@ -156,6 +156,33 @@ positional navigation target; link activation opens that target. Future
 selection is a separate file-ID-based state and is not implemented by the
 frame.
 
+### Viewing-statistics commands
+
+Clear API views and Clear API viewtime use
+[`useFileViewingStatisticsOperations`](../../../src/hooks/use-file-viewing-statistics-operations.ts),
+not menu-owned mutation logic. Like management and ratings, the executor binds
+the owning gallery's live metadata reader; calls pass only explicit intent
+(`clearViews` or `clearViewtime`) and file ID. Labels and `infoMode` visibility
+remain in the menu.
+
+The pure rules in
+[`file-viewing-statistics-operations.ts`](../../../src/lib/file-viewing-statistics-operations.ts)
+check Edit Times permission, valid numeric values, and known Client API viewing
+statistics. Missing metadata is unavailable rather than an invented zero;
+a known statistics list without a Client API entry is already clear. Clearing
+an already-zero value is unchanged. Unavailable items retain an explicit reason.
+
+Hydrus requires both views and viewtime in its setter, so each request preserves
+the other value from the live source. Both clear operations share a per-file
+pending guard across executors and popup lifetimes, including events before
+React re-renders. For example, Clear viewtime after a successful Clear views
+preserves the new zero view count, not the old menu snapshot. Different files,
+Archive, and ratings remain independent. Existing cache updates and search
+invalidations are reused; refusals and request failures use shared feedback.
+
+The guard coordinates local clear commands only. It adds no fetching, queues,
+recovery state, or atomicity against background viewtime syncing or other clients.
+
 ### `ThumbnailGallerySkeleton`
 
 Loading placeholder using CSS columns masonry.

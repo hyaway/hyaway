@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useNavigate } from "@tanstack/react-router";
-import { useMutationState, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   IconCards,
   IconClockX,
@@ -15,8 +15,6 @@ import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
-import { CanvasType } from "@/integrations/hydrus-api/models";
-
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -24,11 +22,7 @@ import {
 } from "@/components/ui-primitives/context-menu";
 import { useFileActions } from "@/hooks/use-file-actions";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
-import {
-  FILE_VIEWING_STATISTICS_MUTATION_KEYS,
-  useClearFileViewsMutation,
-  useClearFileViewtimeMutation,
-} from "@/integrations/hydrus-api/queries/manage-files";
+import { useFileViewingStatisticsOperations } from "@/hooks/use-file-viewing-statistics-operations";
 import {
   useReviewQueueActions,
   useReviewQueueRemaining,
@@ -48,17 +42,6 @@ interface ThumbnailGalleryItemContextMenuProps {
   >;
   /** Hide review queue actions (useful when already in review context) */
   hideReviewActions?: boolean;
-}
-
-const VIEWING_STATISTICS_MUTATION_ROOTS = Object.values(
-  FILE_VIEWING_STATISTICS_MUTATION_KEYS,
-).map(([root]) => root);
-
-/** Get Client API viewing statistics from file metadata */
-function getClientApiStats(item: ThumbnailGalleryItemContextMenuProps["item"]) {
-  return item.file_viewing_statistics?.find(
-    (stat) => stat.canvas_type === CanvasType.CLIENT_API,
-  );
 }
 
 export function ThumbnailGalleryItemContextMenu(
@@ -86,32 +69,15 @@ function ThumbnailGalleryItemContextMenuBody({
   const { reviewFileIds, infoMode, reviewSource, readMetadata } =
     useThumbnailGalleryItemContext();
 
-  const clearViewtimeMutation = useClearFileViewtimeMutation();
-  const clearViewsMutation = useClearFileViewsMutation();
-  const pendingStatistics = useMutationState({
-    filters: {
-      status: "pending",
-      predicate: (mutation) =>
-        VIEWING_STATISTICS_MUTATION_ROOTS.some(
-          (root) => mutation.options.mutationKey?.[0] === root,
-        ),
-    },
-    select: (mutation) => ({
-      key: mutation.options.mutationKey?.[0],
-      variables: mutation.state.variables,
-    }),
-  });
-  const isStatisticPending = (key: ReadonlyArray<string>) =>
-    pendingStatistics.some((mutation) => {
-      const variables = mutation.variables;
-      return (
-        mutation.key === key[0] &&
-        typeof variables === "object" &&
-        variables !== null &&
-        "fileId" in variables &&
-        variables.fileId === item.file_id
-      );
-    });
+  const statistics = useFileViewingStatisticsOperations(readMetadata);
+  const clearViewsAvailability = statistics.getAvailability(
+    "clearViews",
+    item.file_id,
+  );
+  const clearViewtimeAvailability = statistics.getAvailability(
+    "clearViewtime",
+    item.file_id,
+  );
 
   const actionGroups = useFileActions(item, {
     readMetadata,
@@ -125,9 +91,6 @@ function ThumbnailGalleryItemContextMenuBody({
       ? getFileIdsFromFileId(reviewFileIds, item.file_id)
       : [item.file_id];
 
-  // Get current Client API stats for preserving values
-  const clientApiStats = getClientApiStats(item);
-
   const handleNewReview = () => {
     setQueue(getFileIdsFromHere(), reviewSource);
     navigate({ to: "/review" });
@@ -140,20 +103,6 @@ function ThumbnailGalleryItemContextMenuBody({
 
   const handleHideFromView = () => {
     hideFileIdsInViewCaches(queryClient, [item.file_id], reviewSource);
-  };
-
-  const handleClearViewtime = () => {
-    clearViewtimeMutation.mutate({
-      fileId: item.file_id,
-      currentViews: clientApiStats?.views ?? 0,
-    });
-  };
-
-  const handleClearViews = () => {
-    clearViewsMutation.mutate({
-      fileId: item.file_id,
-      currentViewtime: clientApiStats?.viewtime ?? 0,
-    });
   };
 
   // Show clear actions based on infoMode
@@ -190,11 +139,14 @@ function ThumbnailGalleryItemContextMenuBody({
       )}
       {showClearViewtime && (
         <ContextMenuItem
-          onClick={handleClearViewtime}
+          onClick={() => statistics.execute("clearViewtime", item.file_id)}
           variant="destructive"
-          disabled={isStatisticPending(
-            FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViewtime,
-          )}
+          disabled={clearViewtimeAvailability.status === "unavailable"}
+          title={
+            clearViewtimeAvailability.status === "unavailable"
+              ? clearViewtimeAvailability.message
+              : undefined
+          }
         >
           <IconClockX />
           Clear API viewtime
@@ -202,11 +154,14 @@ function ThumbnailGalleryItemContextMenuBody({
       )}
       {showClearViews && (
         <ContextMenuItem
-          onClick={handleClearViews}
+          onClick={() => statistics.execute("clearViews", item.file_id)}
           variant="destructive"
-          disabled={isStatisticPending(
-            FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViews,
-          )}
+          disabled={clearViewsAvailability.status === "unavailable"}
+          title={
+            clearViewsAvailability.status === "unavailable"
+              ? clearViewsAvailability.message
+              : undefined
+          }
         >
           <IconClockX />
           Clear API views

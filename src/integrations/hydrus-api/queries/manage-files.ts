@@ -33,6 +33,7 @@ import type {
 import type { FileMetadata, FileViewingStatistics } from "../models";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import type { FileManagementOperation } from "@/lib/file-management-operations";
+import type { FileViewingStatisticsOperation } from "@/lib/file-viewing-statistics-operations";
 
 const METADATA_BATCH_SIZE = 256;
 const LOAD_ALL_METADATA_BATCH_SIZE = 1024;
@@ -281,7 +282,10 @@ export const useUnarchiveFilesMutation = () => {
 export const FILE_VIEWING_STATISTICS_MUTATION_KEYS = {
   clearViews: ["clearFileViews"],
   clearViewtime: ["clearFileViewtime"],
-} as const;
+} as const satisfies Record<
+  FileViewingStatisticsOperation,
+  ReadonlyArray<string>
+>;
 
 /** Updates matching viewing stats while preserving unchanged stat references. */
 const updateFileViewingStatistic = (

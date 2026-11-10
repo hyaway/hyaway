@@ -21,6 +21,7 @@ All notable changes to hyAway are documented here.
 - Failed rating updates roll back their temporary displayed value so the change can be retried
 - Review Undo keeps history available while a required file or rating change is still in progress, and does not reverse file actions that were unchanged or unavailable
 - Closing thumbnail menus no longer loses scratchpad completion feedback; reopening menus preserves busy indicators for ongoing scratchpad and view-stat updates
+- Clearing API views or viewtime preserves the latest locally known value of the other statistic and prevents conflicting clears; unavailable actions explain why, and failed requests show an error
 
 ---
 
