@@ -224,7 +224,9 @@ the same permission, permanent-deletion, and per-file pending checks. The hook
 reuses the existing Hydrus mutation hooks, including their cache updates and
 source-scoped trash hiding. Mount an executor at the owning surface, not one
 per configurable button; resolving an operation itself requires no hooks.
-This extraction adds no rating/tag queries or mutations to thumbnails.
+Thumbnail menu command hooks live inside the existing popup portal, so closed
+items mount no action mutations or pending-state subscriptions. This extraction
+adds no rating/tag queries or mutations to thumbnails.
 
 For example, `execute("archive", { file_id: 42, is_inbox: false })` returns
 `unchanged`; it never becomes Unarchive. The default menu independently chooses
@@ -235,15 +237,26 @@ All four operations are explicit setters: missing prior-state metadata permits
 best-effort execution, but does not count as a known state change or a known
 permanent deletion. Invalid IDs, unresolved/missing management permission,
 known permanent deletion, or another pending operation on the same file refuse
-dispatch. Different files can execute concurrently within an executor.
+dispatch. Pending state comes from the query client's existing management
+mutations, keyed by file across Archive/Unarchive/Trash/Untrash. Different
+executors share this guard, including numeric-ID batch requests and events
+before React re-renders. Different files and rating operations remain independent.
+Closing or unmounting a menu does not release an outstanding request's lock;
+reopening observes it until success or failure.
 No new API-version gate is introduced for these existing endpoints.
+
+Ancillary scratchpad and view-stat actions retain their own per-action pending
+indicators across popup lifetimes; they do not join the four-operation management
+guard. Scratchpad completion uses the mutation promise so its success toast,
+navigation action, and optional source hiding still run after the menu closes.
 
 `execute` immediately returns `unchanged`, `unavailable`, or `dispatched`.
 Only `dispatched` includes a completion promise, which resolves to `succeeded`
 after mutation success or `failed` with the original error. Success acknowledges
 the request, not a proven state transition when prior metadata was unknown.
 Refusals and failures
-are notified explicitly. Pending state is cleared on either completion outcome.
+are notified explicitly. Mutation completion clears pending state on either
+outcome; no controller-owned lock, queue, or automatic retry is introduced.
 There is no atomic multi-operation execution or generic undo.
 
 Review still animates, hides according to its Review options, records history,

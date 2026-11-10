@@ -2,37 +2,75 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useFileActions } from "./use-file-actions";
 import type { ReactNode } from "react";
+import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
   unarchive: vi.fn(),
   trash: vi.fn(),
   untrash: vi.fn(),
+  scratchpad: vi.fn<(options: { file_id: number }) => Promise<string>>(),
+  navigate: vi.fn(),
+  success: vi.fn<
+    (
+      message: string,
+      options: {
+        action: { label: string; onClick: () => void };
+      },
+    ) => void
+  >(),
+  error: vi.fn(),
+  hideSent: false,
   canManage: true,
 }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => mocks.navigate,
+}));
+vi.mock("sonner", () => ({
+  toast: { success: mocks.success, error: mocks.error },
+}));
+vi.mock("@/integrations/hydrus-api/api-client", () => ({
+  archiveFiles: mocks.archive,
+  unarchiveFiles: mocks.unarchive,
+  deleteFiles: mocks.trash,
+  undeleteFiles: mocks.untrash,
+}));
+vi.mock("@/integrations/hydrus-api/queries/options", () => ({
+  useHydrusHideFromViewOptions: () => ({ hideTrashedFiles: false }),
+}));
 vi.mock("@/hooks/use-url-with-api-key", () => ({
   useFullFileIdUrl: () => ({ url: "file-url" }),
   useThumbnailUrl: () => ({ url: "thumbnail-url" }),
   useDownloadFileIdUrl: () => "download-url",
 }));
-vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
-  useArchiveFilesMutation: () => ({ mutateAsync: mocks.archive }),
-  useUnarchiveFilesMutation: () => ({ mutateAsync: mocks.unarchive }),
-  useDeleteFilesMutation: () => ({ mutateAsync: mocks.trash }),
-  useUndeleteFilesMutation: () => ({ mutateAsync: mocks.untrash }),
-}));
-vi.mock("@/integrations/hydrus-api/queries/manage-pages", () => ({
-  useAddFilesToScratchpadMutation: () => ({
-    mutate: vi.fn(),
-    isPending: false,
-  }),
-}));
+vi.mock(
+  "@/integrations/hydrus-api/queries/manage-files",
+  async (importOriginal) => {
+    const actual = await importOriginal<typeof ManagementQueries>();
+    return {
+      ...actual,
+      useArchiveFilesMutation: () => ({ mutateAsync: mocks.archive }),
+      useUnarchiveFilesMutation: () => ({ mutateAsync: mocks.unarchive }),
+      useDeleteFilesMutation: () => ({ mutateAsync: mocks.trash }),
+      useUndeleteFilesMutation: () => ({ mutateAsync: mocks.untrash }),
+    };
+  },
+);
+vi.mock("@/integrations/hydrus-api/queries/manage-pages", async () => {
+  const { useMutation } = await import("@tanstack/react-query");
+  return {
+    useAddFilesToScratchpadMutation: () =>
+      useMutation({
+        mutationKey: ["addFilesToScratchpad"],
+        mutationFn: (options: { file_id: number }) => mocks.scratchpad(options),
+      }),
+  };
+});
 vi.mock("@/integrations/hydrus-api/queries/access", () => ({
   useApiVersionQuery: () => ({ data: { version: 999 } }),
 }));
@@ -43,13 +81,15 @@ vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   }),
 }));
 vi.mock("@/stores/scratchpad-settings-store", () => ({
-  useScratchpadHideSentFiles: () => false,
+  useScratchpadHideSentFiles: () => mocks.hideSent,
 }));
 
 let queryClient: QueryClient;
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.canManage = true;
+  mocks.hideSent = false;
+  mocks.scratchpad.mockResolvedValue("scratchpad");
   queryClient = new QueryClient();
 });
 afterEach(() => {
@@ -146,4 +186,68 @@ test("menus retain disabled actions and an explicit reason when permission is mi
 test("permanently deleted files still omit management actions", () => {
   const { result } = setup(false, false, true);
   expect(result.current.map((group) => group.id)).toEqual(["navigation"]);
+});
+
+test("scratchpad completion feedback and source hiding survive the initiating menu unmount", async () => {
+  let release: ((pageKey: string) => void) | undefined;
+  mocks.scratchpad.mockReturnValueOnce(
+    new Promise<string>((resolve) => {
+      release = resolve;
+    }),
+  );
+  mocks.hideSent = true;
+  const sourceKey = ["searchFiles", "searchPage", "gallery"];
+  queryClient.setQueryData(sourceKey, { file_ids: [42, 43] });
+  const owner = setup(true, false);
+  const action = owner.result.current.find((group) => group.id === "pages")
+    ?.actions[0];
+  if (!action) throw new Error("Missing scratchpad action");
+  act(() => action.onClick());
+  owner.unmount();
+  const reopened = setup(true, false);
+  expect(
+    reopened.result.current.find((group) => group.id === "pages")?.actions[0],
+  ).toMatchObject({ isPending: true, disabled: true });
+  await act(() => {
+    if (!release) throw new Error("Missing scratchpad resolver");
+    release("scratchpad-key");
+  });
+  await waitFor(() => expect(mocks.success).toHaveBeenCalledOnce());
+  expect(queryClient.getQueryData(sourceKey)).toMatchObject({
+    file_ids: [42, 43],
+    hyaway: { hiddenFileIds: [42] },
+  });
+  const [message, options] = mocks.success.mock.calls[0];
+  expect(message).toBe("Added to scratchpad");
+  expect(options.action.label).toBe("Open scratchpad");
+  options.action.onClick();
+  expect(mocks.navigate).toHaveBeenCalledWith({
+    to: "/pages/$pageId",
+    params: { pageId: "scratchpad-key" },
+  });
+  await waitFor(() => {
+    expect(
+      reopened.result.current.find((group) => group.id === "pages")?.actions[0],
+    ).toMatchObject({ isPending: false, disabled: false });
+  });
+});
+
+test("scratchpad failure after menu unmount is reported rather than silently lost", async () => {
+  const error = new Error("Scratchpad failed");
+  mocks.scratchpad.mockRejectedValueOnce(error);
+  const owner = setup(true, false);
+  const action = owner.result.current.find((group) => group.id === "pages")
+    ?.actions[0];
+  if (!action) throw new Error("Missing scratchpad action");
+  act(() => action.onClick());
+  owner.unmount();
+  await waitFor(() => {
+    expect(mocks.error).toHaveBeenCalledWith(
+      "Could not add file to scratchpad",
+      {
+        description: error.message,
+      },
+    );
+  });
+  expect(mocks.success).not.toHaveBeenCalled();
 });

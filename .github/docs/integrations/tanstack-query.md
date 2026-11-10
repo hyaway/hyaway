@@ -170,6 +170,26 @@ const updateFileMetadataFlags = (
 };
 ```
 
+### Shared operation pending state
+
+`useFileManagementOperations` observes the existing mutation keys exported as
+`FILE_MANAGEMENT_MUTATION_KEYS` by `manage-files.ts`. Archive/Unarchive/Trash/
+Untrash share a per-file guard across executors using the same query client.
+Both numeric single-file identifiers and membership in numeric-ID batches are
+matched. Other files and rating mutations do not participate in this guard.
+Availability/execution also read the live mutation cache, protecting events
+before subscription-driven renders. Mutation completion, not a component's
+lifetime, releases pending state on success or failure.
+
+Thumbnail command subscriptions are mounted inside the existing menu portal,
+not per closed thumbnail. Closing the menu does not cancel the underlying
+mutation or erase the guard; a reopened menu reads the outstanding request.
+The same popup lifecycle requires view-stat and scratchpad pending indicators
+to read shared mutation state rather than a new observer's initial state.
+Completion work that must outlive a popup uses `mutateAsync` and its promise:
+per-call `mutate(..., { onSuccess })` callbacks can be lost when that observer
+unmounts. Scratchpad feedback and source hiding use this promise-based path.
+
 ### Shared rating execution and rollback
 
 `useFileRatingOperations` observes pending `["setRating"]` mutations with

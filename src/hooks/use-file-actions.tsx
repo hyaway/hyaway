@@ -14,7 +14,7 @@ import {
   IconTrash,
   IconTrashOff,
 } from "@tabler/icons-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -144,36 +144,59 @@ function usePageActions({
   const canManagePages = permissions.hasPermission(Permission.MANAGE_PAGES);
   const addFilesToScratchpadMutation = useAddFilesToScratchpadMutation();
   const scratchpadHideSentFiles = useScratchpadHideSentFiles();
+  const isAddingToScratchpad =
+    useIsMutating({
+      mutationKey: ["addFilesToScratchpad"],
+      predicate: (mutation) => {
+        const variables = mutation.state.variables;
+        if (typeof variables !== "object" || variables === null) return false;
+        if ("file_id" in variables && variables.file_id === fileId) return true;
+        return (
+          "file_ids" in variables &&
+          Array.isArray(variables.file_ids) &&
+          variables.file_ids.includes(fileId)
+        );
+      },
+    }) > 0;
+
+  const handleAddToScratchpad = async () => {
+    let scratchpadPageKey: string;
+    try {
+      scratchpadPageKey = await addFilesToScratchpadMutation.mutateAsync({
+        file_id: fileId,
+      });
+    } catch (error) {
+      toast.error("Could not add file to scratchpad", {
+        description: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
+    if (scratchpadHideSentFiles) {
+      hideFileIdsInViewCaches(queryClient, [fileId], reviewSource);
+    }
+    toast.success("Added to scratchpad", {
+      action: {
+        label: "Open scratchpad",
+        onClick: () =>
+          navigate({
+            to: "/pages/$pageId",
+            params: { pageId: scratchpadPageKey },
+          }),
+      },
+    });
+  };
 
   return [
     {
       id: "add-to-scratchpad",
       label: "Add to scratchpad",
       icon: IconGhost2,
-      onClick: () =>
-        addFilesToScratchpadMutation.mutate(
-          { file_id: fileId },
-          {
-            onSuccess: (scratchpadPageKey) => {
-              if (scratchpadHideSentFiles) {
-                hideFileIdsInViewCaches(queryClient, [fileId], reviewSource);
-              }
-              toast.success("Added to scratchpad", {
-                action: {
-                  label: "Open scratchpad",
-                  onClick: () =>
-                    navigate({
-                      to: "/pages/$pageId",
-                      params: { pageId: scratchpadPageKey },
-                    }),
-                },
-              });
-            },
-          },
-        ),
-      isPending: addFilesToScratchpadMutation.isPending,
+      onClick: () => {
+        void handleAddToScratchpad();
+      },
+      isPending: isAddingToScratchpad,
       disabled:
-        addFilesToScratchpadMutation.isPending ||
+        isAddingToScratchpad ||
         !canCreatePagesWithClientApi ||
         !permissions.isFetched ||
         !canManagePages,

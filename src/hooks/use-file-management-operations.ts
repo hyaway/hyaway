@@ -1,7 +1,8 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback } from "react";
+import { useMutationState, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type {
   FileManagementOperation,
@@ -16,6 +17,7 @@ import type { ReviewSource } from "@/stores/review-queue-store";
 import { resolveFileManagementOperation } from "@/lib/file-management-operations";
 import { Permission } from "@/integrations/hydrus-api/models";
 import {
+  FILE_MANAGEMENT_MUTATION_KEYS,
   useArchiveFilesMutation,
   useDeleteFilesMutation,
   useUnarchiveFilesMutation,
@@ -34,6 +36,24 @@ const FAILURE_MESSAGES: Record<FileManagementOperation, string> = {
   untrash: "Could not restore file from trash",
 };
 
+const MANAGEMENT_MUTATION_ROOTS = Object.values(
+  FILE_MANAGEMENT_MUTATION_KEYS,
+).map(([root]) => root);
+
+function isManagementMutation(key: ReadonlyArray<unknown> | undefined) {
+  return MANAGEMENT_MUTATION_ROOTS.some((root) => key?.[0] === root);
+}
+
+function targetsFile(variables: unknown, fileId: number) {
+  if (typeof variables !== "object" || variables === null) return false;
+  if ("file_id" in variables && variables.file_id === fileId) return true;
+  return (
+    "file_ids" in variables &&
+    Array.isArray(variables.file_ids) &&
+    variables.file_ids.includes(fileId)
+  );
+}
+
 export function useFileManagementOperations() {
   const { hasPermission, isFetched } = usePermissions();
   const canManageFiles = isFetched
@@ -43,29 +63,31 @@ export function useFileManagementOperations() {
   const { mutateAsync: unarchive } = useUnarchiveFilesMutation();
   const { mutateAsync: trash } = useDeleteFilesMutation();
   const { mutateAsync: untrash } = useUndeleteFilesMutation();
-  const [pendingOperations, setPendingOperations] = useState(
-    () => new Map<number, FileManagementOperation>(),
-  );
-  const pendingRef = useRef(pendingOperations);
-
-  const setPending = useCallback(
-    (fileId: number, operation: FileManagementOperation | undefined) => {
-      const next = new Map(pendingRef.current);
-      if (operation) next.set(fileId, operation);
-      else next.delete(fileId);
-      pendingRef.current = next;
-      setPendingOperations(next);
+  const queryClient = useQueryClient();
+  const pendingMutations = useMutationState({
+    filters: {
+      status: "pending",
+      predicate: (mutation) =>
+        isManagementMutation(mutation.options.mutationKey),
     },
-    [],
-  );
+    select: (mutation) => ({
+      key: mutation.options.mutationKey?.[0],
+      variables: mutation.state.variables,
+    }),
+  });
 
   const getAvailability = useCallback(
     (operation: FileManagementOperation, target: FileManagementTarget) =>
       resolveFileManagementOperation(operation, target, {
         canManageFiles,
-        isPending: pendingOperations.has(target.file_id),
+        isPending:
+          queryClient.isMutating({
+            predicate: (mutation) =>
+              isManagementMutation(mutation.options.mutationKey) &&
+              targetsFile(mutation.state.variables, target.file_id),
+          }) > 0,
       }),
-    [canManageFiles, pendingOperations],
+    [canManageFiles, queryClient],
   );
 
   const execute = useCallback(
@@ -74,11 +96,7 @@ export function useFileManagementOperations() {
       target: FileManagementTarget,
       source?: ReviewSource | Array<ReviewSource>,
     ): FileManagementExecution => {
-      // Check the live set too: two events can arrive before React re-renders.
-      const availability = resolveFileManagementOperation(operation, target, {
-        canManageFiles,
-        isPending: pendingRef.current.has(target.file_id),
-      });
+      const availability = getAvailability(operation, target);
       switch (availability.status) {
         case "unavailable":
           toast.error(availability.message);
@@ -92,7 +110,6 @@ export function useFileManagementOperations() {
           throw new Error("Unhandled file-management availability.");
       }
 
-      setPending(target.file_id, operation);
       const completion = (async (): Promise<FileManagementCompletion> => {
         try {
           const mutations = {
@@ -109,19 +126,21 @@ export function useFileManagementOperations() {
             description: error instanceof Error ? error.message : String(error),
           });
           return { status: "failed", error };
-        } finally {
-          setPending(target.file_id, undefined);
         }
       })();
       return { status: "dispatched", completion };
     },
-    [archive, unarchive, trash, untrash, canManageFiles, setPending],
+    [archive, unarchive, trash, untrash, getAvailability],
   );
 
   const isPending = useCallback(
     (operation: FileManagementOperation, fileId: number) =>
-      pendingOperations.get(fileId) === operation,
-    [pendingOperations],
+      pendingMutations.some(
+        (mutation) =>
+          mutation.key === FILE_MANAGEMENT_MUTATION_KEYS[operation][0] &&
+          targetsFile(mutation.variables, fileId),
+      ),
+    [pendingMutations],
   );
 
   return { getAvailability, execute, isPending };

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useReviewBindings, useReviewSwipeDeck } from "./review-swipe-deck";
 import type { ReactNode } from "react";
 import type * as RatingQueries from "@/integrations/hydrus-api/queries/ratings";
+import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type {
   LikeRatingServiceInfo,
   RatingServiceInfo,
@@ -66,24 +67,31 @@ vi.mock("@/hooks/use-url-with-api-key", () => ({
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
   getFileMetadata: () => Promise.resolve({ metadata: [] }),
   setRating: mocks.rate,
+  archiveFiles: mocks.archive,
+  unarchiveFiles: mocks.unarchive,
+  deleteFiles: mocks.trash,
+  undeleteFiles: mocks.undelete,
 }));
-vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
-  useGetSingleFileMetadata: (fileId: number) => {
-    const client = useQueryClient();
+vi.mock(
+  "@/integrations/hydrus-api/queries/manage-files",
+  async (importOriginal) => {
+    const actual = await importOriginal<typeof ManagementQueries>();
     return {
-      data: mocks.hasMetadata
-        ? client.getQueryData<typeof mocks.metadata & { file_id: number }>([
-            "getSingleFileMetadata",
-            fileId,
-          ])
-        : undefined,
+      ...actual,
+      useGetSingleFileMetadata: (fileId: number) => {
+        const client = useQueryClient();
+        return {
+          data: mocks.hasMetadata
+            ? client.getQueryData<typeof mocks.metadata & { file_id: number }>([
+                "getSingleFileMetadata",
+                fileId,
+              ])
+            : undefined,
+        };
+      },
     };
   },
-  useArchiveFilesMutation: () => ({ mutateAsync: mocks.archive }),
-  useDeleteFilesMutation: () => ({ mutateAsync: mocks.trash }),
-  useUnarchiveFilesMutation: () => ({ mutateAsync: mocks.unarchive }),
-  useUndeleteFilesMutation: () => ({ mutateAsync: mocks.undelete }),
-}));
+);
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({
     isFetched: true,
@@ -98,6 +106,7 @@ vi.mock("@/integrations/hydrus-api/queries/options", () => ({
   useHydrusHideFromViewOptions: () => ({
     hideFilteredFiles: false,
     hideFilteredFilesEvenWhenSkipped: false,
+    hideTrashedFiles: false,
   }),
 }));
 vi.mock("@/integrations/hydrus-api/queries/ratings", async (importOriginal) => {

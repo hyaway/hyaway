@@ -131,6 +131,17 @@ follow the real link, while secondary click, Context Menu, and Shift+F10 open
 the context menu. Hover zoom is guarded by the `pointer-hover` capability
 variant, so touch press does not enlarge a tile.
 
+`ThumbnailGalleryItemContextMenu` keeps action, mutation, and pending-state hooks
+inside its existing popup portal. Closed thumbnails mount none of these hooks;
+opening a menu subscribes only its content. Portal-driven closing and exit
+lifecycle remain unchanged. Outstanding management requests stay in the shared
+query-client mutation cache after a menu closes, so a reopened menu sees the
+same per-file busy state rather than creating an independent lock.
+View-stat clearing and scratchpad busy indicators also use shared mutation
+state so they survive reopening. Scratchpad completion feedback and optional
+source hiding await the request directly rather than relying on a per-call
+mutation observer callback that can disappear when the popup unmounts.
+
 Future quick actions must be placed in the interaction layer as siblings of
 the link, never as descendants of it. Keyboard focus identifies the current
 positional navigation target; link activation opens that target. Future

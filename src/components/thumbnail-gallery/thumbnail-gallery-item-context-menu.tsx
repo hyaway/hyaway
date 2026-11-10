@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutationState, useQueryClient } from "@tanstack/react-query";
 import {
   IconCards,
   IconClockX,
@@ -25,6 +25,7 @@ import {
 import { useFileActions } from "@/hooks/use-file-actions";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import {
+  FILE_VIEWING_STATISTICS_MUTATION_KEYS,
   useClearFileViewsMutation,
   useClearFileViewtimeMutation,
 } from "@/integrations/hydrus-api/queries/manage-files";
@@ -49,6 +50,10 @@ interface ThumbnailGalleryItemContextMenuProps {
   hideReviewActions?: boolean;
 }
 
+const VIEWING_STATISTICS_MUTATION_ROOTS = Object.values(
+  FILE_VIEWING_STATISTICS_MUTATION_KEYS,
+).map(([root]) => root);
+
 /** Get Client API viewing statistics from file metadata */
 function getClientApiStats(item: ThumbnailGalleryItemContextMenuProps["item"]) {
   return item.file_viewing_statistics?.find(
@@ -56,7 +61,21 @@ function getClientApiStats(item: ThumbnailGalleryItemContextMenuProps["item"]) {
   );
 }
 
-export function ThumbnailGalleryItemContextMenu({
+export function ThumbnailGalleryItemContextMenu(
+  props: ThumbnailGalleryItemContextMenuProps,
+) {
+  return (
+    <ContextMenuContent
+      className={
+        "bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
+      }
+    >
+      <ThumbnailGalleryItemContextMenuBody {...props} />
+    </ContextMenuContent>
+  );
+}
+
+function ThumbnailGalleryItemContextMenuBody({
   item,
   hideReviewActions = false,
 }: ThumbnailGalleryItemContextMenuProps) {
@@ -69,6 +88,30 @@ export function ThumbnailGalleryItemContextMenu({
 
   const clearViewtimeMutation = useClearFileViewtimeMutation();
   const clearViewsMutation = useClearFileViewsMutation();
+  const pendingStatistics = useMutationState({
+    filters: {
+      status: "pending",
+      predicate: (mutation) =>
+        VIEWING_STATISTICS_MUTATION_ROOTS.some(
+          (root) => mutation.options.mutationKey?.[0] === root,
+        ),
+    },
+    select: (mutation) => ({
+      key: mutation.options.mutationKey?.[0],
+      variables: mutation.state.variables,
+    }),
+  });
+  const isStatisticPending = (key: ReadonlyArray<string>) =>
+    pendingStatistics.some((mutation) => {
+      const variables = mutation.variables;
+      return (
+        mutation.key === key[0] &&
+        typeof variables === "object" &&
+        variables !== null &&
+        "fileId" in variables &&
+        variables.fileId === item.file_id
+      );
+    });
 
   const actionGroups = useFileActions(item, {
     includeOpen: true,
@@ -117,11 +160,7 @@ export function ThumbnailGalleryItemContextMenu({
   const showClearViews = infoMode === "views";
 
   return (
-    <ContextMenuContent
-      className={
-        "bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
-      }
-    >
+    <>
       {/* Review actions */}
       {!hideReviewActions && (
         <>
@@ -152,7 +191,9 @@ export function ThumbnailGalleryItemContextMenu({
         <ContextMenuItem
           onClick={handleClearViewtime}
           variant="destructive"
-          disabled={clearViewtimeMutation.isPending}
+          disabled={isStatisticPending(
+            FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViewtime,
+          )}
         >
           <IconClockX />
           Clear API viewtime
@@ -162,7 +203,9 @@ export function ThumbnailGalleryItemContextMenu({
         <ContextMenuItem
           onClick={handleClearViews}
           variant="destructive"
-          disabled={clearViewsMutation.isPending}
+          disabled={isStatisticPending(
+            FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViews,
+          )}
         >
           <IconClockX />
           Clear API views
@@ -207,6 +250,6 @@ export function ThumbnailGalleryItemContextMenu({
           </ContextMenuItem>
         </>
       )}
-    </ContextMenuContent>
+    </>
   );
 }

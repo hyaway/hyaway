@@ -31,6 +31,7 @@ import type {
 } from "../api-client";
 import type { FileMetadata, FileViewingStatistics } from "../models";
 import type { ReviewSource } from "@/stores/review-queue-store";
+import type { FileManagementOperation } from "@/lib/file-management-operations";
 import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 
 const METADATA_BATCH_SIZE = 256;
@@ -131,6 +132,13 @@ export const useInfiniteGetFilesMetadata = (
 
 // #region File Management Mutations
 
+export const FILE_MANAGEMENT_MUTATION_KEYS = {
+  archive: ["archiveFiles"],
+  unarchive: ["unarchiveFiles"],
+  trash: ["deleteFiles"],
+  untrash: ["undeleteFiles"],
+} as const satisfies Record<FileManagementOperation, ReadonlyArray<string>>;
+
 /**
  * Helper to extract file IDs from FileIdentifiers for cache updates
  */
@@ -183,7 +191,7 @@ export const useDeleteFilesMutation = () => {
         refetchType: "none",
       });
     },
-    mutationKey: ["deleteFiles"],
+    mutationKey: FILE_MANAGEMENT_MUTATION_KEYS.trash,
   });
 };
 
@@ -207,7 +215,7 @@ export const useUndeleteFilesMutation = () => {
         refetchType: "none",
       });
     },
-    mutationKey: ["undeleteFiles"],
+    mutationKey: FILE_MANAGEMENT_MUTATION_KEYS.untrash,
   });
 };
 
@@ -235,7 +243,7 @@ export const useArchiveFilesMutation = () => {
         refetchType: "none",
       });
     },
-    mutationKey: ["archiveFiles"],
+    mutationKey: FILE_MANAGEMENT_MUTATION_KEYS.archive,
   });
 };
 
@@ -263,13 +271,18 @@ export const useUnarchiveFilesMutation = () => {
         refetchType: "none",
       });
     },
-    mutationKey: ["unarchiveFiles"],
+    mutationKey: FILE_MANAGEMENT_MUTATION_KEYS.unarchive,
   });
 };
 
 // #endregion File Management Mutations
 
 // #region File Viewing Statistics Mutations
+
+export const FILE_VIEWING_STATISTICS_MUTATION_KEYS = {
+  clearViews: ["clearFileViews"],
+  clearViewtime: ["clearFileViewtime"],
+} as const;
 
 /** Updates matching viewing stats while preserving unchanged stat references. */
 const updateFileViewingStatistic = (
@@ -329,7 +342,7 @@ export const useClearFileViewtimeMutation = () => {
         refetchType: "none",
       });
     },
-    mutationKey: ["clearFileViewtime"],
+    mutationKey: FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViewtime,
   });
 };
 
@@ -369,7 +382,7 @@ export const useClearFileViewsMutation = () => {
         refetchType: "none",
       });
     },
-    mutationKey: ["clearFileViews"],
+    mutationKey: FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViews,
   });
 };
 
