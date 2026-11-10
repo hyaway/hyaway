@@ -1,6 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -9,11 +10,13 @@ import {
   IconClockX,
   IconExternalLink,
   IconEyeOff,
+  IconHeart,
   IconPhoto,
 } from "@tabler/icons-react";
 
 import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
 import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
+import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
@@ -75,6 +78,7 @@ function ThumbnailGalleryItemContextMenuBody({
   hideReviewActions = false,
 }: ThumbnailGalleryItemContextMenuProps) {
   const navigate = useNavigate();
+  const [ratingsOpen, setRatingsOpen] = useState(false);
   const queryClient = useQueryClient();
   const { setQueue, addToQueue } = useReviewQueueActions();
   const queueRemaining = useReviewQueueRemaining();
@@ -162,6 +166,14 @@ function ThumbnailGalleryItemContextMenuBody({
   });
   const menuActionGroups = actionGroups.filter(
     (group) => group.id !== "external",
+  );
+  const pagesGroupIndex = menuActionGroups.findIndex(
+    (group) => group.id === "pages",
+  );
+  menuActionGroups.splice(
+    pagesGroupIndex < 0 ? menuActionGroups.length : pagesGroupIndex,
+    0,
+    { id: "ratings", actions: [] },
   );
   const openActions = actionGroups
     .filter((group) => group.id === "navigation" || group.id === "external")
@@ -251,7 +263,7 @@ function ThumbnailGalleryItemContextMenuBody({
         </ContextMenuItem>
       )}
 
-      {actionGroups.length > 0 &&
+      {menuActionGroups.length > 0 &&
         (!hideReviewActions || showClearViewtime || showClearViews) && (
           <ContextMenuSeparator />
         )}
@@ -287,6 +299,18 @@ function ThumbnailGalleryItemContextMenuBody({
                 </ContextMenuSubTrigger>
                 <ContextMenuSubContent>{actionItems}</ContextMenuSubContent>
               </ContextMenuSub>
+            ) : group.id === "ratings" ? (
+              <ContextMenuSub open={ratingsOpen} onOpenChange={setRatingsOpen}>
+                <ContextMenuSubTrigger className="gap-3">
+                  <IconHeart />
+                  Ratings
+                </ContextMenuSubTrigger>
+                <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 max-h-[min(60dvh,var(--available-height))] min-w-56 backdrop-blur-sm">
+                  {ratingsOpen && (
+                    <ThumbnailGalleryRatingsMenuContent fileId={item.file_id} />
+                  )}
+                </ContextMenuSubContent>
+              </ContextMenuSub>
             ) : (
               actionItems
             )}
@@ -296,10 +320,7 @@ function ThumbnailGalleryItemContextMenuBody({
 
       {reviewSource && (
         <>
-          {(!hideReviewActions ||
-            showClearViewtime ||
-            showClearViews ||
-            actionGroups.length > 0) && <ContextMenuSeparator />}
+          <ContextMenuSeparator />
           <ContextMenuItem onClick={handleHideFromView}>
             <IconEyeOff />
             Hide from view

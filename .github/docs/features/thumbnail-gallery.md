@@ -124,6 +124,19 @@ is the only review action. When an existing queue also allows **Add to review
 from here**, both appear in a **Review** submenu. File-management actions remain
 top-level.
 
+The **Ratings** submenu lists service names without current-rating badges. Each
+service opens a third-level submenu with the same visual like/dislike, star,
+and counter controls as Review. The service list and metadata/service
+subscriptions mount only while Ratings is open; each service's controls and
+mutation subscription mount only while that service's submenu is open. Rating
+actions keep the menu open and use the shared optimistic rating mutation, so
+thumbnail overlays update without opening the file viewer. Read-only services
+are excluded, and editing requires the Edit file ratings permission.
+The controls compose their buttons with menu items for keyboard navigation
+without changing their presentation or closing the menu after each edit.
+Shared rating buttons retain icon hover feedback without an additional background
+fill, both here and in Review.
+
 ### Item interaction seam
 
 The main gallery and review filmstrip compose the same item frame. The frame

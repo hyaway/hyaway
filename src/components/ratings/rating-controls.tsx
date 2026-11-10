@@ -17,6 +17,7 @@ import {
   DEFAULT_NUMERICAL_FILLED,
   getIncDecPositiveColors,
 } from "./rating-colors";
+import type { ReactElement } from "react";
 import type {
   RatingColor,
   RatingServiceInfo,
@@ -40,12 +41,19 @@ export type RatingControlSize = "default" | "compact";
 
 /** Threshold for switching from star grid to dropdown in compact mode */
 const COMPACT_DROPDOWN_THRESHOLD = 6;
+const RATING_BUTTON_HOVER_CLASSES =
+  "hover:bg-transparent dark:hover:bg-transparent";
+
+interface RatingControlButtonProps {
+  /** Compose the buttons with another primitive, such as a menu item. */
+  buttonRender?: ReactElement;
+}
 
 // ============================================================================
 // Like/Dislike Control
 // ============================================================================
 
-interface LikeDislikeControlProps {
+interface LikeDislikeControlProps extends RatingControlButtonProps {
   value: boolean | null;
   serviceKey: string;
   starShape: StarShape;
@@ -68,6 +76,7 @@ export function LikeDislikeControl({
   size = "default",
   likeColors = DEFAULT_LIKE_COLORS,
   dislikeColors = DEFAULT_DISLIKE_COLORS,
+  buttonRender,
 }: LikeDislikeControlProps) {
   const compact = size === "compact";
   const isLiked = value === true;
@@ -90,9 +99,10 @@ export function LikeDislikeControl({
       aria-label={`Rating: ${isLiked ? "liked" : isDisliked ? "disliked" : "no rating"}`}
     >
       <Button
+        render={buttonRender}
         variant="ghost"
         size="sm"
-        className={cn(buttonSize, "p-0")}
+        className={cn(buttonSize, "p-0", RATING_BUTTON_HOVER_CLASSES)}
         onClick={() => onChange(isLiked ? null : true)}
         disabled={disabled}
         aria-label={isLiked ? "Remove like" : "Like"}
@@ -124,9 +134,10 @@ export function LikeDislikeControl({
         )}
       </Button>
       <Button
+        render={buttonRender}
         variant="ghost"
         size="sm"
-        className={cn(buttonSize, "p-0")}
+        className={cn(buttonSize, "p-0", RATING_BUTTON_HOVER_CLASSES)}
         onClick={() => onChange(isDisliked ? null : false)}
         disabled={disabled}
         aria-label={isDisliked ? "Remove dislike" : "Dislike"}
@@ -184,7 +195,7 @@ export function LikeDislikeControl({
 // Numerical/Stars Rating Control
 // ============================================================================
 
-interface NumericalRatingControlProps {
+interface NumericalRatingControlProps extends RatingControlButtonProps {
   value: number | null;
   minStars: number;
   maxStars: number;
@@ -211,6 +222,7 @@ export function NumericalRatingControl({
   disabled,
   size = "default",
   filledColors = DEFAULT_NUMERICAL_FILLED,
+  buttonRender,
 }: NumericalRatingControlProps) {
   const compact = size === "compact";
 
@@ -233,6 +245,7 @@ export function NumericalRatingControl({
         OutlineIcon={OutlineIcon}
         shapeClassName={shapeClassName}
         filledColors={filledColors}
+        buttonRender={buttonRender}
       />
     );
   }
@@ -258,10 +271,12 @@ export function NumericalRatingControl({
       {/* Zero star - outside grid in non-compact mode */}
       {canSetZero && !compact && (
         <Button
+          render={buttonRender}
           variant="ghost"
           size="sm"
           className={cn(
             "flex h-auto flex-col gap-0.5 px-1.5 py-1",
+            RATING_BUTTON_HOVER_CLASSES,
             isZero && "text-destructive disabled:opacity-100",
             !disabled && !isZero && "pointer-hover:hover:text-destructive",
           )}
@@ -305,10 +320,12 @@ export function NumericalRatingControl({
         {/* Zero star - inside grid in compact mode */}
         {canSetZero && compact && (
           <Button
+            render={buttonRender}
             variant="ghost"
             size="sm"
             className={cn(
               "flex h-auto min-h-11 min-w-11 items-center justify-center p-1",
+              RATING_BUTTON_HOVER_CLASSES,
               isZero && "text-destructive disabled:opacity-100",
               !disabled && !isZero && "pointer-hover:hover:text-destructive",
             )}
@@ -346,10 +363,12 @@ export function NumericalRatingControl({
           return (
             <Button
               key={star}
+              render={buttonRender}
               variant="ghost"
               size="sm"
               className={cn(
                 "flex h-auto flex-col gap-0.5",
+                RATING_BUTTON_HOVER_CLASSES,
                 compact
                   ? "min-h-11 min-w-11 items-center justify-center p-1"
                   : "px-1.5 py-1",
@@ -423,7 +442,7 @@ export function NumericalRatingControl({
 // Dropdown variant for high star counts
 // ----------------------------------------------------------------------------
 
-interface NumericalRatingDropdownProps {
+interface NumericalRatingDropdownProps extends RatingControlButtonProps {
   value: number | null;
   minStars: number;
   maxStars: number;
@@ -448,6 +467,7 @@ function NumericalRatingDropdown({
   OutlineIcon,
   shapeClassName,
   filledColors = DEFAULT_NUMERICAL_FILLED,
+  buttonRender,
 }: NumericalRatingDropdownProps) {
   const [open, setOpen] = useState(false);
   const canSetZero = minStars === 0;
@@ -482,6 +502,7 @@ function NumericalRatingDropdown({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
+        render={buttonRender}
         disabled={disabled}
         className={cn(
           "border-input bg-background ring-ring/10 dark:ring-ring/20 dark:outline-ring/40 outline-ring/50 flex h-10 items-center gap-1.5 rounded-lg border px-3 text-sm shadow-xs outline-1 -outline-offset-1 transition-[color,box-shadow] focus-visible:ring-4",
@@ -540,7 +561,7 @@ function NumericalRatingDropdown({
 // Inc/Dec Rating Control
 // ============================================================================
 
-interface IncDecRatingControlProps {
+interface IncDecRatingControlProps extends RatingControlButtonProps {
   value: number;
   onAdjust: (delta: 1 | -1) => void;
   disabled?: boolean;
@@ -555,6 +576,7 @@ export function IncDecRatingControl({
   disabled,
   service,
   size = "default",
+  buttonRender,
 }: IncDecRatingControlProps) {
   const compact = size === "compact";
   const buttonSize = compact ? "size-7" : "size-9.5";
@@ -573,9 +595,10 @@ export function IncDecRatingControl({
       aria-label={`Rating: ${value}`}
     >
       <Button
+        render={buttonRender}
         variant="outline"
         size="sm"
-        className={cn(buttonSize, "p-0")}
+        className={cn(buttonSize, "p-0", RATING_BUTTON_HOVER_CLASSES)}
         onClick={() => onAdjust(-1)}
         disabled={disabled || value <= 0}
         aria-label="Decrease"
@@ -603,9 +626,10 @@ export function IncDecRatingControl({
         {value}
       </span>
       <Button
+        render={buttonRender}
         variant="outline"
         size="sm"
-        className={cn(buttonSize, "p-0")}
+        className={cn(buttonSize, "p-0", RATING_BUTTON_HOVER_CLASSES)}
         onClick={() => onAdjust(1)}
         disabled={disabled}
         aria-label="Increase"
