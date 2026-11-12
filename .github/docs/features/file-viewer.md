@@ -270,6 +270,26 @@ clear actions share a separate per-file guard across popup lifetimes.
 Scratchpad completion uses the mutation promise so its success toast,
 navigation action, and optional source hiding still run after the menu closes.
 
+Scratchpad execution lives in
+[`useFileScratchpadOperation`](../../../src/hooks/use-file-scratchpad-operation.ts),
+with availability rules in
+[`file-scratchpad-operation.ts`](../../../src/lib/file-scratchpad-operation.ts).
+The owning surface mounts one executor and calls `getAvailability(fileId)`,
+`execute(fileId)`, and `isPending(fileId)`. No file metadata is required.
+It checks numeric identity, Manage Pages permission, the existing minimum API
+version, and same-file pending requests (including numeric-ID batches).
+Availability is rechecked at dispatch, so two events before a render cannot
+submit the same file twice. Different files and operation families remain
+independent. Unavailable menu actions retain their reason.
+
+The existing page mutation still owns scratchpad discovery/creation, its
+not-found recovery, and page-query invalidation. The executor reports refusal
+and failure through shared feedback and returns a completion result containing
+the destination `pageKey` on success. Menu presentation consumes that result
+to perform its existing optional source hiding and success toast/navigation.
+No router, source-view policy, recovery controller, or session tracking is added
+to scratchpad execution.
+
 `execute` immediately returns `unchanged`, `unavailable`, or `dispatched`.
 Only `dispatched` includes a completion promise, which resolves to `succeeded`
 after mutation success or `failed` with the original error. Success acknowledges

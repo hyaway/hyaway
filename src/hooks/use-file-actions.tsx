@@ -14,7 +14,7 @@ import {
   IconTrash,
   IconTrashOff,
 } from "@tabler/icons-react";
-import { useIsMutating, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -35,13 +35,7 @@ import {
 } from "@/hooks/use-url-with-api-key";
 import { useFileManagementOperations } from "@/hooks/use-file-management-operations";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
-import { useAddFilesToScratchpadMutation } from "@/integrations/hydrus-api/queries/manage-pages";
-import {
-  MIN_CREATE_PAGE_CLIENT_API_VERSION,
-  Permission,
-} from "@/integrations/hydrus-api/models";
-import { useApiVersionQuery } from "@/integrations/hydrus-api/queries/access";
-import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
+import { useFileScratchpadOperation } from "@/hooks/use-file-scratchpad-operation";
 import { useScratchpadHideSentFiles } from "@/stores/scratchpad-settings-store";
 
 export interface FileAction {
@@ -139,39 +133,22 @@ function usePageActions({
 }): Array<FileAction> {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const apiVersionQuery = useApiVersionQuery();
-  const permissions = usePermissions();
-  const canCreatePagesWithClientApi =
-    (apiVersionQuery.data?.version ?? 0) >= MIN_CREATE_PAGE_CLIENT_API_VERSION;
-  const canManagePages = permissions.hasPermission(Permission.MANAGE_PAGES);
-  const addFilesToScratchpadMutation = useAddFilesToScratchpadMutation();
+  const scratchpad = useFileScratchpadOperation();
+  const availability = scratchpad.getAvailability(fileId);
   const scratchpadHideSentFiles = useScratchpadHideSentFiles();
-  const isAddingToScratchpad =
-    useIsMutating({
-      mutationKey: ["addFilesToScratchpad"],
-      predicate: (mutation) => {
-        const variables = mutation.state.variables;
-        if (typeof variables !== "object" || variables === null) return false;
-        if ("file_id" in variables && variables.file_id === fileId) return true;
-        return (
-          "file_ids" in variables &&
-          Array.isArray(variables.file_ids) &&
-          variables.file_ids.includes(fileId)
-        );
-      },
-    }) > 0;
 
   const handleAddToScratchpad = async () => {
-    let scratchpadPageKey: string;
-    try {
-      scratchpadPageKey = await addFilesToScratchpadMutation.mutateAsync({
-        file_id: fileId,
-      });
-    } catch (error) {
-      toast.error("Could not add file to scratchpad", {
-        description: error instanceof Error ? error.message : String(error),
-      });
-      return;
+    const execution = scratchpad.execute(fileId);
+    if (execution.status === "unavailable") return;
+    const completion = await execution.completion;
+    switch (completion.status) {
+      case "failed":
+        return;
+      case "succeeded":
+        break;
+      default:
+        completion satisfies never;
+        throw new Error("Unhandled scratchpad completion.");
     }
     if (scratchpadHideSentFiles) {
       hideFileIdsInViewCaches(queryClient, [fileId], reviewSource);
@@ -182,7 +159,7 @@ function usePageActions({
         onClick: () =>
           navigate({
             to: "/pages/$pageId",
-            params: { pageId: scratchpadPageKey },
+            params: { pageId: completion.pageKey },
           }),
       },
     });
@@ -196,12 +173,12 @@ function usePageActions({
       onClick: () => {
         void handleAddToScratchpad();
       },
-      isPending: isAddingToScratchpad,
-      disabled:
-        isAddingToScratchpad ||
-        !canCreatePagesWithClientApi ||
-        !permissions.isFetched ||
-        !canManagePages,
+      isPending: scratchpad.isPending(fileId),
+      disabled: availability.status === "unavailable",
+      title:
+        availability.status === "unavailable"
+          ? availability.message
+          : undefined,
     },
   ];
 }

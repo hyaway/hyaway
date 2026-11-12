@@ -283,3 +283,22 @@ test("scratchpad failure after menu unmount is reported rather than silently los
   });
   expect(mocks.success).not.toHaveBeenCalled();
 });
+
+test("scratchpad menu exposes refusal reasons and rechecks before dispatch", async () => {
+  const { result, rerender } = setup(true, false);
+  mocks.canManage = false;
+  rerender();
+  const action = result.current.find((group) => group.id === "pages")
+    ?.actions[0];
+  if (!action) throw new Error("Missing scratchpad action");
+  expect(action).toMatchObject({
+    disabled: true,
+    title: "No permission to manage Hydrus pages.",
+  });
+  await act(() => action.onClick());
+  expect(mocks.scratchpad).not.toHaveBeenCalled();
+  expect(mocks.success).not.toHaveBeenCalled();
+  expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
+    "No permission to manage Hydrus pages.",
+  );
+});
