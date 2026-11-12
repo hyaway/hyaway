@@ -317,6 +317,18 @@ Older session history without the optional dispatch marker keeps its previous
 coarse-state undo interpretation; no persistence migration or version bump is
 needed.
 
+### Shared file-tag operations
+
+Review's configured tag edits and tag Undo use
+[`useFileTagOperations`](../../../src/hooks/use-file-tag-operations.ts), reading
+the current single-file source and preserving one batch request per decision.
+Tag execution shares permission/service validation, state checks, pending
+coordination, and failure feedback; Review retains immediate advancement and
+history. Unknown tag metadata permits an explicit write without a fabricated
+Undo entry. Unavailable tag inverses keep history intact before dispatching any
+file inverse. See [Tags System](./tags-system.md#shared-file-tag-operations) for
+the operation contracts and optimistic rollback behavior.
+
 ### Shared rating operations
 
 [`file-rating-operations.ts`](../../../src/lib/file-rating-operations.ts) defines

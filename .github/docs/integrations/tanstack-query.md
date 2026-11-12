@@ -197,6 +197,24 @@ Completion work that must outlive a popup uses `mutateAsync` and its promise:
 per-call `mutate(..., { onSuccess })` callbacks can be lost when that observer
 unmounts. Scratchpad feedback and source hiding use this promise-based path.
 
+### Shared tag execution and rollback
+
+`useFileTagOperations` observes `["updateFileTags"]` mutations and checks the live
+mutation cache before dispatch. Pending ownership is per numeric file ID, service
+key, and tag, including membership in numeric-ID batches; independent tags remain
+editable. The executor reads its owner's current metadata through an explicit
+reader and reuses the existing tag mutation rather than duplicating cache updates.
+Review forward edits and Undo both use this adapter, retaining batched requests.
+
+Tag mutations optimistically update current storage mappings. Failure rolls back
+only affected memberships that still match the attempted write, preserves
+unrelated tag edits. Missing tag maps are not optimistically materialized:
+explicit writes still dispatch, while other commands continue to observe
+unknown prior state until real metadata arrives.
+Existing metadata/search invalidations remain in place. Completion
+and failure reporting survive the originating surface's unmount; no recovery or
+session tracking is added.
+
 ### Shared viewing-statistics execution
 
 Viewing-statistics clears use the same operation pattern through

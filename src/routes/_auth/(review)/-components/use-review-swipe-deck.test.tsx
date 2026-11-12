@@ -13,14 +13,22 @@ import { useReviewBindings, useReviewSwipeDeck } from "./review-swipe-deck";
 import type { ReactNode } from "react";
 import type * as RatingQueries from "@/integrations/hydrus-api/queries/ratings";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
+import type * as TagQueries from "@/integrations/hydrus-api/queries/tags";
 import type {
+  FileMetadata,
   LikeRatingServiceInfo,
+  LocalTagServiceInfo,
   RatingServiceInfo,
   RatingValue,
 } from "@/integrations/hydrus-api/models";
 import type { ValidRatingSecondarySwipeAction } from "@/stores/review-settings-store";
 import * as RatingOperations from "@/hooks/use-file-rating-operations";
-import { Permission, ServiceType } from "@/integrations/hydrus-api/models";
+import {
+  ContentUpdateAction,
+  Permission,
+  ServiceType,
+  TagStatus,
+} from "@/integrations/hydrus-api/models";
 import {
   useReviewQueueActions,
   useReviewQueueHistory,
@@ -36,6 +44,7 @@ const mocks = vi.hoisted(() => {
     is_trashed: boolean;
     is_deleted: boolean;
     ratings?: Record<string, RatingValue>;
+    tags?: FileMetadata["tags"];
   } = { is_inbox: true, is_trashed: false, is_deleted: false };
   return {
     archive: vi.fn(),
@@ -46,12 +55,13 @@ const mocks = vi.hoisted(() => {
     tags: vi.fn(),
     keyboard: vi.fn(),
     ratingServices: new Array<[string, RatingServiceInfo]>(),
-    tagServices: [],
+    tagServices: new Array<[string, LocalTagServiceInfo]>(),
     ratingsByKey: new Map<string, RatingServiceInfo>(),
-    tagsByKey: new Map(),
+    tagsByKey: new Map<string, LocalTagServiceInfo>(),
     readOnly: new Set<string>(),
     canManage: true,
     canRate: true,
+    canTag: true,
     hasMetadata: true,
     metadata,
     error: vi.fn(),
@@ -72,6 +82,7 @@ vi.mock("@/integrations/hydrus-api/api-client", () => ({
   unarchiveFiles: mocks.unarchive,
   deleteFiles: mocks.trash,
   undeleteFiles: mocks.undelete,
+  updateFileTags: mocks.tags,
 }));
 vi.mock(
   "@/integrations/hydrus-api/queries/manage-files",
@@ -99,7 +110,9 @@ vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
     hasPermission: (permission: Permission) =>
       permission === Permission.EDIT_FILE_RATINGS
         ? mocks.canRate
-        : mocks.canManage,
+        : permission === Permission.EDIT_FILE_TAGS
+          ? mocks.canTag
+          : mocks.canManage,
   }),
 }));
 vi.mock("sonner", () => ({ toast: { error: mocks.error } }));
@@ -117,14 +130,16 @@ vi.mock("@/integrations/hydrus-api/queries/ratings", async (importOriginal) => {
     useCanEditFileRatings: () => mocks.canRate,
   };
 });
-vi.mock("@/integrations/hydrus-api/queries/tags", () => ({
-  useCanEditFileTags: () => true,
-  useUpdateFileTagsMutation: () => ({ mutate: mocks.tags }),
+vi.mock("@/integrations/hydrus-api/queries/tags", async (importOriginal) => ({
+  ...(await importOriginal<typeof TagQueries>()),
+  useCanEditFileTags: () => mocks.canTag,
 }));
 vi.mock("@/integrations/hydrus-api/queries/services", () => ({
   useGetServicesQuery: () => ({
     status: "success",
-    data: { services: Object.fromEntries(mocks.ratingsByKey) },
+    data: {
+      services: Object.fromEntries([...mocks.ratingsByKey, ...mocks.tagsByKey]),
+    },
   }),
   useLocalTagServices: () => ({
     localTagServices: mocks.tagServices,
@@ -155,13 +170,17 @@ beforeEach(() => {
     mocks.unarchive,
     mocks.undelete,
     mocks.rate,
+    mocks.tags,
   ]) {
     mutation.mockReset().mockResolvedValue(undefined);
   }
   mocks.canManage = true;
   mocks.canRate = true;
+  mocks.canTag = true;
   mocks.ratingServices.length = 0;
   mocks.ratingsByKey.clear();
+  mocks.tagServices.length = 0;
+  mocks.tagsByKey.clear();
   mocks.readOnly.clear();
   mocks.hasMetadata = true;
   mocks.metadata = { is_inbox: true, is_trashed: false, is_deleted: false };
@@ -283,6 +302,52 @@ function configureRating(
     settings.setBinding("up", {
       fileAction: "skip",
       secondaryActions: [action],
+    }),
+  );
+}
+
+function configureTags(known = true) {
+  const service: LocalTagServiceInfo = {
+    name: "Tags",
+    type_pretty: "local tags",
+    type: ServiceType.LOCAL_TAG_DOMAIN,
+  };
+  mocks.tagServices.push(["local", service]);
+  mocks.tagsByKey.set("local", service);
+  mocks.metadata.tags = known
+    ? {
+        local: {
+          display_tags: {},
+          storage_tags: { [TagStatus.CURRENT]: ["old", "existing"] },
+        },
+      }
+    : undefined;
+  act(() =>
+    settings.setBinding("up", {
+      fileAction: "archive",
+      secondaryActions: [
+        {
+          id: "add-tag",
+          actionType: "tag",
+          type: "add",
+          serviceKey: "local",
+          tag: "reviewed",
+        },
+        {
+          id: "remove-tag",
+          actionType: "tag",
+          type: "remove",
+          serviceKey: "local",
+          tag: "old",
+        },
+        {
+          id: "unchanged-tag",
+          actionType: "tag",
+          type: "add",
+          serviceKey: "local",
+          tag: "existing",
+        },
+      ],
     }),
   );
 }
@@ -796,4 +861,129 @@ test("Undo reports a refused rating preflight without calling execution just for
   } finally {
     hookSpy.mockRestore();
   }
+});
+
+test("Review batches changed tags, advances immediately, and restores them through shared execution", async () => {
+  configureTags();
+  const request = pendingRequest();
+  mocks.tags.mockReturnValueOnce(request.promise);
+  const { result } = setup();
+  act(() => expect(result.current.handleInstantSwipe("up")).toBe(true));
+  expect(result.current.visibleFileIds[0]).toBe(43);
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore.tags,
+  ).toEqual([
+    { serviceKey: "local", tag: "reviewed", actionType: "add" },
+    { serviceKey: "local", tag: "old", actionType: "remove" },
+  ]);
+  await waitFor(() => expect(mocks.tags).toHaveBeenCalledOnce());
+  expect(mocks.tags).toHaveBeenLastCalledWith(
+    {
+      file_id: 42,
+      changes: [
+        {
+          serviceKey: "local",
+          tag: "reviewed",
+          action: ContentUpdateAction.ADD,
+        },
+        { serviceKey: "local", tag: "old", action: ContentUpdateAction.DELETE },
+      ],
+    },
+    expect.objectContaining({ mutationKey: ["updateFileTags"] }),
+  );
+  act(() => expect(result.current.performUndo()).toBe(false));
+  expect(mocks.unarchive).not.toHaveBeenCalled();
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
+  expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
+    "A tag operation is already in progress for this file, service, and tag.",
+  );
+  await act(() => request.resolve());
+  await act(() => expect(result.current.performUndo()).toBe(true));
+  await waitFor(() => expect(mocks.tags).toHaveBeenCalledTimes(2));
+  expect(mocks.tags).toHaveBeenLastCalledWith(
+    {
+      file_id: 42,
+      changes: [
+        {
+          serviceKey: "local",
+          tag: "reviewed",
+          action: ContentUpdateAction.DELETE,
+        },
+        { serviceKey: "local", tag: "old", action: ContentUpdateAction.ADD },
+      ],
+    },
+    expect.objectContaining({ mutationKey: ["updateFileTags"] }),
+  );
+  expect(mocks.unarchive).toHaveBeenCalledWith({ file_id: 42 });
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(0);
+});
+
+test.each(["unknown tags", "missing metadata"] as const)(
+  "Review sends explicit tags with %s but does not fabricate Undo entries",
+  async (unknown) => {
+    configureTags(false);
+    if (unknown === "missing metadata") mocks.hasMetadata = false;
+    const { result } = setup();
+    await act(() => result.current.handleInstantSwipe("up"));
+    await waitFor(() => expect(mocks.tags).toHaveBeenCalledOnce());
+    expect(
+      renderHook(useReviewQueueHistory).result.current[0].restore.tags,
+    ).toBeUndefined();
+    expect(result.current.visibleFileIds[0]).toBe(43);
+    await act(() => result.current.performUndo());
+    expect(mocks.tags).toHaveBeenCalledTimes(1);
+  },
+);
+
+test("retained Review callbacks capture the current tag state, not the rendered snapshot", async () => {
+  configureTags();
+  const { result } = setup();
+  const swipe = result.current.handleInstantSwipe;
+  queryClient.setQueryData(["getSingleFileMetadata", 42], {
+    file_id: 42,
+    tags: {
+      local: {
+        display_tags: {},
+        storage_tags: { [TagStatus.CURRENT]: ["reviewed", "existing"] },
+      },
+    },
+  });
+  await act(() => swipe("up"));
+  expect(mocks.tags).not.toHaveBeenCalled();
+  expect(
+    renderHook(useReviewQueueHistory).result.current[0].restore.tags,
+  ).toBeUndefined();
+});
+
+test("lost tag permission prevents Undo before history or any file inverse is changed", async () => {
+  configureTags();
+  const { result, rerender } = setup();
+  await act(() => result.current.handleInstantSwipe("up"));
+  await waitFor(() =>
+    expect(queryClient.isMutating({ mutationKey: ["updateFileTags"] })).toBe(0),
+  );
+  mocks.canTag = false;
+  rerender();
+  act(() => expect(result.current.performUndo()).toBe(false));
+  expect(mocks.unarchive).not.toHaveBeenCalled();
+  expect(mocks.tags).toHaveBeenCalledTimes(1);
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
+  expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
+    "No permission to edit file tags.",
+  );
+});
+
+test("tag failures report feedback without rolling back Review navigation", async () => {
+  configureTags();
+  mocks.tags.mockRejectedValueOnce(new Error("Tag update failed"));
+  const { result } = setup();
+  await act(() => result.current.handleInstantSwipe("up"));
+  await waitFor(() =>
+    expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
+      "Could not update file tags",
+      { description: "Tag update failed" },
+    ),
+  );
+  expect(result.current.visibleFileIds[0]).toBe(43);
+  expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
 });

@@ -14,7 +14,7 @@ import {
 import { executeSecondaryRatingActions } from "./review-rating-actions";
 import {
   executeSecondaryTagActions,
-  getReverseContentUpdateAction,
+  getReviewUndoTagOperations,
 } from "./review-tag-actions";
 import type { ReviewSwipeGrowth, SwipeDirection } from "./review-swipe-card";
 import type {
@@ -22,7 +22,6 @@ import type {
   RestoreData,
 } from "@/stores/review-queue-store";
 import type { ValidSwipeBindings } from "@/stores/review-settings-store";
-import type { FileTagUpdate } from "@/integrations/hydrus-api/models";
 import {
   getBindingForDirection,
   getValidSwipeBindings,
@@ -48,13 +47,11 @@ import {
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useFileManagementOperations } from "@/hooks/use-file-management-operations";
 import { useFileRatingOperations } from "@/hooks/use-file-rating-operations";
+import { useFileTagOperations } from "@/hooks/use-file-tag-operations";
 import { useHydrusHideFromViewOptions } from "@/integrations/hydrus-api/queries/options";
 import { useCanEditFileRatings } from "@/integrations/hydrus-api/queries/ratings";
 import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
-import {
-  useCanEditFileTags,
-  useUpdateFileTagsMutation,
-} from "@/integrations/hydrus-api/queries/tags";
+import { useCanEditFileTags } from "@/integrations/hydrus-api/queries/tags";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { getFileMetadata } from "@/integrations/hydrus-api/api-client";
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
@@ -196,14 +193,13 @@ export function useReviewSwipeDeck() {
   );
   const { execute: executeRating, getAvailability: getRatingAvailability } =
     useFileRatingOperations(getCachedSingleFileMetadata);
-  const { mutate: updateTags } = useUpdateFileTagsMutation();
+  const {
+    executeBatch: executeTags,
+    getBatchAvailability: getTagAvailability,
+  } = useFileTagOperations(getCachedSingleFileMetadata);
   const { hideFilteredFiles, hideFilteredFilesEvenWhenSkipped } =
     useHydrusHideFromViewOptions();
-  const {
-    bindings: editableBindings,
-    canEditTags,
-    validLocalTagServiceKeys,
-  } = useReviewBindings();
+  const { bindings: editableBindings } = useReviewBindings();
 
   // Current file metadata
   const { data: currentMetadata } = useGetSingleFileMetadata(
@@ -271,6 +267,17 @@ export function useReviewSwipeDeck() {
         return false;
       }
     }
+    const tagOperations = getReviewUndoTagOperations(
+      pendingEntry.restore.tags ?? [],
+    );
+    const tagAvailability = getTagAvailability(
+      tagOperations,
+      pendingEntry.fileId,
+    );
+    if (tagAvailability.status === "unavailable") {
+      notifyFileOperationUnavailable(tagAvailability);
+      return false;
+    }
     if (reverseOperation) {
       const result = executeFileOperation(
         reverseOperation,
@@ -295,24 +302,7 @@ export function useReviewSwipeDeck() {
         );
       }
 
-      // Reverse tag actions that changed state
-      if (canEditTags) {
-        const tagUpdates: Array<FileTagUpdate> = [];
-        for (const tag of restore.tags ?? []) {
-          if (!validLocalTagServiceKeys.has(tag.serviceKey)) continue;
-          tagUpdates.push({
-            serviceKey: tag.serviceKey,
-            tag: tag.tag,
-            action: getReverseContentUpdateAction(tag.actionType),
-          });
-        }
-        if (tagUpdates.length > 0) {
-          updateTags({
-            file_id: lastEntry.fileId,
-            changes: tagUpdates,
-          });
-        }
-      }
+      executeTags(tagOperations, lastEntry.fileId);
     }
     return !!lastEntry;
   }, [
@@ -322,9 +312,8 @@ export function useReviewSwipeDeck() {
     executeFileOperation,
     executeRating,
     getRatingAvailability,
-    updateTags,
-    canEditTags,
-    validLocalTagServiceKeys,
+    executeTags,
+    getTagAvailability,
   ]);
 
   // Handle exit animation complete - remove card from exiting list
@@ -375,10 +364,7 @@ export function useReviewSwipeDeck() {
       const tagsRestore = executeSecondaryTagActions(
         binding.secondaryActions ?? [],
         currentFileId,
-        currentMetadata,
-        validLocalTagServiceKeys,
-        canEditTags,
-        updateTags,
+        executeTags,
       );
 
       // Record the action in history (always record, even if unchanged)
@@ -404,9 +390,7 @@ export function useReviewSwipeDeck() {
       recordAction,
       executeFileOperation,
       executeRating,
-      updateTags,
-      validLocalTagServiceKeys,
-      canEditTags,
+      executeTags,
       queryClient,
       reviewSources,
       hideFilteredFiles,

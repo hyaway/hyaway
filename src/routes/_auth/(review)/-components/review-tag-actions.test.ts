@@ -1,305 +1,89 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   executeSecondaryTagActions,
-  getReverseContentUpdateAction,
+  getReviewUndoTagOperations,
 } from "./review-tag-actions";
-import type {
-  FileMetadata,
-  UpdateFileTagsOptions,
-} from "@/integrations/hydrus-api/models";
+import type { FileTagBatchExecutor } from "@/lib/file-tag-operations";
 import type { ValidSecondarySwipeAction } from "@/stores/review-settings-store";
-import {
-  ContentUpdateAction,
-  TagStatus,
-} from "@/integrations/hydrus-api/models";
 
-const addReviewedAction = {
-  id: "tag-add-reviewed-1",
+const add = {
+  id: "add",
   actionType: "tag",
   type: "add",
-  serviceKey: "localTags",
+  serviceKey: "local",
   tag: "reviewed",
 } satisfies ValidSecondarySwipeAction;
-
-const addExistingAction = {
-  id: "tag-add-existing-1",
-  actionType: "tag",
-  type: "add",
-  serviceKey: "localTags",
-  tag: "series:example",
-} satisfies ValidSecondarySwipeAction;
-
-const removeExistingAction = {
-  id: "tag-remove-existing-1",
+const remove = {
+  id: "remove",
   actionType: "tag",
   type: "remove",
-  serviceKey: "localTags",
-  tag: "series:example",
+  serviceKey: "local",
+  tag: "old",
 } satisfies ValidSecondarySwipeAction;
-
-const removeAbsentAction = {
-  id: "tag-remove-absent-1",
-  actionType: "tag",
-  type: "remove",
-  serviceKey: "localTags",
-  tag: "missing",
-} satisfies ValidSecondarySwipeAction;
-
-const missingServiceAction = {
-  id: "tag-add-missing-service-1",
-  actionType: "tag",
-  type: "add",
-  serviceKey: "missingTags",
-  tag: "reviewed",
-} satisfies ValidSecondarySwipeAction;
-
-const ratingAction = {
-  id: "rating-like-1",
+const rating = {
+  id: "rating",
   actionType: "rating",
   type: "setLike",
   serviceKey: "favorite",
   value: true,
 } satisfies ValidSecondarySwipeAction;
 
-function metadata(currentTags?: Array<string>): FileMetadata {
-  return {
-    file_id: 123,
-    tags:
-      currentTags == null
-        ? undefined
-        : {
-            localTags: {
-              display_tags: {},
-              storage_tags: {
-                [TagStatus.CURRENT]: currentTags,
-              },
-            },
-          },
-  } as FileMetadata;
-}
-
-describe("executeSecondaryTagActions", () => {
-  it("executes add actions when the tag is absent", () => {
-    const updateTags = vi.fn<(args: UpdateFileTagsOptions) => void>();
-
-    const restoreEntries = executeSecondaryTagActions(
-      [addReviewedAction],
-      123,
-      metadata(["series:example"]),
-      new Set(["localTags"]),
-      true,
-      updateTags,
-    );
-
-    expect(restoreEntries).toEqual([
+test("translates bindings to one batch and captures only known prior states", () => {
+  const execute = vi.fn<FileTagBatchExecutor>().mockReturnValue({
+    status: "dispatched",
+    completion: Promise.resolve({ status: "succeeded" }),
+    changes: [
       {
-        serviceKey: "localTags",
-        tag: "reviewed",
-        actionType: "add",
-      },
-    ]);
-    expect(updateTags).toHaveBeenCalledWith({
-      file_id: 123,
-      changes: [
-        {
-          serviceKey: "localTags",
-          tag: "reviewed",
-          action: ContentUpdateAction.ADD,
-        },
-      ],
-    });
-  });
-
-  it("skips add actions when the tag already exists", () => {
-    const updateTags = vi.fn<(args: UpdateFileTagsOptions) => void>();
-
-    const restoreEntries = executeSecondaryTagActions(
-      [addExistingAction],
-      123,
-      metadata(["series:example"]),
-      new Set(["localTags"]),
-      true,
-      updateTags,
-    );
-
-    expect(restoreEntries).toEqual([]);
-    expect(updateTags).not.toHaveBeenCalled();
-  });
-
-  it("executes remove actions when the tag exists", () => {
-    const updateTags = vi.fn<(args: UpdateFileTagsOptions) => void>();
-
-    const restoreEntries = executeSecondaryTagActions(
-      [removeExistingAction],
-      123,
-      metadata(["series:example", "reviewed"]),
-      new Set(["localTags"]),
-      true,
-      updateTags,
-    );
-
-    expect(restoreEntries).toEqual([
-      {
-        serviceKey: "localTags",
-        tag: "series:example",
-        actionType: "remove",
-      },
-    ]);
-    expect(updateTags).toHaveBeenCalledWith({
-      file_id: 123,
-      changes: [
-        {
-          serviceKey: "localTags",
-          tag: "series:example",
-          action: ContentUpdateAction.DELETE,
-        },
-      ],
-    });
-  });
-
-  it("skips remove actions when the tag is absent", () => {
-    const updateTags = vi.fn<(args: UpdateFileTagsOptions) => void>();
-
-    const restoreEntries = executeSecondaryTagActions(
-      [removeAbsentAction],
-      123,
-      metadata(["series:example"]),
-      new Set(["localTags"]),
-      true,
-      updateTags,
-    );
-
-    expect(restoreEntries).toEqual([]);
-    expect(updateTags).not.toHaveBeenCalled();
-  });
-
-  it("skips tag actions when tag editing is unavailable", () => {
-    const updateTags = vi.fn<(args: UpdateFileTagsOptions) => void>();
-
-    const restoreEntries = executeSecondaryTagActions(
-      [addReviewedAction],
-      123,
-      metadata(["series:example"]),
-      new Set(["localTags"]),
-      false,
-      updateTags,
-    );
-
-    expect(restoreEntries).toEqual([]);
-    expect(updateTags).not.toHaveBeenCalled();
-  });
-
-  it("skips tag actions when metadata is unavailable", () => {
-    const updateTags = vi.fn<(args: UpdateFileTagsOptions) => void>();
-
-    const restoreEntries = executeSecondaryTagActions(
-      [addReviewedAction],
-      123,
-      undefined,
-      new Set(["localTags"]),
-      true,
-      updateTags,
-    );
-
-    expect(restoreEntries).toEqual([]);
-    expect(updateTags).not.toHaveBeenCalled();
-  });
-
-  it("skips tag actions for unavailable services", () => {
-    const updateTags = vi.fn<(args: UpdateFileTagsOptions) => void>();
-
-    const restoreEntries = executeSecondaryTagActions(
-      [missingServiceAction],
-      123,
-      metadata(["series:example"]),
-      new Set(["localTags"]),
-      true,
-      updateTags,
-    );
-
-    expect(restoreEntries).toEqual([]);
-    expect(updateTags).not.toHaveBeenCalled();
-  });
-
-  it("ignores non-tag secondary actions", () => {
-    const updateTags = vi.fn<(args: UpdateFileTagsOptions) => void>();
-
-    const restoreEntries = executeSecondaryTagActions(
-      [ratingAction],
-      123,
-      metadata(["series:example"]),
-      new Set(["localTags"]),
-      true,
-      updateTags,
-    );
-
-    expect(restoreEntries).toEqual([]);
-    expect(updateTags).not.toHaveBeenCalled();
-  });
-
-  it("records only changed tag actions in mixed batches", () => {
-    const updateTags = vi.fn<(args: UpdateFileTagsOptions) => void>();
-
-    const restoreEntries = executeSecondaryTagActions(
-      [
-        addReviewedAction,
-        addExistingAction,
-        removeExistingAction,
-        removeAbsentAction,
-        missingServiceAction,
-        ratingAction,
-      ],
-      123,
-      metadata(["series:example"]),
-      new Set(["localTags"]),
-      true,
-      updateTags,
-    );
-
-    expect(restoreEntries).toEqual([
-      {
-        serviceKey: "localTags",
-        tag: "reviewed",
-        actionType: "add",
+        operation: { type: "add", serviceKey: "local", tag: "reviewed" },
+        previousHasTag: false,
       },
       {
-        serviceKey: "localTags",
-        tag: "series:example",
-        actionType: "remove",
+        operation: { type: "remove", serviceKey: "local", tag: "old" },
+        previousHasTag: undefined,
       },
-    ]);
-    expect(updateTags).toHaveBeenCalledTimes(1);
-    expect(updateTags).toHaveBeenCalledWith({
-      file_id: 123,
-      changes: [
-        {
-          serviceKey: "localTags",
-          tag: "reviewed",
-          action: ContentUpdateAction.ADD,
-        },
-        {
-          serviceKey: "localTags",
-          tag: "series:example",
-          action: ContentUpdateAction.DELETE,
-        },
-      ],
-    });
+    ],
   });
+  expect(
+    executeSecondaryTagActions([add, rating, remove], 42, execute),
+  ).toEqual([{ serviceKey: "local", tag: "reviewed", actionType: "add" }]);
+  expect(execute).toHaveBeenCalledExactlyOnceWith(
+    [
+      { type: "add", serviceKey: "local", tag: "reviewed" },
+      { type: "remove", serviceKey: "local", tag: "old" },
+    ],
+    42,
+  );
 });
 
-describe("getReverseContentUpdateAction", () => {
-  it("maps add tag actions to delete updates", () => {
-    expect(getReverseContentUpdateAction("add")).toBe(
-      ContentUpdateAction.DELETE,
-    );
-  });
+test.each([
+  { status: "unchanged" as const },
+  {
+    status: "unavailable" as const,
+    reason: "pending" as const,
+    message: "Pending",
+  },
+])("does not capture inverses for %j", (result) => {
+  const execute = vi.fn<FileTagBatchExecutor>().mockReturnValue(result);
+  expect(executeSecondaryTagActions([add], 42, execute)).toEqual([]);
+});
 
-  it("maps remove tag actions to add updates", () => {
-    expect(getReverseContentUpdateAction("remove")).toBe(
-      ContentUpdateAction.ADD,
-    );
-  });
+test("does not invoke tag execution for rating-only bindings", () => {
+  const execute = vi.fn<FileTagBatchExecutor>();
+  expect(executeSecondaryTagActions([rating], 42, execute)).toEqual([]);
+  expect(execute).not.toHaveBeenCalled();
+});
+
+test("Undo translates stored actions to explicit inverses", () => {
+  expect(
+    getReviewUndoTagOperations([
+      { actionType: "add", serviceKey: "local", tag: "reviewed" },
+      { actionType: "remove", serviceKey: "local", tag: "old" },
+    ]),
+  ).toEqual([
+    { type: "remove", serviceKey: "local", tag: "reviewed" },
+    { type: "add", serviceKey: "local", tag: "old" },
+  ]);
 });

@@ -170,7 +170,7 @@ export function getTagActionStateChange(
       return { hasTag, changed: hasTag };
     default:
       action satisfies never;
-      return { hasTag, changed: false };
+      throw new Error("Unhandled tag content update action.");
   }
 }
 
@@ -204,7 +204,7 @@ export function applyStorageTagChange(
       break;
     default:
       action satisfies never;
-      return metadata;
+      throw new Error("Unhandled tag content update action.");
   }
 
   return {
@@ -252,8 +252,13 @@ export const useUpdateFileTagsMutation = () => {
         });
       }
 
-      updateFileMetadataCaches(queryClient, fileIds, (metadata) =>
-        variables.changes.reduce(
+      const previous = new Map<
+        number,
+        Readonly<Partial<NonNullable<FileMetadata["tags"]>>>
+      >();
+      updateFileMetadataCaches(queryClient, fileIds, (metadata) => {
+        if (metadata.tags === undefined) return metadata;
+        const next = variables.changes.reduce(
           (nextMetadata, tagUpdate) =>
             applyStorageTagChange(
               nextMetadata,
@@ -262,7 +267,82 @@ export const useUpdateFileTagsMutation = () => {
               tagUpdate.action,
             ),
           metadata,
-        ),
+        );
+        if (next !== metadata && !previous.has(metadata.file_id)) {
+          previous.set(metadata.file_id, metadata.tags);
+        }
+        return next;
+      });
+      return { previous };
+    },
+    onError: (_error, variables, context) => {
+      if (!context?.previous) return;
+      updateFileMetadataCaches(
+        queryClient,
+        [...context.previous.keys()],
+        (metadata) => {
+          const previous = context.previous.get(metadata.file_id);
+          if (!previous) return metadata;
+          let next = metadata;
+          for (const change of variables.changes) {
+            const current = getCurrentStorageTags(next, change.serviceKey);
+            const original =
+              previous[change.serviceKey]?.storage_tags[TagStatus.CURRENT] ??
+              [];
+            const wasPresent = original.includes(change.tag);
+            const expected = change.action === ContentUpdateAction.ADD;
+            if (
+              current.includes(change.tag) !== expected ||
+              wasPresent === expected
+            )
+              continue;
+            next = applyStorageTagChange(
+              next,
+              change.serviceKey,
+              change.tag,
+              wasPresent ? ContentUpdateAction.ADD : ContentUpdateAction.DELETE,
+            );
+          }
+          if (next === metadata) return metadata;
+          const tags = { ...next.tags };
+          for (const { serviceKey } of variables.changes) {
+            if (!Object.hasOwn(tags, serviceKey)) continue;
+            const service = tags[serviceKey];
+            const oldService = previous[serviceKey];
+            const current = service.storage_tags[TagStatus.CURRENT] ?? [];
+            if (oldService) {
+              const original = oldService.storage_tags[TagStatus.CURRENT] ?? [];
+              const ordered = [
+                ...original.filter((tag) => current.includes(tag)),
+                ...current.filter((tag) => !original.includes(tag)),
+              ];
+              const storageTags: typeof service.storage_tags = {
+                ...service.storage_tags,
+                [TagStatus.CURRENT]: ordered,
+              };
+              if (
+                ordered.length === 0 &&
+                oldService.storage_tags[TagStatus.CURRENT] === undefined
+              ) {
+                delete storageTags[TagStatus.CURRENT];
+              }
+              tags[serviceKey] = { ...service, storage_tags: storageTags };
+            } else if (
+              Object.values(service.storage_tags).every(
+                (values) => values.length === 0,
+              ) &&
+              Object.values(service.display_tags).every(
+                (values) => values.length === 0,
+              )
+            ) {
+              delete tags[serviceKey];
+            }
+          }
+          return {
+            ...next,
+            tags,
+          };
+        },
       );
     },
     onSuccess: () => {

@@ -2,93 +2,65 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { TagRestoreEntry } from "@/stores/review-queue-store";
+import type { ValidSecondarySwipeAction } from "@/stores/review-settings-store";
 import type {
-  TagSwipeActionType,
-  ValidSecondarySwipeAction,
-} from "@/stores/review-settings-store";
-import type {
-  FileMetadata,
-  FileTagUpdate,
-  UpdateFileTagsOptions,
-} from "@/integrations/hydrus-api/models";
-import { ContentUpdateAction } from "@/integrations/hydrus-api/models";
-import { getTagActionStateChange } from "@/integrations/hydrus-api/queries/tags";
+  FileTagBatchExecutor,
+  FileTagOperation,
+} from "@/lib/file-tag-operations";
 
-/** Mutation function signature for tag operations */
-type TagMutate = (args: UpdateFileTagsOptions) => void;
-
-function assertNever(value: never): never {
-  throw new Error(`Unhandled tag action type: ${String(value)}`);
-}
-
-function getContentUpdateAction(actionType: TagSwipeActionType) {
-  switch (actionType) {
-    case "add":
-      return ContentUpdateAction.ADD;
-    case "remove":
-      return ContentUpdateAction.DELETE;
-    default:
-      actionType satisfies never;
-      return assertNever(actionType);
-  }
-}
-
-export function getReverseContentUpdateAction(actionType: TagSwipeActionType) {
-  switch (actionType) {
-    case "add":
-      return ContentUpdateAction.DELETE;
-    case "remove":
-      return ContentUpdateAction.ADD;
-    default:
-      actionType satisfies never;
-      return assertNever(actionType);
-  }
+export function getReviewUndoTagOperations(
+  entries: ReadonlyArray<TagRestoreEntry>,
+): Array<FileTagOperation> {
+  return entries.map((entry) => {
+    switch (entry.actionType) {
+      case "add":
+        return { type: "remove", serviceKey: entry.serviceKey, tag: entry.tag };
+      case "remove":
+        return { type: "add", serviceKey: entry.serviceKey, tag: entry.tag };
+      default:
+        entry.actionType satisfies never;
+        throw new Error("Unhandled Review tag action.");
+    }
+  });
 }
 
 export function executeSecondaryTagActions(
   secondaryActions: Array<ValidSecondarySwipeAction>,
   fileId: number,
-  metadata: FileMetadata | undefined,
-  validLocalTagServiceKeys: Set<string>,
-  canEditTags: boolean,
-  updateTags: TagMutate,
+  execute: FileTagBatchExecutor,
 ): Array<TagRestoreEntry> {
-  const restoreEntries: Array<TagRestoreEntry> = [];
-  const tagUpdates: Array<FileTagUpdate> = [];
-  if (!canEditTags || !metadata) return restoreEntries;
-
-  for (const action of secondaryActions) {
-    if (action.actionType !== "tag") continue;
-
-    if (!validLocalTagServiceKeys.has(action.serviceKey)) continue;
-
-    const contentAction = getContentUpdateAction(action.type);
-    const { changed } = getTagActionStateChange(
-      metadata,
-      action.serviceKey,
-      action.tag,
-      contentAction,
-    );
-    if (!changed) continue;
-
-    restoreEntries.push({
-      serviceKey: action.serviceKey,
-      tag: action.tag,
-      actionType: action.type,
-    });
-    tagUpdates.push({
-      serviceKey: action.serviceKey,
-      tag: action.tag,
-      action: contentAction,
-    });
+  const operations: Array<FileTagOperation> = secondaryActions.flatMap(
+    (action) =>
+      action.actionType === "tag"
+        ? [
+            {
+              type: action.type,
+              serviceKey: action.serviceKey,
+              tag: action.tag,
+            },
+          ]
+        : [],
+  );
+  if (operations.length === 0) return [];
+  const result = execute(operations, fileId);
+  switch (result.status) {
+    case "unchanged":
+    case "unavailable":
+      return [];
+    case "dispatched":
+      return result.changes.flatMap(({ operation, previousHasTag }) =>
+        previousHasTag === undefined
+          ? []
+          : [
+              {
+                serviceKey: operation.serviceKey,
+                tag: operation.tag,
+                actionType: operation.type,
+              },
+            ],
+      );
+    default:
+      result satisfies never;
+      throw new Error("Unhandled tag execution result.");
   }
-
-  if (tagUpdates.length > 0) {
-    updateTags({
-      file_id: fileId,
-      changes: tagUpdates,
-    });
-  }
-
-  return restoreEntries;
 }
