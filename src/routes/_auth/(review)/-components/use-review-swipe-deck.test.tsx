@@ -22,7 +22,7 @@ import type {
   RatingValue,
 } from "@/integrations/hydrus-api/models";
 import type { ValidRatingSecondarySwipeAction } from "@/stores/review-settings-store";
-import * as RatingOperations from "@/hooks/use-file-rating-operations";
+import * as RatingOperations from "@/hooks/use-file-rating-actions";
 import {
   ContentUpdateAction,
   Permission,
@@ -820,15 +820,15 @@ test("Undo does not reverse Archive or pop history while a rating restore is pen
 });
 
 test("Undo reports a refused rating preflight without calling execution just for feedback", async () => {
-  const useActualRatingOperations = RatingOperations.useFileRatingOperations;
+  const useActualRatingOperations = RatingOperations.useFileRatingActions;
   const execute =
-    vi.fn<ReturnType<typeof useActualRatingOperations>["execute"]>();
+    vi.fn<ReturnType<typeof useActualRatingOperations>["setRating"]>();
   const hookSpy = vi
-    .spyOn(RatingOperations, "useFileRatingOperations")
-    .mockImplementation(function useObservedRatingOperations(reader) {
-      const operations = useActualRatingOperations(reader);
-      execute.mockImplementation(operations.execute);
-      return { ...operations, execute };
+    .spyOn(RatingOperations, "useFileRatingActions")
+    .mockImplementation(function useObservedRatingOperations() {
+      const operations = useActualRatingOperations();
+      execute.mockImplementation(operations.setRating);
+      return { ...operations, setRating: execute };
     });
   try {
     configureFavourite({ favorite: false });
@@ -895,7 +895,7 @@ test("Review batches changed tags, advances immediately, and restores them throu
   expect(mocks.unarchive).not.toHaveBeenCalled();
   expect(renderHook(useReviewQueueHistory).result.current).toHaveLength(1);
   expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
-    "A tag operation is already in progress for this file, service, and tag.",
+    "A tag operation is already in progress for this file.",
   );
   await act(() => request.resolve());
   await act(() => expect(result.current.performUndo()).toBe(true));

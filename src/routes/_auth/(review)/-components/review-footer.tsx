@@ -34,7 +34,6 @@ import { useCanEditFileRatings } from "@/integrations/hydrus-api/queries/ratings
 import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
 import { useCanEditFileTags } from "@/integrations/hydrus-api/queries/tags";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
-import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useFileActions } from "@/hooks/use-file-actions";
 import { FooterPortal } from "@/components/app-shell/footer-portal";
 import {
@@ -269,7 +268,6 @@ function ReviewMoreActionsMenu() {
       mime: "",
     },
     {
-      readMetadata: getCachedSingleFileMetadata,
       includeOpen: true,
       includeExternal: true,
       includeThumbnail: true,

@@ -62,9 +62,8 @@ describe("Review rating composition", () => {
     "translates %j without implementing rating semantics",
     (action, operation) => {
       const execute = vi.fn<RatingExecutor>().mockReturnValue({
-        status: "dispatched",
+        value: 4,
         previousValue: 2,
-        completion: Promise.resolve({ status: "succeeded" }),
       });
       expect(executeSecondaryRatingActions([action], 42, execute)).toEqual([
         {
@@ -87,16 +86,11 @@ describe("Review rating composition", () => {
     } satisfies ValidSecondarySwipeAction;
     const execute = vi
       .fn<RatingExecutor>()
-      .mockReturnValueOnce({ status: "unchanged" })
+      .mockReturnValueOnce(undefined)
+      .mockReturnValueOnce(undefined)
       .mockReturnValueOnce({
-        status: "unavailable",
-        reason: "missing-permission",
-        message: "No permission",
-      })
-      .mockReturnValueOnce({
-        status: "dispatched",
+        value: true,
         previousValue: undefined,
-        completion: Promise.resolve({ status: "succeeded" }),
       });
     for (let i = 0; i < 3; i++) {
       expect(executeSecondaryRatingActions([action], 42, execute)).toEqual([]);

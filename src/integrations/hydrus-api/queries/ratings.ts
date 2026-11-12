@@ -8,6 +8,7 @@ import { useHasPermission } from "./access";
 import { updateFileMetadataCaches } from "./file-metadata-cache";
 import type { FileMetadata, RatingValue, SetRatingOptions } from "../models";
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 
 export const useCanEditFileRatings = () =>
   useHasPermission(Permission.EDIT_FILE_RATINGS);
@@ -97,6 +98,7 @@ export const useSetRatingMutation = () => {
       return { previous };
     },
     onError: (_error, variables, context) => {
+      notifyFileOperationFailure("Could not set file rating", _error);
       if (!context?.previous) return;
       updateFileMetadataCaches(
         queryClient,

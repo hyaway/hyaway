@@ -33,7 +33,7 @@ import type {
 import type { FileMetadata, FileViewingStatistics } from "../models";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import type { FileManagementOperation } from "@/lib/file-management-operations";
-import type { FileViewingStatisticsOperation } from "@/lib/file-viewing-statistics-operations";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 
 const METADATA_BATCH_SIZE = 256;
 const LOAD_ALL_METADATA_BATCH_SIZE = 1024;
@@ -192,6 +192,8 @@ export const useDeleteFilesMutation = () => {
       });
     },
     mutationKey: FILE_MANAGEMENT_MUTATION_KEYS.trash,
+    onError: (error) =>
+      notifyFileOperationFailure("Could not trash file", error),
   });
 };
 
@@ -216,6 +218,8 @@ export const useUndeleteFilesMutation = () => {
       });
     },
     mutationKey: FILE_MANAGEMENT_MUTATION_KEYS.untrash,
+    onError: (error) =>
+      notifyFileOperationFailure("Could not restore file from trash", error),
   });
 };
 
@@ -244,6 +248,8 @@ export const useArchiveFilesMutation = () => {
       });
     },
     mutationKey: FILE_MANAGEMENT_MUTATION_KEYS.archive,
+    onError: (error) =>
+      notifyFileOperationFailure("Could not archive file", error),
   });
 };
 
@@ -272,6 +278,8 @@ export const useUnarchiveFilesMutation = () => {
       });
     },
     mutationKey: FILE_MANAGEMENT_MUTATION_KEYS.unarchive,
+    onError: (error) =>
+      notifyFileOperationFailure("Could not unarchive file", error),
   });
 };
 
@@ -282,10 +290,7 @@ export const useUnarchiveFilesMutation = () => {
 export const FILE_VIEWING_STATISTICS_MUTATION_KEYS = {
   clearViews: ["clearFileViews"],
   clearViewtime: ["clearFileViewtime"],
-} as const satisfies Record<
-  FileViewingStatisticsOperation,
-  ReadonlyArray<string>
->;
+} as const;
 
 /** Updates matching viewing stats while preserving unchanged stat references. */
 const updateFileViewingStatistic = (
@@ -346,6 +351,8 @@ export const useClearFileViewtimeMutation = () => {
       });
     },
     mutationKey: FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViewtime,
+    onError: (error) =>
+      notifyFileOperationFailure("Could not clear file viewtime", error),
   });
 };
 
@@ -386,6 +393,8 @@ export const useClearFileViewsMutation = () => {
       });
     },
     mutationKey: FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViews,
+    onError: (error) =>
+      notifyFileOperationFailure("Could not clear file views", error),
   });
 };
 

@@ -37,23 +37,13 @@ export function executeSecondaryRatingActions(
         action satisfies never;
         throw new Error("Unhandled secondary rating action.");
     }
-    const result = execute(operation, fileId);
-    switch (result.status) {
-      case "dispatched":
-        if (result.previousValue !== undefined) {
-          restoreEntries.push({
-            serviceKey: action.serviceKey,
-            actionType: action.type,
-            previousValue: result.previousValue,
-          });
-        }
-        break;
-      case "unchanged":
-      case "unavailable":
-        break;
-      default:
-        result satisfies never;
-        throw new Error("Unhandled rating execution result.");
+    const change = execute(operation, fileId);
+    if (change?.previousValue !== undefined) {
+      restoreEntries.push({
+        serviceKey: action.serviceKey,
+        actionType: action.type,
+        previousValue: change.previousValue,
+      });
     }
   }
   return restoreEntries;

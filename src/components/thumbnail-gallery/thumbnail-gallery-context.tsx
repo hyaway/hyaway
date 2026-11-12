@@ -5,7 +5,7 @@ import { createContext, useContext, useMemo } from "react";
 import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import type { WatchHistoryEntry } from "@/stores/watch-history-store";
-import type { FileManagementMetadataReader } from "@/hooks/use-file-management-operations";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import {
   getCachedInfiniteFileMetadata,
   getInfiniteFileMetadataQueryKey,
@@ -23,7 +23,7 @@ export type ThumbnailInfoMode =
   "filesize" | "views" | "viewtime" | "lastViewedLocal" | "lastViewedRemote";
 
 interface ThumbnailGalleryItemContextValue {
-  readMetadata: FileManagementMetadataReader;
+  readMetadata: FileMetadataReader;
   /** What to show in the info slot (default: 'filesize') */
   infoMode: ThumbnailInfoMode;
   /** Local watch history entries for looking up lastViewedLocal */
@@ -48,7 +48,7 @@ const ThumbnailGalleryItemContext =
 
 interface ThumbnailGalleryItemContextRootProps {
   children: React.ReactNode;
-  readMetadata: FileManagementMetadataReader;
+  readMetadata: FileMetadataReader;
   /** What to show in the info slot (default: 'filesize') */
   infoMode?: ThumbnailInfoMode;
   /** Local watch history entries for looking up lastViewedLocal */
@@ -100,7 +100,7 @@ export function ThumbnailGalleryRoot({
   infoMode,
   localHistoryEntries,
 }: ThumbnailGalleryRootProps) {
-  const readMetadata = useMemo<FileManagementMetadataReader>(() => {
+  const readMetadata = useMemo<FileMetadataReader>(() => {
     const key = getInfiniteFileMetadataQueryKey(model.state.sourceFileIds);
     return (queryClient, fileId) =>
       getCachedInfiniteFileMetadata(queryClient, fileId, key);

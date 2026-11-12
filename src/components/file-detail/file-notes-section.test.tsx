@@ -191,6 +191,33 @@ test("save failures stay inline and retain the draft", async () => {
   expect(mocks.error).not.toHaveBeenCalled();
 });
 
+test("repeated rename submissions are guarded before the editor rerenders", async () => {
+  let release: ((response: SetNotesResponse) => void) | undefined;
+  mocks.save.mockReturnValueOnce(
+    new Promise<SetNotesResponse>((resolve) => {
+      release = resolve;
+    }),
+  );
+  setup();
+  await editOriginal();
+  fireEvent.change(screen.getByLabelText("Name"), {
+    target: { value: "renamed" },
+  });
+  submit();
+  submit();
+  await screen.findByText(
+    "A note operation is already in progress for this file and note name.",
+  );
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  await act(() => {
+    if (!release) throw new Error("Missing resolver");
+    release({ version: 96, hydrus_version: 692, notes: { renamed: "before" } });
+  });
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: "Save note" })).toBeNull(),
+  );
+});
+
 test("partial rename failures keep the editor and display both saved and old names", async () => {
   mocks.remove.mockRejectedValueOnce(new Error("Deletion rejected"));
   setup();

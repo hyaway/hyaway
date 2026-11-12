@@ -20,12 +20,14 @@ const mocks = vi.hoisted(() => {
     services: new Array<[string, RatingServiceInfo]>(),
     execute: vi.fn<RatingExecutor>(),
     mount: vi.fn(),
+    error: vi.fn(),
   };
 });
-vi.mock("@/hooks/use-file-rating-operations", () => ({
-  useFileRatingOperations: () => {
+vi.mock("sonner", () => ({ toast: { error: mocks.error } }));
+vi.mock("@/hooks/use-file-rating-actions", () => ({
+  useFileRatingActions: () => {
     mocks.mount();
-    return { execute: mocks.execute, isPending: () => false };
+    return { setRating: mocks.execute, isPending: () => false };
   },
 }));
 vi.mock("@/integrations/hydrus-api/queries/use-rating-services", () => ({
@@ -119,7 +121,7 @@ const services = {
 } satisfies Record<string, RatingServiceInfo>;
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.execute.mockReturnValue({ status: "unchanged" });
+  mocks.execute.mockReturnValue(undefined);
   mocks.metadata = {
     file_id: 42,
     ratings: { favorite: true, stars: 2, count: 3 },

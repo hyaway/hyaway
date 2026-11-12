@@ -17,8 +17,7 @@ import {
 } from "@/integrations/hydrus-api/models";
 import { SectionHeading } from "@/components/page-shell/section-heading";
 import { useRatingsToShow } from "@/hooks/use-ratings-to-show";
-import { useFileRatingOperations } from "@/hooks/use-file-rating-operations";
-import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import { useFileRatingActions } from "@/hooks/use-file-rating-actions";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
@@ -41,7 +40,7 @@ interface FileRatingsSectionProps {
 }
 
 export function FileRatingsSection({ data }: FileRatingsSectionProps) {
-  const operations = useFileRatingOperations(getCachedSingleFileMetadata);
+  const operations = useFileRatingActions();
   const { ratingServices, isLoading: servicesLoading } = useRatingServices();
   const ratingsToShow = useRatingsToShow(data);
   const readOnlyServiceKeys = useReadOnlyRatingServiceKeys();
@@ -102,7 +101,7 @@ interface RatingControlProps {
   serviceKey: string;
   service: RatingServiceInfo;
   fileId: number;
-  operations: ReturnType<typeof useFileRatingOperations>;
+  operations: ReturnType<typeof useFileRatingActions>;
   currentRating: RatingValue;
   disabled?: boolean;
   readOnly?: boolean;
@@ -128,7 +127,7 @@ function RatingControl({
   const handleSetRating = (rating: RatingValue) => {
     if (disabled || readOnly) return;
 
-    operations.execute({ type: "set", serviceKey, value: rating }, fileId);
+    operations.setRating({ type: "set", serviceKey, value: rating }, fileId);
   };
 
   const iconColors = isIncDecRatingService(service)
@@ -225,7 +224,10 @@ function RatingControl({
           <IncDecRatingControl
             value={currentRating as number}
             onAdjust={(delta) =>
-              operations.execute({ type: "adjust", serviceKey, delta }, fileId)
+              operations.setRating(
+                { type: "adjust", serviceKey, delta },
+                fileId,
+              )
             }
             disabled={disabled || isPending}
             service={service}

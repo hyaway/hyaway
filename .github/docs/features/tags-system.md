@@ -131,55 +131,19 @@ useNamespaceColors() → color from client options
 TagBadge renders with --badge-overlay CSS variable
 ```
 
-## Shared file-tag operations
+## File-tag changes
 
-[`file-tag-operations.ts`](../../../src/lib/file-tag-operations.ts) defines explicit
-`add` and `remove` requests containing a service key and tag. These affect a
-file's **current storage mappings**, not its display tags or the global list
-of favourite tags. Only local tag services are supported; repository petitions
-and pending-tag workflows are not introduced.
+File edits use useUpdateFileTagsMutation directly. Review's tag adapter translates
+validated bindings into one native batch, compares current storage mappings
+(not display tags), and captures known prior membership for Undo. Unknown tag
+metadata permits explicit Add/Remove requests but never fabricates an inverse.
+Global favourite tags and tag-search actions remain separate.
 
-[`useFileTagOperations`](../../../src/hooks/use-file-tag-operations.ts) binds a
-live metadata reader at the owning surface, matching management and ratings:
-
-```ts
-const tags = useFileTagOperations(getCachedSingleFileMetadata);
-tags.execute({ type: "add", serviceKey: "local", tag: "reviewed" }, 42);
-```
-
-Availability and execution read current source data at call time, not a
-render-time snapshot. The executor checks file identity, nonempty tag/service,
-Edit Tags permission, service loading/failure/type, and pending edits to the same
-file/service/tag. Other tags, services, files, and operation families remain
-independent. Pending checks include numeric-ID batch requests and survive
-executor unmounts without a controller-owned lock.
-
-Known matching membership returns `unchanged`. Missing tag metadata permits an
-explicit best-effort write, but its prior membership remains unknown; a known
-tag map missing the selected service means known-empty mappings. Execution
-returns changed operations with their prior membership plus a completion result.
-Refusals and request failures use shared feedback.
-
-`executeBatch` and `getBatchAvailability` preserve Review's existing single
-request for multiple tag edits. Batches filter unchanged edits and validate all
-requested operations before dispatch; duplicate service/tag targets are refused
-rather than relying on ambiguous ordering. The batch is not promised atomic.
-
-Review translates saved bindings to operations and records inverses only for
-dispatched edits with known prior membership. Animation, advancement, and history
-remain Review-owned and immediate. Undo translates stored tag actions to explicit
-inverses and preflights their availability before reversing the file action or
-popping history. Unavailable/pending tag inverses preserve history for a later
-manual Undo; dispatched failures notify without a recovery controller or retry
-session. Unknown forward tag state never creates a fabricated inverse.
-
-The existing tag mutation retains optimistic storage-cache updates and query
-invalidation. Failed writes roll back affected mappings only while they still
-match the attempted value, preserving unrelated tag changes. Unknown tag maps
-are left unknown until metadata is fetched, rather than optimistically creating
-a partial map that could fabricate prior state for another action.
-This is local best-effort rollback, not a
-cross-client transaction or universal Undo.
+The mutation owns optimistic updates, field-scoped rollback, error feedback, and
+metadata/search invalidation. A failed edit does not discard unrelated tag changes.
+Unknown tag maps remain unknown until fetched. Review owns advancement and history;
+Undo waits for outstanding file-tag requests and checks permission/services before
+popping history. There is no shared tag-executor protocol or recovery controller.
 
 ## Settings
 

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, useMotionValue } from "motion/react";
+import { toast } from "sonner";
 import { ReviewSwipeCard } from "./review-swipe-card";
 import { ReviewCardContent } from "./review-card-content";
 import { useReviewKeyboardShortcuts } from "./use-review-keyboard-shortcuts";
@@ -14,7 +15,7 @@ import {
 import { executeSecondaryRatingActions } from "./review-rating-actions";
 import {
   executeSecondaryTagActions,
-  getReviewUndoTagOperations,
+  getReviewUndoTagUpdates,
 } from "./review-tag-actions";
 import type { ReviewSwipeGrowth, SwipeDirection } from "./review-swipe-card";
 import type {
@@ -45,13 +46,17 @@ import {
   hideFileIdsInViewCaches,
 } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
-import { useFileManagementOperations } from "@/hooks/use-file-management-operations";
-import { useFileRatingOperations } from "@/hooks/use-file-rating-operations";
-import { useFileTagOperations } from "@/hooks/use-file-tag-operations";
+import { useFileManagementActions } from "@/hooks/use-file-management-actions";
+import { useFileRatingActions } from "@/hooks/use-file-rating-actions";
+import { getFileManagementChange } from "@/lib/file-management-operations";
+import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useHydrusHideFromViewOptions } from "@/integrations/hydrus-api/queries/options";
 import { useCanEditFileRatings } from "@/integrations/hydrus-api/queries/ratings";
 import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
-import { useCanEditFileTags } from "@/integrations/hydrus-api/queries/tags";
+import {
+  useCanEditFileTags,
+  useUpdateFileTagsMutation,
+} from "@/integrations/hydrus-api/queries/tags";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { getFileMetadata } from "@/integrations/hydrus-api/api-client";
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
@@ -60,7 +65,6 @@ import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { isImageProjectFile } from "@/lib/mime-utils";
-import { notifyFileOperationUnavailable } from "@/lib/file-operation-feedback";
 
 /** Current card and one full-size preview */
 const VISIBLE_CARD_COUNT = 2;
@@ -187,19 +191,17 @@ export function useReviewSwipeDeck() {
   usePrefetchFileImage(warmImageMetadata);
   const { recordAction, undo } = useReviewQueueActions();
   const queryClient = useQueryClient();
-  // Mutations — destructure to stable .mutate refs to avoid dep churn
-  const { execute: executeFileOperation } = useFileManagementOperations(
-    getCachedSingleFileMetadata,
-  );
-  const { execute: executeRating, getAvailability: getRatingAvailability } =
-    useFileRatingOperations(getCachedSingleFileMetadata);
-  const {
-    executeBatch: executeTags,
-    getBatchAvailability: getTagAvailability,
-  } = useFileTagOperations(getCachedSingleFileMetadata);
+  const { run: executeFileOperation } = useFileManagementActions();
+  const { setRating: executeRating, getError: getRatingError } =
+    useFileRatingActions();
+  const { mutate: updateTags } = useUpdateFileTagsMutation();
   const { hideFilteredFiles, hideFilteredFilesEvenWhenSkipped } =
     useHydrusHideFromViewOptions();
-  const { bindings: editableBindings } = useReviewBindings();
+  const {
+    bindings: editableBindings,
+    canEditTags,
+    validLocalTagServiceKeys,
+  } = useReviewBindings();
 
   // Current file metadata
   const { data: currentMetadata } = useGetSingleFileMetadata(
@@ -254,7 +256,7 @@ export function useReviewSwipeDeck() {
       pendingEntry.restore.fileActionDispatched,
     );
     for (const rating of pendingEntry.restore.ratings ?? []) {
-      const availability = getRatingAvailability(
+      const error = getRatingError(
         {
           type: "set",
           serviceKey: rating.serviceKey,
@@ -262,28 +264,40 @@ export function useReviewSwipeDeck() {
         },
         pendingEntry.fileId,
       );
-      if (availability.status === "unavailable") {
-        notifyFileOperationUnavailable(availability);
+      if (error) {
+        toast.error(error);
         return false;
       }
     }
-    const tagOperations = getReviewUndoTagOperations(
-      pendingEntry.restore.tags ?? [],
-    );
-    const tagAvailability = getTagAvailability(
-      tagOperations,
-      pendingEntry.fileId,
-    );
-    if (tagAvailability.status === "unavailable") {
-      notifyFileOperationUnavailable(tagAvailability);
-      return false;
+    const tagUpdates = getReviewUndoTagUpdates(pendingEntry.restore.tags ?? []);
+    if (tagUpdates.length) {
+      if (!canEditTags) {
+        toast.error("No permission to edit file tags.");
+        return false;
+      }
+      if (
+        tagUpdates.some((tag) => !validLocalTagServiceKeys.has(tag.serviceKey))
+      ) {
+        toast.error("A tag service required for Undo is unavailable.");
+        return false;
+      }
+      if (
+        queryClient.isMutating({
+          mutationKey: ["updateFileTags"],
+          predicate: (mutation) =>
+            mutationTargetsFile(mutation.state.variables, pendingEntry.fileId),
+        })
+      ) {
+        toast.error("A tag operation is already in progress for this file.");
+        return false;
+      }
     }
     if (reverseOperation) {
       const result = executeFileOperation(
         reverseOperation,
         pendingEntry.fileId,
       );
-      if (result.status === "unavailable") return false;
+      if (!result) return false;
     }
 
     const lastEntry = undo();
@@ -302,7 +316,8 @@ export function useReviewSwipeDeck() {
         );
       }
 
-      executeTags(tagOperations, lastEntry.fileId);
+      if (tagUpdates.length)
+        updateTags({ file_id: lastEntry.fileId, changes: tagUpdates });
     }
     return !!lastEntry;
   }, [
@@ -311,9 +326,11 @@ export function useReviewSwipeDeck() {
     undo,
     executeFileOperation,
     executeRating,
-    getRatingAvailability,
-    executeTags,
-    getTagAvailability,
+    getRatingError,
+    updateTags,
+    canEditTags,
+    validLocalTagServiceKeys,
+    queryClient,
   ]);
 
   // Handle exit animation complete - remove card from exiting list
@@ -341,9 +358,17 @@ export function useReviewSwipeDeck() {
 
       // Execute primary file action
       const fileState = getFileState();
+      const metadata = getCachedSingleFileMetadata(queryClient, currentFileId);
+      const permanentlyDeleted =
+        metadata?.is_deleted && metadata.is_trashed === false;
+      if (permanentlyDeleted && binding.fileAction !== "skip")
+        toast.error("This file is permanently deleted.");
       const fileResult =
-        binding.fileAction === "skip"
-          ? undefined
+        binding.fileAction === "skip" ||
+        permanentlyDeleted ||
+        getFileManagementChange(binding.fileAction, metadata ?? {}) ===
+          "unchanged"
+          ? false
           : executeFileOperation(binding.fileAction, currentFileId);
 
       if (
@@ -364,13 +389,16 @@ export function useReviewSwipeDeck() {
       const tagsRestore = executeSecondaryTagActions(
         binding.secondaryActions ?? [],
         currentFileId,
-        executeTags,
+        metadata,
+        validLocalTagServiceKeys,
+        canEditTags,
+        updateTags,
       );
 
       // Record the action in history (always record, even if unchanged)
       const restore: RestoreData = {
         fileState,
-        fileActionDispatched: fileResult?.status === "dispatched",
+        fileActionDispatched: fileResult,
         ratings: ratingsRestore.length > 0 ? ratingsRestore : undefined,
         tags: tagsRestore.length > 0 ? tagsRestore : undefined,
       };
@@ -390,7 +418,9 @@ export function useReviewSwipeDeck() {
       recordAction,
       executeFileOperation,
       executeRating,
-      executeTags,
+      updateTags,
+      validLocalTagServiceKeys,
+      canEditTags,
       queryClient,
       reviewSources,
       hideFilteredFiles,

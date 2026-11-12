@@ -11,10 +11,10 @@ import {
   IconTrash,
   IconX,
 } from "@tabler/icons-react";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { FileNoteOperation } from "@/lib/file-note-operations";
 import { SectionHeading } from "@/components/page-shell/section-heading";
 import { Button } from "@/components/ui-primitives/button";
 import {
@@ -38,12 +38,13 @@ import {
 import { Input } from "@/components/ui-primitives/input";
 import { Separator } from "@/components/ui-primitives/separator";
 import { Textarea } from "@/components/ui-primitives/textarea";
-import { useFileNoteOperations } from "@/hooks/use-file-note-operations";
-import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import {
-  notifyFileOperationFailure,
-  notifyFileOperationUnavailable,
-} from "@/lib/file-operation-feedback";
+  noteMutationFilter,
+  useDeleteFileNotesMutation,
+  useSaveFileNoteMutation,
+} from "@/integrations/hydrus-api/queries/notes";
+import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { Permission } from "@/integrations/hydrus-api/models";
 import { useNotesOpenExpanded } from "@/stores/file-viewer-settings-store";
@@ -55,7 +56,6 @@ interface FileNotesSectionProps {
 
 export function FileNotesSection({ data }: FileNotesSectionProps) {
   const [isAdding, setIsAdding] = useState(false);
-  const operations = useFileNoteOperations(getCachedSingleFileMetadata);
   const { hasPermission } = usePermissions();
   const canEditNotes = hasPermission(Permission.EDIT_FILE_NOTES);
   const notes = useMemo(() => {
@@ -93,7 +93,6 @@ export function FileNotesSection({ data }: FileNotesSectionProps) {
             key={data.file_id}
             fileId={data.file_id}
             noteNames={noteNames}
-            operations={operations}
             onCancel={() => setIsAdding(false)}
           />
         ) : null}
@@ -107,7 +106,6 @@ export function FileNotesSection({ data }: FileNotesSectionProps) {
                 content={content}
                 canEditNotes={canEditNotes}
                 noteNames={noteNames}
-                operations={operations}
               />
             ))}
           </div>
@@ -123,7 +121,6 @@ export function FileNotesSection({ data }: FileNotesSectionProps) {
 }
 
 interface FileNoteProps {
-  operations: ReturnType<typeof useFileNoteOperations>;
   fileId: number;
   name: string;
   content: string;
@@ -137,17 +134,13 @@ function FileNote({
   content,
   canEditNotes,
   noteNames,
-  operations,
 }: FileNoteProps) {
   const notesOpenExpanded = useNotesOpenExpanded();
   const [isOpen, setIsOpen] = useState(notesOpenExpanded);
   const [isEditing, setIsEditing] = useState(false);
-  const deleteOperation = { type: "delete", name } as const;
-  const deleteAvailability = operations.getAvailability(
-    deleteOperation,
-    fileId,
-  );
-  const isPending = operations.isPending(deleteOperation, fileId);
+  const { mutateAsync: deleteNote } = useDeleteFileNotesMutation();
+  const client = useQueryClient();
+  const isPending = useIsMutating(noteMutationFilter(fileId, [name])) > 0;
 
   const isLongNote = content.length > 300 || content.split("\n").length > 5;
   const previewLines = content.split("\n").slice(0, 3).join("\n");
@@ -157,25 +150,12 @@ function FileNote({
       : previewLines + (content.split("\n").length > 3 ? "…" : "");
 
   const handleDelete = async () => {
-    const result = operations.execute(deleteOperation, fileId);
-    switch (result.status) {
-      case "unavailable":
-        notifyFileOperationUnavailable(result);
-        return;
-      case "unchanged":
-        return;
-      case "dispatched": {
-        const completion = await result.completion;
-        if (completion.status === "failed")
-          notifyFileOperationFailure(
-            "Could not delete file note",
-            completion.error,
-          );
-        return;
-      }
-      default:
-        result satisfies never;
-        throw new Error("Unhandled note deletion result.");
+    if (!canEditNotes || isPending) return;
+    if (client.isMutating(noteMutationFilter(fileId, [name]))) return;
+    try {
+      await deleteNote({ file_id: fileId, note_names: [name] });
+    } catch (error) {
+      notifyFileOperationFailure("Could not delete file note", error);
     }
   };
 
@@ -184,7 +164,6 @@ function FileNote({
       <InlineNoteEditor
         fileId={fileId}
         noteNames={noteNames}
-        operations={operations}
         originalName={name}
         originalContent={content}
         onCancel={() => setIsEditing(false)}
@@ -249,12 +228,7 @@ function FileNote({
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  disabled={deleteAvailability.status === "unavailable"}
-                  title={
-                    deleteAvailability.status === "unavailable"
-                      ? deleteAvailability.message
-                      : undefined
-                  }
+                  disabled={isPending}
                   onClick={() => {
                     void handleDelete();
                   }}
@@ -273,7 +247,6 @@ function FileNote({
 }
 
 interface InlineNoteEditorProps {
-  operations: ReturnType<typeof useFileNoteOperations>;
   fileId: number;
   noteNames: Array<string>;
   onCancel: () => void;
@@ -287,7 +260,6 @@ function InlineNoteEditor({
   onCancel,
   originalName,
   originalContent = "",
-  operations,
 }: InlineNoteEditorProps) {
   const nameId = useId();
   const contentId = useId();
@@ -304,52 +276,82 @@ function InlineNoteEditor({
       mounted.current = false;
     };
   }, []);
-  const operation: FileNoteOperation = {
-    type: "save",
-    name,
-    content,
-    previousName: originalName,
-  };
-  const isPending = operations.isPending(operation, fileId);
+  const client = useQueryClient();
+  const { mutateAsync: saveNote } = useSaveFileNoteMutation();
+  const { hasPermission, isFetched } = usePermissions();
+  const isPending =
+    useIsMutating(
+      noteMutationFilter(fileId, [name.trim(), originalName ?? name.trim()]),
+    ) > 0;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setNameError(null);
     setContentError(null);
-    const result = operations.execute(operation, fileId);
-    switch (result.status) {
-      case "unavailable":
-        if (result.field === "name") setNameError(result.message);
-        else setContentError(result.message);
-        return;
-      case "unchanged":
-        onCancel();
-        return;
-      case "dispatched": {
-        const completion = await result.completion;
-        if (!mounted.current) {
-          if (completion.status === "failed")
-            notifyFileOperationFailure(
-              "Could not save file note",
-              completion.error,
-            );
-          return;
-        }
-        switch (completion.status) {
-          case "succeeded":
-            onCancel();
-            return;
-          case "failed":
-            setContentError(formatMutationError(completion.error));
-            return;
-          default:
-            completion satisfies never;
-            throw new Error("Unhandled note save completion.");
-        }
-      }
-      default:
-        result satisfies never;
-        throw new Error("Unhandled note save result.");
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      setNameError("Note name is required.");
+      return;
+    }
+    if (!content.trim()) {
+      setContentError("Note content is required.");
+      return;
+    }
+    if (!isFetched || !hasPermission(Permission.EDIT_FILE_NOTES)) {
+      setContentError("No permission to edit file notes.");
+      return;
+    }
+    const current = getCachedSingleFileMetadata(client, fileId);
+    if (!current && trimmedName !== originalName) {
+      setContentError(
+        "Load the file metadata before adding or renaming a note.",
+      );
+      return;
+    }
+    if (
+      trimmedName !== originalName &&
+      current?.notes &&
+      Object.hasOwn(current.notes, trimmedName)
+    ) {
+      setNameError("A note with this name already exists.");
+      return;
+    }
+    if (
+      originalName !== undefined &&
+      current &&
+      (!current.notes || !Object.hasOwn(current.notes, originalName))
+    ) {
+      setContentError("The note being edited no longer exists.");
+      return;
+    }
+    if (
+      trimmedName === originalName &&
+      current?.notes?.[trimmedName] === content
+    ) {
+      onCancel();
+      return;
+    }
+    if (
+      client.isMutating(
+        noteMutationFilter(fileId, [trimmedName, originalName ?? trimmedName]),
+      )
+    ) {
+      setContentError(
+        "A note operation is already in progress for this file and note name.",
+      );
+      return;
+    }
+    try {
+      await saveNote({
+        file_id: fileId,
+        name: trimmedName,
+        content,
+        previous_name: originalName,
+      });
+      if (mounted.current) onCancel();
+    } catch (error) {
+      if (mounted.current) setContentError(formatMutationError(error));
+      else notifyFileOperationFailure("Could not save file note", error);
     }
   };
 

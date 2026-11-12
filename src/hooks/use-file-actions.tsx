@@ -14,7 +14,7 @@ import {
   IconTrash,
   IconTrashOff,
 } from "@tabler/icons-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
@@ -26,16 +26,22 @@ import type {
   FileManagementOperation,
   FileManagementTarget,
 } from "@/lib/file-management-operations";
-import type { FileManagementMetadataReader } from "@/hooks/use-file-management-operations";
 
 import {
   useDownloadFileIdUrl,
   useFullFileIdUrl,
   useThumbnailUrl,
 } from "@/hooks/use-url-with-api-key";
-import { useFileManagementOperations } from "@/hooks/use-file-management-operations";
+import { useFileManagementActions } from "@/hooks/use-file-management-actions";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
-import { useFileScratchpadOperation } from "@/hooks/use-file-scratchpad-operation";
+import { useAddFilesToScratchpadMutation } from "@/integrations/hydrus-api/queries/manage-pages";
+import { useApiVersionQuery } from "@/integrations/hydrus-api/queries/access";
+import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
+import {
+  MIN_CREATE_PAGE_CLIENT_API_VERSION,
+  Permission,
+} from "@/integrations/hydrus-api/models";
+import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useScratchpadHideSentFiles } from "@/stores/scratchpad-settings-store";
 
 export interface FileAction {
@@ -96,27 +102,27 @@ const MANAGEMENT_PRESENTATION = {
 
 function useManagementActions(
   data: FileManagementTarget,
-  readMetadata: FileManagementMetadataReader,
   reviewSource?: ReviewSource | Array<ReviewSource>,
 ): Array<FileAction> {
-  const operations = useFileManagementOperations(readMetadata);
+  const actions = useFileManagementActions();
   const selected: Array<FileManagementOperation> = [
     data.is_trashed ? "untrash" : "trash",
     data.is_inbox ? "archive" : "unarchive",
   ];
 
   return selected.map((operation) => {
-    const availability = operations.getAvailability(operation, data.file_id);
+    const disabled = !actions.canManage || actions.isPending(data.file_id);
     return {
       ...MANAGEMENT_PRESENTATION[operation],
       onClick: () => {
-        operations.execute(operation, data.file_id, reviewSource);
+        actions.run(operation, data.file_id, reviewSource);
       },
-      isPending: operations.isPending(operation, data.file_id),
-      disabled: availability.status === "unavailable",
-      title:
-        availability.status === "unavailable"
-          ? availability.message
+      isPending: actions.isPending(data.file_id),
+      disabled,
+      title: !actions.canManage
+        ? "No permission to archive or trash files."
+        : disabled
+          ? "A file-management operation is already in progress for this file."
           : undefined,
     };
   });
@@ -133,23 +139,40 @@ function usePageActions({
 }): Array<FileAction> {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const scratchpad = useFileScratchpadOperation();
-  const availability = scratchpad.getAvailability(fileId);
+  const { mutateAsync: addToScratchpad } = useAddFilesToScratchpadMutation();
+  const { data: api } = useApiVersionQuery();
+  const { hasPermission, isFetched } = usePermissions();
+  const pendingFilter = {
+    mutationKey: ["addFilesToScratchpad"],
+    predicate: (mutation: { state: { variables: unknown } }) =>
+      mutationTargetsFile(mutation.state.variables, fileId),
+  };
+  const isPending = useIsMutating(pendingFilter) > 0;
+  const reason =
+    !isFetched || !hasPermission(Permission.MANAGE_PAGES)
+      ? "No permission to manage Hydrus pages."
+      : !api
+        ? "Checking Hydrus API version."
+        : api.version < MIN_CREATE_PAGE_CLIENT_API_VERSION
+          ? "Adding files to scratchpad requires a newer Hydrus API."
+          : undefined;
   const scratchpadHideSentFiles = useScratchpadHideSentFiles();
 
   const handleAddToScratchpad = async () => {
-    const execution = scratchpad.execute(fileId);
-    if (execution.status === "unavailable") return;
-    const completion = await execution.completion;
-    switch (completion.status) {
-      case "failed":
-        return;
-      case "succeeded":
-        break;
-      default:
-        completion satisfies never;
-        throw new Error("Unhandled scratchpad completion.");
+    if (reason) {
+      toast.error(reason);
+      return;
     }
+    if (queryClient.isMutating(pendingFilter)) {
+      toast.error("This file is already being added to scratchpad.");
+      return;
+    }
+    let pageKey: string;
+    try {
+      pageKey = await addToScratchpad({ file_id: fileId });
+    } catch {
+      return;
+    } // The mutation's onError reports failure even after this menu unmounts.
     if (scratchpadHideSentFiles) {
       hideFileIdsInViewCaches(queryClient, [fileId], reviewSource);
     }
@@ -159,7 +182,7 @@ function usePageActions({
         onClick: () =>
           navigate({
             to: "/pages/$pageId",
-            params: { pageId: completion.pageKey },
+            params: { pageId: pageKey },
           }),
       },
     });
@@ -173,12 +196,13 @@ function usePageActions({
       onClick: () => {
         void handleAddToScratchpad();
       },
-      isPending: scratchpad.isPending(fileId),
-      disabled: availability.status === "unavailable",
+      isPending,
+      disabled: !!reason || isPending,
       title:
-        availability.status === "unavailable"
-          ? availability.message
-          : undefined,
+        reason ??
+        (isPending
+          ? "This file is already being added to scratchpad."
+          : undefined),
     },
   ];
 }
@@ -285,8 +309,6 @@ export const LOADING_ACTIONS = [
 // --- Main Composed Hook ---
 
 interface UseFileActionsOptions {
-  /** Read current management metadata from this surface's owning query. */
-  readMetadata: FileManagementMetadataReader;
   /** Include the "Open" action (navigate to file detail page) */
   includeOpen?: boolean;
   /** Include download and open in new tab actions */
@@ -321,18 +343,13 @@ export function useFileActions(
     onRefetch,
     isRefetching,
     reviewSource,
-    readMetadata,
   } = options;
 
   const isPermanentlyDeleted = data.is_deleted && !data.is_trashed;
 
   // Always call hooks (rules of hooks), but conditionally include results
   const navigationActions = useNavigationActions(data.file_id);
-  const managementActions = useManagementActions(
-    data,
-    readMetadata,
-    reviewSource,
-  );
+  const managementActions = useManagementActions(data, reviewSource);
   const pageActions = usePageActions({
     fileId: data.file_id,
     reviewSource,

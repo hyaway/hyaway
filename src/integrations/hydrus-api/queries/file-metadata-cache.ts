@@ -10,6 +10,11 @@ import type {
 import type { ReviewSource } from "@/stores/review-queue-store";
 import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 
+export type FileMetadataReader = (
+  client: QueryClient,
+  fileId: number,
+) => FileMetadata | undefined;
+
 type BatchMetadataData = {
   metadata: Array<FileMetadata>;
 };

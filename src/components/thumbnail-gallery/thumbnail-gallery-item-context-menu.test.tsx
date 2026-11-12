@@ -17,7 +17,6 @@ import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-contex
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type { FileActionsGroup } from "@/hooks/use-file-actions";
 import type { FileManagementTarget } from "@/lib/file-management-operations";
-import type { FileManagementMetadataReader } from "@/hooks/use-file-management-operations";
 import {
   getCachedInfiniteFileMetadata,
   getInfiniteFileMetadataQueryKey,
@@ -114,6 +113,11 @@ vi.mock(
           mutationKey: actual.FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViews,
           mutationFn: (options: { fileId: number; currentViewtime: number }) =>
             mocks.clearViews(options),
+          onError: (error) =>
+            mocks.error("Could not clear file views", {
+              description:
+                error instanceof Error ? error.message : String(error),
+            }),
         });
       },
       useClearFileViewtimeMutation: () => {
@@ -123,22 +127,26 @@ vi.mock(
             actual.FILE_VIEWING_STATISTICS_MUTATION_KEYS.clearViewtime,
           mutationFn: (options: { fileId: number; currentViews: number }) =>
             mocks.clearViewtime(options),
+          onError: (error) =>
+            mocks.error("Could not clear file viewtime", {
+              description:
+                error instanceof Error ? error.message : String(error),
+            }),
         });
       },
     };
   },
 );
 vi.mock("@/hooks/use-file-actions", async () => {
-  const { useFileManagementOperations } =
-    await import("@/hooks/use-file-management-operations");
+  const { useFileManagementActions } =
+    await import("@/hooks/use-file-management-actions");
   return {
     useFileActions: function useFileActions(
       item: FileManagementTarget,
-      { readMetadata }: { readMetadata: FileManagementMetadataReader },
     ): Array<FileActionsGroup> {
       mocks.fileActions();
-      const operations = useFileManagementOperations(readMetadata);
-      const availability = operations.getAvailability("archive", item.file_id);
+      const actions = useFileManagementActions();
+      const pending = actions.isPending(item.file_id);
       return [
         {
           id: "management",
@@ -147,13 +155,12 @@ vi.mock("@/hooks/use-file-actions", async () => {
               id: "archive",
               label: "Archive",
               icon: IconArchive,
-              disabled: availability.status === "unavailable",
-              title:
-                availability.status === "unavailable"
-                  ? availability.message
-                  : undefined,
+              disabled: pending,
+              title: pending
+                ? "A file-management operation is already in progress for this file."
+                : undefined,
               onClick: () => {
-                operations.execute("archive", item.file_id);
+                actions.run("archive", item.file_id);
               },
             },
           ],

@@ -75,12 +75,11 @@ genuinely variable presentation inputs `infoMode` and
 `localHistoryEntries`. Accessing gallery context outside a root throws instead
 of silently falling back to unrelated defaults.
 
-Item context includes a live management metadata reader bound once to the
-model's infinite query key. Commands pass only an operation and file ID; the
-reader accesses current query-cache pages at activation rather than closing over
-the projected items. It does not subscribe or fetch, and needs no detail-page
-cache. The query producer and reader share `getInfiniteFileMetadataQueryKey`
-so query identity cannot drift.
+Item context includes a live metadata reader for viewing-statistics commands,
+bound to the model's infinite query key. It accesses current cache pages without
+fetching or subscribing and does not close over projected render data. Producer
+and reader share getInfiniteFileMetadataQueryKey so identity cannot drift.
+Management setters do not depend on this reader.
 
 The review filmstrip is not a route-facing gallery runtime. It uses the
 lower-level item context adapter for the shared item frame while retaining its
@@ -158,30 +157,18 @@ frame.
 
 ### Viewing-statistics commands
 
-Clear API views and Clear API viewtime use
-[`useFileViewingStatisticsOperations`](../../../src/hooks/use-file-viewing-statistics-operations.ts),
-not menu-owned mutation logic. Like management and ratings, the executor binds
-the owning gallery's live metadata reader; calls pass only explicit intent
-(`clearViews` or `clearViewtime`) and file ID. Labels and `infoMode` visibility
-remain in the menu.
+Clear API views and Clear API viewtime call existing mutation hooks directly.
+The active menu reads its owning query through item context when the action runs;
+it does not depend on a detail-page cache or a remembered tile value. Hydrus
+requires both fields, so each request preserves the current other value. Missing
+or invalid statistics and missing Edit Times permission are reported rather than
+converted to zero. A known-empty Client API statistics entry needs no clear.
 
-The pure rules in
-[`file-viewing-statistics-operations.ts`](../../../src/lib/file-viewing-statistics-operations.ts)
-check Edit Times permission, valid numeric values, and known Client API viewing
-statistics. Missing metadata is unavailable rather than an invented zero;
-a known statistics list without a Client API entry is already clear. Clearing
-an already-zero value is unchanged. Unavailable items retain an explicit reason.
-
-Hydrus requires both views and viewtime in its setter, so each request preserves
-the other value from the live source. Both clear operations share a per-file
-pending guard across executors and popup lifetimes, including events before
-React re-renders. For example, Clear viewtime after a successful Clear views
-preserves the new zero view count, not the old menu snapshot. Different files,
-Archive, and ratings remain independent. Existing cache updates and search
-invalidations are reused; refusals and request failures use shared feedback.
-
-The guard coordinates local clear commands only. It adds no fetching, queues,
-recovery state, or atomicity against background viewtime syncing or other clients.
+Both clear actions observe one per-file pending filter, including before React
+rerenders and across menu closure. Archive and other files remain independent.
+Mutations retain cache updates, invalidations, and failure notifications. This
+guards local clears only, not background viewing-time sync or other clients.
+No separate viewing-stat executor or result protocol is used.
 
 ### `ThumbnailGallerySkeleton`
 

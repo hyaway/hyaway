@@ -17,7 +17,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { SwipeDirection } from "@/stores/review-settings-store";
-import type { FileManagementMetadataReader } from "@/hooks/use-file-management-operations";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-item-context-menu";
@@ -173,7 +173,7 @@ export function ReviewDecisionFilmstrip({
   // Fetch metadata for the file IDs (same as ThumbnailGallery)
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteGetFilesMetadata(fileIds, false);
-  const readMetadata = useMemo<FileManagementMetadataReader>(() => {
+  const readMetadata = useMemo<FileMetadataReader>(() => {
     const key = getInfiniteFileMetadataQueryKey(fileIds);
     return (queryClient, fileId) =>
       getCachedInfiniteFileMetadata(queryClient, fileId, key);

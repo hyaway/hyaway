@@ -33,7 +33,6 @@ import {
   useRemoteFileViewTimeTracker,
 } from "@/hooks/use-watch-history-tracking";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
-import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { InlineTagsList } from "@/components/tag/inline-tags-list";
 
 export interface FileDetailProps {
@@ -221,7 +220,6 @@ function FileDetailFooter({
   }, [queryClient, fileId]);
 
   const actionGroups = useFileActions(data, {
-    readMetadata: getCachedSingleFileMetadata,
     includeExternal: true,
     includeThumbnail: false,
     onRefetch: handleRefetch,

@@ -16,7 +16,7 @@ All notable changes to hyAway are documented here.
 
 ### Fixed
 
-- Archive, Unarchive, Trash, and Undelete use the current local file state and prevent conflicting requests for the same file, even after closing and reopening a menu
+- Archive, Unarchive, Trash, and Undelete preserve the requested action and prevent conflicting requests for the same file, even after closing and reopening a menu
 - Consecutive rating changes and count adjustments use the latest local value rather than an outdated value
 - Failed rating updates roll back their temporary displayed value so the change can be retried
 - Review Undo keeps history available while a required file or rating change is still in progress, and does not reverse file actions that were unchanged or unavailable

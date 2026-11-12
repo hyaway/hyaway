@@ -7,8 +7,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useFileActions } from "./use-file-actions";
 import type { ReactNode } from "react";
-import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
-import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -49,19 +47,6 @@ vi.mock("@/hooks/use-url-with-api-key", () => ({
   useThumbnailUrl: () => ({ url: "thumbnail-url" }),
   useDownloadFileIdUrl: () => "download-url",
 }));
-vi.mock(
-  "@/integrations/hydrus-api/queries/manage-files",
-  async (importOriginal) => {
-    const actual = await importOriginal<typeof ManagementQueries>();
-    return {
-      ...actual,
-      useArchiveFilesMutation: () => ({ mutateAsync: mocks.archive }),
-      useUnarchiveFilesMutation: () => ({ mutateAsync: mocks.unarchive }),
-      useDeleteFilesMutation: () => ({ mutateAsync: mocks.trash }),
-      useUndeleteFilesMutation: () => ({ mutateAsync: mocks.untrash }),
-    };
-  },
-);
 vi.mock("@/integrations/hydrus-api/queries/manage-pages", async () => {
   const { useMutation } = await import("@tanstack/react-query");
   return {
@@ -69,6 +54,10 @@ vi.mock("@/integrations/hydrus-api/queries/manage-pages", async () => {
       useMutation({
         mutationKey: ["addFilesToScratchpad"],
         mutationFn: (options: { file_id: number }) => mocks.scratchpad(options),
+        onError: (error) =>
+          mocks.error("Could not add file to scratchpad", {
+            description: error instanceof Error ? error.message : String(error),
+          }),
       }),
   };
 });
@@ -119,7 +108,6 @@ function setup(isInbox: boolean, isTrashed: boolean, isDeleted = false) {
           mime: "image/png",
         },
         {
-          readMetadata: getCachedSingleFileMetadata,
           includeOpen: true,
           reviewSource: source,
         },
@@ -170,14 +158,7 @@ test.each([
     await act(() => {
       action.onClick();
     });
-    expect(mocks[operation]).toHaveBeenCalledWith(
-      operation === "trash"
-        ? {
-            file_id: 42,
-            reviewSource: { type: "searchPage", entryKey: "gallery" },
-          }
-        : { file_id: 42 },
-    );
+    expect(mocks[operation]).toHaveBeenCalledWith({ file_id: 42 });
   },
 );
 
@@ -199,7 +180,7 @@ test("permanently deleted files still omit management actions", () => {
   expect(result.current.map((group) => group.id)).toEqual(["navigation"]);
 });
 
-test("a retained menu action uses live metadata rather than its presentation snapshot", async () => {
+test("a retained menu action always sends its explicit setter without switching intent", async () => {
   const { result } = setup(false, false);
   const action = result.current.find((group) => group.id === "management")
     ?.actions[1];
@@ -210,7 +191,7 @@ test("a retained menu action uses live metadata rather than its presentation sna
     is_inbox: true,
   });
   await act(() => action.onClick());
-  expect(mocks.unarchive).not.toHaveBeenCalled();
+  expect(mocks.unarchive).toHaveBeenCalledTimes(1);
   queryClient.setQueryData(["getSingleFileMetadata", 42], {
     file_id: 42,
     is_inbox: false,
@@ -274,7 +255,7 @@ test("scratchpad failure after menu unmount is reported rather than silently los
   act(() => action.onClick());
   owner.unmount();
   await waitFor(() => {
-    expect(mocks.error).toHaveBeenCalledWith(
+    expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
       "Could not add file to scratchpad",
       {
         description: error.message,
@@ -283,6 +264,30 @@ test("scratchpad failure after menu unmount is reported rather than silently los
   });
   expect(mocks.success).not.toHaveBeenCalled();
 });
+
+test.each([
+  [true, false, 0, "trash", "Could not trash file"],
+  [true, false, 1, "archive", "Could not archive file"],
+  [false, true, 0, "untrash", "Could not restore file from trash"],
+  [false, true, 1, "unarchive", "Could not unarchive file"],
+] as const)(
+  "management menu reports %s/%s failure once after unmount",
+  async (inbox, trashed, index, operation, message) => {
+    mocks[operation].mockRejectedValueOnce(new Error("Request rejected"));
+    const owner = setup(inbox, trashed);
+    const action = owner.result.current.find(
+      (group) => group.id === "management",
+    )?.actions[index];
+    if (!action) throw new Error("Missing management action");
+    act(() => action.onClick());
+    owner.unmount();
+    await waitFor(() =>
+      expect(mocks.error).toHaveBeenCalledExactlyOnceWith(message, {
+        description: "Request rejected",
+      }),
+    );
+  },
+);
 
 test("scratchpad menu exposes refusal reasons and rechecks before dispatch", async () => {
   const { result, rerender } = setup(true, false);

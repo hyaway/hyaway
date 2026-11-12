@@ -27,6 +27,7 @@ import type {
 } from "../models";
 
 import { createPageSlug } from "@/lib/format-utils";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 import {
   getScratchpadPageLocation,
   getScratchpadPageName,
@@ -704,5 +705,7 @@ export const useAddFilesToScratchpadMutation = () => {
       });
     },
     mutationKey: ["addFilesToScratchpad"],
+    onError: (error) =>
+      notifyFileOperationFailure("Could not add file to scratchpad", error),
   });
 };

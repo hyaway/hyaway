@@ -18,6 +18,7 @@ import type {
   SearchTagsOptions,
   UpdateFileTagsOptions,
 } from "../models";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 
 type SearchTagsQueryOptions = Omit<SearchTagsOptions, "search">;
 
@@ -146,7 +147,7 @@ export const useSetFavouriteTagsMutation = () => {
 };
 
 export function getCurrentStorageTags(
-  metadata: FileMetadata | undefined,
+  metadata: Pick<FileMetadata, "tags"> | undefined,
   serviceKey: string,
 ): ReadonlyArray<string> {
   const serviceTags = metadata?.tags?.[serviceKey];
@@ -155,7 +156,7 @@ export function getCurrentStorageTags(
 }
 
 export function getTagActionStateChange(
-  metadata: FileMetadata | undefined,
+  metadata: Pick<FileMetadata, "tags"> | undefined,
   serviceKey: string,
   tag: string,
   action: ContentUpdateAction,
@@ -276,6 +277,7 @@ export const useUpdateFileTagsMutation = () => {
       return { previous };
     },
     onError: (_error, variables, context) => {
+      notifyFileOperationFailure("Could not update file tags", _error);
       if (!context?.previous) return;
       updateFileMetadataCaches(
         queryClient,

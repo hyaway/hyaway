@@ -4,86 +4,91 @@
 import { expect, test, vi } from "vitest";
 import {
   executeSecondaryTagActions,
-  getReviewUndoTagOperations,
+  getReviewUndoTagUpdates,
 } from "./review-tag-actions";
-import type { FileTagBatchExecutor } from "@/lib/file-tag-operations";
+import type {
+  FileMetadata,
+  UpdateFileTagsOptions,
+} from "@/integrations/hydrus-api/models";
 import type { ValidSecondarySwipeAction } from "@/stores/review-settings-store";
+import {
+  ContentUpdateAction,
+  TagStatus,
+} from "@/integrations/hydrus-api/models";
 
-const add = {
-  id: "add",
-  actionType: "tag",
-  type: "add",
-  serviceKey: "local",
-  tag: "reviewed",
-} satisfies ValidSecondarySwipeAction;
-const remove = {
-  id: "remove",
-  actionType: "tag",
-  type: "remove",
-  serviceKey: "local",
-  tag: "old",
-} satisfies ValidSecondarySwipeAction;
-const rating = {
-  id: "rating",
-  actionType: "rating",
-  type: "setLike",
-  serviceKey: "favorite",
-  value: true,
-} satisfies ValidSecondarySwipeAction;
-
-test("translates bindings to one batch and captures only known prior states", () => {
-  const execute = vi.fn<FileTagBatchExecutor>().mockReturnValue({
-    status: "dispatched",
-    completion: Promise.resolve({ status: "succeeded" }),
-    changes: [
-      {
-        operation: { type: "add", serviceKey: "local", tag: "reviewed" },
-        previousHasTag: false,
-      },
-      {
-        operation: { type: "remove", serviceKey: "local", tag: "old" },
-        previousHasTag: undefined,
-      },
-    ],
-  });
-  expect(
-    executeSecondaryTagActions([add, rating, remove], 42, execute),
-  ).toEqual([{ serviceKey: "local", tag: "reviewed", actionType: "add" }]);
-  expect(execute).toHaveBeenCalledExactlyOnceWith(
-    [
-      { type: "add", serviceKey: "local", tag: "reviewed" },
-      { type: "remove", serviceKey: "local", tag: "old" },
-    ],
-    42,
-  );
-});
-
-test.each([
-  { status: "unchanged" as const },
+const actions: Array<ValidSecondarySwipeAction> = [
   {
-    status: "unavailable" as const,
-    reason: "pending" as const,
-    message: "Pending",
+    id: "add",
+    actionType: "tag",
+    type: "add",
+    serviceKey: "local",
+    tag: "reviewed",
   },
-])("does not capture inverses for %j", (result) => {
-  const execute = vi.fn<FileTagBatchExecutor>().mockReturnValue(result);
-  expect(executeSecondaryTagActions([add], 42, execute)).toEqual([]);
-});
-
-test("does not invoke tag execution for rating-only bindings", () => {
-  const execute = vi.fn<FileTagBatchExecutor>();
-  expect(executeSecondaryTagActions([rating], 42, execute)).toEqual([]);
-  expect(execute).not.toHaveBeenCalled();
-});
-
-test("Undo translates stored actions to explicit inverses", () => {
-  expect(
-    getReviewUndoTagOperations([
-      { actionType: "add", serviceKey: "local", tag: "reviewed" },
-      { actionType: "remove", serviceKey: "local", tag: "old" },
-    ]),
-  ).toEqual([
-    { type: "remove", serviceKey: "local", tag: "reviewed" },
-    { type: "add", serviceKey: "local", tag: "old" },
+  {
+    id: "remove",
+    actionType: "tag",
+    type: "remove",
+    serviceKey: "local",
+    tag: "old",
+  },
+];
+test("sends one batch and captures only changes with known prior membership", () => {
+  const mutate = vi.fn<(options: UpdateFileTagsOptions) => void>();
+  const metadata = {
+    tags: {
+      local: {
+        display_tags: {},
+        storage_tags: { [TagStatus.CURRENT]: ["old"] },
+      },
+    },
+  } satisfies Pick<FileMetadata, "tags">;
+  const restore = executeSecondaryTagActions(
+    actions,
+    42,
+    metadata,
+    new Set(["local"]),
+    true,
+    mutate,
+  );
+  expect(restore).toEqual([
+    { serviceKey: "local", tag: "reviewed", actionType: "add" },
+    { serviceKey: "local", tag: "old", actionType: "remove" },
   ]);
+  expect(mutate).toHaveBeenCalledOnce();
+  expect(getReviewUndoTagUpdates(restore)).toEqual([
+    {
+      serviceKey: "local",
+      tag: "reviewed",
+      action: ContentUpdateAction.DELETE,
+    },
+    { serviceKey: "local", tag: "old", action: ContentUpdateAction.ADD },
+  ]);
+});
+test("unknown prior mappings allow explicit changes but create no fabricated Undo", () => {
+  const mutate = vi.fn<(options: UpdateFileTagsOptions) => void>();
+  expect(
+    executeSecondaryTagActions(
+      actions,
+      42,
+      undefined,
+      new Set(["local"]),
+      true,
+      mutate,
+    ),
+  ).toEqual([]);
+  expect(mutate).toHaveBeenCalledOnce();
+});
+test("uneditable tag bindings do not dispatch", () => {
+  const mutate = vi.fn<(options: UpdateFileTagsOptions) => void>();
+  expect(
+    executeSecondaryTagActions(
+      actions,
+      42,
+      undefined,
+      new Set(["local"]),
+      false,
+      mutate,
+    ),
+  ).toEqual([]);
+  expect(mutate).not.toHaveBeenCalled();
 });

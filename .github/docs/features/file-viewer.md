@@ -207,239 +207,52 @@ const actionGroups = useFileActions(fileMetadata, {
 | Management | Trash/Undelete, Archive/Unarchive   |
 | External   | Download, Open file, Open thumbnail |
 
-### Shared file-management operations
+### File actions and mutations
 
-[`file-management-operations.ts`](../../../src/lib/file-management-operations.ts)
-defines explicit `archive`, `unarchive`, `trash`, and `untrash` operations,
-known-state change detection, and availability reasons. These operations have
-no labels, icons, input bindings, or Review workflow dependencies.
-Operation/state mappings and availability dispatch use exhaustive switches:
-adding a variant requires an explicit implementation rather than falling
-through to another operation's behavior. Unknown metadata remains an explicit
-state, distinct from an unsupported operation.
+File actions use the existing React Query mutation hooks. Mutations own Hydrus
+requests, cache updates, and normal error handling; editors and workflows own
+presentation and local state. There is no common availability/execution/completion
+protocol, registry, or reporting wrapper around every mutation.
 
-[`useFileManagementOperations`](../../../src/hooks/use-file-management-operations.ts)
-is their React execution adapter. Both `useFileActions` and the Review deck use
-the same permission, permanent-deletion, and per-file pending checks. The hook
-reuses the existing Hydrus mutation hooks, including their cache updates and
-source-scoped trash hiding. Mount an executor at the owning surface, not one
-per configurable button; resolving an operation itself requires no hooks.
-Thumbnail menu command hooks live inside the existing popup portal, so closed
-items mount no action mutations or pending-state subscriptions. This extraction
-adds no rating/tag queries or mutations to thumbnails.
+- useFileActions supplies labels and adaptive menu choices. Its small
+  useFileManagementActions helper sends explicit Archive/Unarchive/Trash/Undelete
+  commands and guards pending requests for the same file. An explicit setter
+  does not need metadata merely to avoid sending a redundant request.
+- useFileRatingActions is shared by file controls, the Review picker, and
+  Review bindings. getRatingChange and isValidRatingValue share rating-value
+  rules and count arithmetic. Count adjustments read current local data when
+  clicked; the default single-file reader can be replaced by a gallery's own
+  cache reader. Configured Favourite remains an explicit Like setter.
+- Scratchpad actions call the existing mutation directly. The menu awaits its
+  promise for optional source hiding and the success link, so these still run
+  after the menu closes. Permission/API checks and pending indicators stay in
+  the action presentation; request errors are reported by the mutation.
+- Viewing-stat clear handlers read the owning gallery's current statistics and
+  guard both clear requests together because Hydrus writes both fields.
+- Notes use their existing Save/Delete mutations. Drafts, required-field errors,
+  live name-collision checks, and close-on-success remain in the editor. Add or
+  Rename requires loaded file metadata; same-name Save can run best-effort.
 
-The executor binds a live metadata reader at its owning surface, just like
-ratings. Calls pass intent and identity, not a render-time metadata snapshot:
+Review retains animation, immediate advancement, history, and prior-state
+capture. It records inverses only for changes with known prior state and checks
+pending/permission conditions before Undo. Failed requests report errors but do
+not automatically undo advancement or retain a recovery session. Multiple
+mutations and Undo are best-effort, not atomic.
 
-```ts
-const management = useFileManagementOperations(getCachedSingleFileMetadata);
-management.execute("archive", 42);
-```
+Rating and tag mutations keep field-scoped optimistic rollback, preserving
+unrelated edits. Unknown tag maps stay unknown until fetched rather than being
+materialized as incomplete known maps. Notes remain non-optimistic. Rename
+saves the destination before deleting the original; if deletion fails, both
+names remain in cache and the editor reports that partial failure explicitly.
 
-Availability and execution read the selected source's current cache data on
-every call, including retained callbacks. File-detail and Review use their own
-single-file query; gallery menus and Review filmstrips read their own infinite
-metadata query through item context. No other view's cache is required or
-consulted, and a reader returning a different file throws a programming error.
-Readers add no fetching, subscriptions, or age/invalidation-based refusal rules.
-The pure resolver still accepts snapshots for deterministic rule tests.
+Closed thumbnail menus mount no mutation or pending-subscription hooks. Open
+surfaces observe the existing mutation cache for pending state. There is no
+second server-state store, generic retry machinery, or automatic metadata fetch
+before every action.
 
-For example, `execute("archive", 42)` returns `unchanged` when the selected
-source currently says `is_inbox: false`; it never becomes Unarchive. If a local
-Unarchive completes, the same retained Archive callback reads the updated inbox
-state and dispatches Archive rather than skipping it based on an old snapshot.
-The default menu independently chooses
-Archive or Unarchive from the file's inbox state, preserving its adaptive labels
-and order. Unavailable menu actions retain a reason in their `title`.
-
-All four operations are explicit setters: missing prior-state metadata permits
-best-effort execution, but does not count as a known state change or a known
-permanent deletion. Invalid IDs, unresolved/missing management permission,
-known permanent deletion, or another pending operation on the same file refuse
-dispatch. Pending state comes from the query client's existing management
-mutations, keyed by file across Archive/Unarchive/Trash/Untrash. Different
-executors share this guard, including numeric-ID batch requests and events
-before React re-renders. Different files and rating operations remain independent.
-Closing or unmounting a menu does not release an outstanding request's lock;
-reopening observes it until success or failure.
-No new API-version gate is introduced for these existing endpoints.
-
-Scratchpad and view-stat actions remain independent of the four-operation
-management guard. Scratchpad retains its own pending indicator; the two view-stat
-clear actions share a separate per-file guard across popup lifetimes.
-Scratchpad completion uses the mutation promise so its success toast,
-navigation action, and optional source hiding still run after the menu closes.
-
-Scratchpad execution lives in
-[`useFileScratchpadOperation`](../../../src/hooks/use-file-scratchpad-operation.ts),
-with availability rules in
-[`file-scratchpad-operation.ts`](../../../src/lib/file-scratchpad-operation.ts).
-The owning surface mounts one executor and calls `getAvailability(fileId)`,
-`execute(fileId)`, and `isPending(fileId)`. No file metadata is required.
-It checks numeric identity, Manage Pages permission, the existing minimum API
-version, and same-file pending requests (including numeric-ID batches).
-Availability is rechecked at dispatch, so two events before a render cannot
-submit the same file twice. Different files and operation families remain
-independent. Unavailable menu actions retain their reason.
-
-The existing page mutation still owns scratchpad discovery/creation, its
-not-found recovery, and page-query invalidation. The executor reports refusal
-and failure through shared feedback and returns a completion result containing
-the destination `pageKey` on success. Menu presentation consumes that result
-to perform its existing optional source hiding and success toast/navigation.
-No router, source-view policy, recovery controller, or session tracking is added
-to scratchpad execution.
-
-`execute` immediately returns `unchanged`, `unavailable`, or `dispatched`.
-Only `dispatched` includes a completion promise, which resolves to `succeeded`
-after mutation success or `failed` with the original error. Success acknowledges
-the request, not a proven state transition when prior metadata was unknown.
-Refusals and failures
-are notified explicitly through shared helpers in
-[`file-operation-feedback.ts`](../../../src/lib/file-operation-feedback.ts).
-Normal execution automatically reports refusals and request failures; Review
-Undo reports an unavailable rating preflight directly from that result without
-calling execution again just to display a toast. Feedback does not dispatch
-operations or change history. Mutation completion clears pending state on either
-outcome; no controller-owned lock, queue, or automatic retry is introduced.
-There is no atomic multi-operation execution or generic undo.
-
-Review still animates, hides according to its Review options, records history,
-and advances without waiting for mutation completion, including unchanged or
-refused decisions. A failed request reports an error without automatically
-reversing advancement or local hiding. History records whether the file
-operation was dispatched, so unchanged/refused operations are not reversed.
-Prior file state for history is read from the same live single-file source at
-decision time rather than from the rendered card's snapshot.
-Undo uses the same executor for Unarchive/Untrash; if it is unavailable (for
-example while the forward request is pending), history remains intact for retry.
-Older session history without the optional dispatch marker keeps its previous
-coarse-state undo interpretation; no persistence migration or version bump is
-needed.
-
-### Shared note operations
-
-[`file-note-operations.ts`](../../../src/lib/file-note-operations.ts) defines
-explicit `save` and `delete` operations. Save carries a name/content and optional
-`previousName`: omitted means Add, unchanged name means Edit, and a different name
-means Rename. Validation trims the destination name but preserves note content.
-It checks identity, Edit File Notes permission, required fields, current name
-collisions, a deleted source note, unchanged saves/deletes, and pending requests.
-
-[`useFileNoteOperations`](../../../src/hooks/use-file-note-operations.ts) binds
-the owning view's live metadata reader. File detail mounts one executor and
-passes it to all note rows/editors. Both availability and execution read current
-metadata, so a retained editor cannot skip a save or overwrite an Add/Rename
-destination based on an outdated rendered name list. Add/Rename require loaded
-file metadata for collision checks. A loaded file without a notes field still
-means no notes; same-name Save and explicit Delete can run best-effort without
-metadata.
-
-Save and Delete share query-client pending checks by numeric file ID and note
-name, including raw multi-note deletes. Rename locks both original and
-destination names while either request is outstanding; unrelated names/files
-remain independent. Reopening a surface observes the same pending request.
-The existing mutation hooks still own Hydrus requests and cache updates.
-
-Note feedback intentionally remains surface-owned: the executor returns
-field-specific unavailable results and completion outcomes rather than showing
-automatic toasts. The editor keeps drafts, inline name/content errors, and
-close-on-success behavior. Delete failures use shared failure feedback; save
-failures after an editor unmounts also use that feedback instead of disappearing.
-No error-suppression flags, retry controller, or session tracking are added.
-
-Rename remains non-atomic: save the destination, then delete the old name.
-After the first request succeeds, its saved note is reflected in the cache.
-If deleting the old name fails, the completion fails with an explicit
-“saved new name, could not delete old name” message, both notes remain visible,
-and the editor stays open. It is not reported as full success or automatically
-replayed.
-
-### Shared file-tag operations
-
-Review's configured tag edits and tag Undo use
-[`useFileTagOperations`](../../../src/hooks/use-file-tag-operations.ts), reading
-the current single-file source and preserving one batch request per decision.
-Tag execution shares permission/service validation, state checks, pending
-coordination, and failure feedback; Review retains immediate advancement and
-history. Unknown tag metadata permits an explicit write without a fabricated
-Undo entry. Unavailable tag inverses keep history intact before dispatching any
-file inverse. See [Tags System](./tags-system.md#shared-file-tag-operations) for
-the operation contracts and optimistic rollback behavior.
-
-### Shared rating operations
-
-[`file-rating-operations.ts`](../../../src/lib/file-rating-operations.ts) defines
-explicit `set` requests and relative `adjust` requests for increment/decrement
-services. Both resolve to one absolute set-rating write. Favourite is simply
-`{ type: "set", serviceKey, value: true }`, not a separate operation family.
-Like/Dislike values are boolean/null; numerical values are null or safe integers
-within the service's minimum/maximum; counts are nonnegative safe integers.
-Rating-value validation is also used by Review's configuration validation.
-
-[`useFileRatingOperations`](../../../src/hooks/use-file-rating-operations.ts)
-binds a live metadata reader at the owning surface and exposes
-`getAvailability(operation, fileId)`, `execute(operation, fileId)`, and
-`isPending(serviceKey, fileId)`:
-
-```ts
-const ratings = useFileRatingOperations(getCachedSingleFileMetadata);
-ratings.execute({ type: "set", serviceKey: "stars", value: 4 }, 42);
-ratings.execute({ type: "adjust", serviceKey: "count", delta: -1 }, 42);
-```
-
-The reader receives the query client and requested file ID. Current file-detail
-and Review surfaces use
-[`getCachedSingleFileMetadata`](../../../src/integrations/hydrus-api/queries/file-metadata-cache.ts)
-to read their own single-file query. A gallery owner can bind a reader for its
-own batch/infinite query; thumbnail actions still pass only intent and file ID.
-No detail-page cache or another view is a prerequisite.
-
-Both availability and execution invoke the reader at call time, including when
-an older callback is retained. Readers must access current cache data, not close
-over a render's metadata. Consecutive count increments therefore read `3`, then
-`4`, and write `4`, then `5`; prior values for restoration come from the same
-live read. Rollback is also observed by the next action. The pure resolver still
-accepts explicit snapshots for deterministic validation and calculation.
-
-This is source ownership, not a cache-wide timestamp ranking or a new freshness
-gate. Cache age/invalidation does not itself block an action, and unrelated
-cache copies are not consulted. The reader performs no fetching or subscription.
-If the selected source has no metadata, absolute sets keep the existing
-best-effort behavior with an unknown prior value; the existing requirement for
-a known count before a relative adjustment is unchanged.
-
-The resolver checks rating permission, service query state, service existence
-and type, read-only settings, pending writes, and both requested/current values.
-Matching explicit sets and decrements at zero are `unchanged`, never toggles.
-Missing metadata permits a best-effort absolute set without inventing a prior
-value; relative adjustments require known ratings. A known unrated count is
-zero, whereas an absent ratings map is unknown.
-
-Management and ratings share the result contracts in
-[`file-operation-results.ts`](../../../src/lib/file-operation-results.ts), not
-their state rules. Rating pending state comes from the query client's mutation
-cache and is shared across executor instances, including pre-render events.
-It is scoped to file **and service**, allowing other services/files and Archive
-to run concurrently. Each viewer/picker mounts one executor, not one per rating
-control. Raw services queries are reused without rating-SVG prefetching.
-Gallery thumbnails gain no rating executors or new UI in this slice.
-
-All existing rating writes in file-detail controls, Review's picker, Review
-bindings, and Review restoration use this executor. UI toggle gestures remain
-surface-owned: for example, the Review picker may translate a click on an
-existing Like into an explicit null set, while a configured Favourite always
-sets true. Persisted Review bindings/profiles are unchanged.
-
-`useSetRatingMutation` retains optimistic updates and now rolls back the failed
-rating field across metadata cache shapes, preserving concurrent edits to other
-services and refusing to overwrite a newer different value. Unknown metadata
-remains unknown after rollback. Read-only raw mutations reject explicitly.
-Refusals/failures are notified and dispatch is distinct from server completion.
-Review still advances immediately and records attempted history, not proof of
-server success. Undo checks rating availability before reversing any file
-operation or popping history; a pending/unavailable restoration leaves history
-intact for retry. Multiple inverse requests are not atomic.
+Mutation promises reject normally, preserving React Query error callbacks and
+state. Forms display expected validation errors inline, mutation hooks report
+ordinary action failures, and programmer errors throw.
 
 ## Data Flow
 

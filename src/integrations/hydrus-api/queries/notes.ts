@@ -20,6 +20,38 @@ export const FILE_NOTE_MUTATION_KEYS = {
   delete: ["deleteFileNotes"],
 } as const;
 
+export function noteMutationFilter(
+  fileId: number,
+  names: ReadonlyArray<string>,
+) {
+  return {
+    predicate: (mutation: {
+      options: { mutationKey?: ReadonlyArray<unknown> };
+      state: { variables: unknown };
+    }) => {
+      const variables = mutation.state.variables;
+      if (
+        !Object.values(FILE_NOTE_MUTATION_KEYS).some(
+          ([key]) => mutation.options.mutationKey?.[0] === key,
+        ) ||
+        typeof variables !== "object" ||
+        variables === null ||
+        !("file_id" in variables) ||
+        variables.file_id !== fileId
+      )
+        return false;
+      return names.some(
+        (name) =>
+          ("name" in variables && variables.name === name) ||
+          ("previous_name" in variables && variables.previous_name === name) ||
+          ("note_names" in variables &&
+            Array.isArray(variables.note_names) &&
+            variables.note_names.includes(name)),
+      );
+    },
+  };
+}
+
 function getFileIdFromOptions(options: { file_id?: number }) {
   return options.file_id ? [options.file_id] : undefined;
 }

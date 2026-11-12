@@ -177,99 +177,33 @@ const updateFileMetadataFlags = (
 };
 ```
 
-### Shared operation pending state
+### File mutations and local workflows
 
-`useFileManagementOperations` observes the existing mutation keys exported as
-`FILE_MANAGEMENT_MUTATION_KEYS` by `manage-files.ts`. Archive/Unarchive/Trash/
-Untrash share a per-file guard across executors using the same query client.
-Both numeric single-file identifiers and membership in numeric-ID batches are
-matched. Other files and rating mutations do not participate in this guard.
-Availability/execution also read the live mutation cache, protecting events
-before subscription-driven renders. Mutation completion, not a component's
-lifetime, releases pending state on success or failure.
+Use existing domain mutation hooks instead of wrapping every mutation in a second
+execution protocol. Native mutate/mutateAsync, pending state, and error callbacks
+remain the execution contract. Mutation promises must reject on failure; returning
+a failure-shaped object from mutationFn would mark success.
 
-Thumbnail command subscriptions are mounted inside the existing menu portal,
-not per closed thumbnail. Closing the menu does not cancel the underlying
-mutation or erase the guard; a reopened menu reads the outstanding request.
-The same popup lifecycle requires view-stat and scratchpad pending indicators
-to read shared mutation state rather than a new observer's initial state.
-Completion work that must outlive a popup uses `mutateAsync` and its promise:
-per-call `mutate(..., { onSuccess })` callbacks can be lost when that observer
-unmounts. Scratchpad feedback and source hiding use this promise-based path.
+Small management/rating action hooks serve actual shared callers. Management keeps
+explicit setter intent and per-file pending checks. Ratings share value validation
+and count arithmetic; adjustments read current local cache data at activation.
+Note editors and viewing-stat handlers also read current data where name collisions
+or preserving another value require it. Explicit management setters need no reader.
 
-### Shared note execution
+mutationTargetsFile matches numeric identifiers in single/batch mutation variables.
+Surfaces use useMutationState/useIsMutating for display and live isMutating checks
+to guard repeat events before React rerenders. The mutation cache outlives a popup;
+it is not a custom lock/session store.
 
-`useFileNoteOperations` observes the existing `FILE_NOTE_MUTATION_KEYS` and checks
-the live mutation cache before dispatch. Save/rename/delete share pending
-ownership per numeric file ID and note name; a rename includes its source and
-destination, and raw multi-note deletes include each requested name. This guard
-survives surface unmounts without controller-owned locks. Different notes/files
-and other operation families remain independent.
+Completion work that must outlive a popup uses mutateAsync, not per-call mutation
+callbacks that can disappear with the observer. Scratchpad source hiding and
+success navigation follow this rule. Native mutation error callbacks report
+ordinary failures; notes retain inline errors and notify if no longer mounted.
 
-Note operations read live owning-source metadata for validation and name
-collisions. UI drafts and feedback remain in the editor: invalid fields and
-save errors render inline, while Delete failures and save errors after editor
-unmount use shared notifications. Completion results outlive the mutation
-observer. Rename saves the destination before deleting the source, publishing
-the successful first step to cache even if the second request fails; its
-failure message explicitly identifies partial completion rather than claiming
-an atomic rename.
-
-### Shared tag execution and rollback
-
-`useFileTagOperations` observes `["updateFileTags"]` mutations and checks the live
-mutation cache before dispatch. Pending ownership is per numeric file ID, service
-key, and tag, including membership in numeric-ID batches; independent tags remain
-editable. The executor reads its owner's current metadata through an explicit
-reader and reuses the existing tag mutation rather than duplicating cache updates.
-Review forward edits and Undo both use this adapter, retaining batched requests.
-
-Tag mutations optimistically update current storage mappings. Failure rolls back
-only affected memberships that still match the attempted write, preserves
-unrelated tag edits. Missing tag maps are not optimistically materialized:
-explicit writes still dispatch, while other commands continue to observe
-unknown prior state until real metadata arrives.
-Existing metadata/search invalidations remain in place. Completion
-and failure reporting survive the originating surface's unmount; no recovery or
-session tracking is added.
-
-### Shared viewing-statistics execution
-
-Viewing-statistics clears use the same operation pattern through
-`useFileViewingStatisticsOperations`: live owning-source metadata, an immediate
-execution-time guard, and shared result/feedback helpers. Both keys in
-`FILE_VIEWING_STATISTICS_MUTATION_KEYS` share one per-file clear guard because the
-Hydrus setter writes views and viewtime together. The adapter supplies the live
-value to preserve to the existing mutation hooks; it does not fetch another
-view's metadata or substitute zero for unknown statistics. Its subscriptions
-remain inside the menu portal. This guard is independent of management, ratings,
-and automatic watch-history syncing.
-
-### Shared rating execution and rollback
-
-`useFileRatingOperations` observes pending `["setRating"]` mutations with
-`useMutationState`. Pending checks match the numeric file ID and rating service,
-not the entire mutation family, so independent services/files remain usable.
-Execution also checks the live mutation cache before dispatch: a render-time
-subscription alone cannot prevent two events arriving before React re-renders.
-This coordination works across executor instances using the same query client.
-
-Management and rating executors receive an explicit live metadata reader at their owning
-surface. Calls pass a file ID, not a render-time metadata snapshot. The reader
-accesses that surface's current query data when availability/execution is
-requested; it must not capture an earlier `query.data` value. Viewers and Review
-use `getCachedSingleFileMetadata`; gallery menus and filmstrips bind
-`getCachedInfiniteFileMetadata` to their own infinite query key without requiring
-a single-file query. Other owners can supply a reader for their batch source.
-Source selection is explicit,
-not inferred from query timestamps or the existence of another view's cache.
-This adds no queries, per-thumbnail subscriptions, or age-based refusal rules.
-
-Optimistic rating rollback belongs in `useSetRatingMutation`, not in individual
-buttons or Review. It records prior values by file and restores only the failed
-service's field across the single/batch/infinite metadata caches. Other service
-changes are preserved, and a newer different value is not overwritten. React
-Query does not provide automatic rollback without this explicit error handler.
+Rating/tag optimistic updates retain field-scoped rollback without overwriting
+unrelated changes. Unknown tag maps are not fabricated. Rename is non-atomic:
+the saved destination is reflected in cache even if deleting the old name fails.
+There is no universal undo, retry controller, or result-reporting framework.
 
 ## Query Key Conventions
 

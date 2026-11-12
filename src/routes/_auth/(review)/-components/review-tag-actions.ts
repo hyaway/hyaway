@@ -4,63 +4,82 @@
 import type { TagRestoreEntry } from "@/stores/review-queue-store";
 import type { ValidSecondarySwipeAction } from "@/stores/review-settings-store";
 import type {
-  FileTagBatchExecutor,
-  FileTagOperation,
-} from "@/lib/file-tag-operations";
+  FileMetadata,
+  FileTagUpdate,
+  UpdateFileTagsOptions,
+} from "@/integrations/hydrus-api/models";
+import { ContentUpdateAction } from "@/integrations/hydrus-api/models";
+import { getTagActionStateChange } from "@/integrations/hydrus-api/queries/tags";
 
-export function getReviewUndoTagOperations(
+export function getReviewUndoTagUpdates(
   entries: ReadonlyArray<TagRestoreEntry>,
-): Array<FileTagOperation> {
+): Array<FileTagUpdate> {
   return entries.map((entry) => {
+    let action: ContentUpdateAction;
     switch (entry.actionType) {
       case "add":
-        return { type: "remove", serviceKey: entry.serviceKey, tag: entry.tag };
+        action = ContentUpdateAction.DELETE;
+        break;
       case "remove":
-        return { type: "add", serviceKey: entry.serviceKey, tag: entry.tag };
+        action = ContentUpdateAction.ADD;
+        break;
       default:
         entry.actionType satisfies never;
         throw new Error("Unhandled Review tag action.");
     }
+    return { serviceKey: entry.serviceKey, tag: entry.tag, action };
   });
 }
 
 export function executeSecondaryTagActions(
-  secondaryActions: Array<ValidSecondarySwipeAction>,
+  actions: Array<ValidSecondarySwipeAction>,
   fileId: number,
-  execute: FileTagBatchExecutor,
+  metadata: Pick<FileMetadata, "tags"> | undefined,
+  services: ReadonlySet<string>,
+  canEdit: boolean,
+  updateTags: (options: UpdateFileTagsOptions) => void,
 ): Array<TagRestoreEntry> {
-  const operations: Array<FileTagOperation> = secondaryActions.flatMap(
-    (action) =>
-      action.actionType === "tag"
-        ? [
-            {
-              type: action.type,
-              serviceKey: action.serviceKey,
-              tag: action.tag,
-            },
-          ]
-        : [],
-  );
-  if (operations.length === 0) return [];
-  const result = execute(operations, fileId);
-  switch (result.status) {
-    case "unchanged":
-    case "unavailable":
-      return [];
-    case "dispatched":
-      return result.changes.flatMap(({ operation, previousHasTag }) =>
-        previousHasTag === undefined
-          ? []
-          : [
-              {
-                serviceKey: operation.serviceKey,
-                tag: operation.tag,
-                actionType: operation.type,
-              },
-            ],
-      );
-    default:
-      result satisfies never;
-      throw new Error("Unhandled tag execution result.");
+  const restore: Array<TagRestoreEntry> = [];
+  const changes: Array<FileTagUpdate> = [];
+  if (!canEdit) return restore;
+  for (const action of actions) {
+    if (action.actionType !== "tag" || !services.has(action.serviceKey))
+      continue;
+    let contentAction: ContentUpdateAction;
+    switch (action.type) {
+      case "add":
+        contentAction = ContentUpdateAction.ADD;
+        break;
+      case "remove":
+        contentAction = ContentUpdateAction.DELETE;
+        break;
+      default:
+        action satisfies never;
+        throw new Error("Unhandled Review tag action.");
+    }
+    const known = metadata?.tags !== undefined;
+    if (
+      known &&
+      !getTagActionStateChange(
+        metadata,
+        action.serviceKey,
+        action.tag,
+        contentAction,
+      ).changed
+    )
+      continue;
+    changes.push({
+      serviceKey: action.serviceKey,
+      tag: action.tag,
+      action: contentAction,
+    });
+    if (known)
+      restore.push({
+        serviceKey: action.serviceKey,
+        tag: action.tag,
+        actionType: action.type,
+      });
   }
+  if (changes.length) updateTags({ file_id: fileId, changes });
+  return restore;
 }
