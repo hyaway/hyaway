@@ -197,6 +197,24 @@ Completion work that must outlive a popup uses `mutateAsync` and its promise:
 per-call `mutate(..., { onSuccess })` callbacks can be lost when that observer
 unmounts. Scratchpad feedback and source hiding use this promise-based path.
 
+### Shared note execution
+
+`useFileNoteOperations` observes the existing `FILE_NOTE_MUTATION_KEYS` and checks
+the live mutation cache before dispatch. Save/rename/delete share pending
+ownership per numeric file ID and note name; a rename includes its source and
+destination, and raw multi-note deletes include each requested name. This guard
+survives surface unmounts without controller-owned locks. Different notes/files
+and other operation families remain independent.
+
+Note operations read live owning-source metadata for validation and name
+collisions. UI drafts and feedback remain in the editor: invalid fields and
+save errors render inline, while Delete failures and save errors after editor
+unmount use shared notifications. Completion results outlive the mutation
+observer. Rename saves the destination before deleting the source, publishing
+the successful first step to cache even if the second request fails; its
+failure message explicitly identifies partial completion rather than claiming
+an atomic rename.
+
 ### Shared tag execution and rollback
 
 `useFileTagOperations` observes `["updateFileTags"]` mutations and checks the live

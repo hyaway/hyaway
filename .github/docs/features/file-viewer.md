@@ -317,6 +317,44 @@ Older session history without the optional dispatch marker keeps its previous
 coarse-state undo interpretation; no persistence migration or version bump is
 needed.
 
+### Shared note operations
+
+[`file-note-operations.ts`](../../../src/lib/file-note-operations.ts) defines
+explicit `save` and `delete` operations. Save carries a name/content and optional
+`previousName`: omitted means Add, unchanged name means Edit, and a different name
+means Rename. Validation trims the destination name but preserves note content.
+It checks identity, Edit File Notes permission, required fields, current name
+collisions, a deleted source note, unchanged saves/deletes, and pending requests.
+
+[`useFileNoteOperations`](../../../src/hooks/use-file-note-operations.ts) binds
+the owning view's live metadata reader. File detail mounts one executor and
+passes it to all note rows/editors. Both availability and execution read current
+metadata, so a retained editor cannot skip a save or overwrite an Add/Rename
+destination based on an outdated rendered name list. Add/Rename require loaded
+file metadata for collision checks. A loaded file without a notes field still
+means no notes; same-name Save and explicit Delete can run best-effort without
+metadata.
+
+Save and Delete share query-client pending checks by numeric file ID and note
+name, including raw multi-note deletes. Rename locks both original and
+destination names while either request is outstanding; unrelated names/files
+remain independent. Reopening a surface observes the same pending request.
+The existing mutation hooks still own Hydrus requests and cache updates.
+
+Note feedback intentionally remains surface-owned: the executor returns
+field-specific unavailable results and completion outcomes rather than showing
+automatic toasts. The editor keeps drafts, inline name/content errors, and
+close-on-success behavior. Delete failures use shared failure feedback; save
+failures after an editor unmounts also use that feedback instead of disappearing.
+No error-suppression flags, retry controller, or session tracking are added.
+
+Rename remains non-atomic: save the destination, then delete the old name.
+After the first request succeeds, its saved note is reflected in the cache.
+If deleting the old name fails, the completion fails with an explicit
+“saved new name, could not delete old name” message, both notes remain visible,
+and the editor stays open. It is not reported as full success or automatically
+replayed.
+
 ### Shared file-tag operations
 
 Review's configured tag edits and tag Undo use

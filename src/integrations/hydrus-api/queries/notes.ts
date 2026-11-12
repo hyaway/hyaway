@@ -15,6 +15,11 @@ type SaveFileNoteOptions = Pick<SetNotesOptions, "file_id" | "hash"> & {
   content: string;
 };
 
+export const FILE_NOTE_MUTATION_KEYS = {
+  save: ["saveFileNote"],
+  delete: ["deleteFileNotes"],
+} as const;
+
 function getFileIdFromOptions(options: { file_id?: number }) {
   return options.file_id ? [options.file_id] : undefined;
 }
@@ -74,7 +79,21 @@ export const useSaveFileNoteMutation = () => {
       });
 
       if (previous_name && previous_name !== name) {
-        await deleteNotes({ ...identifiers, note_names: [previous_name] });
+        updateFileMetadataCaches(
+          queryClient,
+          getFileIdFromOptions(options),
+          (meta) => withSavedNote(meta, undefined, response.notes),
+        );
+        try {
+          await deleteNotes({ ...identifiers, note_names: [previous_name] });
+        } catch (error) {
+          const description =
+            error instanceof Error ? error.message : String(error);
+          throw new Error(
+            `Saved note "${name}", but could not delete the old note "${previous_name}": ${description}`,
+            { cause: error },
+          );
+        }
       }
 
       return response;
@@ -85,7 +104,7 @@ export const useSaveFileNoteMutation = () => {
         withSavedNote(meta, variables.previous_name, response.notes),
       );
     },
-    mutationKey: ["saveFileNote"],
+    mutationKey: FILE_NOTE_MUTATION_KEYS.save,
   });
 };
 
@@ -100,6 +119,6 @@ export const useDeleteFileNotesMutation = () => {
         withoutDeletedNotes(meta, variables.note_names),
       );
     },
-    mutationKey: ["deleteFileNotes"],
+    mutationKey: FILE_NOTE_MUTATION_KEYS.delete,
   });
 };

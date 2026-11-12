@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   IconChevronDown,
   IconDeviceFloppy,
@@ -14,6 +14,7 @@ import {
 import type { FormEvent } from "react";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { FileNoteOperation } from "@/lib/file-note-operations";
 import { SectionHeading } from "@/components/page-shell/section-heading";
 import { Button } from "@/components/ui-primitives/button";
 import {
@@ -37,10 +38,12 @@ import {
 import { Input } from "@/components/ui-primitives/input";
 import { Separator } from "@/components/ui-primitives/separator";
 import { Textarea } from "@/components/ui-primitives/textarea";
+import { useFileNoteOperations } from "@/hooks/use-file-note-operations";
+import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import {
-  useDeleteFileNotesMutation,
-  useSaveFileNoteMutation,
-} from "@/integrations/hydrus-api/queries/notes";
+  notifyFileOperationFailure,
+  notifyFileOperationUnavailable,
+} from "@/lib/file-operation-feedback";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { Permission } from "@/integrations/hydrus-api/models";
 import { useNotesOpenExpanded } from "@/stores/file-viewer-settings-store";
@@ -52,6 +55,7 @@ interface FileNotesSectionProps {
 
 export function FileNotesSection({ data }: FileNotesSectionProps) {
   const [isAdding, setIsAdding] = useState(false);
+  const operations = useFileNoteOperations(getCachedSingleFileMetadata);
   const { hasPermission } = usePermissions();
   const canEditNotes = hasPermission(Permission.EDIT_FILE_NOTES);
   const notes = useMemo(() => {
@@ -86,8 +90,10 @@ export function FileNotesSection({ data }: FileNotesSectionProps) {
         />
         {isAdding && canEditNotes ? (
           <InlineNoteEditor
+            key={data.file_id}
             fileId={data.file_id}
             noteNames={noteNames}
+            operations={operations}
             onCancel={() => setIsAdding(false)}
           />
         ) : null}
@@ -95,12 +101,13 @@ export function FileNotesSection({ data }: FileNotesSectionProps) {
           <div className="flex flex-col gap-3">
             {notes.map(([name, content]) => (
               <FileNote
-                key={name}
+                key={`${data.file_id}:${name}`}
                 fileId={data.file_id}
                 name={name}
                 content={content}
                 canEditNotes={canEditNotes}
                 noteNames={noteNames}
+                operations={operations}
               />
             ))}
           </div>
@@ -116,6 +123,7 @@ export function FileNotesSection({ data }: FileNotesSectionProps) {
 }
 
 interface FileNoteProps {
+  operations: ReturnType<typeof useFileNoteOperations>;
   fileId: number;
   name: string;
   content: string;
@@ -129,12 +137,17 @@ function FileNote({
   content,
   canEditNotes,
   noteNames,
+  operations,
 }: FileNoteProps) {
   const notesOpenExpanded = useNotesOpenExpanded();
   const [isOpen, setIsOpen] = useState(notesOpenExpanded);
   const [isEditing, setIsEditing] = useState(false);
-  const { mutate: deleteFileNotes, isPending: isDeleting } =
-    useDeleteFileNotesMutation();
+  const deleteOperation = { type: "delete", name } as const;
+  const deleteAvailability = operations.getAvailability(
+    deleteOperation,
+    fileId,
+  );
+  const isPending = operations.isPending(deleteOperation, fileId);
 
   const isLongNote = content.length > 300 || content.split("\n").length > 5;
   const previewLines = content.split("\n").slice(0, 3).join("\n");
@@ -143,10 +156,27 @@ function FileNote({
       ? previewLines.slice(0, 200) + "…"
       : previewLines + (content.split("\n").length > 3 ? "…" : "");
 
-  const handleDelete = () => {
-    if (!canEditNotes || isDeleting) return;
-
-    deleteFileNotes({ file_id: fileId, note_names: [name] });
+  const handleDelete = async () => {
+    const result = operations.execute(deleteOperation, fileId);
+    switch (result.status) {
+      case "unavailable":
+        notifyFileOperationUnavailable(result);
+        return;
+      case "unchanged":
+        return;
+      case "dispatched": {
+        const completion = await result.completion;
+        if (completion.status === "failed")
+          notifyFileOperationFailure(
+            "Could not delete file note",
+            completion.error,
+          );
+        return;
+      }
+      default:
+        result satisfies never;
+        throw new Error("Unhandled note deletion result.");
+    }
   };
 
   if (isEditing && canEditNotes) {
@@ -154,6 +184,7 @@ function FileNote({
       <InlineNoteEditor
         fileId={fileId}
         noteNames={noteNames}
+        operations={operations}
         originalName={name}
         originalContent={content}
         onCancel={() => setIsEditing(false)}
@@ -209,14 +240,24 @@ function FileNote({
                 }
               />
               <DropdownMenuContent side="bottom" align="end">
-                <DropdownMenuItem onClick={() => setIsEditing(true)}>
+                <DropdownMenuItem
+                  disabled={isPending}
+                  onClick={() => setIsEditing(true)}
+                >
                   <IconEdit />
                   Edit
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  disabled={isDeleting}
-                  onClick={handleDelete}
+                  disabled={deleteAvailability.status === "unavailable"}
+                  title={
+                    deleteAvailability.status === "unavailable"
+                      ? deleteAvailability.message
+                      : undefined
+                  }
+                  onClick={() => {
+                    void handleDelete();
+                  }}
                   variant="destructive"
                 >
                   <IconTrash />
@@ -232,6 +273,7 @@ function FileNote({
 }
 
 interface InlineNoteEditorProps {
+  operations: ReturnType<typeof useFileNoteOperations>;
   fileId: number;
   noteNames: Array<string>;
   onCancel: () => void;
@@ -245,6 +287,7 @@ function InlineNoteEditor({
   onCancel,
   originalName,
   originalContent = "",
+  operations,
 }: InlineNoteEditorProps) {
   const nameId = useId();
   const contentId = useId();
@@ -254,54 +297,68 @@ function InlineNoteEditor({
   const [content, setContent] = useState(originalContent);
   const [nameError, setNameError] = useState<string | null>(null);
   const [contentError, setContentError] = useState<string | null>(null);
-  const { mutate: saveFileNote, isPending } = useSaveFileNoteMutation();
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const operation: FileNoteOperation = {
+    type: "save",
+    name,
+    content,
+    previousName: originalName,
+  };
+  const isPending = operations.isPending(operation, fileId);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-
-    const trimmedName = name.trim();
-    if (!trimmedName) {
-      setNameError("Note name is required.");
-      return;
+    setNameError(null);
+    setContentError(null);
+    const result = operations.execute(operation, fileId);
+    switch (result.status) {
+      case "unavailable":
+        if (result.field === "name") setNameError(result.message);
+        else setContentError(result.message);
+        return;
+      case "unchanged":
+        onCancel();
+        return;
+      case "dispatched": {
+        const completion = await result.completion;
+        if (!mounted.current) {
+          if (completion.status === "failed")
+            notifyFileOperationFailure(
+              "Could not save file note",
+              completion.error,
+            );
+          return;
+        }
+        switch (completion.status) {
+          case "succeeded":
+            onCancel();
+            return;
+          case "failed":
+            setContentError(formatMutationError(completion.error));
+            return;
+          default:
+            completion satisfies never;
+            throw new Error("Unhandled note save completion.");
+        }
+      }
+      default:
+        result satisfies never;
+        throw new Error("Unhandled note save result.");
     }
-
-    if (!content.trim()) {
-      setContentError("Note content is required.");
-      return;
-    }
-
-    if (trimmedName !== originalName && noteNames.includes(trimmedName)) {
-      setNameError("A note with this name already exists.");
-      return;
-    }
-
-    if (trimmedName === originalName && content === originalContent) {
-      onCancel();
-      return;
-    }
-
-    saveFileNote(
-      {
-        file_id: fileId,
-        previous_name: originalName,
-        name: trimmedName,
-        content,
-      },
-      {
-        onSuccess: () => {
-          onCancel();
-        },
-        onError: (mutationError) => {
-          setContentError(formatMutationError(mutationError));
-        },
-      },
-    );
   };
 
   return (
     <form
       className="bg-muted/50 rounded-sm p-3 transition-colors"
-      onSubmit={handleSubmit}
+      onSubmit={(event) => {
+        void handleSubmit(event);
+      }}
     >
       <div className="grid min-w-0 gap-3">
         <Field>
