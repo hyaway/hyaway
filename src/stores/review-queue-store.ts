@@ -35,7 +35,7 @@ export interface TagRestoreEntry {
 export interface RestoreData {
   /** Coarse state before the decision; null when metadata was unavailable. */
   fileState: PreviousFileState;
-  /** Absent in older history; false prevents undoing a refused or unchanged operation. */
+  /** Optional for stored-history compatibility; false excludes the operation from Undo. */
   fileActionDispatched?: boolean;
   /** Ratings to restore (if any rating actions were taken) */
   ratings?: Array<RatingRestoreEntry>;

@@ -106,7 +106,7 @@ Used by `ThumbnailGallery` for infinite scroll.
 
 The production metadata query uses
 `getInfiniteFileMetadataQueryKey(fileIds, onlyReturnBasicInformation)` from
-`file-metadata-cache.ts`, preserving the existing full-ID-order fingerprint key.
+`file-metadata-cache.ts`. The key fingerprints every file ID in source order.
 Gallery command readers bind that same key and call
 `getCachedInfiniteFileMetadata(queryClient, fileId, key)` to read current pages
 without fetching or subscribing.
@@ -179,31 +179,29 @@ const updateFileMetadataFlags = (
 
 ### File mutations and local workflows
 
-Use existing domain mutation hooks instead of wrapping every mutation in a second
-execution protocol. Native mutate/mutateAsync, pending state, and error callbacks
-remain the execution contract. Mutation promises must reject on failure; returning
-a failure-shaped object from mutationFn would mark success.
+Domain mutation hooks expose React Query's `mutate`/`mutateAsync`, pending state,
+and error callbacks. Mutation promises must reject on failure; returning a
+failure-shaped object from `mutationFn` would mark success.
 
-Small management/rating action hooks serve actual shared callers. Management keeps
+Management/rating action hooks support menus, controls, and Review. Management uses
 explicit setter intent and per-file pending checks. Ratings share value validation
 and count arithmetic; adjustments read current local cache data at activation.
 Note editors and viewing-stat handlers also read current data where name collisions
 or preserving another value require it. Explicit management setters need no reader.
 
-mutationTargetsFile matches numeric identifiers in single/batch mutation variables.
-Surfaces use useMutationState/useIsMutating for display and live isMutating checks
-to guard repeat events before React rerenders. The mutation cache outlives a popup;
-it is not a custom lock/session store.
+`mutationTargetsFile` matches numeric identifiers in single/batch mutation variables.
+Surfaces use `useMutationState`/`useIsMutating` for display and live `isMutating` checks
+to guard repeat events before React rerenders. Pending requests stay in the
+mutation cache when a popup unmounts.
 
-Completion work that must outlive a popup uses mutateAsync, not per-call mutation
+Completion work that must outlive a popup uses `mutateAsync`, not per-call mutation
 callbacks that can disappear with the observer. Scratchpad source hiding and
 success navigation follow this rule. Native mutation error callbacks report
-ordinary failures; notes retain inline errors and notify if no longer mounted.
+ordinary failures; notes show inline errors and notify if the editor is no longer mounted.
 
-Rating/tag optimistic updates retain field-scoped rollback without overwriting
+Rating/tag optimistic updates use field-scoped rollback without overwriting
 unrelated changes. Unknown tag maps are not fabricated. Rename is non-atomic:
 the saved destination is reflected in cache even if deleting the old name fails.
-There is no universal undo, retry controller, or result-reporting framework.
 
 ## Query Key Conventions
 

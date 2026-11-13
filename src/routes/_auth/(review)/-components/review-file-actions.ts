@@ -34,7 +34,7 @@ export function getReviewUndoFileOperation(
   }
   if (fileActionDispatched === false) return undefined;
 
-  // Older history only recorded a coarse state, not the dispatch decision.
+  // History without a dispatch marker requires inferring change from its coarse state.
   if (fileActionDispatched === undefined) {
     let previousState: Omit<FileManagementTarget, "file_id">;
     switch (fileState) {

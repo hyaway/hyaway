@@ -78,7 +78,7 @@ of silently falling back to unrelated defaults.
 Item context includes a live metadata reader for viewing-statistics commands,
 bound to the model's infinite query key. It accesses current cache pages without
 fetching or subscribing and does not close over projected render data. Producer
-and reader share getInfiniteFileMetadataQueryKey so identity cannot drift.
+and reader share `getInfiniteFileMetadataQueryKey` to identify the same cache entry.
 Management setters do not depend on this reader.
 
 The review filmstrip is not a route-facing gallery runtime. It uses the
@@ -139,11 +139,11 @@ the context menu. Hover zoom is guarded by the `pointer-hover` capability
 variant, so touch press does not enlarge a tile.
 
 `ThumbnailGalleryItemContextMenu` keeps action, mutation, and pending-state hooks
-inside its existing popup portal. Closed thumbnails mount none of these hooks;
-opening a menu subscribes only its content. Portal-driven closing and exit
-lifecycle remain unchanged. Outstanding management requests stay in the shared
+inside its popup portal. Closed thumbnails mount none of these hooks;
+opening a menu subscribes its content until the portal unmounts after closing.
+Outstanding management requests stay in the shared
 query-client mutation cache after a menu closes, so a reopened menu sees the
-same per-file busy state rather than creating an independent lock.
+same per-file busy state.
 View-stat clearing and scratchpad busy indicators also use shared mutation
 state so they survive reopening. Scratchpad completion feedback and optional
 source hiding await the request directly rather than relying on a per-call
@@ -157,7 +157,7 @@ frame.
 
 ### Viewing-statistics commands
 
-Clear API views and Clear API viewtime call existing mutation hooks directly.
+Clear API views and Clear API viewtime use mutation hooks.
 The active menu reads its owning query through item context when the action runs;
 it does not depend on a detail-page cache or a remembered tile value. Hydrus
 requires both fields, so each request preserves the current other value. Missing
@@ -166,9 +166,8 @@ converted to zero. A known-empty Client API statistics entry needs no clear.
 
 Both clear actions observe one per-file pending filter, including before React
 rerenders and across menu closure. Archive and other files remain independent.
-Mutations retain cache updates, invalidations, and failure notifications. This
+Mutations update metadata caches, invalidate related queries, and report failures. This
 guards local clears only, not background viewing-time sync or other clients.
-No separate viewing-stat executor or result protocol is used.
 
 ### `ThumbnailGallerySkeleton`
 

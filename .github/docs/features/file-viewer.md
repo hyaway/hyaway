@@ -209,48 +209,45 @@ const actionGroups = useFileActions(fileMetadata, {
 
 ### File actions and mutations
 
-File actions use the existing React Query mutation hooks. Mutations own Hydrus
-requests, cache updates, and normal error handling; editors and workflows own
-presentation and local state. There is no common availability/execution/completion
-protocol, registry, or reporting wrapper around every mutation.
+File actions use React Query mutation hooks for Hydrus requests, cache updates,
+and request error handling. Editors and workflows own presentation and local state.
 
-- useFileActions supplies labels and adaptive menu choices. Its small
-  useFileManagementActions helper sends explicit Archive/Unarchive/Trash/Undelete
-  commands and guards pending requests for the same file. An explicit setter
-  does not need metadata merely to avoid sending a redundant request.
-- useFileRatingActions is shared by file controls, the Review picker, and
-  Review bindings. getRatingChange and isValidRatingValue share rating-value
+- `useFileActions` supplies labels and adaptive menu choices.
+  `useFileManagementActions` sends explicit Archive/Unarchive/Trash/Undelete
+  commands and guards pending requests for the same file. These setters can
+  execute without file metadata.
+- `useFileRatingActions` is shared by file controls, the Review picker, and
+  Review bindings. `getRatingChange` and `isValidRatingValue` provide rating-value
   rules and count arithmetic. Count adjustments read current local data when
   clicked; the default single-file reader can be replaced by a gallery's own
-  cache reader. Configured Favourite remains an explicit Like setter.
-- Scratchpad actions call the existing mutation directly. The menu awaits its
-  promise for optional source hiding and the success link, so these still run
+  cache reader. Configured Favourite sets Like rather than toggling the rating.
+- Scratchpad actions await the mutation
+  promise for optional source hiding and the success link, so both run
   after the menu closes. Permission/API checks and pending indicators stay in
   the action presentation; request errors are reported by the mutation.
 - Viewing-stat clear handlers read the owning gallery's current statistics and
   guard both clear requests together because Hydrus writes both fields.
-- Notes use their existing Save/Delete mutations. Drafts, required-field errors,
-  live name-collision checks, and close-on-success remain in the editor. Add or
+- Notes use Save/Delete mutations. The editor manages drafts, required-field errors,
+  live name-collision checks, and close-on-success behavior. Add or
   Rename requires loaded file metadata; same-name Save can run best-effort.
 
-Review retains animation, immediate advancement, history, and prior-state
+Review manages animation, immediate advancement, history, and prior-state
 capture. It records inverses only for changes with known prior state and checks
 pending/permission conditions before Undo. Failed requests report errors but do
-not automatically undo advancement or retain a recovery session. Multiple
+not automatically reverse advancement. Multiple
 mutations and Undo are best-effort, not atomic.
 
-Rating and tag mutations keep field-scoped optimistic rollback, preserving
+Rating and tag mutations use field-scoped optimistic rollback to protect
 unrelated edits. Unknown tag maps stay unknown until fetched rather than being
-materialized as incomplete known maps. Notes remain non-optimistic. Rename
+materialized as incomplete known maps. Note caches update after successful requests. Rename
 saves the destination before deleting the original; if deletion fails, both
 names remain in cache and the editor reports that partial failure explicitly.
 
 Closed thumbnail menus mount no mutation or pending-subscription hooks. Open
-surfaces observe the existing mutation cache for pending state. There is no
-second server-state store, generic retry machinery, or automatic metadata fetch
-before every action.
+surfaces observe the mutation cache for pending state. Actions read cached
+metadata when needed; these reads do not trigger fetching.
 
-Mutation promises reject normally, preserving React Query error callbacks and
+Mutation promises reject on failure so React Query records error
 state. Forms display expected validation errors inline, mutation hooks report
 ordinary action failures, and programmer errors throw.
 

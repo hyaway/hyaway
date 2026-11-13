@@ -313,7 +313,7 @@ test("closing and reopening a menu observes the outstanding request rather than 
   });
 });
 
-test("review-from-here ordering and navigation remain unchanged", async () => {
+test("review-from-here uses gallery ordering and navigates to Review", async () => {
   render(<Menus />);
   await openFirstMenu();
   fireEvent.click(

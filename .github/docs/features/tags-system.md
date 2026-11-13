@@ -133,17 +133,17 @@ TagBadge renders with --badge-overlay CSS variable
 
 ## File-tag changes
 
-File edits use useUpdateFileTagsMutation directly. Review's tag adapter translates
+File edits use `useUpdateFileTagsMutation`. Review's tag adapter translates
 validated bindings into one native batch, compares current storage mappings
 (not display tags), and captures known prior membership for Undo. Unknown tag
 metadata permits explicit Add/Remove requests but never fabricates an inverse.
-Global favourite tags and tag-search actions remain separate.
+Global favourite-tag preferences and tag-search actions do not edit file mappings.
 
 The mutation owns optimistic updates, field-scoped rollback, error feedback, and
 metadata/search invalidation. A failed edit does not discard unrelated tag changes.
 Unknown tag maps remain unknown until fetched. Review owns advancement and history;
 Undo waits for outstanding file-tag requests and checks permission/services before
-popping history. There is no shared tag-executor protocol or recovery controller.
+popping history.
 
 ## Settings
 
