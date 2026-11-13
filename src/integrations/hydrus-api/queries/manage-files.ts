@@ -24,6 +24,7 @@ import {
   updateFileMetadataCaches,
 } from "./file-metadata-cache";
 import { useHydrusHideFromViewOptions } from "./options";
+import { singleFileMetadataOptions } from "./file-metadata-query-options";
 
 import type {
   DeleteFilesOptions,
@@ -45,14 +46,7 @@ export const useGetSingleFileMetadata = (
   const isConfigured = useIsApiConfigured();
 
   return useQuery({
-    queryKey: ["getSingleFileMetadata", fileId],
-    queryFn: async () => {
-      const response = await getFileMetadata([fileId]);
-      if (response.metadata.length === 0) {
-        throw new Error("File not found.");
-      }
-      return response.metadata[0];
-    },
+    ...singleFileMetadataOptions(fileId),
     enabled: isConfigured && !!fileId,
     placeholderData: keepPreviousData
       ? (previousData) => previousData

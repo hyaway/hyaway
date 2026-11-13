@@ -155,6 +155,13 @@ positional navigation target; link activation opens that target. Future
 selection is a separate file-ID-based state and is not implemented by the
 frame.
 
+### Hidden-file lifetime
+
+Hide from view stores source-scoped hidden IDs alongside the cached query data.
+They apply to that cached result until Show hidden files clears them or a refresh
+replaces the result. The `staleTime: Infinity` policy avoids routine freshness-driven
+refetches; manually refreshing the source restores files hidden only in that view.
+
 ### Viewing-statistics commands
 
 Clear API views and Clear API viewtime use mutation hooks.

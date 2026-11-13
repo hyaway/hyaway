@@ -58,7 +58,7 @@ import {
   useUpdateFileTagsMutation,
 } from "@/integrations/hydrus-api/queries/tags";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
-import { getFileMetadata } from "@/integrations/hydrus-api/api-client";
+import { singleFileMetadataOptions } from "@/integrations/hydrus-api/queries/file-metadata-query-options";
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
 import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
@@ -220,14 +220,7 @@ export function useReviewSwipeDeck() {
   useEffect(() => {
     for (const fileId of nextFileIds) {
       queryClient.prefetchQuery({
-        queryKey: ["getSingleFileMetadata", fileId],
-        queryFn: async () => {
-          const response = await getFileMetadata([fileId]);
-          if (response.metadata.length === 0) {
-            throw new Error("File not found.");
-          }
-          return response.metadata[0];
-        },
+        ...singleFileMetadataOptions(fileId),
         staleTime: 30 * 1000,
       });
     }

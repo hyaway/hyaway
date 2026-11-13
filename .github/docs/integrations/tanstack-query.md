@@ -55,6 +55,18 @@ export const useGetClientOptionsQuery = () => {
 - Always check `isConfigured` before enabling
 - Use `staleTime: Infinity` for data that doesn't change without user action
 
+### Shared query definitions
+
+`singleFileMetadataOptions(fileId)` in `file-metadata-query-options.ts` uses
+`queryOptions` to define the single-file metadata key and fetch function together.
+The metadata hook, Review prefetching, and single-file cache reader use this
+definition. Its tagged key gives `getQueryData` the fetch function's result type.
+
+The hook supplies connection gating, optional previous-data placeholders, and
+ten-second inactive-cache retention. Review prefetching supplies a thirty-second
+freshness window. These options belong to their call sites; the shared definition
+does not override the query client's `staleTime: Infinity` default.
+
 ### Query with Transform
 
 ```ts

@@ -1,6 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { singleFileMetadataOptions } from "./file-metadata-query-options";
 import type { QueryClient } from "@tanstack/react-query";
 import type {
   FileMetadata,
@@ -28,7 +29,7 @@ export function getCachedSingleFileMetadata(
   queryClient: QueryClient,
   fileId: number,
 ): FileMetadata | undefined {
-  return queryClient.getQueryData(["getSingleFileMetadata", fileId]);
+  return queryClient.getQueryData(singleFileMetadataOptions(fileId).queryKey);
 }
 
 export function getInfiniteFileMetadataQueryKey(
