@@ -139,8 +139,9 @@ validated bindings into one native batch, compares current storage mappings
 metadata permits explicit Add/Remove requests but never fabricates an inverse.
 Global favourite-tag preferences and tag-search actions do not edit file mappings.
 
-The mutation owns optimistic updates, field-scoped rollback, error feedback, and
-metadata/search invalidation. A failed edit does not discard unrelated tag changes.
+The mutation updates cached storage mappings after a successful request and owns
+error feedback and metadata/search invalidation. Pending or failed requests leave
+cached tags untouched.
 Unknown tag maps remain unknown until fetched. Review owns advancement and history;
 Undo waits for outstanding file-tag requests and checks permission/services before
 popping history.

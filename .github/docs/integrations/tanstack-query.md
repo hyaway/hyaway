@@ -199,8 +199,10 @@ callbacks that can disappear with the observer. Scratchpad source hiding and
 success navigation follow this rule. Native mutation error callbacks report
 ordinary failures; notes show inline errors and notify if the editor is no longer mounted.
 
-Rating/tag optimistic updates use field-scoped rollback without overwriting
-unrelated changes. Unknown tag maps are not fabricated. Rename is non-atomic:
+Rating optimistic updates use field-scoped rollback without overwriting
+unrelated changes. File-tag mutations update cached mappings in `onSuccess`;
+pending or failed writes leave cached tags untouched. Unknown tag maps are not
+fabricated. Rename is non-atomic:
 the saved destination is reflected in cache even if deleting the old name fails.
 
 ## Query Key Conventions

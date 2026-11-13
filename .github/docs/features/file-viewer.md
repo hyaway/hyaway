@@ -237,9 +237,10 @@ pending/permission conditions before Undo. Failed requests report errors but do
 not automatically reverse advancement. Multiple
 mutations and Undo are best-effort, not atomic.
 
-Rating and tag mutations use field-scoped optimistic rollback to protect
-unrelated edits. Unknown tag maps stay unknown until fetched rather than being
-materialized as incomplete known maps. Note caches update after successful requests. Rename
+Rating mutations use field-scoped optimistic rollback to protect unrelated edits.
+File-tag caches update after successful requests; pending or failed tag writes
+do not change cached mappings. Unknown tag maps stay unknown until fetched rather
+than being materialized as incomplete known maps. Note caches update after successful requests. Rename
 saves the destination before deleting the original; if deletion fails, both
 names remain in cache and the editor reports that partial failure explicitly.
 
