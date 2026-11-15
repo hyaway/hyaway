@@ -7,8 +7,27 @@ import { useShallow } from "zustand/shallow";
 import { generateID } from "@react-querybuilder/core";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 
+export type ThumbnailCommandType =
+  | "openInNewTab"
+  | "download"
+  | "openOriginal"
+  | "openThumbnail"
+  | "archive"
+  | "unarchive"
+  | "trash"
+  | "undelete"
+  | "scratchpad"
+  | "newReview"
+  | "addToReview"
+  | "hideFromView"
+  | "clearViews"
+  | "clearViewtime";
+
 export type ThumbnailAction =
-  { type: "none" } | { type: "open" } | { type: "contextMenu" };
+  | { type: "none" }
+  | { type: "open" }
+  | { type: "contextMenu" }
+  | { type: ThumbnailCommandType };
 
 export interface ThumbnailActionBinding {
   id: string;

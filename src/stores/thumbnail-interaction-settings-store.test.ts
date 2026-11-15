@@ -221,3 +221,33 @@ test("does not cap configured buttons to their on-thumbnail capacity", async () 
   expect(buttons.result.current).toHaveLength(50);
   expect(new Set(buttons.result.current.map(({ id }) => id)).size).toBe(50);
 });
+
+test("persists new command choices without migrating or changing the gallery store", async () => {
+  const gallery = JSON.stringify({
+    version: 1,
+    state: { enableContextMenu: true, renderQuality: 72 },
+  });
+  localStorage.setItem("hyaway-gallery-settings", gallery);
+  const store = await import("./thumbnail-interaction-settings-store");
+  const actions = renderHook(store.useThumbnailInteractionSettingsActions)
+    .result.current;
+  act(() => {
+    actions.setAction("primary", { type: "download" });
+    actions.setAction("secondary", { type: "clearViews" });
+    actions.addAction({ type: "archive" });
+  });
+  expect(JSON.parse(localStorage.getItem(key) ?? "{}").version).toBe(0);
+  expect(localStorage.getItem("hyaway-gallery-settings")).toBe(gallery);
+  cleanup();
+  vi.resetModules();
+  const restored = await import("./thumbnail-interaction-settings-store");
+  expect(renderHook(restored.useThumbnailPrimaryAction).result.current).toEqual(
+    { type: "download" },
+  );
+  expect(
+    renderHook(restored.useThumbnailSecondaryAction).result.current,
+  ).toEqual({ type: "clearViews" });
+  expect(
+    renderHook(restored.useThumbnailActionButtons).result.current[0].action,
+  ).toEqual({ type: "archive" });
+});

@@ -153,7 +153,7 @@ bindings. The previous gallery right-click preference is copied once without
 rewriting gallery storage or changing its version. Thumbnail settings resets and
 the all-appearance reset include these interaction preferences.
 
-Optional button bindings use the same three action choices. Each has a stable ID
+Optional button bindings use the same action choices. Each has a stable ID
 and can be edited or removed independently; primary and secondary bindings cannot
 be removed. There is no configured-button limit.
 
@@ -174,6 +174,28 @@ Overflow preserves contextual links and opens context-menu actions in lazy
 submenus. Right-click inside overflow does not invoke the tile's secondary
 action. If resizing removes an open overflow trigger, its popup and tile menu
 presentation close, and focus returns to the primary target without scrolling.
+
+The shared picker also exposes file-page/new-tab, download, original/thumbnail
+opening, Archive/Unarchive, Trash/Undelete, scratchpad, New/Add to review from
+here, Hide from view, and API views/viewtime clearing. Each binding invokes
+one configured command. Archive and Unarchive, and Trash and Undelete, are
+explicit choices; an unavailable operation remains disabled rather than
+executing its opposite.
+
+`useThumbnailItemActions` shares handlers and availability between the context
+menu, primary/RMB activation, direct buttons, and overflow. It delegates file
+operations to `useFileActions`, retaining the shared management mutation guards
+and scratchpad completion behavior. Review ordering and hiding retain their
+source context. Statistic clears read current owning-gallery metadata at
+activation, preserve the other statistic, and share per-file pending state.
+Unavailable commands expose disabled explanations and guard activation.
+
+`ThumbnailItemActionsProvider` mounts one runtime per tile only for configured
+commands; navigation/menu-only tiles mount no command subscriptions while
+closed. The context menu reuses an existing runtime or mounts its own inside
+the popup portal. Pending state stays in the mutation cache after menus close.
+Review filmstrips restrict queue-changing commands without affecting ordinary
+file commands.
 
 The main gallery and review filmstrip compose the same item frame. The frame
 keeps four interaction roles separate:

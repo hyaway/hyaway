@@ -6,6 +6,7 @@ import { linkOptions } from "@tanstack/react-router";
 
 import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
+import { ThumbnailItemActionsProvider } from "./thumbnail-item-actions-provider";
 import {
   ThumbnailGalleryItemFrame,
   ThumbnailGalleryItemPrimaryAction,
@@ -213,49 +214,51 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
       )}
       {...props}
     >
-      <ThumbnailGalleryItemFrame menuOpen={menuOpen}>
-        <ThumbnailGalleryItemPrimaryAction
-          fileLink={fileLink}
-          width={width}
-          itemIndex={virtualRow.index}
-          tabIndex={tabIndex}
-          setFocusTarget={setLinkRef}
-          onFocus={onItemFocus}
-          className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
-          aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
-          contextMenu={
-            hasMenu
-              ? (anchor) => (
-                  <ThumbnailGalleryItemContextMenu
-                    item={item}
-                    anchor={anchor}
-                    fileLink={
-                      primaryAction.type !== "open" ? fileLink : undefined
-                    }
-                  />
-                )
-              : undefined
-          }
-          primaryAction={primaryAction}
-          buttons={thumbnailButtons}
-          buttonsClassName={showFooter ? "bottom-7" : undefined}
-          secondaryAction={secondaryAction}
-          onMenuOpenChange={setMenuOpen}
-        />
-        <ThumbnailGalleryItemVisual
-          hoverZoom={enableHoverZoom ? "surface" : undefined}
-          menuOpen={menuOpen}
-          className={enableHoverZoom ? originClass : undefined}
-        >
-          <ThumbnailGalleryItemContent
-            item={item}
-            imageLoadMode={imageLoadMode}
-            renderQuality={renderQuality}
-            optimizeSizeThresholdMB={optimizeSizeThresholdMB}
-            showFooter={showFooter}
+      <ThumbnailItemActionsProvider item={item}>
+        <ThumbnailGalleryItemFrame menuOpen={menuOpen}>
+          <ThumbnailGalleryItemPrimaryAction
+            fileLink={fileLink}
+            width={width}
+            itemIndex={virtualRow.index}
+            tabIndex={tabIndex}
+            setFocusTarget={setLinkRef}
+            onFocus={onItemFocus}
+            className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
+            aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
+            contextMenu={
+              hasMenu
+                ? (anchor) => (
+                    <ThumbnailGalleryItemContextMenu
+                      item={item}
+                      anchor={anchor}
+                      fileLink={
+                        primaryAction.type !== "open" ? fileLink : undefined
+                      }
+                    />
+                  )
+                : undefined
+            }
+            primaryAction={primaryAction}
+            buttons={thumbnailButtons}
+            buttonsClassName={showFooter ? "bottom-7" : undefined}
+            secondaryAction={secondaryAction}
+            onMenuOpenChange={setMenuOpen}
           />
-        </ThumbnailGalleryItemVisual>
-      </ThumbnailGalleryItemFrame>
+          <ThumbnailGalleryItemVisual
+            hoverZoom={enableHoverZoom ? "surface" : undefined}
+            menuOpen={menuOpen}
+            className={enableHoverZoom ? originClass : undefined}
+          >
+            <ThumbnailGalleryItemContent
+              item={item}
+              imageLoadMode={imageLoadMode}
+              renderQuality={renderQuality}
+              optimizeSizeThresholdMB={optimizeSizeThresholdMB}
+              showFooter={showFooter}
+            />
+          </ThumbnailGalleryItemVisual>
+        </ThumbnailGalleryItemFrame>
+      </ThumbnailItemActionsProvider>
     </li>
   );
 });

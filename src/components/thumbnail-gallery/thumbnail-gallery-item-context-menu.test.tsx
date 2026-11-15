@@ -28,6 +28,13 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui-primitives/context-menu";
 
+vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("./thumbnail-gallery-ratings-menu-content", () => ({
+  ThumbnailGalleryRatingsMenuContent: ({ fileId }: { fileId: number }) => (
+    <div>Rating controls for {fileId}</div>
+  ),
+}));
+
 const mocks = vi.hoisted(() => {
   const context: {
     reviewFileIds: Array<number>;
@@ -40,7 +47,8 @@ const mocks = vi.hoisted(() => {
   };
   return {
     context,
-    fileActions: vi.fn(),
+    fileActions: vi.fn<() => Array<FileActionsGroup> | undefined>(),
+    queueRemaining: 0,
     clearViewsHook: vi.fn(),
     clearViewtimeHook: vi.fn(),
     clearViews:
@@ -62,10 +70,6 @@ const mocks = vi.hoisted(() => {
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),
   useNavigate: () => mocks.navigate,
-}));
-vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
-vi.mock("./thumbnail-gallery-ratings-menu-content", () => ({
-  ThumbnailGalleryRatingsMenuContent: () => null,
 }));
 vi.mock("./thumbnail-gallery-context", () => ({
   useThumbnailGalleryItemContext: () => ({
@@ -103,7 +107,7 @@ vi.mock("@/stores/review-queue-store", () => ({
     setQueue: mocks.setQueue,
     addToQueue: mocks.addToQueue,
   }),
-  useReviewQueueRemaining: () => 0,
+  useReviewQueueRemaining: () => mocks.queueRemaining,
 }));
 vi.mock("sonner", () => ({ toast: { error: mocks.error } }));
 vi.mock(
@@ -150,28 +154,30 @@ vi.mock("@/hooks/use-file-actions", async () => {
     useFileActions: function useFileActions(
       item: FileManagementTarget,
     ): Array<FileActionsGroup> {
-      mocks.fileActions();
+      const groups = mocks.fileActions();
       const actions = useFileManagementActions();
       const pending = actions.isPending(item.file_id);
-      return [
-        {
-          id: "management",
-          actions: [
-            {
-              id: "archive",
-              label: "Archive",
-              icon: IconArchive,
-              disabled: pending,
-              title: pending
-                ? "A file-management operation is already in progress for this file."
-                : undefined,
-              onClick: () => {
-                actions.run("archive", item.file_id);
+      return (
+        groups ?? [
+          {
+            id: "management",
+            actions: [
+              {
+                id: "archive",
+                label: "Archive",
+                icon: IconArchive,
+                disabled: pending,
+                title: pending
+                  ? "A file-management operation is already in progress for this file."
+                  : undefined,
+                onClick: () => {
+                  actions.run("archive", item.file_id);
+                },
               },
-            },
-          ],
-        },
-      ];
+            ],
+          },
+        ]
+      );
     },
   };
 });
@@ -184,6 +190,8 @@ beforeEach(() => {
   mocks.clearViews.mockReset().mockResolvedValue(undefined);
   mocks.clearViewtime.mockReset().mockResolvedValue(undefined);
   mocks.context.infoMode = "none";
+  mocks.queueRemaining = 0;
+  mocks.fileActions.mockReturnValue(undefined);
   mocks.canEditTimes = true;
   activeMutationSubscriptions = 0;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -330,6 +338,74 @@ test("review-from-here uses gallery ordering and navigates to Review", async () 
     mocks.context.reviewSource,
   );
   expect(mocks.navigate).toHaveBeenCalledWith({ to: "/review" });
+});
+
+test("groups both review commands when the queue can be appended to", async () => {
+  mocks.queueRemaining = 3;
+  render(<Menus />);
+  await openFirstMenu();
+  expect(
+    screen.queryByRole("menuitem", { name: "New review from here" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Review" }));
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Add to review from here" }),
+  );
+  expect(mocks.addToQueue).toHaveBeenCalledWith(
+    [42, 43],
+    mocks.context.reviewSource,
+  );
+  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/review" });
+});
+
+test("mounts rating controls only while their submenu is open", async () => {
+  render(<Menus />);
+  await openFirstMenu();
+  expect(screen.queryByText("Rating controls for 42")).toBeNull();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Ratings" }));
+  const content = await screen.findByText("Rating controls for 42");
+  fireEvent.keyDown(content, { key: "ArrowLeft" });
+  await waitFor(() =>
+    expect(screen.queryByText("Rating controls for 42")).toBeNull(),
+  );
+});
+
+test("keeps opening and download commands inside the Open submenu", async () => {
+  const download = vi.fn();
+  mocks.fileActions.mockReturnValue([
+    {
+      id: "navigation",
+      actions: [
+        {
+          id: "open-details-new-tab",
+          label: "Open in new tab",
+          icon: IconArchive,
+          onClick: vi.fn(),
+        },
+      ],
+    },
+    {
+      id: "external",
+      actions: [
+        {
+          id: "download",
+          label: "Download",
+          icon: IconArchive,
+          onClick: download,
+        },
+      ],
+    },
+  ]);
+  render(<Menus />);
+  fireEvent.contextMenu(screen.getByRole("button", { name: "File 0" }));
+  const open = await screen.findByRole("menuitem", { name: "Open" });
+  expect(screen.queryByRole("menuitem", { name: "Download" })).toBeNull();
+  fireEvent.click(open);
+  expect(
+    await screen.findByRole("menuitem", { name: "Open in new tab" }),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Download" }));
+  expect(download).toHaveBeenCalledOnce();
 });
 
 test("view statistics and source-scoped hiding remain available in lazy content", async () => {

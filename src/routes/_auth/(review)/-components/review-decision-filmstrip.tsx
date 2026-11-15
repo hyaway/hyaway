@@ -21,6 +21,7 @@ import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-item-context-menu";
+import { ThumbnailItemActionsProvider } from "@/components/thumbnail-gallery/thumbnail-item-actions-provider";
 import {
   ThumbnailGalleryItemFrame,
   ThumbnailGalleryItemPrimaryAction,
@@ -416,38 +417,40 @@ function FilmstripItem({
   });
 
   return (
-    <ThumbnailGalleryItemFrame menuOpen={isMenuOpen}>
-      <ThumbnailGalleryItemPrimaryAction
-        fileLink={fileLink}
-        width={width}
-        itemIndex={itemIndex}
-        tabIndex={tabIndex}
-        setFocusTarget={setLinkRef}
-        onFocus={onItemFocus}
-        aria-label={`File ${fileId}`}
-        contextMenu={
-          hasMenu
-            ? (anchor) => (
-                <ThumbnailGalleryItemContextMenu
-                  item={item}
-                  hideReviewActions
-                  anchor={anchor}
-                  fileLink={
-                    primaryAction.type !== "open" ? fileLink : undefined
-                  }
-                />
-              )
-            : undefined
-        }
-        primaryAction={primaryAction}
-        buttons={thumbnailButtons}
-        buttonsClassName="bottom-7"
-        secondaryAction={secondaryAction}
-        onMenuOpenChange={onMenuOpenChange}
-      />
-      <ThumbnailGalleryItemVisual hoverZoom="image" menuOpen={isMenuOpen}>
-        <ThumbnailGalleryItemContent item={item} imageLoading="eager" />
-      </ThumbnailGalleryItemVisual>
-    </ThumbnailGalleryItemFrame>
+    <ThumbnailItemActionsProvider item={item} hideReviewActions>
+      <ThumbnailGalleryItemFrame menuOpen={isMenuOpen}>
+        <ThumbnailGalleryItemPrimaryAction
+          fileLink={fileLink}
+          width={width}
+          itemIndex={itemIndex}
+          tabIndex={tabIndex}
+          setFocusTarget={setLinkRef}
+          onFocus={onItemFocus}
+          aria-label={`File ${fileId}`}
+          contextMenu={
+            hasMenu
+              ? (anchor) => (
+                  <ThumbnailGalleryItemContextMenu
+                    item={item}
+                    hideReviewActions
+                    anchor={anchor}
+                    fileLink={
+                      primaryAction.type !== "open" ? fileLink : undefined
+                    }
+                  />
+                )
+              : undefined
+          }
+          primaryAction={primaryAction}
+          buttons={thumbnailButtons}
+          buttonsClassName="bottom-7"
+          secondaryAction={secondaryAction}
+          onMenuOpenChange={onMenuOpenChange}
+        />
+        <ThumbnailGalleryItemVisual hoverZoom="image" menuOpen={isMenuOpen}>
+          <ThumbnailGalleryItemContent item={item} imageLoading="eager" />
+        </ThumbnailGalleryItemVisual>
+      </ThumbnailGalleryItemFrame>
+    </ThumbnailItemActionsProvider>
   );
 }

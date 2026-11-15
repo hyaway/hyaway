@@ -52,9 +52,6 @@ test("uses the same action choices for primary activation and independent button
     name: "Open context menu",
   });
   expect(
-    screen.getAllByRole("option").map((option) => option.textContent),
-  ).toEqual(["No action", "Open file", "Open context menu"]);
-  expect(
     menuOption.querySelector("svg")?.classList.contains("tabler-icon-list"),
   ).toBe(true);
   fireEvent.pointerDown(menuOption, { pointerType: "mouse", button: 0 });
@@ -127,4 +124,17 @@ test("keeps hover zoom configurable while thumbnail buttons are shown", () => {
   expect(zoom.getAttribute("aria-checked")).toBe("false");
   fireEvent.click(screen.getByRole("button", { name: "Remove button 1" }));
   expect(zoom.getAttribute("aria-checked")).toBe("false");
+});
+
+test("selects context-menu commands through the structured picker", async () => {
+  render(<ThumbnailGalleryDisplaySettings />);
+  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  const primary = screen.getByRole("combobox", { name: "Primary action" });
+  fireEvent.click(primary);
+  const archive = await screen.findByRole("option", { name: "Archive" });
+  fireEvent.pointerDown(archive, { pointerType: "mouse", button: 0 });
+  fireEvent.click(archive);
+  expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
+    type: "archive",
+  });
 });

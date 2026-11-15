@@ -6,12 +6,15 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { IconDots } from "@tabler/icons-react";
 import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
+import { useOptionalThumbnailItemActions } from "./thumbnail-item-actions-context";
+import type { ThumbnailItemActions } from "./use-thumbnail-item-actions";
 
 import type { ComponentProps, ReactNode } from "react";
 import type { LinkOptions } from "@tanstack/react-router";
 import type {
   ThumbnailAction,
   ThumbnailActionBinding,
+  ThumbnailCommandType,
 } from "@/stores/thumbnail-interaction-settings-store";
 
 import {
@@ -86,6 +89,7 @@ export function ThumbnailGalleryItemPrimaryAction({
   "aria-label": ariaLabel,
 }: ThumbnailGalleryItemPrimaryActionProps) {
   const navigate = useNavigate();
+  const commands = useOptionalThumbnailItemActions();
   const primaryRef = useRef<HTMLElement | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<Element>();
   const [overflowOpen, setOverflowOpen] = useState(false);
@@ -143,9 +147,20 @@ export function ThumbnailGalleryItemPrimaryAction({
         />
       );
       break;
-    default:
-      primaryAction satisfies never;
-      throw new Error("Unhandled primary thumbnail action.");
+    default: {
+      const command = getThumbnailCommand(primaryAction, commands);
+      primary = (
+        <button
+          {...primaryProps}
+          type="button"
+          aria-disabled={command.disabled}
+          aria-description={command.disabledReason ?? command.label}
+          className={cn(primaryProps.className, "border-0 bg-transparent p-0")}
+          onClick={command.onClick}
+        />
+      );
+      break;
+    }
   }
 
   const content = (
@@ -237,9 +252,21 @@ export function ThumbnailGalleryItemPrimaryAction({
       if (contextMenu)
         secondaryContent = <ContextMenuTrigger>{content}</ContextMenuTrigger>;
       break;
-    default:
-      secondaryAction satisfies never;
-      throw new Error("Unhandled secondary thumbnail action.");
+    default: {
+      const command = getThumbnailCommand(secondaryAction, commands);
+      secondaryContent = (
+        <div
+          onContextMenu={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            command.onClick();
+          }}
+        >
+          {content}
+        </div>
+      );
+      break;
+    }
   }
 
   if (!contextMenu) return secondaryContent;
@@ -272,6 +299,7 @@ function ThumbnailActionButton({
   tabIndex: number;
   onFocus: () => void;
 }) {
+  const commands = useOptionalThumbnailItemActions();
   const { icon: ActionIcon, buttonLabel } =
     THUMBNAIL_ACTION_DEFINITIONS[action.type];
   const buttonProps = {
@@ -307,9 +335,22 @@ function ThumbnailActionButton({
           <ActionIcon className="size-5" />
         </ContextMenuButtonTrigger>
       );
-    default:
-      action satisfies never;
-      throw new Error("Unhandled thumbnail button action.");
+    default: {
+      const command = getThumbnailCommand(action, commands);
+      return (
+        <Button
+          {...buttonProps}
+          variant={command.variant === "destructive" ? "destructive" : "ghost"}
+          aria-label={`${command.label} for ${fileLabel}`}
+          aria-description={command.disabledReason}
+          title={command.disabledReason ?? command.label}
+          disabled={command.disabled}
+          onClick={command.onClick}
+        >
+          <command.icon className="size-5" />
+        </Button>
+      );
+    }
   }
 }
 
@@ -322,6 +363,7 @@ function ThumbnailOverflowAction({
   fileLink: LinkOptions;
   contextMenu?: (anchor: Element | undefined) => ReactNode;
 }) {
+  const commands = useOptionalThumbnailItemActions();
   const [open, setOpen] = useState(false);
   const { icon: ActionIcon, label } = THUMBNAIL_ACTION_DEFINITIONS[action.type];
 
@@ -349,10 +391,30 @@ function ThumbnailOverflowAction({
         </DropdownMenuSub>
       );
     }
-    default:
-      action satisfies never;
-      throw new Error("Unhandled thumbnail overflow action.");
+    default: {
+      const command = getThumbnailCommand(action, commands);
+      return (
+        <DropdownMenuItem
+          disabled={command.disabled}
+          aria-description={command.disabledReason}
+          variant={command.variant}
+          onClick={command.onClick}
+        >
+          <command.icon />
+          {command.label}
+        </DropdownMenuItem>
+      );
+    }
   }
+}
+
+function getThumbnailCommand(
+  action: { type: ThumbnailCommandType },
+  commands: ThumbnailItemActions | null,
+) {
+  if (!commands)
+    throw new Error("Thumbnail command requires an item action provider");
+  return commands.commands[action.type];
 }
 
 type ThumbnailGalleryItemHoverZoom = "surface" | "image";

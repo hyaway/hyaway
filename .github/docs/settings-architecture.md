@@ -12,6 +12,11 @@ affecting the fixed primary/secondary entries. Button count is unrestricted;
 the gallery fits one row and overflows excess actions rather than altering
 the saved configuration.
 
+The shared action picker also includes file-management, opening/download,
+scratchpad, Review queue, source-hiding, and viewing-statistics commands. A
+binding runs one command; permission, file-state, and pending guards belong to
+the shared thumbnail runtime rather than settings persistence.
+
 > **Status**: Active pattern used throughout the codebase
 
 Settings follow a **shared controls + thin wrappers** pattern to eliminate duplication between settings pages and inline popovers.

@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useIsMutating, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { Link } from "@tanstack/react-router";
 import {
   IconCards,
   IconClockX,
@@ -14,11 +12,14 @@ import {
   IconPhoto,
 } from "@tabler/icons-react";
 
-import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
-import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
+import { useOptionalThumbnailItemActions } from "./thumbnail-item-actions-context";
+import { useThumbnailItemActions } from "./use-thumbnail-item-actions";
 
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type {
+  ThumbnailItemActionData,
+  ThumbnailItemActions,
+} from "./use-thumbnail-item-actions";
 import type { LinkOptions } from "@tanstack/react-router";
 
 import {
@@ -29,33 +30,9 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui-primitives/context-menu";
-import { useFileActions } from "@/hooks/use-file-actions";
-import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
-import {
-  FILE_VIEWING_STATISTICS_MUTATION_KEYS,
-  useClearFileViewsMutation,
-  useClearFileViewtimeMutation,
-} from "@/integrations/hydrus-api/queries/manage-files";
-import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
-import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
-import { mutationTargetsFile } from "@/lib/file-mutation-targets";
-import {
-  useReviewQueueActions,
-  useReviewQueueRemaining,
-} from "@/stores/review-queue-store";
 
 interface ThumbnailGalleryItemContextMenuProps {
-  item: Pick<
-    FileMetadata,
-    | "file_id"
-    | "is_inbox"
-    | "is_trashed"
-    | "is_deleted"
-    | "ext"
-    | "filetype_human"
-    | "mime"
-    | "file_viewing_statistics"
-  >;
+  item: ThumbnailItemActionData;
   /** Hide review queue actions (useful when already in review context) */
   hideReviewActions?: boolean;
   anchor?: Element;
@@ -68,107 +45,40 @@ export function ThumbnailGalleryItemContextMenu(
   return (
     <ContextMenuContent
       anchor={props.anchor}
-      className={
-        "bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
-      }
+      className="bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
     >
       <ThumbnailGalleryItemContextMenuBody {...props} />
     </ContextMenuContent>
   );
 }
 
-function ThumbnailGalleryItemContextMenuBody({
+function ThumbnailGalleryItemContextMenuBody(
+  props: ThumbnailGalleryItemContextMenuProps,
+) {
+  const actions = useOptionalThumbnailItemActions();
+  return actions ? (
+    <ThumbnailContextMenuView {...props} actions={actions} />
+  ) : (
+    <StandaloneThumbnailContextMenu {...props} />
+  );
+}
+
+function StandaloneThumbnailContextMenu(
+  props: ThumbnailGalleryItemContextMenuProps,
+) {
+  const actions = useThumbnailItemActions(props.item, props.hideReviewActions);
+  return <ThumbnailContextMenuView {...props} actions={actions} />;
+}
+
+function ThumbnailContextMenuView({
   item,
   hideReviewActions = false,
   fileLink,
-}: ThumbnailGalleryItemContextMenuProps) {
-  const navigate = useNavigate();
+  actions,
+}: ThumbnailGalleryItemContextMenuProps & { actions: ThumbnailItemActions }) {
   const [ratingsOpen, setRatingsOpen] = useState(false);
-  const queryClient = useQueryClient();
-  const { setQueue, addToQueue } = useReviewQueueActions();
-  const queueRemaining = useReviewQueueRemaining();
-  const { reviewFileIds, infoMode, reviewSource, readMetadata } =
-    useThumbnailGalleryItemContext();
-
-  const { mutate: clearViews } = useClearFileViewsMutation();
-  const { mutate: clearViewtime } = useClearFileViewtimeMutation();
-  const { hasPermission, isFetched } = usePermissions();
-  const statisticsKeys = Object.values(
-    FILE_VIEWING_STATISTICS_MUTATION_KEYS,
-  ).map(([key]) => key);
-  const statisticsFilter = {
-    predicate: (mutation: {
-      options: { mutationKey?: ReadonlyArray<unknown> };
-      state: { variables: unknown };
-    }) =>
-      statisticsKeys.some((key) => mutation.options.mutationKey?.[0] === key) &&
-      mutationTargetsFile(mutation.state.variables, item.file_id),
-  };
-  const statisticsPending = useIsMutating(statisticsFilter) > 0;
-  const statisticsReason =
-    !isFetched || !hasPermission(Permission.EDIT_FILE_TIMES)
-      ? "No permission to edit file viewing statistics."
-      : readMetadata(queryClient, item.file_id)?.file_viewing_statistics ===
-          undefined
-        ? "Load the current viewing statistics before clearing them."
-        : statisticsPending
-          ? "A viewing-statistics clear is already in progress for this file."
-          : undefined;
-  const clearStatistics = (field: "views" | "viewtime") => {
-    if (statisticsReason) {
-      toast.error(statisticsReason);
-      return;
-    }
-    if (queryClient.isMutating(statisticsFilter)) {
-      toast.error(
-        "A viewing-statistics clear is already in progress for this file.",
-      );
-      return;
-    }
-    const metadata = readMetadata(queryClient, item.file_id);
-    if (!metadata?.file_viewing_statistics) {
-      toast.error("Load the current viewing statistics before clearing them.");
-      return;
-    }
-    const statistics = metadata.file_viewing_statistics.find(
-      (stat) => stat.canvas_type === CanvasType.CLIENT_API,
-    );
-    if (!statistics) return;
-    if (
-      !Number.isSafeInteger(statistics.views) ||
-      statistics.views < 0 ||
-      !Number.isFinite(statistics.viewtime) ||
-      statistics.viewtime < 0
-    ) {
-      toast.error("The current Client API viewing statistics are invalid.");
-      return;
-    }
-    switch (field) {
-      case "views":
-        if (statistics.views !== 0)
-          clearViews({
-            fileId: item.file_id,
-            currentViewtime: statistics.viewtime,
-          });
-        break;
-      case "viewtime":
-        if (statistics.viewtime !== 0)
-          clearViewtime({
-            fileId: item.file_id,
-            currentViews: statistics.views,
-          });
-        break;
-      default:
-        field satisfies never;
-        throw new Error("Unhandled viewing statistic.");
-    }
-  };
-
-  const actionGroups = useFileActions(item, {
-    includeOpen: true,
-    includeExternal: true,
-    reviewSource,
-  });
+  const { actionGroups, commands, queueRemaining, infoMode, reviewSource } =
+    actions;
   const menuActionGroups = actionGroups.filter(
     (group) => group.id !== "external",
   );
@@ -184,30 +94,11 @@ function ThumbnailGalleryItemContextMenuBody({
     .filter((group) => group.id === "navigation" || group.id === "external")
     .flatMap((group) => group.actions);
 
-  const getFileIdsFromHere = () =>
-    reviewFileIds
-      ? getFileIdsFromFileId(reviewFileIds, item.file_id)
-      : [item.file_id];
-
-  const handleNewReview = () => {
-    setQueue(getFileIdsFromHere(), reviewSource);
-    navigate({ to: "/review" });
-  };
-
-  const handleAddToReview = () => {
-    addToQueue(getFileIdsFromHere(), reviewSource);
-    navigate({ to: "/review" });
-  };
-
-  const handleHideFromView = () => {
-    hideFileIdsInViewCaches(queryClient, [item.file_id], reviewSource);
-  };
-
   // Show clear actions based on infoMode
   const showClearViewtime = infoMode === "viewtime";
   const showClearViews = infoMode === "views";
   const newReviewItem = (
-    <ContextMenuItem onClick={handleNewReview}>
+    <ContextMenuItem onClick={commands.newReview.onClick}>
       <IconCards />
       New review from here
     </ContextMenuItem>
@@ -225,7 +116,7 @@ function ThumbnailGalleryItemContextMenuBody({
             </ContextMenuSubTrigger>
             <ContextMenuSubContent>
               {newReviewItem}
-              <ContextMenuItem onClick={handleAddToReview}>
+              <ContextMenuItem onClick={commands.addToReview.onClick}>
                 <span aria-hidden className="inline-flex items-center">
                   <IconCards />
                   <span className="-ml-1.5 text-xl font-normal [-webkit-text-stroke:3px_var(--color-muted)]">
@@ -247,10 +138,11 @@ function ThumbnailGalleryItemContextMenuBody({
       )}
       {showClearViewtime && (
         <ContextMenuItem
-          onClick={() => clearStatistics("viewtime")}
+          onClick={commands.clearViewtime.onClick}
           variant="destructive"
-          disabled={!!statisticsReason}
-          title={statisticsReason}
+          disabled={commands.clearViewtime.disabled}
+          aria-description={commands.clearViewtime.disabledReason}
+          title={commands.clearViewtime.disabledReason}
         >
           <IconClockX />
           Clear API viewtime
@@ -258,10 +150,11 @@ function ThumbnailGalleryItemContextMenuBody({
       )}
       {showClearViews && (
         <ContextMenuItem
-          onClick={() => clearStatistics("views")}
+          onClick={commands.clearViews.onClick}
           variant="destructive"
-          disabled={!!statisticsReason}
-          title={statisticsReason}
+          disabled={commands.clearViews.disabled}
+          aria-description={commands.clearViews.disabledReason}
+          title={commands.clearViews.disabledReason}
         >
           <IconClockX />
           Clear API views
@@ -282,7 +175,8 @@ function ThumbnailGalleryItemContextMenuBody({
               onClick={action.disabled ? undefined : action.onClick}
               variant={action.variant}
               disabled={action.disabled}
-              title={action.title}
+              aria-description={action.disabledReason}
+              title={action.disabledReason}
             >
               <action.icon />
               {action.label}
@@ -338,7 +232,7 @@ function ThumbnailGalleryItemContextMenuBody({
       {reviewSource && (
         <>
           <ContextMenuSeparator />
-          <ContextMenuItem onClick={handleHideFromView}>
+          <ContextMenuItem onClick={commands.hideFromView.onClick}>
             <IconEyeOff />
             Hide from view
           </ContextMenuItem>
