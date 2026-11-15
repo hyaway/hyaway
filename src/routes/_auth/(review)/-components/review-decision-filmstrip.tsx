@@ -40,6 +40,7 @@ import {
 import { useThumbnailDimensions } from "@/integrations/hydrus-api/queries/options";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 import {
+  useGalleryEnableHoverZoom,
   useGalleryEntryDuration,
   useGalleryHorizontalGap,
   useGalleryHoverZoomDuration,
@@ -408,6 +409,7 @@ function FilmstripItem({
   const secondaryAction = useThumbnailSecondaryAction();
   const primaryAction = useThumbnailPrimaryAction();
   const thumbnailButtons = useThumbnailActionButtons();
+  const enableHoverZoom = useGalleryEnableHoverZoom();
   const hasMenu =
     secondaryAction.type === "contextMenu" ||
     primaryAction.type === "contextMenu" ||
@@ -462,7 +464,10 @@ function FilmstripItem({
           secondaryAction={secondaryAction}
           onMenuOpenChange={onMenuOpenChange}
         />
-        <ThumbnailGalleryItemVisual hoverZoom="image" menuOpen={isMenuOpen}>
+        <ThumbnailGalleryItemVisual
+          hoverZoom={enableHoverZoom ? "image" : undefined}
+          menuOpen={isMenuOpen}
+        >
           <ThumbnailGalleryItemContent item={item} imageLoading="eager" />
         </ThumbnailGalleryItemVisual>
       </ThumbnailGalleryItemFrame>

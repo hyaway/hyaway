@@ -56,15 +56,16 @@ right-click then uses native browser behavior. Every activation performs one
 action, not a Review-style bundle. The picker exposes all existing thumbnail
 context-menu operations, including file management, open/download utilities,
 scratchpad, review queue commands, source-scoped hiding, viewing-statistics
-clearing, and Ratings. Ratings opens interactive service controls rather than
-applying a preset rating or tag operation.
+clearing, and Ratings. Ratings opens the existing controls; Review-style
+preconfigured rating/tag actions will be added separately.
 
 `thumbnail-action-definitions.ts` owns the shared picker labels/icons.
 `useThumbnailItemActions` shares the actual command handlers and availability
 between bindings and the context menu. A per-item provider is mounted only for
 configured commands that need it; popup-only settings keep rating controls lazy.
 Actions unavailable for a file, source view, API permission, or pending request
-are disabled and expose their reason.
+are disabled and expose their reason. The gallery and interaction persistence
+versions do not change when adding action choices.
 
 The button list is unlimited. At runtime, actions fit one row using the actual
 tile width, with a three-dot overflow menu for actions that do not fit. The
@@ -80,15 +81,17 @@ profile holding `{ id, name, bindings: { actions } }`. Each action binding conta
 `{ id, trigger, action }`, with `trigger` identifying primary, secondary, or an
 on-thumbnail button. The store protects fixed entries from removal and edits all
 entries through the same methods.
-New settings start on **Default**, with primary set to Open file,
+All new/migrated settings start on **Default**, with primary set to Open file,
 secondary set to Open context menu, and no added buttons by default. No profile
 picker or management UI is exposed yet.
 
-The legacy right-click context-menu preference is copied from gallery settings
-into the default secondary binding (Open context menu or No action), without
-rewriting gallery data. Gallery persistence remains at version 1 and retains
-its version-zero image-loading migration. Existing independent preferences take
-precedence, and a failed copy preserves the source.
+Only the previously committed right-click context-menu preference is translated
+from gallery settings into the secondary binding (Open context menu or No action),
+without rewriting gallery data. Gallery persistence
+remains at version 1 with its original version-zero image-loading migration
+unchanged. New action bindings start at their defaults; intermediate, uncommitted
+state shapes do not receive migrations. Existing independent preferences take
+precedence, and a failed copy does not discard the legacy source.
 The thumbnail card and all-appearance reset explicitly reset both stores;
 resetting only the gallery store affects presentation, not interactions.
 

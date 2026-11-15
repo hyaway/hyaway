@@ -41,9 +41,6 @@ Base UI components following [shadcn/ui](https://ui.shadcn.com/) patterns. These
 
 ### Overlays & Dialogs
 
-`ContextMenuContent` accepts an explicit element anchor for button-triggered
-menus; ordinary right-click triggers retain their pointer-based positioning.
-
 | Component    | File                | Description                                                             |
 | ------------ | ------------------- | ----------------------------------------------------------------------- |
 | Dialog       | `dialog.tsx`        | Modal dialog                                                            |
