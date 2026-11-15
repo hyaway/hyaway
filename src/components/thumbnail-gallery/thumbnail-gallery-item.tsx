@@ -6,6 +6,7 @@ import { linkOptions } from "@tanstack/react-router";
 
 import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
+import { ThumbnailGalleryRatingsMenu } from "./thumbnail-gallery-ratings-menu";
 import { ThumbnailItemActionsProvider } from "./thumbnail-item-actions-provider";
 import {
   ThumbnailGalleryItemFrame,
@@ -94,6 +95,10 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
     secondaryAction.type === "contextMenu" ||
     primaryAction.type === "contextMenu" ||
     thumbnailButtons.some(({ action }) => action.type === "contextMenu");
+  const hasRatingsMenu =
+    secondaryAction.type === "ratings" ||
+    primaryAction.type === "ratings" ||
+    thumbnailButtons.some(({ action }) => action.type === "ratings");
   const enableHoverZoom = useGalleryEnableHoverZoom();
   const imageLoadMode = useGalleryImageLoadMode();
   const renderQuality = useGalleryRenderQuality();
@@ -239,6 +244,16 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
                 : undefined
             }
             primaryAction={primaryAction}
+            ratingsMenu={
+              hasRatingsMenu
+                ? (anchor) => (
+                    <ThumbnailGalleryRatingsMenu
+                      fileId={item.file_id}
+                      anchor={anchor}
+                    />
+                  )
+                : undefined
+            }
             buttons={thumbnailButtons}
             buttonsClassName={showFooter ? "bottom-7" : undefined}
             secondaryAction={secondaryAction}

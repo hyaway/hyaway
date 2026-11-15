@@ -129,7 +129,8 @@ service opens a third-level submenu with the same visual like/dislike, star,
 and counter controls as Review. The service list and metadata/service
 subscriptions mount only while Ratings is open; each service's controls and
 mutation subscription mount only while that service's submenu is open. Rating
-actions keep the menu open and use the shared optimistic rating mutation, so
+actions keep the menu open and use `useFileRatingActions` with the owning gallery
+metadata reader, so count adjustments read current cache values at activation and
 thumbnail overlays update without opening the file viewer. Read-only services
 are excluded, and editing requires the Edit file ratings permission.
 The controls compose their buttons with menu items for keyboard navigation
@@ -139,87 +140,104 @@ fill, both here and in Review.
 
 ### Item interaction seam
 
-Primary click and secondary/right-click are independently configured in the
-thumbnail interaction settings. Each supports Open file, Open context menu,
-or No action. Secondary No action is labeled Browser context menu and leaves
-native right-click behavior untouched. Primary No action remains focusable for
-gallery navigation. These preferences also apply to Review result filmstrips.
-Open file retains contextual navigation; menus opened by primary activation
-provide the same contextual link under Open. Button-triggered menus anchor to
-the trigger, while right-click menus retain their pointer anchor.
-
-Interaction preferences use a separate persisted Default profile with two fixed
-bindings. The previous gallery right-click preference is copied once without
-rewriting gallery storage or changing its version. Thumbnail settings resets and
-the all-appearance reset include these interaction preferences.
-
-Optional button bindings use the same action choices. Each has a stable ID
-and can be edited or removed independently; primary and secondary bindings cannot
-be removed. There is no configured-button limit.
-
-Buttons occupy one stationary bottom-right row outside the scaled thumbnail,
-above its footer when present. They use 50% idle opacity and full opacity on
-hover, keyboard focus, or while open. Open-file controls remain contextual links;
-context-menu controls use the list icon. Hover zoom remains independent.
-
-`getThumbnailActionLayout` fits the actual unscaled tile width using 44 px
-targets, 4 px gaps, and 4 px edge insets. Slots fit at 52, 100, 148, and 196 px.
-When all assigned buttons fit, all appear. Otherwise the last slot becomes an
-ellipsis overflow trigger, preserving action order. One slot means overflow
-only; below 52 px the row is hidden. Unassigned actions consume no slots.
-Gallery and Review filmstrip tiles use their already-calculated widths, without
-changing column settings or adding per-thumbnail measurement observers.
-
-Overflow preserves contextual links and opens context-menu actions in lazy
-submenus. Right-click inside overflow does not invoke the tile's secondary
-action. If resizing removes an open overflow trigger, its popup and tile menu
-presentation close, and focus returns to the primary target without scrolling.
-
-The shared picker also exposes file-page/new-tab, download, original/thumbnail
-opening, Archive/Unarchive, Trash/Undelete, scratchpad, New/Add to review from
-here, Hide from view, and API views/viewtime clearing. Each binding invokes
-one configured command. Archive and Unarchive, and Trash and Undelete, are
-explicit choices; an unavailable operation remains disabled rather than
-executing its opposite.
-
-`useThumbnailItemActions` shares handlers and availability between the context
-menu, primary/RMB activation, direct buttons, and overflow. It delegates file
-operations to `useFileActions`, retaining the shared management mutation guards
-and scratchpad completion behavior. Review ordering and hiding retain their
-source context. Statistic clears read current owning-gallery metadata at
-activation, preserve the other statistic, and share per-file pending state.
-Unavailable commands expose disabled explanations and guard activation.
-
-`ThumbnailItemActionsProvider` mounts one runtime per tile only for configured
-commands; navigation/menu-only tiles mount no command subscriptions while
-closed. The context menu reuses an existing runtime or mounts its own inside
-the popup portal. Pending state stays in the mutation cache after menus close.
-Review filmstrips restrict queue-changing commands without affecting ordinary
-file commands.
-
 The main gallery and review filmstrip compose the same item frame. The frame
 keeps four interaction roles separate:
 
 - `ThumbnailGalleryItemFrame` owns the relative group container and semantic
   menu state.
-- `ThumbnailGalleryItemPrimaryAction` owns full-card activation, accessible
-  naming, positional focus registration, and context-menu trigger composition.
-  Open file renders a real TanStack Router link; Open context menu renders a
-  button.
+- `ThumbnailGalleryItemPrimaryAction` owns full-card activation, accessible naming,
+  positional focus registration, and context-menu trigger composition. It renders
+  a real TanStack Router link for **Open file**, or a native menu button for
+  **Open context menu**.
 - `ThumbnailGalleryItemVisual` is pointer-inert and owns focus rings, menu
   rings, and hover presentation.
 - `ThumbnailGalleryItemInteractionLayer` is an empty-capable sibling above the
-  primary link. It reserves a location for future controls without adding
-  layout, pointer interception, or visible actions today.
+  primary action. It hosts the configurable bottom-right action buttons without
+  intercepting pointers elsewhere or placing buttons inside a link.
 
-Browse mode remains the only implemented mode: primary click or tap and Enter
-follow the real link, while secondary click, Context Menu, and Shift+F10 open
-the context menu. Hover zoom is guarded by the `pointer-hover` capability
-variant, so touch press does not enlarge a tile.
+The dedicated `thumbnail-interaction-settings-store.ts` owns interaction types,
+profiles, defaults, mutations, persistence, and selectors, separately from gallery
+layout and appearance. It keeps an `activeProfileId` and a `profiles` record;
+each profile has an ID, name, and `bindings.actions` list. Every entry has a stable
+`id`, a `trigger` (`primary`, `secondary`, or `button`), and one structured `action`.
+Primary click and secondary/right-click are ordinary entries in this list that
+can be reassigned but cannot be removed. Added button entries are removable.
+All entries use the same action picker and structured action union. Choices
+include Open file, Open context menu, Ratings, opening the file page in a new tab,
+download, original/thumbnail opening, Archive/Unarchive, Trash/Undelete,
+scratchpad, New/Add to review from here, Hide from view, and clearing API
+views/viewtime. No action remains available. Defaults are Open file for primary,
+Open context menu for secondary, and no added buttons. New and migrated
+preferences start on one **Default** profile; profile selection and management UI
+are intentionally not exposed yet. Binding edits target the active profile.
 
-`ThumbnailGalleryItemContextMenu` keeps action, mutation, and pending-state hooks
-inside its popup portal. Closed thumbnails mount none of these hooks;
-opening a menu subscribes its content until the portal unmounts after closing.
+These settings apply to full galleries and Review result filmstrips. Assigning
+**Browser context menu** (the unassigned action) to secondary leaves native browser right-click behavior unchanged,
+equivalent to disabling the previous custom-context-menu option. Secondary can
+also open the contextual file viewer directly. Primary-menu activation and
+context-menu buttons work independently of the secondary assignment. No action
+on primary performs no activation; unassigned button entries render no control.
+Open-file buttons remain real contextual links, including when there is no menu.
+Primary/secondary context-menu activation and direct context-menu buttons share
+one root menu. Button activation anchors to that button; right-click/long-press
+retains the pointer anchor. When primary activation
+opens the menu, **Open > Open file** preserves the source's contextual viewer
+link rather than forcing standalone viewing.
+
+`useThumbnailItemActions` owns the shared handlers and availability used by both
+the context menu and configurable bindings. It delegates file operations to
+`useFileActions`, preserves source-scoped hiding and review ordering, and clears
+one viewing statistic without changing the other. Missing statistics or Edit
+file times permission disable the clear actions. Archive/Unarchive and
+Trash/Undelete are separate choices, not implicit toggles; operations that do not
+apply to a file remain disabled rather than running their opposite.
+Unavailable primary/RMB commands explain the reason without dispatching a
+mutation; buttons and overflow items expose disabled states and descriptions.
+
+`ThumbnailItemActionsProvider` mounts one command runtime per tile only when
+configured actions need it. The tile's context menu reuses that runtime rather
+than creating another set of query/mutation subscriptions. Basic navigation and
+menu-only configurations do not mount the command runtime. Configured review
+actions honor the same view restrictions as the context menu.
+
+The Ratings action opens the existing service/control menus directly from
+primary, secondary, button, or overflow activation. Rating controls and their
+queries remain lazy. This action opens interactive controls rather than applying
+a preset rating or tag operation.
+
+Hover zoom remains independently configurable while thumbnail controls are shown.
+The interaction layer stays outside the scaled visual, so its buttons neither
+move nor enlarge with the thumbnail. The buttons stay in one row above the
+footer strip when present, use 50% opacity at rest, and become fully opaque on hover,
+keyboard focus, or while its menu is open. Hover zoom remains guarded by
+`pointer-hover`, so touch press never enlarges a tile.
+
+There is no configured-button limit or arbitrary visible-button cap. Capacity
+uses the tile's already-calculated, unscaled width: 44 px targets, 4 px gaps, and
+4 px edge insets. One through four slots therefore fit at 52, 100, 148, and 196 px;
+wider tiles can fit more. If all assigned buttons fit, all are shown. Otherwise,
+the final slot becomes an ellipsis overflow trigger and the remaining actions
+appear in their configured order in its menu. With one slot, all actions go into
+overflow; below 52 px, the row is hidden. Unassigned entries consume no slots.
+Settings explain this narrow-thumbnail limitation.
+
+Overflow uses three dots; configured context-menu actions keep their list icon.
+Open-file overflow items preserve real contextual links, and context-menu items
+open file actions in a lazy submenu. The overflow popup does not execute the
+thumbnail's secondary action on right-click. If resizing removes the overflow
+trigger, its popup closes, tile menu presentation clears, and focus returns to
+the primary target without scrolling.
+
+The same width calculation is used by gallery tiles and variable-width Review
+filmstrip tiles. Preferred thumbnail width and minimum-column settings retain
+their existing behavior, including shrinking tiles; button fitting neither
+changes columns nor adds a measurement observer per thumbnail.
+
+For navigation/menu-only bindings, `ThumbnailGalleryItemContextMenu` keeps
+action, mutation, and pending-state hooks inside its popup portal. Closed
+thumbnails mount none of these hooks; opening a menu subscribes its content
+until the portal unmounts after closing. Configured command bindings mount
+one tile runtime that the menu reuses.
 Outstanding management requests stay in the shared
 query-client mutation cache after a menu closes, so a reopened menu sees the
 same per-file busy state.
@@ -229,8 +247,9 @@ source hiding await the request directly rather than relying on a per-call
 mutation observer callback that can disappear when the popup unmounts.
 
 Future quick actions must be placed in the interaction layer as siblings of
-the link, never as descendants of it. Keyboard focus identifies the current
-positional navigation target; link activation opens that target. Future
+the primary action, never as descendants of its link or inside the scaled visual.
+Keyboard focus identifies the
+current positional navigation target. Future
 selection is a separate file-ID-based state and is not implemented by the
 frame.
 
@@ -244,7 +263,7 @@ refetches; manually refreshing the source restores files hidden only in that vie
 ### Viewing-statistics commands
 
 Clear API views and Clear API viewtime use mutation hooks.
-The active menu reads its owning query through item context when the action runs;
+The command reads its owning query through item context when the action runs;
 it does not depend on a detail-page cache or a remembered tile value. Hydrus
 requires both fields, so each request preserves the current other value. Missing
 or invalid statistics and missing Edit Times permission are reported rather than
@@ -401,6 +420,7 @@ Stored in `stores/gallery-settings-store.ts` (plus linked viewer background in `
 | `minLanes` / `maxLanes` | number                                       | Column range                                    |
 | `expandImages`          | boolean                                      | Stretch thumbnails to fill columns              |
 | `showScrollBadge`       | boolean                                      | Show scroll position badge                      |
+| `enableContextMenu`     | boolean                                      | Enable right-click context menu                 |
 | `enableHoverZoom`       | boolean                                      | Enable hover zoom                               |
 | `baseWidthMode`         | `"service"` \| `"custom"`                    | Use Hydrus thumbnail size or a custom size      |
 | `customBaseWidth`       | number                                       | Custom thumbnail base width in px               |

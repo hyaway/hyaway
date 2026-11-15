@@ -25,7 +25,7 @@ const item = {
   filetype_human: "PNG",
 };
 
-test.each(["none", "open", "contextMenu"])(
+test.each(["none", "open", "contextMenu", "ratings"])(
   "does not mount command subscriptions for %s alone",
   (type) => {
     mocks.bindings.mockReturnValue([

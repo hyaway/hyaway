@@ -234,7 +234,7 @@ test("persists new command choices without migrating or changing the gallery sto
   act(() => {
     actions.setAction("primary", { type: "download" });
     actions.setAction("secondary", { type: "clearViews" });
-    actions.addAction({ type: "archive" });
+    actions.addAction({ type: "ratings" });
   });
   expect(JSON.parse(localStorage.getItem(key) ?? "{}").version).toBe(0);
   expect(localStorage.getItem("hyaway-gallery-settings")).toBe(gallery);
@@ -249,5 +249,5 @@ test("persists new command choices without migrating or changing the gallery sto
   ).toEqual({ type: "clearViews" });
   expect(
     renderHook(restored.useThumbnailActionButtons).result.current[0].action,
-  ).toEqual({ type: "archive" });
+  ).toEqual({ type: "ratings" });
 });

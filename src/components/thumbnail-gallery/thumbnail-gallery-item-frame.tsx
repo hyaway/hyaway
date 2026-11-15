@@ -65,6 +65,7 @@ interface ThumbnailGalleryItemPrimaryActionProps {
   "aria-label": string;
   className?: string;
   contextMenu?: (anchor: Element | undefined) => ReactNode;
+  ratingsMenu?: (anchor: Element | undefined) => ReactNode;
   primaryAction?: ThumbnailAction;
   buttons?: Array<ThumbnailActionBinding>;
   buttonsClassName?: string;
@@ -81,6 +82,7 @@ export function ThumbnailGalleryItemPrimaryAction({
   onFocus,
   className,
   contextMenu,
+  ratingsMenu,
   primaryAction = DEFAULT_PRIMARY_ACTION,
   buttons = EMPTY_BUTTONS,
   buttonsClassName,
@@ -92,6 +94,9 @@ export function ThumbnailGalleryItemPrimaryAction({
   const commands = useOptionalThumbnailItemActions();
   const primaryRef = useRef<HTMLElement | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<Element>();
+  const [popupKind, setPopupKind] = useState<"contextMenu" | "ratings">(
+    "contextMenu",
+  );
   const [overflowOpen, setOverflowOpen] = useState(false);
   const { visibleButtons, overflowButtons, showOverflow } =
     getThumbnailActionLayout(buttons, width);
@@ -136,6 +141,7 @@ export function ThumbnailGalleryItemPrimaryAction({
       );
       break;
     case "contextMenu":
+    case "ratings":
       primary = (
         <ContextMenuButtonTrigger
           {...primaryProps}
@@ -220,6 +226,7 @@ export function ThumbnailGalleryItemPrimaryAction({
                       action={action}
                       fileLink={fileLink}
                       contextMenu={contextMenu}
+                      ratingsMenu={ratingsMenu}
                     />
                   ))}
                 </DropdownMenuContent>
@@ -249,7 +256,8 @@ export function ThumbnailGalleryItemPrimaryAction({
       );
       break;
     case "contextMenu":
-      if (contextMenu)
+    case "ratings":
+      if (contextMenu || ratingsMenu)
         secondaryContent = <ContextMenuTrigger>{content}</ContextMenuTrigger>;
       break;
     default: {
@@ -269,19 +277,24 @@ export function ThumbnailGalleryItemPrimaryAction({
     }
   }
 
-  if (!contextMenu) return secondaryContent;
+  if (!contextMenu && !ratingsMenu) return secondaryContent;
+  const popup = popupKind === "ratings" ? ratingsMenu : contextMenu;
 
   return (
     <ContextMenu
       onOpenChange={(open, details) => {
         if (open) {
           setMenuAnchor(details.trigger);
+          const kind =
+            details.trigger?.getAttribute("data-thumbnail-menu") ??
+            secondaryAction.type;
+          setPopupKind(kind === "ratings" ? "ratings" : "contextMenu");
         }
         onMenuOpenChange?.(open);
       }}
     >
       {secondaryContent}
-      {contextMenu(menuAnchor)}
+      {popup?.(menuAnchor)}
     </ContextMenu>
   );
 }
@@ -327,6 +340,7 @@ function ThumbnailActionButton({
         </Button>
       );
     case "contextMenu":
+    case "ratings":
       return (
         <ContextMenuButtonTrigger
           data-thumbnail-menu={action.type}
@@ -358,10 +372,12 @@ function ThumbnailOverflowAction({
   action,
   fileLink,
   contextMenu,
+  ratingsMenu,
 }: {
   action: ThumbnailAction;
   fileLink: LinkOptions;
   contextMenu?: (anchor: Element | undefined) => ReactNode;
+  ratingsMenu?: (anchor: Element | undefined) => ReactNode;
 }) {
   const commands = useOptionalThumbnailItemActions();
   const [open, setOpen] = useState(false);
@@ -379,15 +395,17 @@ function ThumbnailOverflowAction({
           {label}
         </DropdownMenuItem>
       );
-    case "contextMenu": {
-      if (!contextMenu) throw new Error("Menu action requires menu content");
+    case "contextMenu":
+    case "ratings": {
+      const popup = action.type === "ratings" ? ratingsMenu : contextMenu;
+      if (!popup) throw new Error("Menu action requires menu content");
       return (
         <DropdownMenuSub open={open} onOpenChange={setOpen}>
           <DropdownMenuSubTrigger>
             <ActionIcon />
             {label}
           </DropdownMenuSubTrigger>
-          {open && contextMenu(undefined)}
+          {open && popup(undefined)}
         </DropdownMenuSub>
       );
     }

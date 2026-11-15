@@ -231,6 +231,11 @@ function renderInteractiveItem({
         secondaryAction={secondaryAction}
         setFocusTarget={setFocusTarget}
         contextMenu={renderMenu}
+        ratingsMenu={(anchor) => (
+          <ContextMenuContent anchor={anchor}>
+            <ContextMenuItem>Rating controls</ContextMenuItem>
+          </ContextMenuContent>
+        )}
       />
     </ThumbnailGalleryItemFrame>,
   );
@@ -526,6 +531,51 @@ test("an unassigned secondary action leaves the browser context menu untouched",
   expect(mocks.navigate).not.toHaveBeenCalled();
 });
 
+test.each(["primary", "secondary", "button"] as const)(
+  "opens rating controls directly from the %s binding",
+  async (trigger) => {
+    renderInteractiveItem({
+      primaryAction: { type: trigger === "primary" ? "ratings" : "open" },
+      secondaryAction: { type: trigger === "secondary" ? "ratings" : "none" },
+      buttons:
+        trigger === "button"
+          ? [{ id: "ratings", trigger: "button", action: { type: "ratings" } }]
+          : [],
+    });
+    if (trigger === "primary")
+      fireEvent.click(screen.getByRole("button", { name: "File 42" }));
+    else if (trigger === "secondary")
+      fireEvent.contextMenu(screen.getByRole("link", { name: "File 42" }));
+    else
+      fireEvent.click(
+        screen.getByRole("button", { name: "Ratings for File 42" }),
+      );
+    expect(
+      await screen.findByRole("menuitem", { name: "Rating controls" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "File action" })).toBeNull();
+  },
+);
+
+test("opens rating controls from overflow without showing the full file menu", async () => {
+  renderInteractiveItem({
+    width: 52,
+    secondaryAction: { type: "none" },
+    buttons: [
+      { id: "open", trigger: "button", action: { type: "open" } },
+      { id: "ratings", trigger: "button", action: { type: "ratings" } },
+    ],
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "More actions for File 42" }),
+  );
+  const ratings = await screen.findByRole("menuitem", { name: "Ratings" });
+  fireEvent.keyDown(ratings, { key: "ArrowRight" });
+  expect(
+    await screen.findByRole("menuitem", { name: "Rating controls" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("menuitem", { name: "File action" })).toBeNull();
+});
 test("secondary Open file performs contextual navigation instead of opening a menu", () => {
   renderInteractiveItem({ secondaryAction: { type: "open" } });
   const event = new MouseEvent("contextmenu", {

@@ -60,7 +60,6 @@ test("uses the same action choices for primary activation and independent button
     type: "contextMenu",
   });
   expect(document.getElementById("page-thumbnail-action-primary")).toBeTruthy();
-  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 
   fireEvent.click(
     screen.getByRole("combobox", { name: "Secondary action (right-click)" }),
@@ -126,7 +125,7 @@ test("keeps hover zoom configurable while thumbnail buttons are shown", () => {
   expect(zoom.getAttribute("aria-checked")).toBe("false");
 });
 
-test("selects context-menu commands through the structured picker", async () => {
+test("selects context-menu commands and Ratings through the same structured picker", async () => {
   render(<ThumbnailGalleryDisplaySettings />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   const primary = screen.getByRole("combobox", { name: "Primary action" });
@@ -136,5 +135,13 @@ test("selects context-menu commands through the structured picker", async () => 
   fireEvent.click(archive);
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
     type: "archive",
+  });
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  fireEvent.click(primary);
+  const ratings = await screen.findByRole("option", { name: "Ratings" });
+  fireEvent.pointerDown(ratings, { pointerType: "mouse", button: 0 });
+  fireEvent.click(ratings);
+  expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
+    type: "ratings",
   });
 });

@@ -27,6 +27,7 @@ export type ThumbnailAction =
   | { type: "none" }
   | { type: "open" }
   | { type: "contextMenu" }
+  | { type: "ratings" }
   | { type: ThumbnailCommandType };
 
 export interface ThumbnailActionBinding {

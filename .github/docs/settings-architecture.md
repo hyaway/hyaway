@@ -1,22 +1,5 @@
 # Settings Architecture
 
-Thumbnail interaction preferences are stored separately from gallery appearance
-in `thumbnail-interaction-settings-store.ts`. A hidden Default profile owns
-fixed primary and secondary bindings, each selecting Open file, Open context
-menu, or No action. The shared thumbnail settings expose both bindings; card
-and all-appearance resets reset both stores.
-
-The same profile also owns optional button bindings with stable IDs. Shared
-thumbnail interaction settings add, edit, and remove these bindings without
-affecting the fixed primary/secondary entries. Button count is unrestricted;
-the gallery fits one row and overflows excess actions rather than altering
-the saved configuration.
-
-The shared action picker also includes file-management, opening/download,
-scratchpad, Review queue, source-hiding, and viewing-statistics commands. A
-binding runs one command; permission, file-state, and pending guards belong to
-the shared thumbnail runtime rather than settings persistence.
-
 > **Status**: Active pattern used throughout the codebase
 
 Settings follow a **shared controls + thin wrappers** pattern to eliminate duplication between settings pages and inline popovers.
@@ -60,6 +43,59 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 | Recent files      | `recent-files-settings.tsx`              | `RECENT_FILES_SETTINGS_TITLE`              |
 | Review controls   | `review-controls-settings.tsx`           | `REVIEW_CONTROLS_SETTINGS_TITLE`           |
 | Review queue      | `review-queue-settings.tsx`              | `REVIEW_QUEUE_SETTINGS_TITLE`              |
+
+### Thumbnail interaction preferences
+
+The thumbnail gallery's **Interaction** section shows one action list. Primary
+click and secondary/right-click are fixed entries without remove controls; added
+thumbnail-button entries can be removed. Every entry uses the same structured
+action picker and retains its stable
+ID. For secondary, No action is labeled **Browser context menu** to clarify its
+effect. Unassigning secondary replaces the former custom-context-menu toggle:
+right-click then uses native browser behavior. Every activation performs one
+action, not a Review-style bundle. The picker exposes all existing thumbnail
+context-menu operations, including file management, open/download utilities,
+scratchpad, review queue commands, source-scoped hiding, viewing-statistics
+clearing, and Ratings. Ratings opens interactive service controls rather than
+applying a preset rating or tag operation.
+
+`thumbnail-action-definitions.ts` owns the shared picker labels/icons.
+`useThumbnailItemActions` shares the actual command handlers and availability
+between bindings and the context menu. A per-item provider is mounted only for
+configured commands that need it; popup-only settings keep rating controls lazy.
+Actions unavailable for a file, source view, API permission, or pending request
+are disabled and expose their reason.
+
+The button list is unlimited. At runtime, actions fit one row using the actual
+tile width, with a three-dot overflow menu for actions that do not fit. The
+settings note explains that tiles below 52 px cannot show a button row; minimum
+columns may force this shrinkage regardless of the preferred width. No setting
+or persistence version is added for this responsive presentation.
+
+`thumbnail-interaction-settings-store.ts` owns the action model, defaults,
+mutations, selectors, and independent persistence at
+`hyaway-thumbnail-interaction-settings`. Like Review, its bindings are
+profile-backed: `activeProfileId` selects a profile from `profiles`, with each
+profile holding `{ id, name, bindings: { actions } }`. Each action binding contains
+`{ id, trigger, action }`, with `trigger` identifying primary, secondary, or an
+on-thumbnail button. The store protects fixed entries from removal and edits all
+entries through the same methods.
+New settings start on **Default**, with primary set to Open file,
+secondary set to Open context menu, and no added buttons by default. No profile
+picker or management UI is exposed yet.
+
+The legacy right-click context-menu preference is copied from gallery settings
+into the default secondary binding (Open context menu or No action), without
+rewriting gallery data. Gallery persistence remains at version 1 and retains
+its version-zero image-loading migration. Existing independent preferences take
+precedence, and a failed copy preserves the source.
+The thumbnail card and all-appearance reset explicitly reset both stores;
+resetting only the gallery store affects presentation, not interactions.
+
+Hover zoom remains independently configurable in **Animation** even when the
+action buttons are shown. Thumbnail controls live outside the scaled visual,
+so hover zoom never moves or enlarges them. Shared page/popover settings expose
+the same controls and respect `idPrefix`.
 
 ### Review image-loading policy
 

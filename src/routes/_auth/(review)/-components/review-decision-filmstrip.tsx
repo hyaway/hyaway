@@ -21,6 +21,7 @@ import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-item-context-menu";
+import { ThumbnailGalleryRatingsMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-ratings-menu";
 import { ThumbnailItemActionsProvider } from "@/components/thumbnail-gallery/thumbnail-item-actions-provider";
 import {
   ThumbnailGalleryItemFrame,
@@ -411,6 +412,10 @@ function FilmstripItem({
     secondaryAction.type === "contextMenu" ||
     primaryAction.type === "contextMenu" ||
     thumbnailButtons.some(({ action }) => action.type === "contextMenu");
+  const hasRatingsMenu =
+    secondaryAction.type === "ratings" ||
+    primaryAction.type === "ratings" ||
+    thumbnailButtons.some(({ action }) => action.type === "ratings");
   const fileLink = linkOptions({
     to: "/review/results/$direction/$fileId",
     params: { direction, fileId: String(fileId) },
@@ -442,6 +447,16 @@ function FilmstripItem({
               : undefined
           }
           primaryAction={primaryAction}
+          ratingsMenu={
+            hasRatingsMenu
+              ? (anchor) => (
+                  <ThumbnailGalleryRatingsMenu
+                    fileId={fileId}
+                    anchor={anchor}
+                  />
+                )
+              : undefined
+          }
           buttons={thumbnailButtons}
           buttonsClassName="bottom-7"
           secondaryAction={secondaryAction}

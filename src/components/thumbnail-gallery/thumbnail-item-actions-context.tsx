@@ -17,7 +17,8 @@ export function isThumbnailCommand(
   return (
     action.type !== "none" &&
     action.type !== "open" &&
-    action.type !== "contextMenu"
+    action.type !== "contextMenu" &&
+    action.type !== "ratings"
   );
 }
 

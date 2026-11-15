@@ -12,6 +12,7 @@ test("exposes every context-menu operation as a valid action choice", () => {
     "none",
     "open",
     "contextMenu",
+    "ratings",
     "openInNewTab",
     "download",
     "openOriginal",
@@ -29,7 +30,7 @@ test("exposes every context-menu operation as a valid action choice", () => {
   ]) {
     expect(isThumbnailActionType(type)).toBe(true);
   }
-  expect(Object.keys(THUMBNAIL_ACTION_DEFINITIONS)).toHaveLength(17);
+  expect(Object.keys(THUMBNAIL_ACTION_DEFINITIONS)).toHaveLength(18);
 });
 
 test.each([undefined, null, "", "unknown", "toString", {}, 4])(

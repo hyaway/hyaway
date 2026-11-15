@@ -11,6 +11,7 @@ import {
   IconFileDownload,
   IconFileText,
   IconGhost2,
+  IconHeart,
   IconList,
   IconPhoto,
   IconTrash,
@@ -35,6 +36,7 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     buttonLabel: "Open context menu",
     icon: IconList,
   },
+  ratings: { label: "Ratings", buttonLabel: "Ratings", icon: IconHeart },
   openInNewTab: {
     label: "Open in new tab",
     buttonLabel: "Open in new tab",

@@ -4,6 +4,7 @@
 
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -213,6 +214,23 @@ test("increments and decrements counters and prevents decrementing below zero", 
     file_id: 42,
     rating_service_key: "counter",
     rating: 1,
+  });
+});
+
+test("counter adjustments read the current owning gallery after the controls open", async () => {
+  const client = renderContent();
+  const counter = await openService("Score");
+  act(() => {
+    client.setQueryData(["owning-gallery"], {
+      file_id: 42,
+      ratings: { counter: 8 },
+    });
+  });
+  fireEvent.click(counter.getByRole("menuitem", { name: "Increase" }));
+  expect(mocks.mutate).toHaveBeenCalledExactlyOnceWith({
+    file_id: 42,
+    rating_service_key: "counter",
+    rating: 9,
   });
 });
 

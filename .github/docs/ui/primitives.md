@@ -41,20 +41,19 @@ Base UI components following [shadcn/ui](https://ui.shadcn.com/) patterns. These
 
 ### Overlays & Dialogs
 
-`ContextMenuButtonTrigger` opens a context-menu root on primary activation.
-`ContextMenuContent` accepts an explicit element anchor for this trigger;
-ordinary right-click triggers retain their pointer-based positioning.
+`ContextMenuContent` accepts an explicit element anchor for button-triggered
+menus; ordinary right-click triggers retain their pointer-based positioning.
 
-| Component    | File                | Description                   |
-| ------------ | ------------------- | ----------------------------- |
-| Dialog       | `dialog.tsx`        | Modal dialog                  |
-| Sheet        | `sheet.tsx`         | Slide-out panel               |
-| Drawer       | `drawer.tsx`        | Mobile-friendly bottom drawer |
-| Popover      | `popover.tsx`       | Floating content panel        |
-| Tooltip      | `tooltip.tsx`       | Hover tooltip                 |
-| ContextMenu  | `context-menu.tsx`  | Right-click menu              |
-| DropdownMenu | `dropdown-menu.tsx` | Click-triggered menu          |
-| Alert        | `alert.tsx`         | Alert/notification banner     |
+| Component    | File                | Description                                                             |
+| ------------ | ------------------- | ----------------------------------------------------------------------- |
+| Dialog       | `dialog.tsx`        | Modal dialog                                                            |
+| Sheet        | `sheet.tsx`         | Slide-out panel                                                         |
+| Drawer       | `drawer.tsx`        | Mobile-friendly bottom drawer                                           |
+| Popover      | `popover.tsx`       | Floating content panel                                                  |
+| Tooltip      | `tooltip.tsx`       | Hover tooltip                                                           |
+| ContextMenu  | `context-menu.tsx`  | Right-click menu; `ContextMenuButtonTrigger` supports button activation |
+| DropdownMenu | `dropdown-menu.tsx` | Click-triggered menu                                                    |
+| Alert        | `alert.tsx`         | Alert/notification banner                                               |
 
 ### Navigation
 
