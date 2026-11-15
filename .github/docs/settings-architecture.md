@@ -46,39 +46,51 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 
 ### Thumbnail interaction preferences
 
-The thumbnail gallery's **Interaction** section has fixed primary and
-secondary/right-click entries plus removable thumbnail-button entries. Each uses
-the same structured action picker. For secondary, No action is labeled
-**Browser context menu** and leaves native right-click behavior unchanged.
-Every activation performs one action, not a Review-style bundle. Choices include
-file management, opening/downloading, scratchpad, review queue commands,
-source-scoped hiding, viewing-statistics clearing, and Ratings.
+The thumbnail gallery's **Interaction** section puts ordered, removable quick
+actions before separate primary and secondary click-behavior selectors. Each
+quick action appears as a thumbnail button and at the top of the context menu.
+One or two actions appear directly; more than two are grouped together in a
+**Quick actions** submenu.
+Quick actions cannot open the context menu; only the click-behavior selectors
+can. For secondary, No action is labeled **Browser context menu** and leaves
+native right-click behavior unchanged. The interactive Ratings panel and
+viewing-statistics clearing remain menu-only. The context menu orders quick
+actions, Review, page-specific utilities (API views/viewtime clearing), then
+standard actions. Scratchpad and Hide from view remain together at the bottom,
+after Ratings; they are not promoted into the page-specific utilities section.
+Action dropdowns open beside the field rather than over it, keeping the current
+selection visible while choosing another action.
 
 `thumbnail-action-definitions.ts` is a typed catalog of picker labels and icons.
-The settings component selects the lazy rating/tag editors explicitly. A shared
-executor per gallery or filmstrip resolves commands and availability for both
-bindings and context menus; it does not create an execution runtime per tile.
-Rating and tag services load only when a configured command needs them or when
-rating controls are opened.
+Settings explicitly render the rating/tag editors. A shared executor per
+gallery or filmstrip resolves commands and availability for both quick actions
+and context menus; it does not create an execution runtime per tile. Rating and
+tag services load only when a configured command needs them or when rating
+controls are opened.
 
-Parameterized **Rating action** and **Tag action** choices add an `operation`
+Parameterized **Quick rate** and **Quick tag** choices add an `operation`
 to the saved action. Incomplete service/value/tag drafts are retained for editing
 but cannot execute. Edited tag text remains local to the editor until storage-tag
 cleaning succeeds; a failed validation cannot leave an executable raw tag.
 Single-operation editors reuse Review's service/value controls and storage-tag
 autocomplete/cleaning without Review bindings, bundles, or history semantics.
-Primary, secondary, and optional buttons share these editors. Selecting a rating
-service does not implicitly select Clear.
+Click bindings and optional quick actions share these editors. Selecting a
+rating service does not implicitly select Clear.
 Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason.
 
-The button list is unlimited. Gallery actions fit one row using the actual tile
-width, with a three-dot overflow menu for actions that do not fit. Gallery tiles
-below 52 px cannot show a button row; minimum columns may force this shrinkage.
+The quick-action list is unlimited. **Show all** is enabled by default and
+persisted as `expandQuickActions` in the gallery settings store, separately from
+action profiles. Turning it off groups all assigned actions
+behind one bolt button, regardless of tile width; no actions means no button.
+Expanded gallery actions fit one row using the actual
+tile width, with a three-dot overflow menu for actions that do not fit. Gallery
+tiles below 52 px cannot show a button row; minimum columns may force this
+shrinkage.
 Review filmstrips ignore the primary and secondary settings: click opens the
-contextual file and right-click opens its normal context menu. When any buttons
-are assigned, filmstrips put all of them behind one More actions button.
-Unassigned buttons are ignored on both surfaces.
+contextual file and right-click opens its normal context menu. When any quick
+actions are assigned, filmstrips always put all of them behind one bolt More
+actions button, independently of gallery expansion.
 
 `thumbnail-interaction-settings-store.ts` owns the action model, defaults,
 mutations, selectors, and independent persistence at

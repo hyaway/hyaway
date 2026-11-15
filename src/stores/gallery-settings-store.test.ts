@@ -43,6 +43,25 @@ test("adds interaction defaults without changing existing thumbnail preferences"
     false,
   );
   expect(renderHook(store.useGalleryRenderQuality).result.current).toBe(72);
+  expect(renderHook(store.useGalleryExpandQuickActions).result.current).toBe(
+    true,
+  );
+});
+
+test("restores collapsed quick actions and resets to expanded without a migration", async () => {
+  localStorage.setItem(
+    key,
+    JSON.stringify({
+      version: 1,
+      state: { expandQuickActions: false },
+    }),
+  );
+  const store = await import("./gallery-settings-store");
+  const expanded = renderHook(store.useGalleryExpandQuickActions);
+  const actions = renderHook(store.useGallerySettingsActions).result.current;
+  expect(expanded.result.current).toBe(false);
+  act(() => actions.reset());
+  expect(expanded.result.current).toBe(true);
 });
 
 test("keeps interaction preferences independent of gallery persistence and reset", async () => {
@@ -58,12 +77,12 @@ test("keeps interaction preferences independent of gallery persistence and reset
 
   act(() => {
     actions.setPrimaryAction({ type: "contextMenu" });
-    actions.addButton({ type: "contextMenu" });
+    actions.addButton({ type: "archive" });
     actions.addButton({ type: "open" });
   });
   expect(primaryAction.result.current).toEqual({ type: "contextMenu" });
   expect(buttons.result.current.map(({ action }) => action)).toEqual([
-    { type: "contextMenu" },
+    { type: "archive" },
     { type: "open" },
   ]);
   expect(new Set(buttons.result.current.map(({ id }) => id)).size).toBe(2);
@@ -116,7 +135,7 @@ test("keeps hover zoom independent of interactive controls", async () => {
   const buttons = renderHook(interactions.useThumbnailActionButtons);
   expect(hoverZoom.result.current).toBe(true);
 
-  act(() => interactionActions.addButton({ type: "contextMenu" }));
+  act(() => interactionActions.addButton({ type: "archive" }));
   expect(hoverZoom.result.current).toBe(true);
 
   act(() => interactionActions.removeButton(buttons.result.current[0].id));

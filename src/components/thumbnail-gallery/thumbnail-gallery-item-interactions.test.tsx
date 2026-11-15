@@ -2,12 +2,24 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
-import { ThumbnailFilmstripItemInteractions } from "./thumbnail-gallery-item-interactions";
+import {
+  ThumbnailFilmstripItemInteractions,
+  ThumbnailGalleryItemInteractions,
+} from "./thumbnail-gallery-item-interactions";
 import type * as Router from "@tanstack/react-router";
 import type { ThumbnailActionButton } from "@/stores/thumbnail-interaction-settings-store";
+import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -68,6 +80,8 @@ vi.mock("./thumbnail-gallery-item-context-menu", () => ({
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 
 beforeEach(() => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  act(() => actions.reset());
   mocks.buttons = [];
   mocks.primary.mockReturnValue({ type: "archive" });
   mocks.secondary.mockReturnValue({ type: "none" });
@@ -77,9 +91,19 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function FilmstripTile({ width = 200 }: { width?: number }) {
+function TestTile({
+  width = 200,
+  surface = "filmstrip",
+}: {
+  width?: number;
+  surface?: "gallery" | "filmstrip";
+}) {
+  const Interactions =
+    surface === "gallery"
+      ? ThumbnailGalleryItemInteractions
+      : ThumbnailFilmstripItemInteractions;
   return (
-    <ThumbnailFilmstripItemInteractions
+    <Interactions
       item={{
         file_id: 42,
         mime: "image/png",
@@ -96,54 +120,122 @@ function FilmstripTile({ width = 200 }: { width?: number }) {
       aria-label="File 42"
     >
       Thumbnail
-    </ThumbnailFilmstripItemInteractions>
+    </Interactions>
   );
 }
 
-test.each([
-  { buttons: [] },
-  { buttons: [{ id: "none", action: { type: "none" } }] },
-] satisfies Array<{ buttons: Array<ThumbnailActionButton> }>)(
-  "keeps fixed filmstrip click and right-click with no assigned buttons",
-  async ({ buttons }) => {
-    mocks.buttons = buttons;
-    render(<FilmstripTile />);
+test("keeps fixed filmstrip click and right-click with no assigned buttons", async () => {
+  mocks.buttons = [];
+  render(<TestTile />);
 
-    const link = screen.getByRole("link", { name: "File 42" });
-    expect(link.getAttribute("href")).toBe("/review/results/right/42");
+  const link = screen.getByRole("link", { name: "File 42" });
+  expect(link.getAttribute("href")).toBe("/review/results/right/42");
+  expect(
+    screen.queryByRole("button", { name: "More actions for File 42" }),
+  ).toBeNull();
+  fireEvent.contextMenu(link);
+  expect(
+    await screen.findByRole("menuitem", { name: "Normal file menu" }),
+  ).toBeTruthy();
+  expect(mocks.primary).not.toHaveBeenCalled();
+  expect(mocks.secondary).not.toHaveBeenCalled();
+});
+
+test.each([true, false])(
+  "filmstrip always groups actions behind bolt when gallery expansion is %s",
+  async (expand) => {
+    const actions = renderHook(useGallerySettingsActions).result.current;
+    act(() => actions.setExpandQuickActions(expand));
+    mocks.buttons = [
+      { id: "open", action: { type: "open" } },
+      { id: "archive", action: { type: "archive" } },
+    ];
+    render(<TestTile width={40} />);
+
     expect(
-      screen.queryByRole("button", { name: "More actions for File 42" }),
+      screen.queryByRole("link", { name: "Open file for File 42" }),
     ).toBeNull();
-    fireEvent.contextMenu(link);
     expect(
-      await screen.findByRole("menuitem", { name: "Normal file menu" }),
-    ).toBeTruthy();
-    expect(mocks.primary).not.toHaveBeenCalled();
-    expect(mocks.secondary).not.toHaveBeenCalled();
+      screen.queryByRole("button", { name: "Archive for File 42" }),
+    ).toBeNull();
+    const trigger = screen.getByRole("button", {
+      name: "More actions for File 42",
+    });
+    expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
+    fireEvent.click(trigger);
+    expect(
+      (await screen.findByRole("menuitem", { name: "Open file" })).getAttribute(
+        "href",
+      ),
+    ).toBe("/review/results/right/42");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    expect(mocks.archive).toHaveBeenCalledOnce();
   },
 );
 
-test("puts all assigned filmstrip buttons behind one overflow, even on a narrow tile", async () => {
+test("gallery expansion switches between individual actions and one bolt menu", async () => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  mocks.primary.mockReturnValue({ type: "open" });
   mocks.buttons = [
     { id: "open", action: { type: "open" } },
     { id: "archive", action: { type: "archive" } },
   ];
-  render(<FilmstripTile width={40} />);
+  render(<TestTile surface="gallery" />);
+  expect(
+    screen.getByRole("link", { name: "Open file for File 42" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Archive for File 42" }),
+  ).toBeTruthy();
 
+  act(() => actions.setExpandQuickActions(false));
   expect(
     screen.queryByRole("link", { name: "Open file for File 42" }),
   ).toBeNull();
   expect(
     screen.queryByRole("button", { name: "Archive for File 42" }),
   ).toBeNull();
-  fireEvent.click(
-    screen.getByRole("button", { name: "More actions for File 42" }),
-  );
+  const trigger = screen.getByRole("button", {
+    name: "More actions for File 42",
+  });
+  expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
+  fireEvent.click(trigger);
+  const open = await screen.findByRole("menuitem", { name: "Open file" });
+  expect(open.getAttribute("href")).toBe("/review/results/right/42");
   expect(
-    (await screen.findByRole("menuitem", { name: "Open file" })).getAttribute(
-      "href",
-    ),
-  ).toBe("/review/results/right/42");
-  fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
-  expect(mocks.archive).toHaveBeenCalledOnce();
+    screen.getAllByRole("menuitem").map((item) => item.textContent),
+  ).toEqual(["Open file", "Archive"]);
+
+  act(() => actions.setExpandQuickActions(true));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(
+    screen.getByRole("link", { name: "Open file for File 42" }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("button", { name: "More actions for File 42" }),
+  ).toBeNull();
 });
+
+test.each([0, 1])(
+  "collapsed gallery shows a bolt button only with assigned actions (%s)",
+  async (count) => {
+    const actions = renderHook(useGallerySettingsActions).result.current;
+    act(() => actions.setExpandQuickActions(false));
+    mocks.buttons = count
+      ? [{ id: "archive", action: { type: "archive" } }]
+      : [];
+    render(<TestTile surface="gallery" width={40} />);
+    const trigger = screen.queryByRole("button", {
+      name: "More actions for File 42",
+    });
+    if (count === 0) {
+      expect(trigger).toBeNull();
+    } else {
+      if (!trigger) throw new Error("Missing grouped quick actions button");
+      expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
+      fireEvent.click(trigger);
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+      expect(mocks.archive).toHaveBeenCalledOnce();
+    }
+  },
+);

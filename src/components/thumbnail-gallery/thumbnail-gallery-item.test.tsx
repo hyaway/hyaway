@@ -11,6 +11,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { IconArchive } from "@tabler/icons-react";
 import { ThumbnailGalleryItem } from "./thumbnail-gallery-item";
 import type * as Router from "@tanstack/react-router";
 import { FileMetadataSchema } from "@/integrations/hydrus-api/models";
@@ -50,7 +51,15 @@ vi.mock("./thumbnail-gallery-item-content", () => ({
   ThumbnailGalleryItemContent: () => <div data-testid="pixels" />,
 }));
 vi.mock("./thumbnail-action-executor", () => ({
-  useThumbnailItemActions: () => ({}),
+  useThumbnailItemActions: () => ({
+    getCommand: (action: { type: string }) => ({
+      id: action.type,
+      label: action.type === "archive" ? "Archive / Unarchive" : action.type,
+      icon: IconArchive,
+      onClick: vi.fn(),
+      disabled: false,
+    }),
+  }),
 }));
 vi.mock("./thumbnail-gallery-item-context-menu", () => ({
   ThumbnailGalleryItemContextMenu: ({ anchor }: { anchor?: Element }) => (
@@ -114,17 +123,17 @@ test("keeps hover zoom with stationary controls positioned above the footer", ()
     screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
   ).toBe("surface");
 
-  act(() => interactions.addButton({ type: "contextMenu" }));
+  act(() => interactions.addButton({ type: "archive" }));
   expect(
     screen.getByRole("button", {
-      name: "Open context menu for File 42, image",
+      name: "Archive / Unarchive for File 42, image",
     }),
   ).toBeTruthy();
   expect(
     screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
   ).toBe("surface");
   const more = screen.getByRole("button", {
-    name: "Open context menu for File 42, image",
+    name: "Archive / Unarchive for File 42, image",
   });
   expect(more.parentElement?.className).toContain("bottom-7");
   expect(more.parentElement?.className).toContain("right-1");

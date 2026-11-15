@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { Suspense, lazy, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   IconAlertTriangle,
   IconBrowser,
@@ -14,6 +14,10 @@ import {
   SliderField,
   SwitchField,
 } from "./setting-fields";
+import {
+  ThumbnailRatingActionEditor as RatingEditor,
+  ThumbnailTagActionEditor as TagEditor,
+} from "./thumbnail-action-configuration-editor";
 import type { Icon } from "@tabler/icons-react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import type { GalleryImageLoadMode } from "@/stores/gallery-settings-store";
@@ -37,6 +41,7 @@ import {
   useGalleryEnableHoverZoom,
   useGalleryEntryDuration,
   useGalleryExpandImages,
+  useGalleryExpandQuickActions,
   useGalleryHorizontalGap,
   useGalleryHoverZoomDuration,
   useGalleryImageBackground,
@@ -81,8 +86,9 @@ import {
   THUMBNAIL_ACTION_DEFINITIONS,
   createThumbnailAction,
   isThumbnailActionType,
+  isThumbnailButtonAction,
+  isThumbnailButtonActionType,
 } from "@/components/thumbnail-gallery/thumbnail-action-definitions";
-import { MIN_THUMBNAIL_ACTION_WIDTH } from "@/components/thumbnail-gallery/thumbnail-action-layout";
 import { Switch } from "@/components/ui-primitives/switch";
 import {
   ToggleGroup,
@@ -110,22 +116,12 @@ function useWindowWidth() {
 
 export const THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE = "Thumbnail gallery";
 
-const RatingEditor = lazy(() =>
-  import("./thumbnail-action-configuration-editor").then((module) => ({
-    default: module.ThumbnailRatingActionEditor,
-  })),
-);
-const TagEditor = lazy(() =>
-  import("./thumbnail-action-configuration-editor").then((module) => ({
-    default: module.ThumbnailTagActionEditor,
-  })),
-);
-
 function ThumbnailActionPicker({
   id,
   label,
   action,
   onChange,
+  buttonActionOnly = false,
   unassignedLabel = "No action",
   unassignedIcon = THUMBNAIL_ACTION_DEFINITIONS.none.icon,
 }: {
@@ -133,6 +129,7 @@ function ThumbnailActionPicker({
   label: string;
   action: ThumbnailAction;
   onChange: (action: ThumbnailAction) => void;
+  buttonActionOnly?: boolean;
   unassignedLabel?: string;
   unassignedIcon?: Icon;
 }) {
@@ -155,16 +152,22 @@ function ThumbnailActionPicker({
           {action.type === "none" ? unassignedLabel : definition.label}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent>
-        {Object.entries(THUMBNAIL_ACTION_DEFINITIONS).map(([type, option]) => {
-          const OptionIcon = type === "none" ? unassignedIcon : option.icon;
-          return (
-            <SelectItem key={type} value={type}>
-              <OptionIcon />
-              {type === "none" ? unassignedLabel : option.label}
-            </SelectItem>
-          );
-        })}
+      <SelectContent alignItemWithTrigger={false}>
+        {Object.entries(THUMBNAIL_ACTION_DEFINITIONS)
+          .filter(([type]) =>
+            buttonActionOnly
+              ? isThumbnailButtonActionType(type)
+              : isThumbnailActionType(type),
+          )
+          .map(([type, option]) => {
+            const OptionIcon = type === "none" ? unassignedIcon : option.icon;
+            return (
+              <SelectItem key={type} value={type}>
+                <OptionIcon />
+                {type === "none" ? unassignedLabel : option.label}
+              </SelectItem>
+            );
+          })}
       </SelectContent>
     </Select>
   );
@@ -190,6 +193,7 @@ export function ThumbnailGalleryDisplaySettings({
   const galleryMinLanes = useGalleryMinLanes();
   const galleryMaxLanes = useGalleryMaxLanes();
   const galleryExpandImages = useGalleryExpandImages();
+  const galleryExpandQuickActions = useGalleryExpandQuickActions();
   const galleryShowScrollBadge = useGalleryShowScrollBadge();
   const galleryEnableHoverZoom = useGalleryEnableHoverZoom();
   const thumbnailActions = useThumbnailActionBindings();
@@ -223,6 +227,7 @@ export function ThumbnailGalleryDisplaySettings({
   const {
     setLanesRange,
     setExpandImages,
+    setExpandQuickActions,
     setShowScrollBadge,
     setEnableHoverZoom,
     setBaseWidthMode,
@@ -292,7 +297,6 @@ export function ThumbnailGalleryDisplaySettings({
     action: ThumbnailAction;
     onChange: (action: ThumbnailAction) => void;
     secondary?: boolean;
-    onRemove?: () => void;
   }> = [
     {
       id: "primary",
@@ -307,12 +311,6 @@ export function ThumbnailGalleryDisplaySettings({
       onChange: setSecondaryAction,
       secondary: true,
     },
-    ...thumbnailActions.buttons.map((button, index) => ({
-      ...button,
-      label: `Button ${index + 1} action`,
-      onChange: (action: ThumbnailAction) => setButtonAction(button.id, action),
-      onRemove: () => removeButton(button.id),
-    })),
   ];
 
   return (
@@ -454,12 +452,82 @@ export function ThumbnailGalleryDisplaySettings({
       </AccordionSection>
 
       <AccordionSection value="interaction" title="Interaction">
-        {actionRows.map((binding, index) => {
-          const { label } = binding;
-          const id = `${idPrefix}thumbnail-action-${binding.id}`;
-          return (
-            <div key={binding.id} className="flex items-end gap-2">
-              <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-medium">Quick actions</h3>
+          <SwitchField
+            id={`${idPrefix}expand-quick-actions-switch`}
+            label="Show separately"
+            description="Show quick actions as separate buttons on thumbnails"
+            checked={galleryExpandQuickActions}
+            onCheckedChange={setExpandQuickActions}
+          />
+          {thumbnailActions.buttons.map((button, index) => {
+            const id = `${idPrefix}thumbnail-action-${button.id}`;
+            return (
+              <div key={button.id} className="flex items-end gap-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                  <Label htmlFor={id}>Quick action {index + 1}</Label>
+                  <ThumbnailActionPicker
+                    id={id}
+                    label={`Quick action ${index + 1}`}
+                    action={button.action}
+                    buttonActionOnly
+                    onChange={(action) => {
+                      if (isThumbnailButtonAction(action)) {
+                        setButtonAction(button.id, action);
+                      }
+                    }}
+                  />
+                  {button.action.type === "rating" ? (
+                    <RatingEditor
+                      action={button.action}
+                      onChange={(action) => {
+                        if (isThumbnailButtonAction(action)) {
+                          setButtonAction(button.id, action);
+                        }
+                      }}
+                    />
+                  ) : button.action.type === "tag" ? (
+                    <TagEditor
+                      action={button.action}
+                      onChange={(action) => {
+                        if (isThumbnailButtonAction(action)) {
+                          setButtonAction(button.id, action);
+                        }
+                      }}
+                    />
+                  ) : null}
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove quick action ${index + 1}`}
+                  onClick={() => removeButton(button.id)}
+                >
+                  <IconX />
+                </Button>
+              </div>
+            );
+          })}
+          <div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => addButton({ type: "archive" })}
+            >
+              <IconPlus />
+              Add quick action
+            </Button>
+          </div>
+        </div>
+
+        <div className="border-border flex flex-col gap-3 border-t pt-4">
+          <h3 className="text-sm font-medium">Click behavior</h3>
+          {actionRows.map((binding) => {
+            const { label } = binding;
+            const id = `${idPrefix}thumbnail-action-${binding.id}`;
+            return (
+              <div key={binding.id} className="flex flex-col gap-3">
                 <Label htmlFor={id}>{label}</Label>
                 <ThumbnailActionPicker
                   id={id}
@@ -471,58 +539,20 @@ export function ThumbnailGalleryDisplaySettings({
                   unassignedIcon={binding.secondary ? IconBrowser : undefined}
                   onChange={binding.onChange}
                 />
-                <Suspense
-                  fallback={
-                    <p className="text-muted-foreground text-xs">
-                      Loading action settings...
-                    </p>
-                  }
-                >
-                  {binding.action.type === "rating" ? (
-                    <RatingEditor
-                      action={binding.action}
-                      onChange={binding.onChange}
-                    />
-                  ) : binding.action.type === "tag" ? (
-                    <TagEditor
-                      action={binding.action}
-                      onChange={binding.onChange}
-                    />
-                  ) : null}
-                </Suspense>
+                {binding.action.type === "rating" ? (
+                  <RatingEditor
+                    action={binding.action}
+                    onChange={binding.onChange}
+                  />
+                ) : binding.action.type === "tag" ? (
+                  <TagEditor
+                    action={binding.action}
+                    onChange={binding.onChange}
+                  />
+                ) : null}
               </div>
-              {binding.onRemove && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Remove button ${index - 1}`}
-                  onClick={binding.onRemove}
-                >
-                  <IconX />
-                </Button>
-              )}
-            </div>
-          );
-        })}
-        <div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => addButton({ type: "contextMenu" })}
-          >
-            <IconPlus />
-            Add action button
-          </Button>
-          <p className="text-muted-foreground mt-3 text-xs">
-            Gallery buttons fit one row; extras appear in More actions.
-            Thumbnails narrower than {MIN_THUMBNAIL_ACTION_WIDTH}px hide the
-            button row. Review filmstrips always open the file on click and the
-            context menu on right-click, with all buttons in More actions.
-          </p>
-          <p className="text-muted-foreground mt-1 text-xs">
-            Actions may be unavailable for some files, views, or API
-            permissions.
-          </p>
+            );
+          })}
         </div>
       </AccordionSection>
 

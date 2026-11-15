@@ -45,28 +45,15 @@ test("has no arbitrary visible or configured action limit", () => {
   expect(layout.showOverflow).toBe(false);
 });
 
-test("unassigned actions consume no slots and never enter overflow", () => {
-  const none: ThumbnailActionButton = {
-    id: "none",
-    action: { type: "none" },
-  };
-  const layout = getThumbnailActionLayout(
-    [none, ...buttons.slice(0, 2), none],
-    100,
-  );
-  expect(layout.visibleButtons).toEqual(buttons.slice(0, 2));
+test("an empty button list has no visible controls or overflow menu", () => {
+  const layout = getThumbnailActionLayout([], 100);
+  expect(layout.visibleButtons).toEqual([]);
+  expect(layout.overflowButtons).toEqual([]);
   expect(layout.showOverflow).toBe(false);
 });
 
 test("menu-only display hides all assigned actions regardless of width", () => {
-  const none: ThumbnailActionButton = {
-    id: "none",
-    action: { type: "none" },
-  };
-  expect(getThumbnailActionLayout([none], 200, "menu").showOverflow).toBe(
-    false,
-  );
-  expect(getThumbnailActionLayout([none, ...buttons], 200, "menu")).toEqual({
+  expect(getThumbnailActionLayout(buttons, 200, "menu")).toEqual({
     visibleButtons: [],
     overflowButtons: buttons,
     showOverflow: true,

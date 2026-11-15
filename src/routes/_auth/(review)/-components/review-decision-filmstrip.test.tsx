@@ -180,7 +180,7 @@ test("keeps fixed filmstrip actions and puts configured buttons in one menu", ()
   preferences.primaryAction = { type: "contextMenu" };
   preferences.secondaryAction = { type: "none" };
   preferences.buttons = [
-    { id: "menu", action: { type: "contextMenu" } },
+    { id: "archive", action: { type: "archive" } },
     { id: "open", action: { type: "open" } },
   ];
   preferences.enableHoverZoom = true;

@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
-import { ThumbnailGalleryRatingsMenu } from "./thumbnail-gallery-ratings-menu";
 import {
   ThumbnailGalleryItemFrame,
   ThumbnailGalleryItemPrimaryAction,
@@ -22,6 +21,7 @@ import {
   useThumbnailPrimaryAction,
   useThumbnailSecondaryAction,
 } from "@/stores/thumbnail-interaction-settings-store";
+import { useGalleryExpandQuickActions } from "@/stores/gallery-settings-store";
 
 interface ThumbnailGalleryItemInteractionsProps {
   item: ThumbnailItemActionData;
@@ -47,12 +47,14 @@ export function ThumbnailGalleryItemInteractions({
   const primaryAction = useThumbnailPrimaryAction();
   const secondaryAction = useThumbnailSecondaryAction();
   const buttons = useThumbnailActionButtons();
+  const expandQuickActions = useGalleryExpandQuickActions();
   return (
     <ThumbnailItemInteractions
       {...props}
       primaryAction={primaryAction}
       secondaryAction={secondaryAction}
       buttons={buttons}
+      buttonDisplay={expandQuickActions ? "responsive" : "menu"}
     />
   );
 }
@@ -109,7 +111,6 @@ function ThumbnailItemInteractions({
   const hasContextMenu = actions.some(
     (action) => action.type === "contextMenu",
   );
-  const hasRatingsMenu = actions.some((action) => action.type === "ratings");
   const setMenuState = (open: boolean) => {
     setMenuOpen(open);
     onMenuOpenChange?.(open);
@@ -139,17 +140,9 @@ function ThumbnailItemInteractions({
                   item={item}
                   hideReviewActions={hideReviewActions}
                   anchor={anchor}
-                  fileLink={
-                    primaryAction.type !== "open" ? fileLink : undefined
-                  }
+                  fileLink={fileLink}
+                  showOpenFile={primaryAction.type !== "open"}
                 />
-              )
-            : undefined
-        }
-        ratingsMenu={
-          hasRatingsMenu
-            ? (anchor) => (
-                <ThumbnailGalleryRatingsMenu item={item} anchor={anchor} />
               )
             : undefined
         }

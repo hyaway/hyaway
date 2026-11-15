@@ -10,6 +10,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { IconArchive } from "@tabler/icons-react";
 
 import {
   ThumbnailGalleryItemFrame,
@@ -17,6 +18,11 @@ import {
   ThumbnailGalleryItemPrimaryAction,
   ThumbnailGalleryItemVisual,
 } from "./thumbnail-gallery-item-frame";
+import {
+  THUMBNAIL_ACTION_DEFINITIONS,
+  THUMBNAIL_UTILITY_ACTION_DEFINITIONS,
+} from "./thumbnail-action-definitions";
+import type { ThumbnailItemActions } from "./thumbnail-action-executor";
 import type * as Router from "@tanstack/react-router";
 import type {
   ThumbnailAction,
@@ -219,6 +225,25 @@ function renderInteractiveItem({
     </ContextMenuContent>
   ));
   const setFocusTarget = vi.fn();
+  const commands: ThumbnailItemActions = {
+    getCommand: (action) => {
+      const type = typeof action === "string" ? action : action.type;
+      const definition =
+        type === "clearViews" || type === "clearViewtime"
+          ? THUMBNAIL_UTILITY_ACTION_DEFINITIONS[type]
+          : THUMBNAIL_ACTION_DEFINITIONS[type];
+      return {
+        id: type,
+        label: definition.label,
+        icon: IconArchive,
+        onClick: vi.fn(),
+        disabled: false,
+      };
+    },
+    infoMode: "filesize",
+    reviewSource: undefined,
+    queueRemaining: 0,
+  };
 
   render(
     <ThumbnailGalleryItemFrame>
@@ -229,16 +254,12 @@ function renderInteractiveItem({
         tabIndex={tabIndex}
         aria-label="File 42"
         primaryAction={primaryAction}
+        commands={commands}
         buttons={buttons}
         buttonDisplay={buttonDisplay}
         secondaryAction={secondaryAction}
         setFocusTarget={setFocusTarget}
         contextMenu={renderMenu}
-        ratingsMenu={(anchor) => (
-          <ContextMenuContent anchor={anchor}>
-            <ContextMenuItem>Rating controls</ContextMenuItem>
-          </ContextMenuContent>
-        )}
       />
     </ThumbnailGalleryItemFrame>,
   );
@@ -261,54 +282,25 @@ test("opens the menu from the primary button even when right-click menus are dis
   expect(renderMenu).toHaveBeenLastCalledWith(primary);
 });
 
-test("places the more-actions trigger outside the real link and opens the same menu", async () => {
+test("places custom action buttons outside the real link", () => {
   const { renderMenu } = renderInteractiveItem({
-    buttons: [{ id: "menu", action: { type: "contextMenu" } }],
+    buttons: [{ id: "archive", action: { type: "archive" } }],
     secondaryAction: { type: "none" },
   });
   const link = screen.getByRole("link", { name: "File 42" });
-  const more = screen.getByRole("button", {
-    name: "Open context menu for File 42",
+  const action = screen.getByRole("button", {
+    name: "Archive / Unarchive for File 42",
   });
-  expect(link.contains(more)).toBe(false);
+  expect(link.contains(action)).toBe(false);
   expect(link.getAttribute("href")).toBe("/file/42");
-  expect(more.closest('[data-slot="context-menu-trigger"]')).toBeNull();
-  expect(more.parentElement?.className).toContain("right-1");
-  expect(more.parentElement?.className).toContain("bottom-1");
-  expect(more.className).toContain("opacity-50");
-  expect(more.className).toContain("hover:opacity-100");
-  expect(more.className).toContain("focus-visible:opacity-100");
-  expect(more.className).toContain("aria-expanded:opacity-100");
-  expect(
-    more.querySelector("svg")?.classList.contains("tabler-icon-list"),
-  ).toBe(true);
-
-  fireEvent.click(more);
-  expect(
-    await screen.findByRole("menuitem", { name: "File action" }),
-  ).toBeTruthy();
-  expect(renderMenu).toHaveBeenLastCalledWith(more);
-});
-
-test("returns to the pointer anchor for right-click after opening from a button", async () => {
-  const { renderMenu } = renderInteractiveItem({
-    buttons: [{ id: "menu", action: { type: "contextMenu" } }],
-  });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Open context menu for File 42" }),
-  );
-  const action = await screen.findByRole("menuitem", { name: "File action" });
-  fireEvent.keyDown(action, { key: "Escape" });
-  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-
-  fireEvent.contextMenu(screen.getByRole("link", { name: "File 42" }), {
-    clientX: 40,
-    clientY: 50,
-  });
-  expect(
-    await screen.findByRole("menuitem", { name: "File action" }),
-  ).toBeTruthy();
-  expect(renderMenu).toHaveBeenLastCalledWith(undefined);
+  expect(action.closest('[data-slot="context-menu-trigger"]')).toBeNull();
+  expect(action.parentElement?.className).toContain("right-1");
+  expect(action.parentElement?.className).toContain("bottom-1");
+  expect(action.className).toContain("opacity-50");
+  expect(action.className).toContain("hover:opacity-100");
+  expect(action.className).toContain("focus-visible:opacity-100");
+  expect(action.className).toContain("aria-expanded:opacity-100");
+  expect(renderMenu).toHaveBeenCalledWith(undefined);
 });
 
 test("uses a native, focusable menu button for keyboard activation", async () => {
@@ -323,27 +315,23 @@ test("uses a native, focusable menu button for keyboard activation", async () =>
   ).toBeTruthy();
 });
 
-test("renders multiple independent buttons with contextual links and roving tab order", async () => {
+test("renders multiple independent buttons with contextual links and roving tab order", () => {
   renderInteractiveItem({
     primaryAction: { type: "contextMenu" },
     buttons: [
       { id: "open", action: { type: "open" } },
-      { id: "menu", action: { type: "contextMenu" } },
+      { id: "archive", action: { type: "archive" } },
     ],
     tabIndex: -1,
   });
   const open = screen.getByRole("link", { name: "Open file for File 42" });
-  const more = screen.getByRole("button", {
-    name: "Open context menu for File 42",
+  const archive = screen.getByRole("button", {
+    name: "Archive / Unarchive for File 42",
   });
   expect(open.getAttribute("href")).toBe("/file/42");
   expect(open.getAttribute("tabindex")).toBe("-1");
-  expect(more.getAttribute("tabindex")).toBe("-1");
+  expect(archive.getAttribute("tabindex")).toBe("-1");
   expect(screen.queryByRole("menu")).toBeNull();
-  fireEvent.click(more);
-  expect(
-    await screen.findByRole("menuitem", { name: "File action" }),
-  ).toBeTruthy();
 });
 
 test("renders open-file buttons without needing a context menu", () => {
@@ -365,13 +353,13 @@ test("renders open-file buttons without needing a context menu", () => {
   expect(screen.getByRole("link", { name: "File 42" })).toBeTruthy();
 });
 
-test("reserves the last slot for overflow and keeps context-menu actions distinct", async () => {
+test("reserves the last slot for overflow actions", async () => {
   renderInteractiveItem({
     width: 100,
     buttons: [
       { id: "first", action: { type: "open" } },
       { id: "second", action: { type: "open" } },
-      { id: "menu", action: { type: "contextMenu" } },
+      { id: "archive", action: { type: "archive" } },
     ],
   });
   const direct = screen.getByRole("link", { name: "Open file for File 42" });
@@ -392,19 +380,15 @@ test("reserves the last slot for overflow and keeps context-menu actions distinc
   expect(hiddenOpen.getAttribute("href")).toBe("/file/42");
   expect(screen.getAllByRole("menu")).toHaveLength(1);
   expect(screen.queryByRole("menuitem", { name: "File action" })).toBeNull();
-
-  const menuAction = screen.getByRole("menuitem", {
-    name: "Open context menu",
-  });
   expect(
-    menuAction.querySelector("svg")?.classList.contains("tabler-icon-list"),
-  ).toBe(true);
-  fireEvent.keyDown(menuAction, { key: "ArrowRight" });
-  const fileAction = await screen.findByRole("menuitem", {
-    name: "File action",
-  });
-  expect(screen.getAllByRole("menu")).toHaveLength(2);
-  fireEvent.click(fileAction);
+    await screen.findByRole("menuitem", { name: "Archive / Unarchive" }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("menuitem", { name: "Open context menu" }),
+  ).toBeNull();
+  fireEvent.click(
+    screen.getByRole("menuitem", { name: "Archive / Unarchive" }),
+  );
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 });
 
@@ -529,51 +513,6 @@ test("an unassigned secondary action leaves the browser context menu untouched",
   expect(mocks.navigate).not.toHaveBeenCalled();
 });
 
-test.each(["primary", "secondary", "button"] as const)(
-  "opens rating controls directly from the %s binding",
-  async (trigger) => {
-    renderInteractiveItem({
-      primaryAction: { type: trigger === "primary" ? "ratings" : "open" },
-      secondaryAction: { type: trigger === "secondary" ? "ratings" : "none" },
-      buttons:
-        trigger === "button"
-          ? [{ id: "ratings", action: { type: "ratings" } }]
-          : [],
-    });
-    if (trigger === "primary")
-      fireEvent.click(screen.getByRole("button", { name: "File 42" }));
-    else if (trigger === "secondary")
-      fireEvent.contextMenu(screen.getByRole("link", { name: "File 42" }));
-    else
-      fireEvent.click(
-        screen.getByRole("button", { name: "Ratings for File 42" }),
-      );
-    expect(
-      await screen.findByRole("menuitem", { name: "Rating controls" }),
-    ).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "File action" })).toBeNull();
-  },
-);
-
-test("opens rating controls from overflow without showing the full file menu", async () => {
-  renderInteractiveItem({
-    width: 52,
-    secondaryAction: { type: "none" },
-    buttons: [
-      { id: "open", action: { type: "open" } },
-      { id: "ratings", action: { type: "ratings" } },
-    ],
-  });
-  fireEvent.click(
-    screen.getByRole("button", { name: "More actions for File 42" }),
-  );
-  const ratings = await screen.findByRole("menuitem", { name: "Ratings" });
-  fireEvent.keyDown(ratings, { key: "ArrowRight" });
-  expect(
-    await screen.findByRole("menuitem", { name: "Rating controls" }),
-  ).toBeTruthy();
-  expect(screen.queryByRole("menuitem", { name: "File action" })).toBeNull();
-});
 test("secondary Open file performs contextual navigation instead of opening a menu", () => {
   renderInteractiveItem({ secondaryAction: { type: "open" } });
   const event = new MouseEvent("contextmenu", {
@@ -598,14 +537,13 @@ test("an unassigned primary action does not navigate but retains secondary activ
   ).toBeTruthy();
 });
 
-test("menu-only buttons show every assigned action in one overflow", async () => {
+test("menu-only buttons show every configured action in one overflow", async () => {
   renderInteractiveItem({
     width: 200,
     buttonDisplay: "menu",
     buttons: [
-      { id: "none", action: { type: "none" } },
       { id: "open", action: { type: "open" } },
-      { id: "menu", action: { type: "contextMenu" } },
+      { id: "archive", action: { type: "archive" } },
     ],
   });
   expect(
@@ -618,7 +556,9 @@ test("menu-only buttons show every assigned action in one overflow", async () =>
     await screen.findByRole("menuitem", { name: "Open file" }),
   ).toBeTruthy();
   expect(
-    screen.getByRole("menuitem", { name: "Open context menu" }),
+    screen.getByRole("menuitem", { name: "Archive / Unarchive" }),
   ).toBeTruthy();
-  expect(screen.queryByRole("menuitem", { name: "No action" })).toBeNull();
+  expect(
+    screen.queryByRole("menuitem", { name: "Open context menu" }),
+  ).toBeNull();
 });

@@ -13,7 +13,7 @@ export function getThumbnailActionLayout(
   width: number,
   display: "responsive" | "menu" = "responsive",
 ) {
-  const assigned = buttons.filter(({ action }) => action.type !== "none");
+  const assigned = buttons;
   if (display === "menu") {
     return {
       visibleButtons: [],

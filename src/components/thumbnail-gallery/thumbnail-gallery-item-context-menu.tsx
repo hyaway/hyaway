@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  IconBolt,
   IconCards,
   IconExternalLink,
   IconHeart,
@@ -14,8 +15,11 @@ import { useThumbnailItemActions } from "./thumbnail-action-executor";
 import type {
   ThumbnailCommand,
   ThumbnailItemActionData,
+  ThumbnailItemActions,
 } from "./thumbnail-action-executor";
+import type { ThumbnailButtonAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { LinkOptions } from "@tanstack/react-router";
+import { useThumbnailActionButtons } from "@/stores/thumbnail-interaction-settings-store";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -30,6 +34,7 @@ interface ThumbnailGalleryItemContextMenuProps {
   hideReviewActions?: boolean;
   anchor?: Element;
   fileLink?: LinkOptions;
+  showOpenFile?: boolean;
 }
 
 export function ThumbnailGalleryItemContextMenu({
@@ -37,6 +42,7 @@ export function ThumbnailGalleryItemContextMenu({
   hideReviewActions = false,
   anchor,
   fileLink,
+  showOpenFile,
 }: ThumbnailGalleryItemContextMenuProps) {
   return (
     <ContextMenuContent
@@ -47,6 +53,7 @@ export function ThumbnailGalleryItemContextMenu({
         item={item}
         hideReviewActions={hideReviewActions}
         fileLink={fileLink}
+        showOpenFile={showOpenFile}
       />
     </ContextMenuContent>
   );
@@ -68,20 +75,68 @@ function ActionItem({ action }: { action: ThumbnailCommand }) {
   );
 }
 
+function QuickActionItem({
+  action,
+  getCommand,
+  fileLink,
+}: {
+  action: ThumbnailButtonAction;
+  getCommand: ThumbnailItemActions["getCommand"];
+  fileLink?: LinkOptions;
+}) {
+  if (action.type === "open") {
+    if (!fileLink) return null;
+    return (
+      <ContextMenuItem
+        render={<Link to={fileLink.to} params={fileLink.params} />}
+      >
+        <IconPhoto />
+        Open file
+      </ContextMenuItem>
+    );
+  }
+  return <ActionItem action={getCommand(action)} />;
+}
+
 function ThumbnailContextMenuBody({
   item,
   hideReviewActions = false,
   fileLink,
+  showOpenFile = true,
 }: Omit<ThumbnailGalleryItemContextMenuProps, "anchor">) {
   const [ratingsOpen, setRatingsOpen] = useState(false);
   const { getCommand, queueRemaining, infoMode, reviewSource } =
     useThumbnailItemActions(item, hideReviewActions);
+  const buttons = useThumbnailActionButtons();
   const permanentlyDeleted = item.is_deleted && !item.is_trashed;
   const showClearViewtime = infoMode === "viewtime";
   const showClearViews = infoMode === "views";
+  const quickActions = buttons
+    .filter(({ action }) => action.type !== "open" || fileLink !== undefined)
+    .map(({ id, action }) => (
+      <QuickActionItem
+        key={id}
+        action={action}
+        getCommand={getCommand}
+        fileLink={fileLink}
+      />
+    ));
 
   return (
     <>
+      {quickActions.length > 2 ? (
+        <ContextMenuSub>
+          <ContextMenuSubTrigger className="gap-3">
+            <IconBolt />
+            Quick actions
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent>{quickActions}</ContextMenuSubContent>
+        </ContextMenuSub>
+      ) : (
+        quickActions
+      )}
+      {quickActions.length > 0 && <ContextMenuSeparator />}
+
       {!hideReviewActions &&
         (queueRemaining > 0 ? (
           <ContextMenuSub>
@@ -122,7 +177,7 @@ function ThumbnailContextMenuBody({
           Open
         </ContextMenuSubTrigger>
         <ContextMenuSubContent>
-          {fileLink && (
+          {fileLink && showOpenFile && (
             <ContextMenuItem
               render={<Link to={fileLink.to} params={fileLink.params} />}
             >
@@ -160,16 +215,13 @@ function ThumbnailContextMenuBody({
         </ContextMenuSubContent>
       </ContextMenuSub>
 
-      {!permanentlyDeleted && (
+      {(!permanentlyDeleted || reviewSource) && (
         <>
           <ContextMenuSeparator />
-          <ActionItem action={getCommand("scratchpad")} />
-        </>
-      )}
-      {reviewSource && (
-        <>
-          <ContextMenuSeparator />
-          <ActionItem action={getCommand("hideFromView")} />
+          {!permanentlyDeleted && (
+            <ActionItem action={getCommand("scratchpad")} />
+          )}
+          {reviewSource && <ActionItem action={getCommand("hideFromView")} />}
         </>
       )}
     </>

@@ -10,7 +10,10 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
+import {
+  THUMBNAIL_ACTION_DEFINITIONS,
+  THUMBNAIL_UTILITY_ACTION_DEFINITIONS,
+} from "./thumbnail-action-definitions";
 import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
 import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
 import type { ReactNode } from "react";
@@ -21,6 +24,7 @@ import type {
   ThumbnailCommandAction,
   ThumbnailCommandType,
   ThumbnailSimpleCommandType,
+  ThumbnailUtilityCommandType,
 } from "@/stores/thumbnail-interaction-settings-store";
 import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
@@ -89,16 +93,20 @@ function withAvailability(
 }
 
 function command(
-  type: ThumbnailCommandType,
+  type: ThumbnailCommandType | ThumbnailUtilityCommandType,
   onClick: () => void,
   disabledReason?: string,
-  label: string = THUMBNAIL_ACTION_DEFINITIONS[type].label,
+  label?: string,
 ): ThumbnailCommand {
+  const definition =
+    type === "clearViews" || type === "clearViewtime"
+      ? THUMBNAIL_UTILITY_ACTION_DEFINITIONS[type]
+      : THUMBNAIL_ACTION_DEFINITIONS[type];
   return withAvailability(
     {
       id: type,
-      label,
-      icon: THUMBNAIL_ACTION_DEFINITIONS[type].icon,
+      label: label ?? definition.label,
+      icon: definition.icon,
       onClick,
       variant:
         type === "clearViews" || type === "clearViewtime"
@@ -214,11 +222,15 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
   const resolve = useCallback(
     (
       item: ThumbnailItemActionData,
-      input: ThumbnailCommandAction | ThumbnailSimpleCommandType,
+      input:
+        | ThumbnailCommandAction
+        | ThumbnailSimpleCommandType
+        | ThumbnailUtilityCommandType,
       hideReviewActions: boolean,
       pending: string,
     ): ThumbnailCommand => {
-      const action: ThumbnailCommandAction =
+      const action:
+        ThumbnailCommandAction | { type: ThumbnailUtilityCommandType } =
         typeof input === "string" ? { type: input } : input;
       const fileId = item.file_id;
       const permanentlyDeleted = item.is_deleted && !item.is_trashed;
@@ -459,7 +471,10 @@ export function useThumbnailItemActions(
   return useMemo(
     () => ({
       getCommand: (
-        action: ThumbnailCommandAction | ThumbnailSimpleCommandType,
+        action:
+          | ThumbnailCommandAction
+          | ThumbnailSimpleCommandType
+          | ThumbnailUtilityCommandType,
       ) => executor.resolve(item, action, hideReviewActions, pending),
       infoMode: executor.infoMode,
       reviewSource: executor.reviewSource,

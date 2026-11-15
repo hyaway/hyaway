@@ -41,12 +41,29 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-test("uses the same action choices for primary activation and independent buttons", async () => {
+test("persists the gallery quick-action expansion setting", () => {
   render(<ThumbnailGalleryDisplaySettings idPrefix="page-" />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  const expand = screen.getByRole("switch", {
+    name: "Show all",
+  });
   expect(
-    screen.getByText(/Review filmstrips always open the file/),
+    screen.getByText(
+      "Show all quick actions as separate buttons on a thumbnail",
+    ),
   ).toBeTruthy();
+  expect(expand.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(expand);
+  expect(expand.getAttribute("aria-checked")).toBe("false");
+  expect(
+    JSON.parse(localStorage.getItem("hyaway-gallery-settings") ?? "{}").state
+      .expandQuickActions,
+  ).toBe(false);
+});
+
+test("keeps click behavior separate from ordered quick actions", async () => {
+  render(<ThumbnailGalleryDisplaySettings idPrefix="page-" />);
+  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   expect(screen.queryByRole("combobox", { name: "Profile" })).toBeNull();
   expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
   expect(
@@ -89,11 +106,15 @@ test("uses the same action choices for primary activation and independent button
       .textContent,
   ).toContain("Browser context menu");
 
-  fireEvent.click(screen.getByRole("button", { name: "Add action button" }));
-  fireEvent.click(screen.getByRole("button", { name: "Add action button" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
   const before = renderHook(useThumbnailActionButtons).result.current;
   expect(before).toHaveLength(2);
-  fireEvent.click(screen.getByRole("combobox", { name: "Button 1 action" }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
+  expect(screen.queryByRole("option", { name: "No action" })).toBeNull();
+  expect(
+    screen.queryByRole("option", { name: "Open context menu" }),
+  ).toBeNull();
   const openOption = await screen.findByRole("option", { name: "Open file" });
   fireEvent.pointerDown(openOption, { pointerType: "mouse", button: 0 });
   fireEvent.click(openOption);
@@ -106,7 +127,9 @@ test("uses the same action choices for primary activation and independent button
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
     type: "contextMenu",
   });
-  fireEvent.click(screen.getByRole("button", { name: "Remove button 1" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Remove quick action 1" }),
+  );
   expect(renderHook(useThumbnailActionButtons).result.current).toEqual([
     before[1],
   ]);
@@ -120,7 +143,7 @@ test("keeps hover zoom configurable while thumbnail buttons are shown", () => {
 
   const zoom = screen.getByRole("switch", { name: "Hover zoom" });
   expect(zoom.getAttribute("aria-checked")).toBe("true");
-  fireEvent.click(screen.getByRole("button", { name: "Add action button" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
 
   expect(zoom.getAttribute("aria-checked")).toBe("true");
   expect(zoom.hasAttribute("data-disabled")).toBe(false);
@@ -128,11 +151,13 @@ test("keeps hover zoom configurable while thumbnail buttons are shown", () => {
 
   fireEvent.click(zoom);
   expect(zoom.getAttribute("aria-checked")).toBe("false");
-  fireEvent.click(screen.getByRole("button", { name: "Remove button 1" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Remove quick action 1" }),
+  );
   expect(zoom.getAttribute("aria-checked")).toBe("false");
 });
 
-test("selects context-menu commands and Ratings through the same structured picker", async () => {
+test("allows click menus but not menu and page utilities as quick actions", async () => {
   render(<ThumbnailGalleryDisplaySettings />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   const primary = screen.getByRole("combobox", { name: "Primary action" });
@@ -150,12 +175,28 @@ test("selects context-menu commands and Ratings through the same structured pick
     type: "archive",
   });
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+
+  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
+  expect(
+    await screen.findByRole("option", { name: "Archive / Unarchive" }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("option", { name: "Open context menu" }),
+  ).toBeNull();
+  expect(screen.queryByRole("option", { name: "Ratings" })).toBeNull();
+  expect(screen.queryByRole("option", { name: "Clear API views" })).toBeNull();
+
+  fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   fireEvent.click(primary);
-  const ratings = await screen.findByRole("option", { name: "Ratings" });
-  fireEvent.pointerDown(ratings, { pointerType: "mouse", button: 0 });
-  fireEvent.click(ratings);
+  const menuOption = await screen.findByRole("option", {
+    name: "Open context menu",
+  });
+  fireEvent.pointerDown(menuOption, { pointerType: "mouse", button: 0 });
+  fireEvent.click(menuOption);
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
-    type: "ratings",
+    type: "contextMenu",
   });
 });
 
@@ -163,7 +204,7 @@ test("opens the parameter editor for the selected action", async () => {
   render(<ThumbnailGalleryDisplaySettings />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   fireEvent.click(screen.getByRole("combobox", { name: "Primary action" }));
-  const option = await screen.findByRole("option", { name: "Rating action" });
+  const option = await screen.findByRole("option", { name: "Quick rate" });
   fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
   fireEvent.click(option);
   expect(await screen.findByText("Rating configuration")).toBeTruthy();

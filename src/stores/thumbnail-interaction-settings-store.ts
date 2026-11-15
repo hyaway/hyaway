@@ -18,15 +18,14 @@ export type ThumbnailSimpleCommandType =
   | "scratchpad"
   | "newReview"
   | "addToReview"
-  | "hideFromView"
-  | "clearViews"
-  | "clearViewtime";
+  | "hideFromView";
+export type ThumbnailUtilityCommandType = "clearViews" | "clearViewtime";
 export type ThumbnailCommandType =
   ThumbnailSimpleCommandType | "rating" | "tag";
 
 export type ThumbnailUnassignedAction = { type: "none" };
 export type ThumbnailNavigationAction = { type: "open" };
-export type ThumbnailPopupAction = { type: "contextMenu" | "ratings" };
+export type ThumbnailPopupAction = { type: "contextMenu" };
 export type ThumbnailRatingAction = {
   type: "rating";
   operation?: RatingOperationDraft;
@@ -43,9 +42,12 @@ export type ThumbnailAction =
   | ThumbnailPopupAction
   | ThumbnailCommandAction;
 
+export type ThumbnailButtonAction =
+  ThumbnailNavigationAction | ThumbnailCommandAction;
+
 export interface ThumbnailActionButton {
   id: string;
-  action: ThumbnailAction;
+  action: ThumbnailButtonAction;
 }
 
 export interface ThumbnailInteractionBindings {
@@ -87,8 +89,8 @@ interface ThumbnailInteractionSettingsState {
   actions: {
     setPrimaryAction: (action: ThumbnailAction) => void;
     setSecondaryAction: (action: ThumbnailAction) => void;
-    addButton: (action: ThumbnailAction) => void;
-    setButtonAction: (id: string, action: ThumbnailAction) => void;
+    addButton: (action: ThumbnailButtonAction) => void;
+    setButtonAction: (id: string, action: ThumbnailButtonAction) => void;
     removeButton: (id: string) => void;
     reset: () => void;
   };

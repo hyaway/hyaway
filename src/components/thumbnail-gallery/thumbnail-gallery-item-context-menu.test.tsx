@@ -7,8 +7,10 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -31,6 +33,7 @@ import {
   getInfiniteFileMetadataQueryKey,
 } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
+import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 import {
   ContextMenu,
   ContextMenuTrigger,
@@ -212,6 +215,9 @@ let client: QueryClient;
 let activeMutationSubscriptions: number;
 beforeEach(() => {
   vi.clearAllMocks();
+  const { reset } = renderHook(useThumbnailInteractionSettingsActions).result
+    .current;
+  act(() => reset());
   mocks.archive.mockReset().mockResolvedValue(undefined);
   mocks.clearViews.mockReset().mockResolvedValue(undefined);
   mocks.clearViewtime.mockReset().mockResolvedValue(undefined);
@@ -392,6 +398,156 @@ test("review-from-here uses gallery ordering and navigates to Review", async () 
     mocks.context.reviewSource,
   );
   expect(mocks.navigate).toHaveBeenCalledWith({ to: "/review" });
+});
+
+test.each(["filesize", "views", "viewtime"] as const)(
+  "preserves the standard menu order after quick actions and %s utilities",
+  async (infoMode) => {
+    const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
+      .result.current;
+    act(() => {
+      addButton({ type: "newReview" });
+      addButton({ type: "openInNewTab" });
+    });
+    mocks.queueRemaining = 2;
+    render(<Menus infoMode={infoMode} />);
+    await openFirstMenu();
+
+    const names = screen
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent);
+    expect(names).toEqual([
+      "New review from here",
+      "Open in new tab",
+      "Review",
+      ...(infoMode === "views"
+        ? ["Clear API views"]
+        : infoMode === "viewtime"
+          ? ["Clear API viewtime"]
+          : []),
+      "Open",
+      "trash",
+      "Archive",
+      "Ratings",
+      "Add to scratchpad",
+      "Hide from view",
+    ]);
+  },
+);
+
+test("keeps a single quick action directly in the context menu", async () => {
+  const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
+    .result.current;
+  act(() => addButton({ type: "download" }));
+  render(<Menus />);
+  await openFirstMenu();
+
+  expect(screen.getAllByRole("menuitem")[0].textContent).toBe("Download");
+  expect(screen.queryByRole("menuitem", { name: "Quick actions" })).toBeNull();
+});
+
+test("groups all quick actions in order when there are more than two", async () => {
+  const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
+    .result.current;
+  act(() => {
+    addButton({ type: "newReview" });
+    addButton({ type: "openInNewTab" });
+    addButton({ type: "download" });
+  });
+  mocks.queueRemaining = 2;
+  render(<Menus infoMode="views" />);
+  await openFirstMenu();
+
+  expect(
+    screen.getAllByRole("menuitem").map((item) => item.textContent),
+  ).toEqual([
+    "Quick actions",
+    "Review",
+    "Clear API views",
+    "Open",
+    "trash",
+    "Archive",
+    "Ratings",
+    "Add to scratchpad",
+    "Hide from view",
+  ]);
+  expect(
+    screen.queryByRole("menuitem", { name: "New review from here" }),
+  ).toBeNull();
+
+  fireEvent.click(screen.getByRole("menuitem", { name: "Quick actions" }));
+  const review = await screen.findByRole("menuitem", {
+    name: "New review from here",
+  });
+  const submenu = review.closest('[role="menu"]');
+  if (!(submenu instanceof HTMLElement)) {
+    throw new Error("Missing quick actions submenu");
+  }
+  expect(
+    within(submenu)
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent),
+  ).toEqual(["New review from here", "Open in new tab", "Download"]);
+
+  fireEvent.click(review);
+  expect(mocks.setQueue).toHaveBeenCalledWith(
+    [42, 43],
+    mocks.context.reviewSource,
+  );
+  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/review" });
+});
+
+test("counts only visible quick actions when a file link is unavailable", async () => {
+  const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
+    .result.current;
+  act(() => {
+    addButton({ type: "open" });
+    addButton({ type: "newReview" });
+    addButton({ type: "download" });
+  });
+  render(<Menus />);
+  await openFirstMenu();
+
+  expect(
+    screen
+      .getAllByRole("menuitem")
+      .slice(0, 2)
+      .map((item) => item.textContent),
+  ).toEqual(["New review from here", "Download"]);
+  expect(screen.queryByRole("menuitem", { name: "Quick actions" })).toBeNull();
+});
+
+test("does not show an empty quick actions submenu without a file link", async () => {
+  const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
+    .result.current;
+  act(() => {
+    addButton({ type: "open" });
+    addButton({ type: "open" });
+    addButton({ type: "open" });
+  });
+  render(<Menus />);
+  await openFirstMenu();
+
+  expect(screen.queryByRole("menuitem", { name: "Quick actions" })).toBeNull();
+  expect(screen.getAllByRole("menuitem")[0].textContent).toBe(
+    "New review from here",
+  );
+});
+
+test("hiding Review keeps scratchpad and Hide from view at the bottom", async () => {
+  render(<Menus hideReviewActions />);
+  await openFirstMenu();
+
+  expect(
+    screen.getAllByRole("menuitem").map((item) => item.textContent),
+  ).toEqual([
+    "Open",
+    "trash",
+    "Archive",
+    "Ratings",
+    "Add to scratchpad",
+    "Hide from view",
+  ]);
 });
 
 test("groups both review commands when the queue can be appended to", async () => {

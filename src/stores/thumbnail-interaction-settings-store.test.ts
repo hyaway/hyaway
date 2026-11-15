@@ -185,8 +185,8 @@ test("persists new command choices without migrating or changing the gallery sto
     .result.current;
   act(() => {
     actions.setPrimaryAction({ type: "download" });
-    actions.setSecondaryAction({ type: "clearViews" });
-    actions.addButton({ type: "ratings" });
+    actions.setSecondaryAction({ type: "contextMenu" });
+    actions.addButton({ type: "rating" });
   });
   expect(localStorage.getItem("hyaway-gallery-settings")).toBe(gallery);
   cleanup();
@@ -197,10 +197,10 @@ test("persists new command choices without migrating or changing the gallery sto
   );
   expect(
     renderHook(restored.useThumbnailSecondaryAction).result.current,
-  ).toEqual({ type: "clearViews" });
+  ).toEqual({ type: "contextMenu" });
   expect(
     renderHook(restored.useThumbnailActionButtons).result.current[0].action,
-  ).toEqual({ type: "ratings" });
+  ).toEqual({ type: "rating" });
 });
 
 test("persists configured operations independently without changing binding identities", async () => {

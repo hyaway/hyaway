@@ -17,15 +17,18 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import type { Icon } from "@tabler/icons-react";
-import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type {
+  ThumbnailAction,
+  ThumbnailButtonAction,
+  ThumbnailUtilityCommandType,
+} from "@/stores/thumbnail-interaction-settings-store";
 
 export const THUMBNAIL_ACTION_DEFINITIONS = {
   none: { label: "No action", icon: IconCircleOff },
   open: { label: "Open file", icon: IconPhoto },
   contextMenu: { label: "Open context menu", icon: IconList },
-  ratings: { label: "Ratings", icon: IconHeart },
-  rating: { label: "Rating action", icon: IconHeart },
-  tag: { label: "Tag action", icon: IconTag },
+  rating: { label: "Quick rate", icon: IconHeart },
+  tag: { label: "Quick tag", icon: IconTag },
   openInNewTab: { label: "Open in new tab", icon: IconFileText },
   download: { label: "Download", icon: IconFileDownload },
   openOriginal: { label: "Open original file", icon: IconPhoto },
@@ -36,9 +39,12 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
   newReview: { label: "New review from here", icon: IconCards },
   addToReview: { label: "Add to review from here", icon: IconCards },
   hideFromView: { label: "Hide from view", icon: IconEyeOff },
+} satisfies Record<ThumbnailAction["type"], { label: string; icon: Icon }>;
+
+export const THUMBNAIL_UTILITY_ACTION_DEFINITIONS = {
   clearViews: { label: "Clear API views", icon: IconClockX },
   clearViewtime: { label: "Clear API viewtime", icon: IconClockX },
-} satisfies Record<ThumbnailAction["type"], { label: string; icon: Icon }>;
+} satisfies Record<ThumbnailUtilityCommandType, { label: string; icon: Icon }>;
 
 export function isThumbnailActionType(
   value: unknown,
@@ -47,6 +53,20 @@ export function isThumbnailActionType(
     typeof value === "string" &&
     Object.hasOwn(THUMBNAIL_ACTION_DEFINITIONS, value)
   );
+}
+
+export function isThumbnailButtonActionType(
+  value: unknown,
+): value is ThumbnailButtonAction["type"] {
+  return (
+    isThumbnailActionType(value) && value !== "none" && value !== "contextMenu"
+  );
+}
+
+export function isThumbnailButtonAction(
+  action: ThumbnailAction,
+): action is ThumbnailButtonAction {
+  return action.type !== "none" && action.type !== "contextMenu";
 }
 
 export function createThumbnailAction(
@@ -58,7 +78,6 @@ export function createThumbnailAction(
     case "open":
       return { type };
     case "contextMenu":
-    case "ratings":
       return { type };
     case "rating":
       return { type };

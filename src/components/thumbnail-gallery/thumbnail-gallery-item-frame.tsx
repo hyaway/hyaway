@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { IconDots } from "@tabler/icons-react";
+import { IconBolt, IconDots } from "@tabler/icons-react";
 import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
 import type { ThumbnailItemActions } from "./thumbnail-action-executor";
@@ -14,7 +14,6 @@ import type {
   ThumbnailAction,
   ThumbnailActionButton,
   ThumbnailCommandAction,
-  ThumbnailPopupAction,
 } from "@/stores/thumbnail-interaction-settings-store";
 
 import {
@@ -27,8 +26,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui-primitives/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -65,7 +62,6 @@ interface ThumbnailGalleryItemPrimaryActionProps {
   "aria-label": string;
   className?: string;
   contextMenu?: (anchor: Element | undefined) => ReactNode;
-  ratingsMenu?: (anchor: Element | undefined) => ReactNode;
   primaryAction?: ThumbnailAction;
   commands?: ThumbnailItemActions;
   buttons?: Array<ThumbnailActionButton>;
@@ -84,7 +80,6 @@ export function ThumbnailGalleryItemPrimaryAction({
   onFocus,
   className,
   contextMenu,
-  ratingsMenu,
   primaryAction = DEFAULT_PRIMARY_ACTION,
   commands,
   buttons = EMPTY_BUTTONS,
@@ -97,8 +92,6 @@ export function ThumbnailGalleryItemPrimaryAction({
   const navigate = useNavigate();
   const primaryRef = useRef<HTMLElement | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<Element>();
-  const [popupKind, setPopupKind] =
-    useState<ThumbnailPopupAction["type"]>("contextMenu");
   const [overflowOpen, setOverflowOpen] = useState(false);
   const { visibleButtons, overflowButtons, showOverflow } =
     getThumbnailActionLayout(buttons, width, buttonDisplay);
@@ -143,14 +136,10 @@ export function ThumbnailGalleryItemPrimaryAction({
       );
       break;
     case "contextMenu":
-    case "ratings":
       primary = (
         <ContextMenuButtonTrigger
           {...primaryProps}
-          data-thumbnail-menu={primaryAction.type}
-          aria-description={
-            THUMBNAIL_ACTION_DEFINITIONS[primaryAction.type].label
-          }
+          aria-description={THUMBNAIL_ACTION_DEFINITIONS.contextMenu.label}
           className={cn(primaryProps.className, "border-0 bg-transparent p-0")}
         />
       );
@@ -214,7 +203,11 @@ export function ThumbnailGalleryItemPrimaryAction({
                   tabIndex={tabIndex}
                   onFocus={() => onFocus?.(itemIndex)}
                 >
-                  <IconDots className="size-5" />
+                  {buttonDisplay === "menu" ? (
+                    <IconBolt className="size-5" />
+                  ) : (
+                    <IconDots className="size-5" />
+                  )}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
@@ -229,8 +222,6 @@ export function ThumbnailGalleryItemPrimaryAction({
                       action={action}
                       commands={commands}
                       fileLink={fileLink}
-                      contextMenu={contextMenu}
-                      ratingsMenu={ratingsMenu}
                     />
                   ))}
                 </DropdownMenuContent>
@@ -260,8 +251,7 @@ export function ThumbnailGalleryItemPrimaryAction({
       );
       break;
     case "contextMenu":
-    case "ratings":
-      if (contextMenu || ratingsMenu)
+      if (contextMenu)
         secondaryContent = <ContextMenuTrigger>{content}</ContextMenuTrigger>;
       break;
     default: {
@@ -281,31 +271,19 @@ export function ThumbnailGalleryItemPrimaryAction({
     }
   }
 
-  if (!contextMenu && !ratingsMenu) return secondaryContent;
-  const popupContent = {
-    contextMenu,
-    ratings: ratingsMenu,
-  } satisfies Record<
-    ThumbnailPopupAction["type"],
-    ((anchor: Element | undefined) => ReactNode) | undefined
-  >;
-  const popup = popupContent[popupKind];
+  if (!contextMenu) return secondaryContent;
 
   return (
     <ContextMenu
       onOpenChange={(open, details) => {
         if (open) {
           setMenuAnchor(details.trigger);
-          const kind =
-            details.trigger?.getAttribute("data-thumbnail-menu") ??
-            secondaryAction.type;
-          setPopupKind(kind === "ratings" ? "ratings" : "contextMenu");
         }
         onMenuOpenChange?.(open);
       }}
     >
       {secondaryContent}
-      {popup?.(menuAnchor)}
+      {contextMenu(menuAnchor)}
     </ContextMenu>
   );
 }
@@ -318,7 +296,7 @@ function ThumbnailActionButton({
   tabIndex,
   onFocus,
 }: {
-  action: ThumbnailAction;
+  action: ThumbnailActionButton["action"];
   commands?: ThumbnailItemActions;
   fileLink: LinkOptions;
   fileLabel: string;
@@ -337,8 +315,6 @@ function ThumbnailActionButton({
   } satisfies ComponentProps<typeof Button>;
 
   switch (action.type) {
-    case "none":
-      return null;
     case "open":
       return (
         <Button
@@ -349,16 +325,6 @@ function ThumbnailActionButton({
         >
           <ActionIcon className="size-5" />
         </Button>
-      );
-    case "contextMenu":
-    case "ratings":
-      return (
-        <ContextMenuButtonTrigger
-          data-thumbnail-menu={action.type}
-          render={<Button {...buttonProps} />}
-        >
-          <ActionIcon className="size-5" />
-        </ContextMenuButtonTrigger>
       );
     default: {
       const command = getThumbnailCommand(action, commands);
@@ -383,21 +349,14 @@ function ThumbnailOverflowAction({
   action,
   commands,
   fileLink,
-  contextMenu,
-  ratingsMenu,
 }: {
-  action: ThumbnailAction;
+  action: ThumbnailActionButton["action"];
   commands?: ThumbnailItemActions;
   fileLink: LinkOptions;
-  contextMenu?: (anchor: Element | undefined) => ReactNode;
-  ratingsMenu?: (anchor: Element | undefined) => ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
   const { icon: ActionIcon, label } = THUMBNAIL_ACTION_DEFINITIONS[action.type];
 
   switch (action.type) {
-    case "none":
-      return null;
     case "open":
       return (
         <DropdownMenuItem
@@ -407,27 +366,6 @@ function ThumbnailOverflowAction({
           {label}
         </DropdownMenuItem>
       );
-    case "contextMenu":
-    case "ratings": {
-      const popupContent = {
-        contextMenu,
-        ratings: ratingsMenu,
-      } satisfies Record<
-        ThumbnailPopupAction["type"],
-        ((anchor: Element | undefined) => ReactNode) | undefined
-      >;
-      const popup = popupContent[action.type];
-      if (!popup) throw new Error("Menu action requires menu content");
-      return (
-        <DropdownMenuSub open={open} onOpenChange={setOpen}>
-          <DropdownMenuSubTrigger>
-            <ActionIcon />
-            {label}
-          </DropdownMenuSubTrigger>
-          {open && popup(undefined)}
-        </DropdownMenuSub>
-      );
-    }
     default: {
       const command = getThumbnailCommand(action, commands);
       return (

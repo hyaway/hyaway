@@ -25,7 +25,10 @@ import type {
   FileAction,
 } from "@/hooks/use-file-actions";
 import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
-import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type {
+  ThumbnailAction,
+  ThumbnailButtonAction,
+} from "@/stores/thumbnail-interaction-settings-store";
 import { CanvasType } from "@/integrations/hydrus-api/models";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 import {
@@ -365,7 +368,7 @@ test("source-less views cannot hide files and an empty queue cannot be appended 
 function renderConfigured(
   primary: ThumbnailAction,
   secondary: ThumbnailAction,
-  button?: ThumbnailAction,
+  button?: ThumbnailButtonAction,
   width = 200,
 ) {
   const actions = renderHook(useThumbnailInteractionSettingsActions).result
@@ -399,7 +402,7 @@ function renderConfigured(
 test("primary, secondary and button commands execute through the same runtime", () => {
   renderConfigured(
     { type: "archive" },
-    { type: "clearViews" },
+    { type: "trash" },
     { type: "hideFromView" },
   );
   const primary = screen.getByRole("button", { name: "File 42" });
@@ -409,10 +412,7 @@ test("primary, secondary and button commands execute through the same runtime", 
     screen.getByRole("button", { name: "Hide from view for File 42" }),
   );
   expect(mocks.fileAction).toHaveBeenCalledWith("archive");
-  expect(mocks.clearViews).toHaveBeenCalledWith({
-    fileId: 42,
-    currentViewtime: 19,
-  });
+  expect(mocks.fileAction).toHaveBeenCalledWith("delete");
   expect(mocks.hide).toHaveBeenCalledOnce();
 });
 
@@ -475,6 +475,49 @@ test("context menu reuses the surface executor instead of mounting another facto
     </ThumbnailActionsProvider>,
   );
   expect(mocks.managementFactory).toHaveBeenCalledOnce();
+});
+
+test("grouped quick actions preserve links, configured ratings, and disabled reasons", async () => {
+  const actions = renderHook(useThumbnailInteractionSettingsActions).result
+    .current;
+  act(() => {
+    actions.addButton({ type: "open" });
+    actions.addButton({
+      type: "rating",
+      operation: { type: "set", serviceKey: "likes", value: true },
+    });
+    actions.addButton({ type: "rating" });
+  });
+  render(
+    <ThumbnailActionsProvider surface="gallery">
+      <ContextMenu defaultOpen>
+        <ThumbnailGalleryItemContextMenu item={item} fileLink={fileLink} />
+      </ContextMenu>
+    </ThumbnailActionsProvider>,
+  );
+
+  expect(
+    screen.queryByRole("menuitem", { name: "Like · Favourites" }),
+  ).toBeNull();
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Quick actions" }),
+  );
+  expect(
+    (await screen.findByRole("menuitem", { name: "Open file" })).getAttribute(
+      "href",
+    ),
+  ).toBe("/file/42");
+  const incomplete = screen.getByRole("menuitem", { name: "Quick rate" });
+  expect(incomplete.getAttribute("aria-disabled")).toBe("true");
+  expect(incomplete.getAttribute("title")).toBeTruthy();
+  fireEvent.click(incomplete);
+  expect(mocks.setRating).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("menuitem", { name: "Like · Favourites" }));
+  expect(mocks.setRating).toHaveBeenCalledExactlyOnceWith(
+    { type: "set", serviceKey: "likes", value: true },
+    42,
+  );
 });
 
 test("management commands resolve without inspecting menu IDs or presence", () => {
