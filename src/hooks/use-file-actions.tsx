@@ -66,6 +66,11 @@ export interface FileActionsGroup {
   actions: Array<FileAction>;
 }
 
+export interface FileActions {
+  groups: Array<FileActionsGroup>;
+  managementActions: Record<FileManagementOperation, FileAction>;
+}
+
 // --- Navigation Actions ---
 
 function useNavigationActions(fileId: number): Array<FileAction> {
@@ -103,29 +108,63 @@ const MANAGEMENT_PRESENTATION = {
 function useManagementActions(
   data: FileManagementTarget,
   reviewSource?: ReviewSource | Array<ReviewSource>,
-): Array<FileAction> {
+): Record<FileManagementOperation, FileAction> {
   const actions = useFileManagementActions();
-  const selected: Array<FileManagementOperation> = [
-    data.is_trashed ? "untrash" : "trash",
-    data.is_inbox ? "archive" : "unarchive",
-  ];
+  const isPermanentlyDeleted = data.is_deleted && !data.is_trashed;
+  const pending = actions.isPending(data.file_id);
 
-  return selected.map((operation) => {
-    const disabled = !actions.canManage || actions.isPending(data.file_id);
+  const bind = (
+    operation: FileManagementOperation,
+    stateReason?: string,
+  ): FileAction => {
+    const title =
+      stateReason ??
+      (!actions.canManage
+        ? "No permission to archive or trash files."
+        : pending
+          ? "A file-management operation is already in progress for this file."
+          : undefined);
     return {
       ...MANAGEMENT_PRESENTATION[operation],
       onClick: () => {
+        if (stateReason) {
+          toast.warning(stateReason);
+          return;
+        }
         actions.run(operation, data.file_id, reviewSource);
       },
-      isPending: actions.isPending(data.file_id),
-      disabled,
-      title: !actions.canManage
-        ? "No permission to archive or trash files."
-        : disabled
-          ? "A file-management operation is already in progress for this file."
-          : undefined,
+      isPending: pending,
+      disabled: Boolean(title),
+      title,
     };
-  });
+  };
+
+  return {
+    archive: bind(
+      "archive",
+      isPermanentlyDeleted || !data.is_inbox
+        ? "This file is already archived or cannot be archived."
+        : undefined,
+    ),
+    unarchive: bind(
+      "unarchive",
+      isPermanentlyDeleted || data.is_inbox
+        ? "This file is already in the inbox or cannot be unarchived."
+        : undefined,
+    ),
+    trash: bind(
+      "trash",
+      isPermanentlyDeleted || data.is_trashed
+        ? "This file is already trashed or permanently deleted."
+        : undefined,
+    ),
+    untrash: bind(
+      "untrash",
+      isPermanentlyDeleted || !data.is_trashed
+        ? "This file is not in the trash."
+        : undefined,
+    ),
+  };
 }
 
 // --- Page Actions ---
@@ -335,7 +374,7 @@ export function useFileActions(
     | "mime"
   >,
   options: UseFileActionsOptions,
-): Array<FileActionsGroup> {
+): FileActions {
   const {
     includeOpen = false,
     includeExternal = true,
@@ -364,7 +403,13 @@ export function useFileActions(
 
   // Skip management and external actions for permanently deleted files
   if (!isPermanentlyDeleted) {
-    groups.push({ id: "management", actions: managementActions });
+    groups.push({
+      id: "management",
+      actions: [
+        data.is_trashed ? managementActions.untrash : managementActions.trash,
+        data.is_inbox ? managementActions.archive : managementActions.unarchive,
+      ],
+    });
     groups.push({ id: "pages", actions: pageActions });
 
     if (includeExternal) {
@@ -389,5 +434,5 @@ export function useFileActions(
     });
   }
 
-  return groups;
+  return { groups, managementActions };
 }

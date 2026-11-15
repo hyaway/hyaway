@@ -194,6 +194,13 @@ apply to a file remain disabled rather than running their opposite.
 Unavailable primary/RMB commands explain the reason without dispatching a
 mutation; buttons and overflow items expose disabled states and descriptions.
 
+`useFileActions` returns display groups and a complete management-action record
+keyed by explicit operations. The default menu selects Archive/Unarchive and
+Trash/Undelete entries from that record based on file state. Configured bindings
+consume the resolved actions directly, including unavailable operations and
+their reasons, rather than reconstructing them from menu IDs or omitted items.
+All consumers retain the same management mutation hooks and per-file guards.
+
 `ThumbnailItemActionsProvider` mounts one command runtime per tile only when
 configured actions need it. The tile's context menu reuses that runtime rather
 than creating another set of query/mutation subscriptions. Basic navigation and

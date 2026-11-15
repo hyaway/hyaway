@@ -151,11 +151,12 @@ export function useThumbnailItemActions(
         throw new Error("Unhandled viewing statistic.");
     }
   };
-  const actionGroups = useFileActions(item, {
+  const { groups, managementActions } = useFileActions(item, {
     includeOpen: true,
     includeExternal: true,
     reviewSource,
-  }).map((group) => ({
+  });
+  const actionGroups = groups.map((group) => ({
     ...group,
     actions: group.actions.map((action) => withAvailability(action)),
   }));
@@ -232,26 +233,10 @@ export function useThumbnailItemActions(
       "view-thumbnail",
       "The thumbnail is unavailable.",
     ),
-    archive: fromFileAction(
-      "archive",
-      "archive",
-      "This file is already archived or cannot be archived.",
-    ),
-    unarchive: fromFileAction(
-      "unarchive",
-      "unarchive",
-      "This file is already in the inbox or cannot be unarchived.",
-    ),
-    trash: fromFileAction(
-      "trash",
-      "delete",
-      "This file is already trashed or permanently deleted.",
-    ),
-    undelete: fromFileAction(
-      "undelete",
-      "undelete",
-      "This file is not in the trash.",
-    ),
+    archive: withAvailability(managementActions.archive),
+    unarchive: withAvailability(managementActions.unarchive),
+    trash: withAvailability(managementActions.trash),
+    undelete: withAvailability(managementActions.untrash),
     scratchpad: fromFileAction(
       "scratchpad",
       "add-to-scratchpad",

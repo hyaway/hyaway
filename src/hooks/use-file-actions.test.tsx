@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
     ) => void
   >(),
   error: vi.fn(),
+  warning: vi.fn(),
   hideSent: false,
   canManage: true,
 }));
@@ -31,7 +32,7 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => mocks.navigate,
 }));
 vi.mock("sonner", () => ({
-  toast: { success: mocks.success, error: mocks.error },
+  toast: { success: mocks.success, error: mocks.error, warning: mocks.warning },
 }));
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
   archiveFiles: mocks.archive,
@@ -129,13 +130,13 @@ test.each([
   "menus preserve adaptive labels and order",
   (inbox, trashed, ids, labels) => {
     const { result } = setup(inbox, trashed);
-    expect(result.current.map((group) => group.id)).toEqual([
+    expect(result.current.groups.map((group) => group.id)).toEqual([
       "navigation",
       "management",
       "pages",
       "external",
     ]);
-    const actions = result.current.find(
+    const actions = result.current.groups.find(
       (group) => group.id === "management",
     )?.actions;
     expect(actions?.map((action) => action.id)).toEqual(ids);
@@ -152,8 +153,9 @@ test.each([
   "menu selection dispatches the explicit operation",
   async (inbox, trashed, index, operation) => {
     const { result } = setup(inbox, trashed);
-    const action = result.current.find((group) => group.id === "management")
-      ?.actions[index];
+    const action = result.current.groups.find(
+      (group) => group.id === "management",
+    )?.actions[index];
     if (!action) throw new Error("Missing management action");
     await act(() => {
       action.onClick();
@@ -165,7 +167,7 @@ test.each([
 test("menus retain disabled actions and an explicit reason when permission is missing", () => {
   mocks.canManage = false;
   const { result } = setup(true, false);
-  const actions = result.current.find(
+  const actions = result.current.groups.find(
     (group) => group.id === "management",
   )?.actions;
   expect(actions).toHaveLength(2);
@@ -177,13 +179,16 @@ test("menus retain disabled actions and an explicit reason when permission is mi
 
 test("permanently deleted files still omit management actions", () => {
   const { result } = setup(false, false, true);
-  expect(result.current.map((group) => group.id)).toEqual(["navigation"]);
+  expect(result.current.groups.map((group) => group.id)).toEqual([
+    "navigation",
+  ]);
 });
 
 test("a retained menu action always sends its explicit setter without switching intent", async () => {
   const { result } = setup(false, false);
-  const action = result.current.find((group) => group.id === "management")
-    ?.actions[1];
+  const action = result.current.groups.find(
+    (group) => group.id === "management",
+  )?.actions[1];
   if (!action) throw new Error("Missing Unarchive action");
   expect(action.label).toBe("Unarchive");
   queryClient.setQueryData(["getSingleFileMetadata", 42], {
@@ -212,14 +217,16 @@ test("scratchpad completion feedback and source hiding survive the initiating me
   const sourceKey = ["searchFiles", "searchPage", "gallery"];
   queryClient.setQueryData(sourceKey, { file_ids: [42, 43] });
   const owner = setup(true, false);
-  const action = owner.result.current.find((group) => group.id === "pages")
-    ?.actions[0];
+  const action = owner.result.current.groups.find(
+    (group) => group.id === "pages",
+  )?.actions[0];
   if (!action) throw new Error("Missing scratchpad action");
   act(() => action.onClick());
   owner.unmount();
   const reopened = setup(true, false);
   expect(
-    reopened.result.current.find((group) => group.id === "pages")?.actions[0],
+    reopened.result.current.groups.find((group) => group.id === "pages")
+      ?.actions[0],
   ).toMatchObject({ isPending: true, disabled: true });
   await act(() => {
     if (!release) throw new Error("Missing scratchpad resolver");
@@ -240,7 +247,8 @@ test("scratchpad completion feedback and source hiding survive the initiating me
   });
   await waitFor(() => {
     expect(
-      reopened.result.current.find((group) => group.id === "pages")?.actions[0],
+      reopened.result.current.groups.find((group) => group.id === "pages")
+        ?.actions[0],
     ).toMatchObject({ isPending: false, disabled: false });
   });
 });
@@ -249,8 +257,9 @@ test("scratchpad failure after menu unmount is reported rather than silently los
   const error = new Error("Scratchpad failed");
   mocks.scratchpad.mockRejectedValueOnce(error);
   const owner = setup(true, false);
-  const action = owner.result.current.find((group) => group.id === "pages")
-    ?.actions[0];
+  const action = owner.result.current.groups.find(
+    (group) => group.id === "pages",
+  )?.actions[0];
   if (!action) throw new Error("Missing scratchpad action");
   act(() => action.onClick());
   owner.unmount();
@@ -275,7 +284,7 @@ test.each([
   async (inbox, trashed, index, operation, message) => {
     mocks[operation].mockRejectedValueOnce(new Error("Request rejected"));
     const owner = setup(inbox, trashed);
-    const action = owner.result.current.find(
+    const action = owner.result.current.groups.find(
       (group) => group.id === "management",
     )?.actions[index];
     if (!action) throw new Error("Missing management action");
@@ -293,7 +302,7 @@ test("scratchpad menu exposes refusal reasons and rechecks before dispatch", asy
   const { result, rerender } = setup(true, false);
   mocks.canManage = false;
   rerender();
-  const action = result.current.find((group) => group.id === "pages")
+  const action = result.current.groups.find((group) => group.id === "pages")
     ?.actions[0];
   if (!action) throw new Error("Missing scratchpad action");
   expect(action).toMatchObject({
@@ -305,5 +314,74 @@ test("scratchpad menu exposes refusal reasons and rechecks before dispatch", asy
   expect(mocks.success).not.toHaveBeenCalled();
   expect(mocks.error).toHaveBeenCalledExactlyOnceWith(
     "No permission to manage Hydrus pages.",
+  );
+});
+
+test.each([
+  [
+    true,
+    false,
+    "unarchive",
+    "This file is already in the inbox or cannot be unarchived.",
+  ],
+  [
+    false,
+    false,
+    "archive",
+    "This file is already archived or cannot be archived.",
+  ],
+  [true, true, "trash", "This file is already trashed or permanently deleted."],
+  [true, false, "untrash", "This file is not in the trash."],
+] as const)(
+  "resolves unavailable %s/%s/%s even though the default menu omits it",
+  (inbox, trashed, operation, reason) => {
+    const { result } = setup(inbox, trashed);
+    const action = result.current.managementActions[operation];
+    expect(action.disabled).toBe(true);
+    expect(action.title).toBe(reason);
+    act(() => action.onClick());
+    expect(mocks[operation]).not.toHaveBeenCalled();
+    expect(mocks.warning).toHaveBeenCalledExactlyOnceWith(reason);
+  },
+);
+
+test("all explicit management actions remain disabled for permanently deleted files", () => {
+  const { result } = setup(false, false, true);
+  for (const action of Object.values(result.current.managementActions)) {
+    expect(action.disabled).toBe(true);
+    expect(action.title).toBeTruthy();
+    act(() => action.onClick());
+  }
+  expect(mocks.archive).not.toHaveBeenCalled();
+  expect(mocks.unarchive).not.toHaveBeenCalled();
+  expect(mocks.trash).not.toHaveBeenCalled();
+  expect(mocks.untrash).not.toHaveBeenCalled();
+});
+
+test("resolved actions and menu actions share the same per-file pending guard", async () => {
+  let release: (() => void) | undefined;
+  mocks.archive.mockReturnValueOnce(
+    new Promise<void>((resolve) => {
+      release = resolve;
+    }),
+  );
+  const { result } = setup(true, false);
+  const trash = result.current.managementActions.trash;
+  act(() => result.current.managementActions.archive.onClick());
+  act(() => trash.onClick());
+  expect(mocks.trash).not.toHaveBeenCalled();
+  await waitFor(() =>
+    expect(result.current.managementActions.trash.isPending).toBe(true),
+  );
+  const menuTrash = result.current.groups.find(
+    (group) => group.id === "management",
+  )?.actions[0];
+  expect(menuTrash?.disabled).toBe(true);
+  await act(() => {
+    if (!release) throw new Error("Missing archive resolver");
+    release();
+  });
+  await waitFor(() =>
+    expect(result.current.managementActions.trash.disabled).toBe(false),
   );
 });

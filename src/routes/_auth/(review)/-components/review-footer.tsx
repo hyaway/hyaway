@@ -257,7 +257,7 @@ function ReviewMoreActionsMenu() {
   const currentFileId = useReviewQueueCurrentFileId();
   const { data: metadata } = useGetSingleFileMetadata(currentFileId ?? 0);
 
-  const actionGroups = useFileActions(
+  const { groups: actionGroups } = useFileActions(
     metadata ?? {
       file_id: currentFileId ?? 0,
       is_inbox: false,

@@ -219,7 +219,7 @@ function FileDetailFooter({
     });
   }, [queryClient, fileId]);
 
-  const actionGroups = useFileActions(data, {
+  const { groups: actionGroups } = useFileActions(data, {
     includeExternal: true,
     includeThumbnail: false,
     onRefetch: handleRefetch,

@@ -16,8 +16,11 @@ import { IconArchive } from "@tabler/icons-react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type * as Router from "@tanstack/react-router";
-import type { FileActionsGroup } from "@/hooks/use-file-actions";
-import type { FileManagementTarget } from "@/lib/file-management-operations";
+import type { FileActions, FileActionsGroup } from "@/hooks/use-file-actions";
+import type {
+  FileManagementOperation,
+  FileManagementTarget,
+} from "@/lib/file-management-operations";
 import {
   getCachedInfiniteFileMetadata,
   getInfiniteFileMetadataQueryKey,
@@ -153,31 +156,37 @@ vi.mock("@/hooks/use-file-actions", async () => {
   return {
     useFileActions: function useFileActions(
       item: FileManagementTarget,
-    ): Array<FileActionsGroup> {
+    ): FileActions {
       const groups = mocks.fileActions();
       const actions = useFileManagementActions();
       const pending = actions.isPending(item.file_id);
-      return (
-        groups ?? [
+      const bind = (operation: FileManagementOperation) => ({
+        id: operation,
+        label: operation === "archive" ? "Archive" : operation,
+        icon: IconArchive,
+        disabled: pending,
+        title: pending
+          ? "A file-management operation is already in progress for this file."
+          : undefined,
+        onClick: () => {
+          actions.run(operation, item.file_id);
+        },
+      });
+      const managementActions = {
+        archive: bind("archive"),
+        unarchive: bind("unarchive"),
+        trash: bind("trash"),
+        untrash: bind("untrash"),
+      };
+      return {
+        managementActions,
+        groups: groups ?? [
           {
             id: "management",
-            actions: [
-              {
-                id: "archive",
-                label: "Archive",
-                icon: IconArchive,
-                disabled: pending,
-                title: pending
-                  ? "A file-management operation is already in progress for this file."
-                  : undefined,
-                onClick: () => {
-                  actions.run("archive", item.file_id);
-                },
-              },
-            ],
+            actions: [managementActions.archive],
           },
-        ]
-      );
+        ],
+      };
     },
   };
 });

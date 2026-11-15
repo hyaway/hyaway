@@ -18,7 +18,8 @@ import { ThumbnailGalleryItemPrimaryAction } from "./thumbnail-gallery-item-fram
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import type * as Router from "@tanstack/react-router";
 import type * as Query from "@tanstack/react-query";
-import type { FileActionsGroup } from "@/hooks/use-file-actions";
+import type { FileAction, FileActionsGroup } from "@/hooks/use-file-actions";
+import type { FileManagementOperation } from "@/lib/file-management-operations";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import { CanvasType } from "@/integrations/hydrus-api/models";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
@@ -30,6 +31,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   fileActions: vi.fn(),
+  managementActions: vi.fn<() => Record<FileManagementOperation, FileAction>>(),
   fileAction: vi.fn(),
   navigate: vi.fn(),
   setQueue: vi.fn(),
@@ -73,7 +75,10 @@ vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("sonner", () => ({ toast: { warning: mocks.warning } }));
 vi.mock("@/hooks/use-file-actions", () => ({
-  useFileActions: (...args: Array<unknown>) => mocks.fileActions(...args),
+  useFileActions: (...args: Array<unknown>) => ({
+    groups: mocks.fileActions(...args),
+    managementActions: mocks.managementActions(),
+  }),
 }));
 vi.mock("./thumbnail-gallery-context", () => ({
   useThumbnailGalleryItemContext: () => ({
@@ -150,11 +155,31 @@ const ids = [
   "add-to-scratchpad",
 ];
 
+function disableManagement(operation: FileManagementOperation, reason: string) {
+  const management = mocks.managementActions();
+  mocks.managementActions.mockReturnValue({
+    ...management,
+    [operation]: { ...management[operation], disabled: true, title: reason },
+  });
+}
+
 beforeEach(() => {
   mocks.queueRemaining = 3;
   mocks.canEditTimes = true;
   mocks.hasSource = true;
   mocks.readMetadata.mockReturnValue(item);
+  const boundAction = (id: string): FileAction => ({
+    id: `bound-${id}`,
+    label: id === "unarchive" ? "Unarchive" : id,
+    icon: IconPhoto,
+    onClick: () => mocks.fileAction(id),
+  });
+  mocks.managementActions.mockReturnValue({
+    archive: boundAction("archive"),
+    unarchive: boundAction("unarchive"),
+    trash: boundAction("delete"),
+    untrash: boundAction("undelete"),
+  });
   mocks.fileActions.mockReturnValue([
     {
       id: "navigation",
@@ -227,6 +252,7 @@ test("clearing a statistic preserves the other and hiding remains source-scoped"
 
 test("unavailable actions are disabled and cannot bypass availability guards", () => {
   mocks.fileActions.mockReturnValue([]);
+  disableManagement("archive", "No permission to archive or trash files.");
   mocks.queueRemaining = 0;
   mocks.canEditTimes = false;
   const { result } = renderHook(() => useThumbnailItemActions(item, true));
@@ -247,6 +273,10 @@ test("unavailable actions are disabled and cannot bypass availability guards", (
 });
 
 test("pending and permission-disabled file actions are disabled in both surfaces", () => {
+  disableManagement(
+    "archive",
+    "A file-management operation is already in progress for this file.",
+  );
   mocks.fileActions.mockReturnValue([
     {
       id: "management",
@@ -383,6 +413,7 @@ test("a command in overflow retains the same handler", async () => {
 
 test("disabled primary commands explain why they cannot execute", () => {
   mocks.fileActions.mockReturnValue([]);
+  disableManagement("archive", "No permission to archive or trash files.");
   renderConfigured({ type: "archive" }, { type: "none" });
   const primary = screen.getByRole("button", { name: "File 42" });
   expect(primary.getAttribute("aria-disabled")).toBe("true");
@@ -393,6 +424,10 @@ test("disabled primary commands explain why they cannot execute", () => {
 
 test("unavailable button commands expose a reason instead of running a different action", () => {
   mocks.fileActions.mockReturnValue([]);
+  disableManagement(
+    "unarchive",
+    "This file is already in the inbox or cannot be unarchived.",
+  );
   renderConfigured({ type: "open" }, { type: "none" }, { type: "unarchive" });
   const button = screen.getByRole("button", { name: "Unarchive for File 42" });
   expect(button.hasAttribute("disabled")).toBe(true);
@@ -415,4 +450,26 @@ test("context menu reuses the item's runtime instead of registering another set 
     </ThumbnailItemActionsProvider>,
   );
   expect(mocks.fileActions).toHaveBeenCalledOnce();
+});
+
+test("management commands use explicit operations without inspecting menu IDs or presence", () => {
+  mocks.fileActions.mockReturnValue([]);
+  const { result } = renderHook(() => useThumbnailItemActions(item));
+  for (const [command, operation] of [
+    ["archive", "archive"],
+    ["unarchive", "unarchive"],
+    ["trash", "trash"],
+    ["undelete", "untrash"],
+  ] as const) {
+    const bound = mocks.managementActions()[operation];
+    expect(result.current.commands[command].id).toBe(bound.id);
+    expect(result.current.commands[command].disabled).toBe(false);
+    result.current.commands[command].onClick();
+  }
+  expect(mocks.fileAction.mock.calls).toEqual([
+    ["archive"],
+    ["unarchive"],
+    ["delete"],
+    ["undelete"],
+  ]);
 });
