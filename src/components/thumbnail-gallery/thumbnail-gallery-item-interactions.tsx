@@ -131,7 +131,7 @@ function ThumbnailItemInteractions({
         commands={commands}
         buttons={buttons}
         buttonDisplay={buttonDisplay}
-        buttonsClassName={showFooter ? "bottom-7" : undefined}
+        buttonsClassName={showFooter ? "bottom-6" : undefined}
         secondaryAction={secondaryAction}
         contextMenu={
           hasContextMenu

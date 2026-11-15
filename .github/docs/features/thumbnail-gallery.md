@@ -253,9 +253,13 @@ metadata.
 Hover zoom remains independently configurable while thumbnail controls are shown.
 The interaction layer stays outside the scaled visual, so its buttons neither
 move nor enlarge with the thumbnail. The buttons stay in one row above the
-footer strip when present, use 50% opacity at rest, and become fully opaque on hover,
-keyboard focus, or while its menu is open. Background and opacity change together
-without transitions to avoid flashing and apparent movement. Hover zoom remains guarded by
+footer strip when present, over a compact translucent background. A single
+button sits at the right edge; rows with multiple buttons are centered, with
+extra background padding. The interaction targets remain 44 px. Icons stay
+fully opaque; only the hovered button gets a background highlight matching its
+width within the bar, and keyboard focus uses the standard focus ring. These
+button states do not animate, avoiding flashing and apparent movement. Hover
+zoom remains guarded by
 `pointer-hover`, so touch press never enlarges a tile.
 
 The quick-action **Show all** setting is enabled by default in gallery settings.
@@ -272,7 +276,7 @@ appear in their configured order in its menu. With one slot, all actions go into
 overflow; below 52 px, the row is hidden.
 
 Responsive overflow uses three dots; grouped actions and filmstrips use a bolt
-that fills on hover or while its menu is open.
+that fills only while its menu is open.
 Open-file overflow items preserve real contextual
 links. The overflow popup does not execute the thumbnail's secondary action on
 right-click. If resizing removes the overflow trigger, its popup closes, tile

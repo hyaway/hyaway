@@ -135,15 +135,15 @@ test("keeps hover zoom with stationary controls positioned above the footer", ()
   const more = screen.getByRole("button", {
     name: "Archive / Unarchive for File 42, image",
   });
-  expect(more.parentElement?.className).toContain("bottom-7");
-  expect(more.parentElement?.className).toContain("right-1");
+  expect(more.parentElement?.classList.contains("bottom-6")).toBe(true);
+  expect(more.parentElement?.classList.contains("right-0")).toBe(true);
   expect(screen.getByTestId("pixels").parentElement?.contains(more)).toBe(
     false,
   );
 
   act(() => actions.setShowFooter(false));
-  expect(more.parentElement?.className).toContain("bottom-1");
-  expect(more.parentElement?.className).not.toContain("bottom-7");
+  expect(more.parentElement?.classList.contains("bottom-0")).toBe(true);
+  expect(more.parentElement?.classList.contains("bottom-6")).toBe(false);
 
   const buttons = renderHook(useThumbnailActionButtons).result.current;
   act(() => interactions.removeButton(buttons[0].id));

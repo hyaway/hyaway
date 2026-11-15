@@ -34,7 +34,7 @@ const DEFAULT_PRIMARY_ACTION: ThumbnailAction = { type: "open" };
 const DEFAULT_SECONDARY_ACTION: ThumbnailAction = { type: "contextMenu" };
 const EMPTY_BUTTONS: Array<ThumbnailActionButton> = [];
 const THUMBNAIL_ACTION_BUTTON_CLASS =
-  "bg-card/80 pointer-events-auto opacity-50 transition-none hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100";
+  "pointer-events-auto bg-clip-content py-2 transition-none";
 
 interface ThumbnailGalleryItemFrameProps extends ComponentProps<"div"> {
   menuOpen?: boolean;
@@ -97,6 +97,11 @@ export function ThumbnailGalleryItemPrimaryAction({
   const [overflowOpen, setOverflowOpen] = useState(false);
   const { visibleButtons, overflowButtons, showOverflow } =
     getThumbnailActionLayout(buttons, width, buttonDisplay);
+  const hasMultipleButtons = visibleButtons.length + (showOverflow ? 1 : 0) > 1;
+  const actionButtonClassName = cn(
+    THUMBNAIL_ACTION_BUTTON_CLASS,
+    hasMultipleButtons ? "px-0" : "px-2",
+  );
   // Removing an open trigger on resize does not emit a menu close event.
   useEffect(() => {
     if (overflowOpen && !showOverflow) {
@@ -169,7 +174,9 @@ export function ThumbnailGalleryItemPrimaryAction({
         <ThumbnailGalleryItemInteractionLayer>
           <div
             className={cn(
-              "absolute right-1 bottom-1 left-1 flex justify-end gap-1",
+              "before:bg-card/30 absolute right-0 bottom-0 isolate flex gap-1 before:pointer-events-none before:absolute before:inset-x-2 before:inset-y-2 before:-z-10 before:rounded-4xl",
+              hasMultipleButtons &&
+                "right-auto left-1/2 -translate-x-1/2 before:inset-x-0",
               buttonsClassName,
             )}
           >
@@ -181,6 +188,7 @@ export function ThumbnailGalleryItemPrimaryAction({
                 fileLink={fileLink}
                 fileLabel={ariaLabel}
                 tabIndex={tabIndex}
+                className={actionButtonClassName}
                 onFocus={() => onFocus?.(itemIndex)}
               />
             ))}
@@ -200,7 +208,7 @@ export function ThumbnailGalleryItemPrimaryAction({
                       size="icon"
                       className={cn(
                         "group/quick-actions",
-                        THUMBNAIL_ACTION_BUTTON_CLASS,
+                        actionButtonClassName,
                       )}
                     />
                   }
@@ -210,8 +218,8 @@ export function ThumbnailGalleryItemPrimaryAction({
                 >
                   {buttonDisplay === "menu" ? (
                     <>
-                      <IconBolt className="size-5 group-hover/quick-actions:hidden group-aria-expanded/quick-actions:hidden" />
-                      <IconBoltFilled className="hidden size-5 group-hover/quick-actions:block group-aria-expanded/quick-actions:block" />
+                      <IconBolt className="size-5 group-aria-expanded/quick-actions:hidden" />
+                      <IconBoltFilled className="hidden size-5 group-aria-expanded/quick-actions:block" />
                     </>
                   ) : (
                     <IconDots className="size-5" />
@@ -302,6 +310,7 @@ function ThumbnailActionButton({
   fileLink,
   fileLabel,
   tabIndex,
+  className,
   onFocus,
 }: {
   action: ThumbnailActionButton["action"];
@@ -309,13 +318,14 @@ function ThumbnailActionButton({
   fileLink: LinkOptions;
   fileLabel: string;
   tabIndex: number;
+  className: string;
   onFocus: () => void;
 }) {
   const { icon: ActionIcon, label } = THUMBNAIL_ACTION_DEFINITIONS[action.type];
   const buttonProps = {
     variant: "ghost",
     size: "icon",
-    className: THUMBNAIL_ACTION_BUTTON_CLASS,
+    className,
     "aria-label": `${label} for ${fileLabel}`,
     tabIndex,
     onFocus,
@@ -338,7 +348,12 @@ function ThumbnailActionButton({
       return (
         <Button
           {...buttonProps}
-          variant={command.variant === "destructive" ? "destructive" : "ghost"}
+          variant="ghost"
+          className={cn(
+            buttonProps.className,
+            command.variant === "destructive" &&
+              "text-destructive hover:bg-destructive/20 dark:hover:bg-destructive/30",
+          )}
           aria-label={`${command.label} for ${fileLabel}`}
           aria-description={command.disabledReason}
           title={command.disabledReason ?? command.label}

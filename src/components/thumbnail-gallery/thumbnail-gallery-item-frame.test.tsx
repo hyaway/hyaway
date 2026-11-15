@@ -238,6 +238,7 @@ function renderInteractiveItem({
         icon: IconArchive,
         onClick: vi.fn(),
         disabled: false,
+        variant: type === "trash" ? "destructive" : undefined,
       };
     },
     infoMode: "filesize",
@@ -294,14 +295,37 @@ test("places custom action buttons outside the real link", () => {
   expect(link.contains(action)).toBe(false);
   expect(link.getAttribute("href")).toBe("/file/42");
   expect(action.closest('[data-slot="context-menu-trigger"]')).toBeNull();
-  expect(action.parentElement?.className).toContain("right-1");
-  expect(action.parentElement?.className).toContain("bottom-1");
-  expect(action.className).toContain("opacity-50");
-  expect(action.className).toContain("hover:opacity-100");
+  expect(action.parentElement?.classList.contains("right-0")).toBe(true);
+  expect(action.parentElement?.classList.contains("bottom-0")).toBe(true);
+  expect(action.parentElement?.classList.contains("left-1/2")).toBe(false);
+  expect(action.parentElement?.className).toContain("before:inset-x-2");
+  expect(action.parentElement?.className).toContain("before:inset-y-2");
+  expect(action.parentElement?.className).toContain("before:bg-card/30");
+  expect(action.classList.contains("opacity-50")).toBe(false);
+  expect(action.className).not.toContain("hover:opacity-100");
+  expect(action.className).toContain("size-11");
+  expect(action.className).toContain("bg-clip-content");
+  expect(action.className).toContain("px-2");
+  expect(action.className).toContain("items-center");
+  expect(action.className).toContain("justify-center");
   expect(action.className).toContain("transition-none");
-  expect(action.className).toContain("focus-visible:opacity-100");
-  expect(action.className).toContain("aria-expanded:opacity-100");
+  expect(action.className).toContain("hover:bg-muted");
+  expect(action.className).toContain("focus-visible:ring-[3px]");
   expect(renderMenu).toHaveBeenCalledWith(undefined);
+});
+
+test("keeps destructive action color without a separate resting background", () => {
+  renderInteractiveItem({
+    buttons: [{ id: "trash", action: { type: "trash" } }],
+    secondaryAction: { type: "none" },
+  });
+  const action = screen.getByRole("button", {
+    name: "Trash / Undelete for File 42",
+  });
+
+  expect(action.className).toContain("text-destructive");
+  expect(action.className).toContain("hover:bg-destructive/20");
+  expect(action.className).not.toContain("bg-destructive/10");
 });
 
 test("uses a native, focusable menu button for keyboard activation", async () => {
@@ -329,6 +353,13 @@ test("renders multiple independent buttons with contextual links and roving tab 
   const archive = screen.getByRole("button", {
     name: "Archive / Unarchive for File 42",
   });
+  expect(archive.className).toContain("px-0");
+  expect(archive.parentElement?.className).toContain("before:inset-x-0");
+  expect(archive.parentElement?.classList.contains("right-auto")).toBe(true);
+  expect(archive.parentElement?.classList.contains("left-1/2")).toBe(true);
+  expect(archive.parentElement?.classList.contains("-translate-x-1/2")).toBe(
+    true,
+  );
   expect(open.getAttribute("href")).toBe("/file/42");
   expect(open.getAttribute("tabindex")).toBe("-1");
   expect(archive.getAttribute("tabindex")).toBe("-1");
@@ -368,6 +399,8 @@ test("reserves the last slot for overflow actions", async () => {
     name: "More actions for File 42",
   });
   expect(direct.parentElement?.className).not.toContain("flex-wrap");
+  expect(direct.parentElement?.className).toContain("before:inset-x-0");
+  expect(direct.parentElement?.classList.contains("left-1/2")).toBe(true);
   expect(direct.className).toContain("size-11");
   expect(
     overflow.querySelector("svg")?.classList.contains("tabler-icon-dots"),
@@ -409,11 +442,15 @@ test("shows only overflow when one slot fits and supports keyboard opening", asy
   const overflow = screen.getByRole("button", {
     name: "More actions for File 42",
   });
+  expect(overflow.parentElement?.className).toContain("before:inset-x-2");
+  expect(overflow.className).toContain("px-2");
   overflow.focus();
   fireEvent.keyDown(overflow, { key: "ArrowDown" });
   expect(
     await screen.findAllByRole("menuitem", { name: "Open file" }),
   ).toHaveLength(6);
+  expect(overflow.getAttribute("aria-expanded")).toBe("true");
+  expect(overflow.className).toContain("px-2");
 });
 
 test("recalculates the single row as the unscaled tile width changes", () => {

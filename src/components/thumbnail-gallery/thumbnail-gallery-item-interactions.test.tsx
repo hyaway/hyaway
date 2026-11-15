@@ -233,6 +233,16 @@ test.each([0, 1])(
     } else {
       if (!trigger) throw new Error("Missing grouped quick actions button");
       expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
+      expect(
+        trigger
+          .querySelector(".tabler-icon-bolt-filled")
+          ?.classList.contains("group-aria-expanded/quick-actions:block"),
+      ).toBe(true);
+      expect(
+        trigger
+          .querySelector(".tabler-icon-bolt")
+          ?.classList.contains("group-hover/quick-actions:hidden"),
+      ).toBe(false);
       fireEvent.click(trigger);
       fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
       expect(mocks.archive).toHaveBeenCalledOnce();
