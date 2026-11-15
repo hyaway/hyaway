@@ -2,15 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState, useSyncExternalStore } from "react";
-import { IconAlertTriangle } from "@tabler/icons-react";
+import { IconAlertTriangle, IconBrowser } from "@tabler/icons-react";
 import {
   AccordionSection,
   RangeSliderField,
   SliderField,
   SwitchField,
 } from "./setting-fields";
+import type { Icon } from "@tabler/icons-react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import type { GalleryImageLoadMode } from "@/stores/gallery-settings-store";
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { TagsSortMode } from "@/stores/tags-settings-store";
 import {
   MAX_GALLERY_BASE_WIDTH,
@@ -27,7 +29,6 @@ import {
   MIN_GALLERY_RENDER_QUALITY,
   useGalleryBaseWidthMode,
   useGalleryCustomBaseWidth,
-  useGalleryEnableContextMenu,
   useGalleryEnableHoverZoom,
   useGalleryEntryDuration,
   useGalleryExpandImages,
@@ -48,6 +49,10 @@ import {
   useGalleryVerticalGap,
 } from "@/stores/gallery-settings-store";
 import {
+  useThumbnailActionBindings,
+  useThumbnailInteractionSettingsActions,
+} from "@/stores/thumbnail-interaction-settings-store";
+import {
   useFileViewerSettingsActions,
   useImageBackground,
 } from "@/stores/file-viewer-settings-store";
@@ -59,6 +64,17 @@ import { Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { Accordion } from "@/components/ui-primitives/accordion";
 import { Label } from "@/components/ui-primitives/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui-primitives/select";
+import {
+  THUMBNAIL_ACTION_DEFINITIONS,
+  isThumbnailActionType,
+} from "@/components/thumbnail-gallery/thumbnail-action-definitions";
 import { Switch } from "@/components/ui-primitives/switch";
 import {
   ToggleGroup,
@@ -86,6 +102,55 @@ function useWindowWidth() {
 
 export const THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE = "Thumbnail gallery";
 
+function ThumbnailActionPicker({
+  id,
+  label,
+  action,
+  onChange,
+  unassignedLabel = "No action",
+  unassignedIcon = THUMBNAIL_ACTION_DEFINITIONS.none.icon,
+}: {
+  id: string;
+  label: string;
+  action: ThumbnailAction;
+  onChange: (action: ThumbnailAction) => void;
+  unassignedLabel?: string;
+  unassignedIcon?: Icon;
+}) {
+  const definition = THUMBNAIL_ACTION_DEFINITIONS[action.type];
+  const SelectedIcon =
+    action.type === "none" ? unassignedIcon : definition.icon;
+
+  return (
+    <Select
+      value={action.type}
+      onValueChange={(value) => {
+        if (isThumbnailActionType(value)) {
+          onChange({ type: value });
+        }
+      }}
+    >
+      <SelectTrigger id={id} aria-label={label} className="w-full">
+        <SelectValue>
+          <SelectedIcon />
+          {action.type === "none" ? unassignedLabel : definition.label}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {Object.entries(THUMBNAIL_ACTION_DEFINITIONS).map(([type, option]) => {
+          const OptionIcon = type === "none" ? unassignedIcon : option.icon;
+          return (
+            <SelectItem key={type} value={type}>
+              <OptionIcon />
+              {type === "none" ? unassignedLabel : option.label}
+            </SelectItem>
+          );
+        })}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export interface ThumbnailGalleryDisplaySettingsProps {
   idPrefix?: string;
   /** When true, allows multiple sections to be open at the same time */
@@ -107,8 +172,8 @@ export function ThumbnailGalleryDisplaySettings({
   const galleryMaxLanes = useGalleryMaxLanes();
   const galleryExpandImages = useGalleryExpandImages();
   const galleryShowScrollBadge = useGalleryShowScrollBadge();
-  const galleryEnableContextMenu = useGalleryEnableContextMenu();
   const galleryEnableHoverZoom = useGalleryEnableHoverZoom();
+  const thumbnailActions = useThumbnailActionBindings();
   const galleryBaseWidthMode = useGalleryBaseWidthMode();
   const galleryCustomBaseWidth = useGalleryCustomBaseWidth();
   const galleryHorizontalGap = useGalleryHorizontalGap();
@@ -140,7 +205,6 @@ export function ThumbnailGalleryDisplaySettings({
     setLanesRange,
     setExpandImages,
     setShowScrollBadge,
-    setEnableContextMenu,
     setEnableHoverZoom,
     setBaseWidthMode,
     setCustomBaseWidth,
@@ -157,6 +221,7 @@ export function ThumbnailGalleryDisplaySettings({
     setShowFooter,
     setLastOpenSection,
   } = useGallerySettingsActions();
+  const { setAction } = useThumbnailInteractionSettingsActions();
 
   // Switch to custom mode if Hydrus option is unavailable due to missing permission
   if (!canManageDatabase && galleryBaseWidthMode === "service") {
@@ -332,12 +397,37 @@ export function ThumbnailGalleryDisplaySettings({
           checked={galleryShowFooter}
           onCheckedChange={setShowFooter}
         />
-        <SwitchField
-          id={`${idPrefix}show-context-menu-switch`}
-          label="Show context menu on right-click"
-          checked={galleryEnableContextMenu}
-          onCheckedChange={setEnableContextMenu}
-        />
+      </AccordionSection>
+
+      <AccordionSection value="interaction" title="Interaction">
+        {thumbnailActions.map((binding) => {
+          const label =
+            binding.trigger === "primary"
+              ? "Primary action"
+              : "Secondary action (right-click)";
+          const id = `${idPrefix}thumbnail-action-${binding.id}`;
+          return (
+            <div key={binding.id} className="flex items-end gap-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <Label htmlFor={id}>{label}</Label>
+                <ThumbnailActionPicker
+                  id={id}
+                  label={label}
+                  action={binding.action}
+                  unassignedLabel={
+                    binding.trigger === "secondary"
+                      ? "Browser context menu"
+                      : undefined
+                  }
+                  unassignedIcon={
+                    binding.trigger === "secondary" ? IconBrowser : undefined
+                  }
+                  onChange={(action) => setAction(binding.id, action)}
+                />
+              </div>
+            </div>
+          );
+        })}
       </AccordionSection>
 
       <AccordionSection value="image-loading" title="Thumbnail image loading">

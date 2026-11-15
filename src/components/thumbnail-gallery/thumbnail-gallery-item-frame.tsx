@@ -1,17 +1,20 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback } from "react";
-import { Link } from "@tanstack/react-router";
-
+import { useCallback, useState } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
 import type { ComponentProps, ReactNode } from "react";
 import type { LinkOptions } from "@tanstack/react-router";
-
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import {
   ContextMenu,
+  ContextMenuButtonTrigger,
   ContextMenuTrigger,
 } from "@/components/ui-primitives/context-menu";
 import { cn } from "@/lib/utils";
+
+const DEFAULT_PRIMARY_ACTION: ThumbnailAction = { type: "open" };
+const DEFAULT_SECONDARY_ACTION: ThumbnailAction = { type: "contextMenu" };
 
 interface ThumbnailGalleryItemFrameProps extends ComponentProps<"div"> {
   menuOpen?: boolean;
@@ -31,7 +34,7 @@ export function ThumbnailGalleryItemFrame({
   );
 }
 
-interface ThumbnailGalleryItemPrimaryLinkProps {
+interface ThumbnailGalleryItemPrimaryActionProps {
   fileLink: LinkOptions;
   itemIndex: number;
   tabIndex: number;
@@ -39,12 +42,13 @@ interface ThumbnailGalleryItemPrimaryLinkProps {
   onFocus?: (itemIndex: number) => void;
   "aria-label": string;
   className?: string;
-  contextMenu?: ReactNode;
-  menuOpen?: boolean;
+  contextMenu?: (anchor: Element | undefined) => ReactNode;
+  primaryAction?: ThumbnailAction;
+  secondaryAction?: ThumbnailAction;
   onMenuOpenChange?: (open: boolean) => void;
 }
 
-export function ThumbnailGalleryItemPrimaryLink({
+export function ThumbnailGalleryItemPrimaryAction({
   fileLink,
   itemIndex,
   tabIndex,
@@ -52,37 +56,89 @@ export function ThumbnailGalleryItemPrimaryLink({
   onFocus,
   className,
   contextMenu,
-  menuOpen,
+  primaryAction = DEFAULT_PRIMARY_ACTION,
+  secondaryAction = DEFAULT_SECONDARY_ACTION,
   onMenuOpenChange,
   "aria-label": ariaLabel,
-}: ThumbnailGalleryItemPrimaryLinkProps) {
-  const setLinkRef = useCallback(
-    (element: HTMLAnchorElement | null) => {
-      setFocusTarget?.(element, itemIndex);
-    },
+}: ThumbnailGalleryItemPrimaryActionProps) {
+  const navigate = useNavigate();
+  const [menuAnchor, setMenuAnchor] = useState<Element>();
+  const setPrimaryRef = useCallback(
+    (element: HTMLElement | null) => setFocusTarget?.(element, itemIndex),
     [itemIndex, setFocusTarget],
   );
-
-  const link = (
-    <Link
-      ref={setLinkRef}
-      to={fileLink.to}
-      params={fileLink.params}
-      className={cn("absolute inset-0 z-10 outline-hidden", className)}
-      tabIndex={tabIndex}
-      aria-label={ariaLabel}
-      onFocus={() => onFocus?.(itemIndex)}
-    />
-  );
-
-  if (contextMenu === undefined) {
-    return link;
+  const primaryProps = {
+    ref: setPrimaryRef,
+    className: cn("absolute inset-0 z-10 outline-hidden", className),
+    tabIndex,
+    "aria-label": ariaLabel,
+    onFocus: () => onFocus?.(itemIndex),
+  };
+  let primary: ReactNode;
+  switch (primaryAction.type) {
+    case "none":
+      primary = (
+        <button
+          {...primaryProps}
+          type="button"
+          aria-disabled="true"
+          className={cn(primaryProps.className, "border-0 bg-transparent p-0")}
+        />
+      );
+      break;
+    case "open":
+      primary = (
+        <Link {...primaryProps} to={fileLink.to} params={fileLink.params} />
+      );
+      break;
+    case "contextMenu":
+      primary = (
+        <ContextMenuButtonTrigger
+          {...primaryProps}
+          aria-description="Open context menu"
+          className={cn(primaryProps.className, "border-0 bg-transparent p-0")}
+        />
+      );
+      break;
+    default:
+      primaryAction satisfies never;
+      throw new Error("Unhandled primary thumbnail action.");
   }
-
+  let content = primary;
+  switch (secondaryAction.type) {
+    case "none":
+      break;
+    case "open":
+      content = (
+        <div
+          onContextMenu={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            void navigate({ to: fileLink.to, params: fileLink.params });
+          }}
+        >
+          {primary}
+        </div>
+      );
+      break;
+    case "contextMenu":
+      if (contextMenu)
+        content = <ContextMenuTrigger>{primary}</ContextMenuTrigger>;
+      break;
+    default:
+      secondaryAction satisfies never;
+      throw new Error("Unhandled secondary thumbnail action.");
+  }
+  if (!contextMenu) return content;
   return (
-    <ContextMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
-      <ContextMenuTrigger>{link}</ContextMenuTrigger>
-      {contextMenu}
+    <ContextMenu
+      onOpenChange={(open, details) => {
+        if (open) setMenuAnchor(details.trigger);
+        onMenuOpenChange?.(open);
+      }}
+    >
+      {content}
+      {contextMenu(menuAnchor)}
     </ContextMenu>
   );
 }

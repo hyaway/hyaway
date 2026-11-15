@@ -1,0 +1,181 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { setupCrossTabSync } from "@/lib/cross-tab-sync";
+
+export type ThumbnailAction =
+  { type: "none" } | { type: "open" } | { type: "contextMenu" };
+
+export interface ThumbnailActionBinding {
+  id: string;
+  trigger: "primary" | "secondary";
+  action: ThumbnailAction;
+}
+
+export interface ThumbnailInteractionBindings {
+  actions: Array<ThumbnailActionBinding>;
+}
+
+export interface ThumbnailInteractionProfile {
+  id: string;
+  name: string;
+  bindings: ThumbnailInteractionBindings;
+}
+
+export const DEFAULT_THUMBNAIL_INTERACTION_PROFILE_ID = "default";
+const STORAGE_KEY = "hyaway-thumbnail-interaction-settings";
+
+function createDefaultProfileState(
+  secondaryAction: ThumbnailAction = { type: "contextMenu" },
+) {
+  const id = DEFAULT_THUMBNAIL_INTERACTION_PROFILE_ID;
+  return {
+    activeProfileId: id,
+    profiles: {
+      [id]: {
+        id,
+        name: "Default",
+        bindings: {
+          actions: [
+            { id: "primary", trigger: "primary", action: { type: "open" } },
+            { id: "secondary", trigger: "secondary", action: secondaryAction },
+          ],
+        } satisfies ThumbnailInteractionBindings,
+      },
+    },
+  };
+}
+
+function migrateLegacyContextMenuPreference() {
+  if (
+    typeof localStorage === "undefined" ||
+    localStorage.getItem(STORAGE_KEY)
+  ) {
+    return;
+  }
+  const raw = localStorage.getItem("hyaway-gallery-settings");
+  if (!raw) return;
+  const { state } = JSON.parse(raw) as {
+    state?: { enableContextMenu?: boolean };
+  };
+  if (typeof state?.enableContextMenu !== "boolean") return;
+
+  // Copy the committed preference without rewriting gallery settings.
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      version: 0,
+      state: {
+        ...createDefaultProfileState({
+          type: state.enableContextMenu ? "contextMenu" : "none",
+        }),
+      },
+    }),
+  );
+}
+
+migrateLegacyContextMenuPreference();
+
+interface ThumbnailInteractionSettingsState {
+  activeProfileId: string;
+  profiles: Record<string, ThumbnailInteractionProfile>;
+  actions: {
+    setAction: (id: string, action: ThumbnailAction) => void;
+    reset: () => void;
+  };
+}
+
+function getActiveProfile(
+  state: Pick<
+    ThumbnailInteractionSettingsState,
+    "profiles" | "activeProfileId"
+  >,
+) {
+  return state.profiles[state.activeProfileId];
+}
+
+const useThumbnailInteractionSettingsStore =
+  create<ThumbnailInteractionSettingsState>()(
+    persist(
+      (set) => {
+        const updateBindings = (
+          update: (
+            bindings: ThumbnailInteractionBindings,
+          ) => ThumbnailInteractionBindings,
+        ) => {
+          set((state) => {
+            const profile = getActiveProfile(state);
+            return {
+              profiles: {
+                ...state.profiles,
+                [profile.id]: {
+                  ...profile,
+                  bindings: update(profile.bindings),
+                },
+              },
+            };
+          });
+        };
+
+        return {
+          ...createDefaultProfileState(),
+          actions: {
+            setAction: (id, action) =>
+              updateBindings((bindings) => ({
+                ...bindings,
+                actions: bindings.actions.map((binding) =>
+                  binding.id === id ? { ...binding, action } : binding,
+                ),
+              })),
+            reset: () =>
+              set({
+                ...createDefaultProfileState(),
+              }),
+          },
+        };
+      },
+      {
+        name: STORAGE_KEY,
+        version: 0,
+        storage: createJSONStorage(() => localStorage),
+        partialize: ({ actions, ...state }) => state,
+      },
+    ),
+  );
+
+export const useActiveThumbnailInteractionProfile = () =>
+  useThumbnailInteractionSettingsStore(getActiveProfile);
+
+export const useThumbnailPrimaryAction = () =>
+  useThumbnailInteractionSettingsStore((state) =>
+    getRequiredAction(state, "primary"),
+  );
+
+export const useThumbnailSecondaryAction = () =>
+  useThumbnailInteractionSettingsStore((state) =>
+    getRequiredAction(state, "secondary"),
+  );
+
+export const useThumbnailActionBindings = () =>
+  useThumbnailInteractionSettingsStore(
+    (state) => getActiveProfile(state).bindings.actions,
+  );
+
+export const useThumbnailInteractionSettingsActions = () =>
+  useThumbnailInteractionSettingsStore((state) => state.actions);
+
+setupCrossTabSync(useThumbnailInteractionSettingsStore);
+
+function getRequiredAction(
+  state: ThumbnailInteractionSettingsState,
+  trigger: "primary" | "secondary",
+) {
+  const binding = getActiveProfile(state).bindings.actions.find(
+    (entry) => entry.trigger === trigger,
+  );
+  if (!binding)
+    throw new Error(`Missing required thumbnail action: ${trigger}`);
+  return binding.action;
+}

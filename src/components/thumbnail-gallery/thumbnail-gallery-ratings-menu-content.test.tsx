@@ -11,6 +11,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import { ServiceType } from "@/integrations/hydrus-api/models";
@@ -27,6 +28,13 @@ const mocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   prefetch: vi.fn(),
   readOnly: new Set<string>(),
+}));
+
+vi.mock("./thumbnail-gallery-context", () => ({
+  useThumbnailGalleryItemContext: () => ({
+    readMetadata: (client: QueryClient) =>
+      client.getQueryData(["owning-gallery"]),
+  }),
 }));
 
 vi.mock("@/integrations/hydrus-api/queries/services", () => ({
@@ -97,6 +105,7 @@ beforeEach(() => {
   mocks.permissions.mockReturnValue({
     hasPermission: () => true,
     isPending: false,
+    isFetched: true,
   });
   mocks.mutation.mockReturnValue({ mutate: mocks.mutate, isPending: false });
 });
@@ -106,14 +115,36 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function renderContent() {
+function renderContent(pending = false) {
+  const client = new QueryClient();
+  client.setQueryData(["owning-gallery"], mocks.metadata().data);
+  if (pending) {
+    client.getMutationCache().build(
+      client,
+      { mutationKey: ["setRating"] },
+      {
+        status: "pending",
+        variables: { file_id: 42, rating_service_key: "counter" },
+        context: undefined,
+        data: undefined,
+        error: null,
+        failureCount: 0,
+        failureReason: null,
+        isPaused: false,
+        submittedAt: Date.now(),
+      },
+    );
+  }
   render(
-    <ContextMenu defaultOpen>
-      <ContextMenuContent>
-        <ThumbnailGalleryRatingsMenuContent fileId={42} />
-      </ContextMenuContent>
-    </ContextMenu>,
+    <QueryClientProvider client={client}>
+      <ContextMenu defaultOpen>
+        <ContextMenuContent>
+          <ThumbnailGalleryRatingsMenuContent fileId={42} />
+        </ContextMenuContent>
+      </ContextMenu>
+    </QueryClientProvider>,
   );
+  return client;
 }
 
 async function openService(name: string) {
@@ -223,8 +254,7 @@ test("does not offer editing without permission", () => {
 });
 
 test("disables rating actions while saving", async () => {
-  mocks.mutation.mockReturnValue({ mutate: mocks.mutate, isPending: true });
-  renderContent();
+  renderContent(true);
 
   const counter = await openService("Score");
   for (const item of counter.getAllByRole("menuitem")) {

@@ -139,14 +139,29 @@ fill, both here and in Review.
 
 ### Item interaction seam
 
+Primary click and secondary/right-click are independently configured in the
+thumbnail interaction settings. Each supports Open file, Open context menu,
+or No action. Secondary No action is labeled Browser context menu and leaves
+native right-click behavior untouched. Primary No action remains focusable for
+gallery navigation. These preferences also apply to Review result filmstrips.
+Open file retains contextual navigation; menus opened by primary activation
+provide the same contextual link under Open. Button-triggered menus anchor to
+the trigger, while right-click menus retain their pointer anchor.
+
+Interaction preferences use a separate persisted Default profile with two fixed
+bindings. The previous gallery right-click preference is copied once without
+rewriting gallery storage or changing its version. Thumbnail settings resets and
+the all-appearance reset include these interaction preferences.
+
 The main gallery and review filmstrip compose the same item frame. The frame
 keeps four interaction roles separate:
 
 - `ThumbnailGalleryItemFrame` owns the relative group container and semantic
   menu state.
-- `ThumbnailGalleryItemPrimaryLink` is the full-card TanStack Router link. It
-  owns browse-mode activation, accessible naming, positional focus
-  registration, and optional context-menu trigger composition.
+- `ThumbnailGalleryItemPrimaryAction` owns full-card activation, accessible
+  naming, positional focus registration, and context-menu trigger composition.
+  Open file renders a real TanStack Router link; Open context menu renders a
+  button.
 - `ThumbnailGalleryItemVisual` is pointer-inert and owns focus rings, menu
   rings, and hover presentation.
 - `ThumbnailGalleryItemInteractionLayer` is an empty-capable sibling above the
@@ -342,7 +357,6 @@ Stored in `stores/gallery-settings-store.ts` (plus linked viewer background in `
 | `minLanes` / `maxLanes` | number                                       | Column range                                    |
 | `expandImages`          | boolean                                      | Stretch thumbnails to fill columns              |
 | `showScrollBadge`       | boolean                                      | Show scroll position badge                      |
-| `enableContextMenu`     | boolean                                      | Enable right-click context menu                 |
 | `enableHoverZoom`       | boolean                                      | Enable hover zoom                               |
 | `baseWidthMode`         | `"service"` \| `"custom"`                    | Use Hydrus thumbnail size or a custom size      |
 | `customBaseWidth`       | number                                       | Custom thumbnail base width in px               |

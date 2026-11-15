@@ -3,16 +3,22 @@
 // @vitest-environment jsdom
 
 import { afterEach, expect, test, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 import {
   ThumbnailGalleryItemFrame,
   ThumbnailGalleryItemInteractionLayer,
-  ThumbnailGalleryItemPrimaryLink,
+  ThumbnailGalleryItemPrimaryAction,
   ThumbnailGalleryItemVisual,
 } from "./thumbnail-gallery-item-frame";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+} from "@/components/ui-primitives/context-menu";
 
+const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => navigate,
   Link: ({
     to,
     params,
@@ -45,7 +51,7 @@ test("renders a real primary link and registers focus by virtual index", () => {
   const onFocus = vi.fn();
 
   render(
-    <ThumbnailGalleryItemPrimaryLink
+    <ThumbnailGalleryItemPrimaryAction
       fileLink={fileLink}
       itemIndex={7}
       tabIndex={0}
@@ -67,12 +73,12 @@ test("renders a real primary link and registers focus by virtual index", () => {
 test("composes context-menu content outside the primary link", () => {
   render(
     <ThumbnailGalleryItemFrame menuOpen>
-      <ThumbnailGalleryItemPrimaryLink
+      <ThumbnailGalleryItemPrimaryAction
         fileLink={fileLink}
         itemIndex={7}
         tabIndex={0}
         aria-label="File 42"
-        contextMenu={<button type="button">Menu action</button>}
+        contextMenu={() => <button type="button">Menu action</button>}
       />
       <ThumbnailGalleryItemVisual data-testid="visual">
         Visual content
@@ -153,7 +159,7 @@ test("renders no interaction layer when empty", () => {
 test("places populated interactions above and outside the primary link", () => {
   render(
     <ThumbnailGalleryItemFrame>
-      <ThumbnailGalleryItemPrimaryLink
+      <ThumbnailGalleryItemPrimaryAction
         fileLink={fileLink}
         itemIndex={7}
         tabIndex={0}
@@ -174,4 +180,87 @@ test("places populated interactions above and outside the primary link", () => {
   expect(layer.className).toContain("pointer-events-none");
   expect(layer.className).toContain("z-20");
   expect(link.contains(action)).toBe(false);
+});
+
+test("an unassigned primary remains focusable and leaves native right-click untouched", () => {
+  render(
+    <ThumbnailGalleryItemPrimaryAction
+      fileLink={fileLink}
+      itemIndex={0}
+      tabIndex={0}
+      aria-label="File 42"
+      primaryAction={{ type: "none" }}
+      secondaryAction={{ type: "none" }}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "File 42" });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  expect(button.getAttribute("tabindex")).toBe("0");
+  expect(fireEvent.contextMenu(button)).toBe(true);
+});
+
+test("secondary Open navigates contextually without enabling primary activation", () => {
+  render(
+    <ThumbnailGalleryItemPrimaryAction
+      fileLink={fileLink}
+      itemIndex={0}
+      tabIndex={0}
+      aria-label="File 42"
+      primaryAction={{ type: "none" }}
+      secondaryAction={{ type: "open" }}
+    />,
+  );
+  expect(
+    fireEvent.contextMenu(screen.getByRole("button", { name: "File 42" })),
+  ).toBe(false);
+  expect(navigate).toHaveBeenCalledWith({
+    to: fileLink.to,
+    params: fileLink.params,
+  });
+});
+
+test("primary context menu works while secondary remains the native browser menu", async () => {
+  render(
+    <ThumbnailGalleryItemPrimaryAction
+      fileLink={fileLink}
+      itemIndex={0}
+      tabIndex={0}
+      aria-label="File 42"
+      primaryAction={{ type: "contextMenu" }}
+      secondaryAction={{ type: "none" }}
+      contextMenu={(anchor) => (
+        <ContextMenuContent anchor={anchor}>
+          <ContextMenuItem>Open file</ContextMenuItem>
+        </ContextMenuContent>
+      )}
+    />,
+  );
+  const trigger = screen.getByRole("button", { name: "File 42" });
+  expect(fireEvent.contextMenu(trigger)).toBe(true);
+  fireEvent.click(trigger);
+  expect(
+    await screen.findByRole("menuitem", { name: "Open file" }),
+  ).toBeTruthy();
+});
+
+test("secondary context menu still opens with no primary action", async () => {
+  render(
+    <ThumbnailGalleryItemPrimaryAction
+      fileLink={fileLink}
+      itemIndex={0}
+      tabIndex={0}
+      aria-label="File 42"
+      primaryAction={{ type: "none" }}
+      secondaryAction={{ type: "contextMenu" }}
+      contextMenu={(anchor) => (
+        <ContextMenuContent anchor={anchor}>
+          <ContextMenuItem>Archive</ContextMenuItem>
+        </ContextMenuContent>
+      )}
+    />,
+  );
+  expect(
+    fireEvent.contextMenu(screen.getByRole("button", { name: "File 42" })),
+  ).toBe(false);
+  expect(await screen.findByRole("menuitem", { name: "Archive" })).toBeTruthy();
 });

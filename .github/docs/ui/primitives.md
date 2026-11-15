@@ -41,6 +41,10 @@ Base UI components following [shadcn/ui](https://ui.shadcn.com/) patterns. These
 
 ### Overlays & Dialogs
 
+`ContextMenuButtonTrigger` opens a context-menu root on primary activation.
+`ContextMenuContent` accepts an explicit element anchor for this trigger;
+ordinary right-click triggers retain their pointer-based positioning.
+
 | Component    | File                | Description                   |
 | ------------ | ------------------- | ----------------------------- |
 | Dialog       | `dialog.tsx`        | Modal dialog                  |

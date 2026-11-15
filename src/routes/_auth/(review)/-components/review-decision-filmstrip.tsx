@@ -23,7 +23,7 @@ import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thum
 import { ThumbnailGalleryItemContextMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-item-context-menu";
 import {
   ThumbnailGalleryItemFrame,
-  ThumbnailGalleryItemPrimaryLink,
+  ThumbnailGalleryItemPrimaryAction,
   ThumbnailGalleryItemVisual,
 } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
 import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
@@ -38,12 +38,15 @@ import {
 import { useThumbnailDimensions } from "@/integrations/hydrus-api/queries/options";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 import {
-  useGalleryEnableContextMenu,
   useGalleryEntryDuration,
   useGalleryHorizontalGap,
   useGalleryHoverZoomDuration,
   useGalleryImageBackground,
 } from "@/stores/gallery-settings-store";
+import {
+  useThumbnailPrimaryAction,
+  useThumbnailSecondaryAction,
+} from "@/stores/thumbnail-interaction-settings-store";
 
 /** Height of the polaroid-style footer strip in pixels (h-6 = 24px) */
 const ITEM_FOOTER_HEIGHT = 24;
@@ -95,7 +98,6 @@ export function ReviewDecisionFilmstrip({
   const imageBackground = useGalleryImageBackground();
   const entryDuration = useGalleryEntryDuration();
   const hoverZoomDuration = useGalleryHoverZoomDuration();
-  const enableContextMenu = useGalleryEnableContextMenu();
 
   // Track which item has an open context menu
   const [openMenuIndex, setOpenMenuIndex] = useState<number | null>(null);
@@ -354,7 +356,6 @@ export function ReviewDecisionFilmstrip({
                       tabIndex={getTabIndex(virtualItem.index)}
                       setLinkRef={setLinkRef}
                       onItemFocus={setFocusedIndex}
-                      enableContextMenu={enableContextMenu}
                       isMenuOpen={openMenuIndex === virtualItem.index}
                       onMenuOpenChange={(open) =>
                         setOpenMenuIndex(open ? virtualItem.index : null)
@@ -383,7 +384,6 @@ interface FilmstripItemProps {
   tabIndex: number;
   setLinkRef: (el: HTMLElement | null, itemIndex: number) => void;
   onItemFocus: (itemIndex: number) => void;
-  enableContextMenu: boolean;
   isMenuOpen: boolean;
   onMenuOpenChange: (open: boolean) => void;
 }
@@ -396,34 +396,47 @@ function FilmstripItem({
   tabIndex,
   setLinkRef,
   onItemFocus,
-  enableContextMenu,
   isMenuOpen,
   onMenuOpenChange,
 }: FilmstripItemProps) {
+  const secondaryAction = useThumbnailSecondaryAction();
+  const primaryAction = useThumbnailPrimaryAction();
+  const hasMenu =
+    secondaryAction.type === "contextMenu" ||
+    primaryAction.type === "contextMenu";
+  const fileLink = linkOptions({
+    to: "/review/results/$direction/$fileId",
+    params: { direction, fileId: String(fileId) },
+  });
+
   return (
-    <ThumbnailGalleryItemFrame menuOpen={enableContextMenu && isMenuOpen}>
-      <ThumbnailGalleryItemPrimaryLink
-        fileLink={linkOptions({
-          to: "/review/results/$direction/$fileId",
-          params: { direction, fileId: String(fileId) },
-        })}
+    <ThumbnailGalleryItemFrame menuOpen={isMenuOpen}>
+      <ThumbnailGalleryItemPrimaryAction
+        fileLink={fileLink}
         itemIndex={itemIndex}
         tabIndex={tabIndex}
         setFocusTarget={setLinkRef}
         onFocus={onItemFocus}
         aria-label={`File ${fileId}`}
         contextMenu={
-          enableContextMenu ? (
-            <ThumbnailGalleryItemContextMenu item={item} hideReviewActions />
-          ) : undefined
+          hasMenu
+            ? (anchor) => (
+                <ThumbnailGalleryItemContextMenu
+                  item={item}
+                  hideReviewActions
+                  anchor={anchor}
+                  fileLink={
+                    primaryAction.type !== "open" ? fileLink : undefined
+                  }
+                />
+              )
+            : undefined
         }
-        menuOpen={isMenuOpen}
+        primaryAction={primaryAction}
+        secondaryAction={secondaryAction}
         onMenuOpenChange={onMenuOpenChange}
       />
-      <ThumbnailGalleryItemVisual
-        hoverZoom="image"
-        menuOpen={enableContextMenu && isMenuOpen}
-      >
+      <ThumbnailGalleryItemVisual hoverZoom="image" menuOpen={isMenuOpen}>
         <ThumbnailGalleryItemContent item={item} imageLoading="eager" />
       </ThumbnailGalleryItemVisual>
     </ThumbnailGalleryItemFrame>

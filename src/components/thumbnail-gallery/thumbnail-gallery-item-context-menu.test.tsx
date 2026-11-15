@@ -15,6 +15,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
+import type * as Router from "@tanstack/react-router";
 import type { FileActionsGroup } from "@/hooks/use-file-actions";
 import type { FileManagementTarget } from "@/lib/file-management-operations";
 import {
@@ -58,8 +59,13 @@ const mocks = vi.hoisted(() => {
     canEditTimes: true,
   };
 });
-vi.mock("@tanstack/react-router", () => ({
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<typeof Router>()),
   useNavigate: () => mocks.navigate,
+}));
+vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("./thumbnail-gallery-ratings-menu-content", () => ({
+  ThumbnailGalleryRatingsMenuContent: () => null,
 }));
 vi.mock("./thumbnail-gallery-context", () => ({
   useThumbnailGalleryItemContext: () => ({

@@ -1,5 +1,11 @@
 # Settings Architecture
 
+Thumbnail interaction preferences are stored separately from gallery appearance
+in `thumbnail-interaction-settings-store.ts`. A hidden Default profile owns
+fixed primary and secondary bindings, each selecting Open file, Open context
+menu, or No action. The shared thumbnail settings expose both bindings; card
+and all-appearance resets reset both stores.
+
 > **Status**: Active pattern used throughout the codebase
 
 Settings follow a **shared controls + thin wrappers** pattern to eliminate duplication between settings pages and inline popovers.

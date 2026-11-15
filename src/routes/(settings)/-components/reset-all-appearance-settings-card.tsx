@@ -11,6 +11,7 @@ import {
 } from "@/components/ui-primitives/card";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
+import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 import { usePagesSettingsActions } from "@/stores/pages-settings-store";
 import { useRatingsSettingsActions } from "@/stores/ratings-settings-store";
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
@@ -19,6 +20,8 @@ import { useReviewQueueIsEmpty } from "@/stores/review-queue-store";
 
 export function ResetAllAppearanceSettingsCard() {
   const { reset: resetGallery } = useGallerySettingsActions();
+  const { reset: resetThumbnailInteractions } =
+    useThumbnailInteractionSettingsActions();
   const { reset: resetFileViewer } = useFileViewerSettingsActions();
   const { reset: resetPages } = usePagesSettingsActions();
   const { reset: resetRatings } = useRatingsSettingsActions();
@@ -34,6 +37,7 @@ export function ResetAllAppearanceSettingsCard() {
 
   const handleResetAll = () => {
     resetGallery();
+    resetThumbnailInteractions();
     resetFileViewer();
     resetPages();
     resetRatings();

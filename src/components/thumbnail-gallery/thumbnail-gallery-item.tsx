@@ -8,7 +8,7 @@ import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import {
   ThumbnailGalleryItemFrame,
-  ThumbnailGalleryItemPrimaryLink,
+  ThumbnailGalleryItemPrimaryAction,
   ThumbnailGalleryItemVisual,
 } from "./thumbnail-gallery-item-frame";
 import type { LinkOptions } from "@tanstack/react-router";
@@ -16,13 +16,16 @@ import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { isStaticImage } from "@/lib/mime-utils";
 import { cn } from "@/lib/utils";
 import {
-  useGalleryEnableContextMenu,
   useGalleryEnableHoverZoom,
   useGalleryImageLoadMode,
   useGalleryOptimizeSizeThresholdMB,
   useGalleryRenderQuality,
   useGalleryShowFooter,
 } from "@/stores/gallery-settings-store";
+import {
+  useThumbnailPrimaryAction,
+  useThumbnailSecondaryAction,
+} from "@/stores/thumbnail-interaction-settings-store";
 
 export {
   ThumbnailImage,
@@ -82,7 +85,11 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   ...props
 }: ThumbnailGalleryItemProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const enableContextMenu = useGalleryEnableContextMenu();
+  const secondaryAction = useThumbnailSecondaryAction();
+  const primaryAction = useThumbnailPrimaryAction();
+  const hasMenu =
+    secondaryAction.type === "contextMenu" ||
+    primaryAction.type === "contextMenu";
   const enableHoverZoom = useGalleryEnableHoverZoom();
   const imageLoadMode = useGalleryImageLoadMode();
   const renderQuality = useGalleryRenderQuality();
@@ -198,13 +205,13 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         "has-[[data-keyboard-focus-visible]:focus-within]:z-20 has-[[data-keyboard-focus-visible]:focus-within]:[content-visibility:visible]",
         width < height ? "flex-col" : "flex-row",
         "transition-transform duration-[calc(var(--gallery-reflow-duration)*var(--reflow-duration-multiplier))] ease-[cubic-bezier(0.5,0,0.265,1.2)] in-data-[scrolling=true]:transition-none",
-        enableContextMenu && menuOpen && "z-30 [content-visibility:visible]",
+        menuOpen && "z-30 [content-visibility:visible]",
         className,
       )}
       {...props}
     >
-      <ThumbnailGalleryItemFrame menuOpen={enableContextMenu && menuOpen}>
-        <ThumbnailGalleryItemPrimaryLink
+      <ThumbnailGalleryItemFrame menuOpen={menuOpen}>
+        <ThumbnailGalleryItemPrimaryAction
           fileLink={fileLink}
           itemIndex={virtualRow.index}
           tabIndex={tabIndex}
@@ -213,16 +220,25 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
           className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
           aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
           contextMenu={
-            enableContextMenu ? (
-              <ThumbnailGalleryItemContextMenu item={item} />
-            ) : undefined
+            hasMenu
+              ? (anchor) => (
+                  <ThumbnailGalleryItemContextMenu
+                    item={item}
+                    anchor={anchor}
+                    fileLink={
+                      primaryAction.type !== "open" ? fileLink : undefined
+                    }
+                  />
+                )
+              : undefined
           }
-          menuOpen={menuOpen}
+          primaryAction={primaryAction}
+          secondaryAction={secondaryAction}
           onMenuOpenChange={setMenuOpen}
         />
         <ThumbnailGalleryItemVisual
           hoverZoom={enableHoverZoom ? "surface" : undefined}
-          menuOpen={enableContextMenu && menuOpen}
+          menuOpen={menuOpen}
           className={enableHoverZoom ? originClass : undefined}
         >
           <ThumbnailGalleryItemContent

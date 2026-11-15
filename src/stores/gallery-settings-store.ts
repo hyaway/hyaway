@@ -36,7 +36,6 @@ export const MAX_GALLERY_OPTIMIZE_SIZE_THRESHOLD_MB =
 
 export type GalleryBaseWidthMode = "service" | "custom";
 export type GalleryImageLoadMode = "thumbnail" | "original" | "optimized";
-
 type GallerySettingsState = {
   minLanes: number;
   maxLanes: number;
@@ -46,7 +45,6 @@ type GallerySettingsState = {
   optimizeSizeThresholdMB: number;
   showFooter: boolean;
   showScrollBadge: boolean;
-  enableContextMenu: boolean;
   enableHoverZoom: boolean;
   baseWidthMode: GalleryBaseWidthMode;
   customBaseWidth: number;
@@ -66,7 +64,6 @@ type GallerySettingsState = {
     setOptimizeSizeThresholdMB: (sizeMB: number) => void;
     setShowFooter: (show: boolean) => void;
     setShowScrollBadge: (show: boolean) => void;
-    setEnableContextMenu: (show: boolean) => void;
     setEnableHoverZoom: (enable: boolean) => void;
     setBaseWidthMode: (mode: GalleryBaseWidthMode) => void;
     setCustomBaseWidth: (width: number) => void;
@@ -97,7 +94,6 @@ const useGallerySettingsStore = create<GallerySettingsState>()(
       optimizeSizeThresholdMB: DEFAULT_GALLERY_OPTIMIZE_SIZE_THRESHOLD_MB,
       showFooter: true,
       showScrollBadge: true,
-      enableContextMenu: true,
       enableHoverZoom: true,
       baseWidthMode: "service",
       customBaseWidth: DEFAULT_THUMBNAIL_SIZE,
@@ -131,8 +127,6 @@ const useGallerySettingsStore = create<GallerySettingsState>()(
         setShowFooter: (showFooter: boolean) => set({ showFooter }),
         setShowScrollBadge: (showScrollBadge: boolean) =>
           set({ showScrollBadge }),
-        setEnableContextMenu: (enableContextMenu: boolean) =>
-          set({ enableContextMenu }),
         setEnableHoverZoom: (enableHoverZoom: boolean) =>
           set({ enableHoverZoom }),
         setBaseWidthMode: (baseWidthMode: GalleryBaseWidthMode) =>
@@ -199,9 +193,6 @@ export const useGalleryShowFooter = () =>
 
 export const useGalleryShowScrollBadge = () =>
   useGallerySettingsStore((state) => state.showScrollBadge);
-
-export const useGalleryEnableContextMenu = () =>
-  useGallerySettingsStore((state) => state.enableContextMenu);
 
 export const useGalleryEnableHoverZoom = () =>
   useGallerySettingsStore((state) => state.enableHoverZoom);

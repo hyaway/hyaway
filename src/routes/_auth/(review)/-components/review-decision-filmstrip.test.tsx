@@ -7,7 +7,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { ReviewDecisionFilmstrip } from "./review-decision-filmstrip";
 import type { ComponentProps } from "react";
 import type * as Router from "@tanstack/react-router";
-import type { ThumbnailGalleryItemPrimaryLink } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
+import type { ThumbnailGalleryItemPrimaryAction } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
 
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),
@@ -33,19 +33,23 @@ vi.mock("@/integrations/hydrus-api/queries/options", () => ({
   useThumbnailDimensions: () => ({ width: 200, height: 200 }),
 }));
 vi.mock("@/stores/gallery-settings-store", () => ({
-  useGalleryEnableContextMenu: () => false,
+  useGalleryEnableHoverZoom: () => true,
   useGalleryEntryDuration: () => 0,
   useGalleryHorizontalGap: () => 8,
   useGalleryHoverZoomDuration: () => 0,
   useGalleryImageBackground: () => "average",
 }));
+vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
+  useThumbnailPrimaryAction: () => ({ type: "open" }),
+  useThumbnailSecondaryAction: () => ({ type: "none" }),
+}));
 vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
   ThumbnailGalleryItemFrame: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
-  ThumbnailGalleryItemPrimaryLink: ({
+  ThumbnailGalleryItemPrimaryAction: ({
     fileLink,
-  }: ComponentProps<typeof ThumbnailGalleryItemPrimaryLink>) => (
+  }: ComponentProps<typeof ThumbnailGalleryItemPrimaryAction>) => (
     <a
       data-testid="file-link"
       data-route={fileLink.to}

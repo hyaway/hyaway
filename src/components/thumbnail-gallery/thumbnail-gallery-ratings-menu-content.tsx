@@ -148,9 +148,7 @@ function RatingMenuControls({
         value={typeof value === "boolean" ? value : null}
         serviceKey={serviceKey}
         starShape={service.star_shape}
-        onAdjust={(delta) =>
-          actions.setRating({ type: "adjust", serviceKey, delta }, fileId)
-        }
+        onChange={onChange}
         disabled={disabled}
         likeColors={getLikeColors(service)}
         dislikeColors={getDislikeColors(service)}
@@ -179,7 +177,9 @@ function RatingMenuControls({
   return (
     <IncDecRatingControl
       value={typeof value === "number" ? value : 0}
-      onChange={onChange}
+      onAdjust={(delta) =>
+        actions.setRating({ type: "adjust", serviceKey, delta }, fileId)
+      }
       disabled={disabled}
       service={service}
       buttonRender={menuButton}

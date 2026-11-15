@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -19,6 +19,7 @@ import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { LinkOptions } from "@tanstack/react-router";
 
 import {
   ContextMenuContent,
@@ -57,6 +58,8 @@ interface ThumbnailGalleryItemContextMenuProps {
   >;
   /** Hide review queue actions (useful when already in review context) */
   hideReviewActions?: boolean;
+  anchor?: Element;
+  fileLink?: LinkOptions;
 }
 
 export function ThumbnailGalleryItemContextMenu(
@@ -64,6 +67,7 @@ export function ThumbnailGalleryItemContextMenu(
 ) {
   return (
     <ContextMenuContent
+      anchor={props.anchor}
       className={
         "bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
       }
@@ -76,6 +80,7 @@ export function ThumbnailGalleryItemContextMenu(
 function ThumbnailGalleryItemContextMenuBody({
   item,
   hideReviewActions = false,
+  fileLink,
 }: ThumbnailGalleryItemContextMenuProps) {
   const navigate = useNavigate();
   const [ratingsOpen, setRatingsOpen] = useState(false);
@@ -297,7 +302,19 @@ function ThumbnailGalleryItemContextMenuBody({
                   <IconPhoto />
                   Open
                 </ContextMenuSubTrigger>
-                <ContextMenuSubContent>{actionItems}</ContextMenuSubContent>
+                <ContextMenuSubContent>
+                  {fileLink && (
+                    <ContextMenuItem
+                      render={
+                        <Link to={fileLink.to} params={fileLink.params} />
+                      }
+                    >
+                      <IconPhoto />
+                      Open file
+                    </ContextMenuItem>
+                  )}
+                  {actionItems}
+                </ContextMenuSubContent>
               </ContextMenuSub>
             ) : group.id === "ratings" ? (
               <ContextMenuSub open={ratingsOpen} onOpenChange={setRatingsOpen}>

@@ -3,6 +3,7 @@
 
 import * as React from "react";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 
 import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import { useGlobalTouchCount } from "@/lib/global-touch-count";
@@ -56,17 +57,26 @@ function ContextMenuTrigger({
   );
 }
 
+function ContextMenuButtonTrigger({
+  ...props
+}: React.ComponentProps<typeof MenuPrimitive.Trigger>) {
+  return (
+    <MenuPrimitive.Trigger data-slot="context-menu-button-trigger" {...props} />
+  );
+}
+
 function ContextMenuContent({
   className,
   align = "start",
   alignOffset = 4,
   side = "right",
   sideOffset = 0,
+  anchor,
   ...props
 }: ContextMenuPrimitive.Popup.Props &
   Pick<
     ContextMenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
+    "align" | "alignOffset" | "side" | "sideOffset" | "anchor"
   >) {
   return (
     <ContextMenuPrimitive.Portal>
@@ -76,6 +86,7 @@ function ContextMenuContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
+        anchor={anchor}
       >
         <ContextMenuPrimitive.Popup
           data-slot="context-menu-content"
@@ -275,6 +286,7 @@ function ContextMenuShortcut({
 export {
   ContextMenu,
   ContextMenuTrigger,
+  ContextMenuButtonTrigger,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuCheckboxItem,

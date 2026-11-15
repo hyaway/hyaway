@@ -16,9 +16,11 @@ import {
   CardHeader,
 } from "@/components/ui-primitives/card";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
+import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 
 export function ThumbnailGalleryDisplaySettingsCard() {
   const { reset } = useGallerySettingsActions();
+  const { reset: resetInteractions } = useThumbnailInteractionSettingsActions();
 
   return (
     <Card>
@@ -27,7 +29,12 @@ export function ThumbnailGalleryDisplaySettingsCard() {
           <SettingsCardTitle>
             {THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE}
           </SettingsCardTitle>
-          <SettingsResetButton onReset={reset} />
+          <SettingsResetButton
+            onReset={() => {
+              reset();
+              resetInteractions();
+            }}
+          />
         </div>
         <CardDescription>
           Configure how images are displayed in the gallery grid.
