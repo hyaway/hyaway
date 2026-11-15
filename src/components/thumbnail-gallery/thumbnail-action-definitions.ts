@@ -14,6 +14,7 @@ import {
   IconHeart,
   IconList,
   IconPhoto,
+  IconTag,
   IconTrash,
   IconTrashOff,
 } from "@tabler/icons-react";
@@ -30,6 +31,7 @@ export const THUMBNAIL_RUNTIME_FAMILIES = [
   "statistics",
   "review",
   "ratings",
+  "tags",
 ] as const;
 export type ThumbnailRuntimeFamily =
   (typeof THUMBNAIL_RUNTIME_FAMILIES)[number];
@@ -105,6 +107,22 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     presentation: "controls",
     family: "ratings",
     activation: "onServiceOpen",
+  },
+  rating: {
+    label: "Rating action",
+    buttonLabel: "Rating action",
+    icon: IconHeart,
+    presentation: "command",
+    family: "ratings",
+    activation: "binding",
+  },
+  tag: {
+    label: "Tag action",
+    buttonLabel: "Tag action",
+    icon: IconTag,
+    presentation: "command",
+    family: "tags",
+    activation: "binding",
   },
   openInNewTab: {
     label: "Open in new tab",

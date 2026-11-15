@@ -11,6 +11,31 @@ import { ServiceType } from "@/integrations/hydrus-api/models";
 export type RatingOperation =
   | { type: "set"; serviceKey: string; value: RatingValue }
   | { type: "adjust"; serviceKey: string; delta: 1 | -1 };
+export type RatingOperationDraft =
+  | { type: "set"; serviceKey?: string; value?: RatingValue }
+  | { type: "adjust"; serviceKey?: string; delta?: 1 | -1 };
+
+export function getConfiguredRatingOperation(
+  draft: RatingOperationDraft | undefined,
+): RatingOperation | { error: string } {
+  if (!draft?.serviceKey) return { error: "Choose a rating service." };
+  switch (draft.type) {
+    case "set":
+      if (draft.value === undefined) return { error: "Choose a rating value." };
+      return { type: "set", serviceKey: draft.serviceKey, value: draft.value };
+    case "adjust":
+      if (draft.delta !== 1 && draft.delta !== -1)
+        return { error: "Choose an increment or decrement." };
+      return {
+        type: "adjust",
+        serviceKey: draft.serviceKey,
+        delta: draft.delta,
+      };
+    default:
+      draft satisfies never;
+      throw new Error("Unhandled configured rating operation.");
+  }
+}
 export type RatingTarget = Pick<FileMetadata, "file_id" | "ratings">;
 export type RatingChange = {
   value: RatingValue;

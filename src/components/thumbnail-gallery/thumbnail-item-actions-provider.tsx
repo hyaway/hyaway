@@ -31,6 +31,7 @@ import {
 } from "@/hooks/use-file-actions";
 import { useThumbnailActionBindings } from "@/stores/thumbnail-interaction-settings-store";
 import { useFileRatingActions } from "@/hooks/use-file-rating-actions";
+import { useFileTagActions } from "@/hooks/use-file-tag-actions";
 
 interface ThumbnailItemActionsProviderProps {
   item: ThumbnailItemActionData;
@@ -128,6 +129,8 @@ function ThumbnailRuntimeProvider(props: RuntimeProviderProps) {
         return <ReviewRuntime {...props} />;
       case "ratings":
         return <RatingsRuntime {...props} />;
+      case "tags":
+        return <TagsRuntime {...props} />;
       default:
         family satisfies never;
         throw new Error("Unhandled thumbnail runtime family.");
@@ -182,6 +185,12 @@ function RatingsRuntime(props: RuntimeProviderProps) {
   const { readMetadata } = useThumbnailGalleryItemContext();
   const ratings = useFileRatingActions(readMetadata);
   return <RuntimeLayer {...props} value={{ ratings }} />;
+}
+
+function TagsRuntime(props: RuntimeProviderProps) {
+  const { readMetadata } = useThumbnailGalleryItemContext();
+  const tags = useFileTagActions(readMetadata);
+  return <RuntimeLayer {...props} value={{ tags }} />;
 }
 
 function ResolvedActionsProvider({

@@ -248,6 +248,24 @@ runtime rather than owning a separate execution path. A rating runtime already
 present in an enclosing provider is reused. The runtime still executes through
 `useFileRatingActions` and the existing React Query rating mutation.
 
+**Rating action** and **Tag action** are parameterized commands, distinct from
+the Ratings controls popup. Each binding stores one `operation`: ratings select
+a service and explicit value (Like, Dislike, Clear, or numerical value), or a
+counter adjustment; tags select a local domain and an Add/Remove storage tag.
+The same configuration works for primary/RMB activation, direct buttons, and
+overflow. Labels include the operation and selected service/domain.
+
+The command resolver accepts the complete action object, so two buttons in the
+same family can retain different values or tags. Incomplete configurations stay
+visible but disabled with an explanation. Missing/read-only services, permissions,
+invalid rating values, and pending requests also expose their reasons.
+Rating commands reuse `useFileRatingActions`; tag commands use
+`useFileTagActions` with the owning-gallery reader and existing tag mutation.
+Known unchanged tags do not dispatch; unknown storage state is not fabricated
+as empty. Tag caches update only after success, and mutation error feedback
+survives menu/runtime closure. Gallery actions never fetch individual detail
+metadata.
+
 Hover zoom remains independently configurable while thumbnail controls are shown.
 The interaction layer stays outside the scaled visual, so its buttons neither
 move nor enlarge with the thumbnail. The buttons stay in one row above the

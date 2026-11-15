@@ -24,6 +24,7 @@ import {
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({ hasPermission: () => true }),
 }));
+vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 
 beforeEach(() => {
   const actions = renderHook(useGallerySettingsActions).result.current;

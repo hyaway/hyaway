@@ -405,10 +405,10 @@ interface RatingActionEditorProps {
   validationMessage?: string;
   onServiceChange: (serviceKey: string) => void;
   onRatingActionChange: (action: LooseRatingSwipeAction | undefined) => void;
-  onRemove: () => void;
+  onRemove?: () => void;
 }
 
-function getEmptyRatingAction(
+export function getEmptyRatingAction(
   serviceKey: string,
   ratingServices: Array<[string, RatingServiceInfo]>,
 ): LooseRatingSwipeAction {
@@ -430,7 +430,7 @@ function getEmptyRatingAction(
   return keyProps;
 }
 
-function RatingActionEditor({
+export function RatingActionEditor({
   selectedServiceKey,
   ratingAction,
   ratingServices,
@@ -513,15 +513,17 @@ function RatingActionEditor({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0"
-          aria-label="Remove rating action"
-          onClick={onRemove}
-        >
-          <IconTrash className="size-4" />
-        </Button>
+        {onRemove && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0"
+            aria-label="Remove rating action"
+            onClick={onRemove}
+          >
+            <IconTrash className="size-4" />
+          </Button>
+        )}
       </div>
 
       {selectedService && (

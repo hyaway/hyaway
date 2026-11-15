@@ -10,7 +10,13 @@ import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
 import { ThumbnailActionRuntimeContext } from "./thumbnail-item-actions-context";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { FileAction } from "@/hooks/use-file-actions";
-import type { ThumbnailCommandType } from "@/stores/thumbnail-interaction-settings-store";
+import type {
+  ThumbnailCommandAction,
+  ThumbnailCommandType,
+  ThumbnailSimpleCommandType,
+} from "@/stores/thumbnail-interaction-settings-store";
+import { getConfiguredRatingOperation } from "@/lib/file-rating-operations";
+import { getConfiguredTagOperation } from "@/lib/file-tag-operations";
 import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
@@ -34,6 +40,7 @@ export type ThumbnailItemActionData = Pick<
   | "mime"
   | "file_viewing_statistics"
   | "ratings"
+  | "tags"
 >;
 
 export interface ThumbnailCommand extends FileAction {
@@ -239,7 +246,9 @@ export function useThumbnailItemActions(item: ThumbnailItemActionData) {
   const permanentlyDeleted = item.is_deleted && !item.is_trashed;
   const actionGroups: Array<{ id: string; actions: Array<ThumbnailCommand> }> =
     [];
-  const commands: Partial<Record<ThumbnailCommandType, ThumbnailCommand>> = {
+  const commands: Partial<
+    Record<ThumbnailSimpleCommandType, ThumbnailCommand>
+  > = {
     ...runtime.statistics,
     ...runtime.review?.commands,
   };
@@ -341,10 +350,60 @@ export function useThumbnailItemActions(item: ThumbnailItemActionData) {
   }
   return {
     actionGroups,
-    getCommand: (type: ThumbnailCommandType): ThumbnailCommand => {
-      const resolved = commands[type];
+    getCommand: (
+      input: ThumbnailCommandAction | ThumbnailSimpleCommandType,
+    ): ThumbnailCommand => {
+      const action = typeof input === "string" ? { type: input } : input;
+      if (action.type === "rating") {
+        if (!runtime.ratings)
+          throw new Error("Thumbnail rating runtime is not mounted.");
+        const operation = getConfiguredRatingOperation(action.operation);
+        if ("error" in operation)
+          return command("rating", () => {}, operation.error);
+        const error = runtime.ratings.getError(operation, item.file_id);
+        const label =
+          operation.type === "adjust"
+            ? operation.delta === 1
+              ? "Increment"
+              : "Decrement"
+            : operation.value === null
+              ? "Clear rating"
+              : operation.value === true
+                ? "Like"
+                : operation.value === false
+                  ? "Dislike"
+                  : `Set rating to ${operation.value}`;
+        const ratings = runtime.ratings;
+        return {
+          ...command(
+            "rating",
+            () => ratings.setRating(operation, item.file_id),
+            error,
+          ),
+          label: `${label} · ${ratings.getServiceName(operation.serviceKey) ?? operation.serviceKey}`,
+        };
+      }
+      if (action.type === "tag") {
+        if (!runtime.tags)
+          throw new Error("Thumbnail tag runtime is not mounted.");
+        const operation = getConfiguredTagOperation(action.operation);
+        if ("error" in operation)
+          return command("tag", () => {}, operation.error);
+        const tags = runtime.tags;
+        return {
+          ...command(
+            "tag",
+            () => tags.updateTag(operation, item.file_id),
+            tags.getError(operation, item.file_id),
+          ),
+          label: `${operation.type === "add" ? "Add" : "Remove"} tag: ${operation.tag} · ${tags.getServiceName(operation.serviceKey) ?? operation.serviceKey}`,
+        };
+      }
+      const resolved = commands[action.type];
       if (!resolved)
-        throw new Error(`Thumbnail command runtime is not mounted: ${type}`);
+        throw new Error(
+          `Thumbnail command runtime is not mounted: ${action.type}`,
+        );
       return resolved;
     },
     queueRemaining: runtime.review?.queueRemaining ?? 0,

@@ -69,6 +69,15 @@ controls lazy.
 Ratings uses the same activation/family structure as commands: its service
 controls activate the ratings family only on service open. Configuration still
 stores the action's `{ type }`, not runtime or presentation metadata.
+
+Parameterized **Rating action** and **Tag action** choices add an `operation`
+to the saved action. Incomplete service/value/tag drafts are retained for editing
+but cannot execute. Edited tag text remains local to the editor until storage-tag
+cleaning succeeds; a failed validation cannot leave an executable raw tag.
+Single-operation editors reuse Review's service/value
+controls and storage-tag autocomplete/cleaning without Review bindings, bundles,
+or history semantics. Fixed primary/RMB entries and optional buttons share these
+editors. Selecting a rating service does not implicitly select Clear.
 Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason. The gallery and interaction persistence
 versions do not change when adding action choices.

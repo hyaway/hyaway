@@ -1,0 +1,237 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+
+import { useState } from "react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  ThumbnailRatingActionEditor,
+  ThumbnailTagActionEditor,
+} from "./thumbnail-action-configuration-editor";
+import type {
+  ThumbnailRatingAction,
+  ThumbnailTagAction,
+} from "@/stores/thumbnail-interaction-settings-store";
+import type * as ServicesQueries from "@/integrations/hydrus-api/queries/services";
+import { ServiceType } from "@/integrations/hydrus-api/models";
+
+const mocks = vi.hoisted(() => ({
+  clean: vi.fn(),
+  readOnly: new Set<string>(),
+}));
+vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
+  usePermissions: () => ({ isFetched: true, hasPermission: () => true }),
+}));
+vi.mock("@/stores/ratings-settings-store", () => ({
+  useReadOnlyRatingServiceKeys: () => mocks.readOnly,
+}));
+vi.mock("@/integrations/hydrus-api/queries/service-rating-svg", () => ({
+  useServiceRatingSvgQuery: () => ({ data: undefined }),
+  usePrefetchServiceRatingSvgs: () => vi.fn(),
+}));
+vi.mock("@/integrations/hydrus-api/queries/services", async (original) => {
+  const actual = await original<typeof ServicesQueries>();
+  return {
+    ...actual,
+    useGetServicesQuery: () => ({
+      data: {
+        services: {
+          likes: {
+            name: "Favourites",
+            type: ServiceType.RATING_LIKE,
+            type_pretty: "like",
+            star_shape: "heart",
+          },
+          stars: {
+            name: "Quality",
+            type: ServiceType.RATING_NUMERICAL,
+            type_pretty: "numerical",
+            star_shape: "fat star",
+            min_stars: 0,
+            max_stars: 5,
+          },
+          counter: {
+            name: "Count",
+            type: ServiceType.RATING_INC_DEC,
+            type_pretty: "counter",
+            star_shape: "incDecServiceIcon",
+          },
+          tags: {
+            name: "My tags",
+            type: ServiceType.LOCAL_TAG_DOMAIN,
+            type_pretty: "tags",
+          },
+        },
+      },
+      isLoading: false,
+      isError: false,
+    }),
+    useLocalTagServices: () => ({
+      localTagServices: [["tags", { name: "My tags" }]],
+      localTagServicesByKey: new Map([["tags", { name: "My tags" }]]),
+      isError: false,
+    }),
+  };
+});
+vi.mock("@/integrations/hydrus-api/queries/tags", () => ({
+  useCleanTagsMutation: () => ({ mutateAsync: mocks.clean, isPending: false }),
+}));
+vi.mock("@/components/tag/tag-autocomplete-input", () => ({
+  TagAutocompleteInput: ({
+    value,
+    onChange,
+    onSubmit,
+    ariaLabel,
+  }: {
+    value: string;
+    onChange: (value: string) => void;
+    onSubmit: (value: string) => Promise<void>;
+    ariaLabel: string;
+  }) => (
+    <input
+      aria-label={ariaLabel}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") void onSubmit(value);
+      }}
+    />
+  ),
+}));
+vi.mock("@/components/tag/tag-badge", () => ({
+  TagBadgeFromString: ({ displayTag }: { displayTag: string }) => (
+    <span>{displayTag}</span>
+  ),
+}));
+
+beforeEach(() => {
+  mocks.readOnly.clear();
+  mocks.clean.mockResolvedValue({ tags: ["reviewed"] });
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+function RatingHarness({
+  initial = { type: "rating" },
+}: {
+  initial?: ThumbnailRatingAction;
+}) {
+  const [action, setAction] = useState(initial);
+  return (
+    <>
+      <ThumbnailRatingActionEditor action={action} onChange={setAction} />
+      <output>{JSON.stringify(action)}</output>
+    </>
+  );
+}
+function TagHarness() {
+  const [action, setAction] = useState<ThumbnailTagAction>({ type: "tag" });
+  return (
+    <>
+      <ThumbnailTagActionEditor action={action} onChange={setAction} />
+      <output>{JSON.stringify(action)}</output>
+    </>
+  );
+}
+function saved() {
+  return JSON.parse(screen.getByRole("status").textContent);
+}
+
+test("selects a rating service without implicitly creating Clear, then configures Like", async () => {
+  render(<RatingHarness />);
+  expect(
+    screen.queryByRole("button", { name: "Remove rating action" }),
+  ).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Select rating service..." }),
+  );
+  fireEvent.click(
+    await screen.findByRole("menuitemradio", { name: "Favourites" }),
+  );
+  expect(saved()).toEqual({
+    type: "rating",
+    operation: { type: "set", serviceKey: "likes" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Like" }));
+  expect(saved()).toEqual({
+    type: "rating",
+    operation: { type: "set", serviceKey: "likes", value: true },
+  });
+});
+
+test("numerical values and explicit Clear preserve zero and null", () => {
+  render(
+    <RatingHarness
+      initial={{
+        type: "rating",
+        operation: { type: "set", serviceKey: "stars" },
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Set rating to 0 of 5" }));
+  expect(saved().operation.value).toBe(0);
+  fireEvent.click(screen.getByRole("button", { name: "Clear rating" }));
+  expect(saved().operation.value).toBeNull();
+});
+
+test("counter configuration stores a delta rather than a calculated rating", () => {
+  render(
+    <RatingHarness
+      initial={{
+        type: "rating",
+        operation: { type: "adjust", serviceKey: "counter" },
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Decrement" }));
+  expect(saved()).toEqual({
+    type: "rating",
+    operation: { type: "adjust", serviceKey: "counter", delta: -1 },
+  });
+});
+
+test("tag configuration uses a chosen local domain and cleans the committed storage tag", async () => {
+  render(<TagHarness />);
+  fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select tag domain..." }));
+  fireEvent.click(
+    await screen.findByRole("menuitemradio", { name: "My tags" }),
+  );
+  const input = screen.getByRole("textbox", { name: "Tag action tag" });
+  fireEvent.change(input, { target: { value: " Reviewed " } });
+  expect(saved().operation.tag).toBeUndefined();
+  fireEvent.keyDown(input, { key: "Enter" });
+  await waitFor(() =>
+    expect(saved()).toEqual({
+      type: "tag",
+      operation: { type: "add", serviceKey: "tags", tag: "reviewed" },
+    }),
+  );
+  expect(mocks.clean).toHaveBeenCalledExactlyOnceWith(["Reviewed"]);
+});
+
+test("failed tag cleaning keeps the text editable without creating an executable operation", async () => {
+  mocks.clean.mockRejectedValueOnce(new Error("Cleaning failed"));
+  render(<TagHarness />);
+  fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
+  fireEvent.click(screen.getByRole("button", { name: "Select tag domain..." }));
+  fireEvent.click(
+    await screen.findByRole("menuitemradio", { name: "My tags" }),
+  );
+  const input = screen.getByRole("textbox", { name: "Tag action tag" });
+  fireEvent.change(input, { target: { value: "Reviewed" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(await screen.findByText("Cleaning failed")).toBeTruthy();
+  expect(input.getAttribute("value")).toBe("Reviewed");
+  expect(saved().operation.tag).toBeUndefined();
+});

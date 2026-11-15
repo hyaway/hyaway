@@ -102,5 +102,10 @@ export function useFileRatingActions(
     },
     [prepare, mutate],
   );
-  return { setRating, isPending, getError };
+  return {
+    setRating,
+    isPending,
+    getError,
+    getServiceName: (key: string) => services?.services[key]?.name,
+  };
 }

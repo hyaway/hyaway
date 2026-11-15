@@ -3,6 +3,7 @@
 
 import { useMemo } from "react";
 import { IconMinus, IconPlus, IconTag, IconTrash } from "@tabler/icons-react";
+import { toast } from "sonner";
 import { SwipeActionWarning } from "./swipe-action-warning";
 import type { LocalTagServiceInfo } from "@/integrations/hydrus-api/models";
 import type {
@@ -75,10 +76,10 @@ interface TagActionEditorProps {
   onCommit: (
     draft: TagActionDraft,
   ) => string | undefined | Promise<string | undefined>;
-  onRemove: () => void;
+  onRemove?: () => void;
 }
 
-function TagActionEditor({
+export function TagActionEditor({
   draft,
   localTagServices,
   disabled,
@@ -123,7 +124,20 @@ function TagActionEditor({
       return;
     }
 
-    const result = await cleanTagsMutation.mutateAsync([trimmed]);
+    let result: Awaited<ReturnType<typeof cleanTagsMutation.mutateAsync>>;
+    try {
+      result = await cleanTagsMutation.mutateAsync([trimmed]);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Could not validate tag.";
+      toast.error("Could not validate tag", { description: message });
+      onDraftChange({
+        ...draft,
+        tag: trimmed,
+        validationMessage: message,
+      });
+      return;
+    }
     const cleanedTag = result.tags[0]?.trim();
     if (!cleanedTag) {
       onDraftChange({
@@ -211,15 +225,17 @@ function TagActionEditor({
           </DropdownMenu>
         </div>
 
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="shrink-0"
-          aria-label="Remove tag action"
-          onClick={onRemove}
-        >
-          <IconTrash className="size-4" />
-        </Button>
+        {onRemove && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="shrink-0"
+            aria-label="Remove tag action"
+            onClick={onRemove}
+          >
+            <IconTrash className="size-4" />
+          </Button>
+        )}
       </div>
 
       {draft.serviceKey && (

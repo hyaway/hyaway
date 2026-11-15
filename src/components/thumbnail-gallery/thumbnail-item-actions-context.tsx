@@ -3,6 +3,7 @@
 
 import { createContext, use } from "react";
 import type { useFileRatingActions } from "@/hooks/use-file-rating-actions";
+import type { useFileTagActions } from "@/hooks/use-file-tag-actions";
 import type {
   ThumbnailItemActions,
   ThumbnailReviewActions,
@@ -21,6 +22,7 @@ export interface ThumbnailActionRuntime {
   statistics?: ThumbnailStatisticsActions;
   review?: ThumbnailReviewActions;
   ratings?: ReturnType<typeof useFileRatingActions>;
+  tags?: ReturnType<typeof useFileTagActions>;
 }
 
 export const ThumbnailActionRuntimeContext =

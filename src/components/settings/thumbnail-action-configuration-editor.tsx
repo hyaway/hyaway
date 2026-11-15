@@ -1,0 +1,223 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+
+import { useState } from "react";
+import {
+  RatingActionEditor,
+  getEmptyRatingAction,
+} from "./swipe-bindings/swipe-rating-actions-editor";
+import { TagActionEditor } from "./swipe-bindings/swipe-tag-actions-editor";
+import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
+import type { LooseRatingSwipeAction } from "@/stores/review-settings-store";
+import type { RatingOperationDraft } from "@/lib/file-rating-operations";
+import type {
+  ThumbnailRatingAction,
+  ThumbnailTagAction,
+} from "@/stores/thumbnail-interaction-settings-store";
+import {
+  Permission,
+  isLikeRatingService,
+} from "@/integrations/hydrus-api/models";
+import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
+import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
+import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
+import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
+import {
+  getConfiguredRatingOperation,
+  isValidRatingValue,
+} from "@/lib/file-rating-operations";
+import { getConfiguredTagOperation } from "@/lib/file-tag-operations";
+
+const NO_USED_SERVICES = new Set<string>();
+
+function toRatingDraft(
+  operation: RatingOperationDraft | undefined,
+  service: RatingServiceInfo | undefined,
+): LooseRatingSwipeAction {
+  if (!operation) return {};
+  if (operation.type === "adjust")
+    return {
+      type: "incDecDelta",
+      serviceKey: operation.serviceKey,
+      delta: operation.delta,
+    };
+  if (service && isLikeRatingService(service))
+    return {
+      type: "setLike",
+      serviceKey: operation.serviceKey,
+      value:
+        typeof operation.value === "boolean" || operation.value === null
+          ? operation.value
+          : undefined,
+    };
+  return {
+    type: "setNumerical",
+    serviceKey: operation.serviceKey,
+    value:
+      typeof operation.value === "number" || operation.value === null
+        ? operation.value
+        : undefined,
+  };
+}
+
+function fromRatingDraft(
+  draft: LooseRatingSwipeAction | undefined,
+): RatingOperationDraft | undefined {
+  switch (draft?.type) {
+    case "setLike":
+    case "setNumerical":
+      return { type: "set", serviceKey: draft.serviceKey, value: draft.value };
+    case "incDecDelta":
+      return {
+        type: "adjust",
+        serviceKey: draft.serviceKey,
+        delta: draft.delta,
+      };
+    case undefined:
+      return undefined;
+    default:
+      draft satisfies never;
+      throw new Error("Unhandled rating configuration.");
+  }
+}
+
+export function ThumbnailRatingActionEditor({
+  action,
+  onChange,
+}: {
+  action: ThumbnailRatingAction;
+  onChange: (action: ThumbnailRatingAction) => void;
+}) {
+  const services = useRatingServices();
+  const readOnly = useReadOnlyRatingServiceKeys();
+  const { hasPermission, isFetched } = usePermissions();
+  const canEdit = isFetched && hasPermission(Permission.EDIT_FILE_RATINGS);
+  const selectedKey = action.operation?.serviceKey ?? "";
+  const service = services.ratingServicesByKey.get(selectedKey);
+  const operation = getConfiguredRatingOperation(action.operation);
+  const validationMessage = services.isError
+    ? "Could not load rating services."
+    : !canEdit
+      ? "No permission to edit file ratings."
+      : selectedKey && !service
+        ? "The selected rating service is unavailable."
+        : readOnly.has(selectedKey)
+          ? "The selected rating service is read-only."
+          : "error" in operation
+            ? operation.error
+            : operation.type === "set" &&
+                service &&
+                !isValidRatingValue(service, operation.value)
+              ? "The requested rating is not valid for this service."
+              : undefined;
+  return (
+    <RatingActionEditor
+      selectedServiceKey={selectedKey}
+      ratingAction={toRatingDraft(action.operation, service)}
+      ratingServices={services.ratingServices}
+      readOnlyServiceKeys={readOnly}
+      usedServiceKeys={NO_USED_SERVICES}
+      disabled={!canEdit}
+      validationMessage={validationMessage}
+      onServiceChange={(serviceKey) =>
+        onChange({
+          type: "rating",
+          operation: fromRatingDraft(
+            getEmptyRatingAction(serviceKey, services.ratingServices),
+          ),
+        })
+      }
+      onRatingActionChange={(draft) =>
+        onChange({
+          type: "rating",
+          operation:
+            fromRatingDraft(draft) ??
+            (selectedKey
+              ? fromRatingDraft(
+                  getEmptyRatingAction(selectedKey, services.ratingServices),
+                )
+              : undefined),
+        })
+      }
+    />
+  );
+}
+
+export function ThumbnailTagActionEditor({
+  action,
+  onChange,
+}: {
+  action: ThumbnailTagAction;
+  onChange: (action: ThumbnailTagAction) => void;
+}) {
+  const services = useLocalTagServices();
+  const { hasPermission, isFetched } = usePermissions();
+  const canEdit = isFetched && hasPermission(Permission.EDIT_FILE_TAGS);
+  const [storedOperation, setStoredOperation] = useState(action.operation);
+  const [draft, setDraft] = useState<
+    NonNullable<ThumbnailTagAction["operation"]> & {
+      validationMessage?: string;
+    }
+  >(action.operation ?? {});
+  if (storedOperation !== action.operation) {
+    setStoredOperation(action.operation);
+    setDraft(action.operation ?? {});
+  }
+  const validate = (
+    candidate: NonNullable<ThumbnailTagAction["operation"]>,
+  ) => {
+    const operation = getConfiguredTagOperation(candidate);
+    if ("error" in operation) return operation.error;
+    return services.localTagServicesByKey.has(operation.serviceKey)
+      ? undefined
+      : "The selected local tag domain is unavailable.";
+  };
+  return (
+    <TagActionEditor
+      draft={{
+        ...draft,
+        validationMessage: services.isError
+          ? "Could not load local tag domains."
+          : !canEdit
+            ? "No permission to edit file tags."
+            : (draft.validationMessage ?? validate(draft)),
+      }}
+      localTagServices={services.localTagServices}
+      disabled={!canEdit}
+      validateDraft={validate}
+      onDraftChange={(nextDraft) => {
+        setDraft(nextDraft);
+        const operation = {
+          type: nextDraft.type,
+          serviceKey: nextDraft.serviceKey,
+          tag:
+            nextDraft.tag === action.operation?.tag &&
+            !nextDraft.validationMessage
+              ? nextDraft.tag
+              : undefined,
+        };
+        setStoredOperation(operation);
+        onChange({
+          type: "tag",
+          operation,
+        });
+      }}
+      onCommit={(committedDraft) => {
+        const error = validate(committedDraft);
+        if (error) return error;
+        const operation = {
+          type: committedDraft.type,
+          serviceKey: committedDraft.serviceKey,
+          tag: committedDraft.tag,
+        };
+        setDraft(operation);
+        setStoredOperation(operation);
+        onChange({
+          type: "tag",
+          operation,
+        });
+        return undefined;
+      }}
+    />
+  );
+}

@@ -14,6 +14,10 @@ import {
   SliderField,
   SwitchField,
 } from "./setting-fields";
+import {
+  ThumbnailRatingActionEditor,
+  ThumbnailTagActionEditor,
+} from "./thumbnail-action-configuration-editor";
 import type { Icon } from "@tabler/icons-react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import type { GalleryImageLoadMode } from "@/stores/gallery-settings-store";
@@ -434,6 +438,18 @@ export function ThumbnailGalleryDisplaySettings({
                   }
                   onChange={(action) => setAction(binding.id, action)}
                 />
+                {binding.action.type === "rating" && (
+                  <ThumbnailRatingActionEditor
+                    action={binding.action}
+                    onChange={(action) => setAction(binding.id, action)}
+                  />
+                )}
+                {binding.action.type === "tag" && (
+                  <ThumbnailTagActionEditor
+                    action={binding.action}
+                    onChange={(action) => setAction(binding.id, action)}
+                  />
+                )}
               </div>
               {binding.trigger === "button" && (
                 <Button

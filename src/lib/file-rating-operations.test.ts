@@ -2,7 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { expect, test } from "vitest";
-import { getRatingChange, isValidRatingValue } from "./file-rating-operations";
+import {
+  getConfiguredRatingOperation,
+  getRatingChange,
+  isValidRatingValue,
+} from "./file-rating-operations";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 
@@ -28,6 +32,35 @@ const services = {
     star_shape: "incDecServiceIcon",
   },
 } satisfies Record<string, RatingServiceInfo>;
+
+test.each([false, null, 0])(
+  "configured ratings preserve the explicit value %j",
+  (value) => {
+    expect(
+      getConfiguredRatingOperation({
+        type: "set",
+        serviceKey: "service",
+        value,
+      }),
+    ).toEqual({
+      type: "set",
+      serviceKey: "service",
+      value,
+    });
+  },
+);
+
+test("incomplete rating configuration cannot become a Clear or default increment", () => {
+  expect(getConfiguredRatingOperation(undefined)).toEqual({
+    error: "Choose a rating service.",
+  });
+  expect(
+    getConfiguredRatingOperation({ type: "set", serviceKey: "service" }),
+  ).toEqual({ error: "Choose a rating value." });
+  expect(
+    getConfiguredRatingOperation({ type: "adjust", serviceKey: "service" }),
+  ).toEqual({ error: "Choose an increment or decrement." });
+});
 
 test("absolute Like preserves unknown prior state rather than inventing Clear for Undo", () => {
   expect(

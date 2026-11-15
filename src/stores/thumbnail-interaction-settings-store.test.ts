@@ -251,3 +251,31 @@ test("persists new command choices without migrating or changing the gallery sto
     renderHook(restored.useThumbnailActionButtons).result.current[0].action,
   ).toEqual({ type: "ratings" });
 });
+
+test("persists configured operations independently without changing binding identities", async () => {
+  const store = await import("./thumbnail-interaction-settings-store");
+  const actions = renderHook(store.useThumbnailInteractionSettingsActions)
+    .result.current;
+  act(() => {
+    actions.setAction("primary", {
+      type: "rating",
+      operation: { type: "set", serviceKey: "likes", value: false },
+    });
+    actions.setAction("secondary", {
+      type: "tag",
+      operation: { type: "remove", serviceKey: "tags", tag: "reviewed" },
+    });
+    actions.addAction({
+      type: "rating",
+      operation: { type: "adjust", serviceKey: "count", delta: -1 },
+    });
+  });
+  const saved = renderHook(store.useThumbnailActionBindings).result.current;
+  expect(JSON.parse(localStorage.getItem(key) ?? "{}").version).toBe(0);
+  cleanup();
+  vi.resetModules();
+  const restored = await import("./thumbnail-interaction-settings-store");
+  expect(
+    renderHook(restored.useThumbnailActionBindings).result.current,
+  ).toEqual(saved);
+});

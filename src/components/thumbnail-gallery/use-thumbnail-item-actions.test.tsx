@@ -49,6 +49,9 @@ const mocks = vi.hoisted(() => ({
   queryClient: { isMutating: vi.fn(() => 0) },
   readMetadata: vi.fn(),
   warning: vi.fn(),
+  setRating: vi.fn(),
+  updateTag: vi.fn(),
+  presetError: undefined as string | undefined,
 }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),
@@ -77,6 +80,22 @@ vi.mock("@tanstack/react-query", async (original) => ({
 }));
 vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/hooks/use-file-rating-actions", () => ({
+  useFileRatingActions: () => ({
+    setRating: mocks.setRating,
+    getError: () => mocks.presetError,
+    isPending: () => false,
+    getServiceName: () => "Favourites",
+  }),
+}));
+vi.mock("@/hooks/use-file-tag-actions", () => ({
+  useFileTagActions: () => ({
+    updateTag: mocks.updateTag,
+    getError: () => mocks.presetError,
+    isPending: () => false,
+    getServiceName: () => "My tags",
+  }),
+}));
 vi.mock("sonner", () => ({ toast: { warning: mocks.warning } }));
 vi.mock("@/hooks/use-file-actions", () => ({
   useBoundFileManagementActions: () => mocks.managementActions(),
@@ -199,6 +218,7 @@ beforeEach(() => {
   mocks.queueRemaining = 3;
   mocks.canEditTimes = true;
   mocks.hasSource = true;
+  mocks.presetError = undefined;
   mocks.readMetadata.mockReturnValue(item);
   const boundAction = (id: string): FileAction => ({
     id: `bound-${id}`,
@@ -506,4 +526,142 @@ test("management commands use explicit operations without inspecting menu IDs or
     ["delete"],
     ["undelete"],
   ]);
+});
+
+test.each(["primary", "secondary", "button", "overflow"] as const)(
+  "configured rating and tag operations retain their parameters through %s activation",
+  async (trigger) => {
+    const rating: ThumbnailAction = {
+      type: "rating",
+      operation: { type: "set", serviceKey: "likes", value: true },
+    };
+    const tag: ThumbnailAction = {
+      type: "tag",
+      operation: { type: "remove", serviceKey: "tags", tag: "reviewed" },
+    };
+    for (const action of [rating, tag]) {
+      cleanup();
+      const setters = renderHook(useThumbnailInteractionSettingsActions).result
+        .current;
+      act(() => setters.reset());
+      if (trigger !== "overflow") {
+        renderConfigured(
+          trigger === "primary" ? action : { type: "open" },
+          trigger === "secondary" ? action : { type: "none" },
+          trigger === "button" ? action : undefined,
+        );
+      } else {
+        act(() => setters.addAction(action));
+        render(
+          <ThumbnailItemActionsProvider item={item}>
+            <ThumbnailGalleryItemPrimaryAction
+              fileLink={fileLink}
+              width={52}
+              itemIndex={0}
+              tabIndex={0}
+              aria-label="File 42"
+              secondaryAction={{ type: "none" }}
+              buttons={[
+                { id: "open", trigger: "button", action: { type: "open" } },
+                { id: "configured", trigger: "button", action },
+              ]}
+            />
+          </ThumbnailItemActionsProvider>,
+        );
+      }
+      if (trigger === "primary")
+        fireEvent.click(screen.getByRole("button", { name: "File 42" }));
+      else if (trigger === "secondary")
+        fireEvent.contextMenu(screen.getByRole("link", { name: "File 42" }));
+      else if (trigger === "button")
+        fireEvent.click(
+          screen.getByRole("button", {
+            name: /Like · Favourites for File 42|Remove tag: reviewed · My tags for File 42/,
+          }),
+        );
+      else {
+        fireEvent.click(
+          screen.getByRole("button", { name: "More actions for File 42" }),
+        );
+        fireEvent.click(
+          await screen.findByRole("menuitem", {
+            name: /Like · Favourites|Remove tag: reviewed · My tags/,
+          }),
+        );
+      }
+    }
+    expect(mocks.setRating).toHaveBeenCalledExactlyOnceWith(
+      { type: "set", serviceKey: "likes", value: true },
+      42,
+    );
+    expect(mocks.updateTag).toHaveBeenCalledExactlyOnceWith(
+      { type: "remove", serviceKey: "tags", tag: "reviewed" },
+      42,
+    );
+  },
+);
+
+test("incomplete and unavailable configured actions explain why they cannot execute", () => {
+  renderConfigured(
+    { type: "rating", operation: { type: "set", serviceKey: "likes" } },
+    { type: "none" },
+  );
+  const button = screen.getByRole("button", { name: "File 42" });
+  expect(button.getAttribute("aria-description")).toBe(
+    "Choose a rating value.",
+  );
+  fireEvent.click(button);
+  expect(mocks.setRating).not.toHaveBeenCalled();
+  cleanup();
+  mocks.presetError = "The selected local tag domain is unavailable.";
+  renderConfigured(
+    {
+      type: "tag",
+      operation: { type: "add", serviceKey: "missing", tag: "reviewed" },
+    },
+    { type: "none" },
+  );
+  fireEvent.click(screen.getByRole("button", { name: "File 42" }));
+  expect(mocks.warning).toHaveBeenLastCalledWith(mocks.presetError);
+  expect(mocks.updateTag).not.toHaveBeenCalled();
+});
+
+test("different rating buttons retain independent values in one shared family", () => {
+  const actions = renderHook(useThumbnailInteractionSettingsActions).result
+    .current;
+  const like: ThumbnailAction = {
+    type: "rating",
+    operation: { type: "set", serviceKey: "likes", value: true },
+  };
+  const dislike: ThumbnailAction = {
+    type: "rating",
+    operation: { type: "set", serviceKey: "likes", value: false },
+  };
+  act(() => {
+    actions.addAction(like);
+    actions.addAction(dislike);
+  });
+  render(
+    <ThumbnailItemActionsProvider item={item}>
+      <ThumbnailGalleryItemPrimaryAction
+        fileLink={fileLink}
+        width={200}
+        itemIndex={0}
+        tabIndex={0}
+        aria-label="File 42"
+        secondaryAction={{ type: "none" }}
+        buttons={[
+          { id: "like", trigger: "button", action: like },
+          { id: "dislike", trigger: "button", action: dislike },
+        ]}
+      />
+    </ThumbnailItemActionsProvider>,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Dislike · Favourites for File 42" }),
+  );
+  expect(mocks.setRating).toHaveBeenCalledExactlyOnceWith(
+    { type: "set", serviceKey: "likes", value: false },
+    42,
+  );
 });

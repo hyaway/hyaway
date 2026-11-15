@@ -446,7 +446,7 @@ function getThumbnailCommand(
 ) {
   if (!commands)
     throw new Error("Thumbnail command requires an item action provider");
-  return commands.getCommand(action.type);
+  return commands.getCommand(action);
 }
 
 type ThumbnailGalleryItemHoverZoom = "surface" | "image";

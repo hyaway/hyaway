@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => {
     scratchpad: vi.fn(),
     opening: vi.fn(),
     ratings: vi.fn(),
+    tags: vi.fn(),
   };
 });
 
@@ -73,6 +74,22 @@ test("the Ratings definition mounts a shared runtime only at service-open activa
   view.unmount();
 });
 
+test.each(["rating", "tag"] as const)(
+  "configured %s actions mount only their mutation family while tiles are visible",
+  (type) => {
+    mocks.action = { type };
+    const view = setup(25);
+    expect(view.subscriptions()).toBe(25);
+    expect(mocks.ratings.mock.calls.length).toBe(type === "rating" ? 25 : 0);
+    expect(mocks.tags.mock.calls.length).toBe(type === "tag" ? 25 : 0);
+    expect(mocks.clearViews).not.toHaveBeenCalled();
+    expect(mocks.scratchpad).not.toHaveBeenCalled();
+    expect(mocks.opening).not.toHaveBeenCalled();
+    view.unmount();
+    expect(view.subscriptions()).toBe(0);
+  },
+);
+
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
   useThumbnailActionBindings: () => [
@@ -82,6 +99,16 @@ vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
 }));
 vi.mock("@/integrations/hydrus-api/queries/services", () => ({
   useGetServicesQuery: () => ({ data: { services: {} } }),
+  useLocalTagServices: () => ({ localTagServicesByKey: new Map() }),
+}));
+vi.mock("@/integrations/hydrus-api/queries/tags", () => ({
+  useUpdateFileTagsMutation: () => {
+    mocks.tags();
+    return useMutation({
+      mutationKey: ["updateFileTags"],
+      mutationFn: vi.fn(),
+    });
+  },
 }));
 vi.mock("@/stores/ratings-settings-store", () => ({
   useReadOnlyRatingServiceKeys: () => new Set<string>(),

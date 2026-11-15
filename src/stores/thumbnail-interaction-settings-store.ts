@@ -5,9 +5,11 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/shallow";
 import { generateID } from "@react-querybuilder/core";
+import type { RatingOperationDraft } from "@/lib/file-rating-operations";
+import type { TagOperationDraft } from "@/lib/file-tag-operations";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 
-export type ThumbnailCommandType =
+export type ThumbnailSimpleCommandType =
   | "openInNewTab"
   | "download"
   | "openOriginal"
@@ -22,11 +24,21 @@ export type ThumbnailCommandType =
   | "hideFromView"
   | "clearViews"
   | "clearViewtime";
+export type ThumbnailCommandType =
+  ThumbnailSimpleCommandType | "rating" | "tag";
 
 export type ThumbnailUnassignedAction = { type: "none" };
 export type ThumbnailNavigationAction = { type: "open" };
 export type ThumbnailPopupAction = { type: "contextMenu" | "ratings" };
-export type ThumbnailCommandAction = { type: ThumbnailCommandType };
+export type ThumbnailRatingAction = {
+  type: "rating";
+  operation?: RatingOperationDraft;
+};
+export type ThumbnailTagAction = { type: "tag"; operation?: TagOperationDraft };
+export type ThumbnailCommandAction =
+  | { type: ThumbnailSimpleCommandType }
+  | ThumbnailRatingAction
+  | ThumbnailTagAction;
 
 export type ThumbnailAction =
   | ThumbnailUnassignedAction
