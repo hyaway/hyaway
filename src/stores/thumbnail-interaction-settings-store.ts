@@ -63,9 +63,7 @@ export interface ThumbnailInteractionProfile {
 export const DEFAULT_THUMBNAIL_INTERACTION_PROFILE_ID = "default";
 const STORAGE_KEY = "hyaway-thumbnail-interaction-settings";
 
-function createDefaultProfileState(
-  secondaryAction: ThumbnailAction = { type: "contextMenu" },
-) {
+function createDefaultProfileState() {
   const id = DEFAULT_THUMBNAIL_INTERACTION_PROFILE_ID;
   return {
     activeProfileId: id,
@@ -76,43 +74,17 @@ function createDefaultProfileState(
         bindings: {
           actions: [
             { id: "primary", trigger: "primary", action: { type: "open" } },
-            { id: "secondary", trigger: "secondary", action: secondaryAction },
+            {
+              id: "secondary",
+              trigger: "secondary",
+              action: { type: "contextMenu" },
+            },
           ],
         } satisfies ThumbnailInteractionBindings,
       },
     },
   };
 }
-
-function migrateLegacyContextMenuPreference() {
-  if (
-    typeof localStorage === "undefined" ||
-    localStorage.getItem(STORAGE_KEY)
-  ) {
-    return;
-  }
-  const raw = localStorage.getItem("hyaway-gallery-settings");
-  if (!raw) return;
-  const { state } = JSON.parse(raw) as {
-    state?: { enableContextMenu?: boolean };
-  };
-  if (typeof state?.enableContextMenu !== "boolean") return;
-
-  // Copy the committed preference without rewriting gallery settings.
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
-      version: 0,
-      state: {
-        ...createDefaultProfileState({
-          type: state.enableContextMenu ? "contextMenu" : "none",
-        }),
-      },
-    }),
-  );
-}
-
-migrateLegacyContextMenuPreference();
 
 interface ThumbnailInteractionSettingsState {
   activeProfileId: string;

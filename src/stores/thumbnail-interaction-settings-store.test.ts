@@ -49,7 +49,7 @@ test("starts and resets on one Default profile while keeping runtime actions out
   });
 });
 
-test("preserves the committed right-click preference and starts action bindings at their defaults", async () => {
+test("initializes its own defaults without reading or copying gallery preferences", async () => {
   localStorage.setItem(
     "hyaway-gallery-settings",
     JSON.stringify({
@@ -57,28 +57,20 @@ test("preserves the committed right-click preference and starts action bindings 
       state: { enableContextMenu: false },
     }),
   );
+  const read = vi.spyOn(Storage.prototype, "getItem");
+  const write = vi.spyOn(Storage.prototype, "setItem");
   const store = await import("./thumbnail-interaction-settings-store");
   expect(
     renderHook(store.useActiveThumbnailInteractionProfile).result.current
       .bindings,
   ).toEqual({
-    actions: [
-      defaultActions[0],
-      { id: "secondary", trigger: "secondary", action: { type: "none" } },
-    ],
+    actions: defaultActions,
   });
   expect(renderHook(store.useThumbnailSecondaryAction).result.current).toEqual({
-    type: "none",
+    type: "contextMenu",
   });
-  expect(
-    JSON.parse(localStorage.getItem(key) ?? "{}").state.profiles.default
-      .bindings,
-  ).toEqual({
-    actions: [
-      defaultActions[0],
-      { id: "secondary", trigger: "secondary", action: { type: "none" } },
-    ],
-  });
+  expect(read.mock.calls.map(([name]) => name)).toEqual([key]);
+  expect(write).not.toHaveBeenCalled();
 });
 
 test("never overwrites independent preferences with stale gallery values", async () => {
@@ -126,30 +118,6 @@ test("never overwrites independent preferences with stale gallery values", async
     [],
   );
   expect(localStorage.getItem(key)).toBe(saved);
-});
-
-test("retains the legacy source if writing the replacement preferences fails", async () => {
-  const legacy = JSON.stringify({
-    version: 1,
-    state: {
-      enableContextMenu: false,
-    },
-  });
-  localStorage.setItem("hyaway-gallery-settings", legacy);
-  const write = Storage.prototype.setItem;
-  vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
-    this: Storage,
-    name,
-    value,
-  ) {
-    if (name === key)
-      throw new DOMException("Storage full", "QuotaExceededError");
-    write.call(this, name, value);
-  });
-  await expect(
-    import("./thumbnail-interaction-settings-store"),
-  ).rejects.toThrow("Storage full");
-  expect(localStorage.getItem("hyaway-gallery-settings")).toBe(legacy);
 });
 
 test("binding mutations target the active profile rather than hard-coding Default", async () => {

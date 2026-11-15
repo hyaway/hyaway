@@ -38,7 +38,7 @@ test("adds interaction defaults without changing existing thumbnail preferences"
   ).toEqual([]);
   expect(
     renderHook(interactions.useThumbnailSecondaryAction).result.current,
-  ).toEqual({ type: "none" });
+  ).toEqual({ type: "contextMenu" });
   expect(renderHook(store.useGalleryEnableHoverZoom).result.current).toBe(
     false,
   );
@@ -139,7 +139,7 @@ test("keeps hover zoom independent of interactive controls", async () => {
   expect(hoverZoom.result.current).toBe(false);
 });
 
-test("moves the committed right-click preference without changing gallery appearance", async () => {
+test("gallery preferences do not initialize interaction preferences", async () => {
   localStorage.setItem(
     key,
     JSON.stringify({
@@ -162,7 +162,7 @@ test("moves the committed right-click preference without changing gallery appear
   expect(buttons).toEqual([]);
   expect(
     renderHook(interactions.useThumbnailSecondaryAction).result.current,
-  ).toEqual({ type: "none" });
+  ).toEqual({ type: "contextMenu" });
   const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
   expect(saved.version).toBe(1);
   expect(saved.state.enableContextMenu).toBe(false);
@@ -192,7 +192,7 @@ test("retains the original image-loading migration for version-zero settings", a
   );
   expect(
     renderHook(interactions.useThumbnailSecondaryAction).result.current,
-  ).toEqual({ type: "none" });
+  ).toEqual({ type: "contextMenu" });
   expect(
     renderHook(interactions.useThumbnailActionButtons).result.current,
   ).toEqual([]);

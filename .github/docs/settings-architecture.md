@@ -99,17 +99,13 @@ profile holding `{ id, name, bindings: { actions } }`. Each action binding conta
 `{ id, trigger, action }`, with `trigger` identifying primary, secondary, or an
 on-thumbnail button. The store protects fixed entries from removal and edits all
 entries through the same methods.
-All new/migrated settings start on **Default**, with primary set to Open file,
+New settings start on **Default**, with primary set to Open file,
 secondary set to Open context menu, and no added buttons by default. No profile
 picker or management UI is exposed yet.
 
-Only the previously committed right-click context-menu preference is translated
-from gallery settings into the secondary binding (Open context menu or No action),
-without rewriting gallery data. Gallery persistence
-remains at version 1 with its original version-zero image-loading migration
-unchanged. New action bindings start at their defaults; intermediate, uncommitted
-state shapes do not receive migrations. Existing independent preferences take
-precedence, and a failed copy does not discard the legacy source.
+Stores initialize from their own defaults and hydrate only their own storage
+keys. Preferences are never copied or migrated between stores. Gallery
+persistence remains at version 1 with its version-zero image-loading migration.
 The thumbnail card and all-appearance reset explicitly reset both stores;
 resetting only the gallery store affects presentation, not interactions.
 
