@@ -165,7 +165,7 @@ vi.mock("@/hooks/use-file-actions", async () => {
       mocks.fileActions();
       const actions = useFileManagementActions();
       const pending = actions.isPending(item.file_id);
-      const bind = (operation: FileManagementOperation) => ({
+      const bindOperation = (operation: FileManagementOperation) => ({
         id: operation,
         label: operation === "archive" ? "Archive" : operation,
         icon: IconArchive,
@@ -178,11 +178,8 @@ vi.mock("@/hooks/use-file-actions", async () => {
         },
       });
       const managementActions = {
-        bind: (select: Parameters<BoundFileManagementActions["bind"]>[0]) => {
-          const operation = select(item);
-          if (!operation) throw new Error("Missing management test state.");
-          return bind(operation);
-        },
+        archive: bindOperation(item.is_inbox ? "archive" : "unarchive"),
+        trash: bindOperation(item.is_trashed ? "untrash" : "trash"),
       };
       return managementActions;
     },

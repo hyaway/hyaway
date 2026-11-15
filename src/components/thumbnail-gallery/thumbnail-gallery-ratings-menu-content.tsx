@@ -4,7 +4,7 @@
 import { IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
-import { ThumbnailActionActivationProvider } from "./thumbnail-item-actions-provider";
+import { ThumbnailActionRuntimeProvider } from "./thumbnail-item-actions-provider";
 import { useThumbnailRatingActions } from "./thumbnail-item-actions-context";
 import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
 import type {
@@ -126,17 +126,16 @@ function RatingServiceSubmenu(props: RatingServiceMenuProps) {
       </ContextMenuSubTrigger>
       <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 min-w-0 backdrop-blur-sm">
         {open && (
-          <ThumbnailActionActivationProvider
+          <ThumbnailActionRuntimeProvider
             item={props.item}
-            action={{ type: "ratings" }}
-            activation="onServiceOpen"
+            families={["ratings"]}
           >
             <ContextMenuGroup aria-label={service.name}>
               <div className="p-2">
                 <RatingMenuControls {...props} />
               </div>
             </ContextMenuGroup>
-          </ThumbnailActionActivationProvider>
+          </ThumbnailActionRuntimeProvider>
         )}
       </ContextMenuSubContent>
     </ContextMenuSub>

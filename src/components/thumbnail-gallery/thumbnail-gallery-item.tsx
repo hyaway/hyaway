@@ -5,14 +5,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { linkOptions } from "@tanstack/react-router";
 
 import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
-import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
-import { ThumbnailGalleryRatingsMenu } from "./thumbnail-gallery-ratings-menu";
-import { ThumbnailItemActionsProvider } from "./thumbnail-item-actions-provider";
-import {
-  ThumbnailGalleryItemFrame,
-  ThumbnailGalleryItemPrimaryAction,
-  ThumbnailGalleryItemVisual,
-} from "./thumbnail-gallery-item-frame";
+import { ThumbnailGalleryItemInteractions } from "./thumbnail-gallery-item-interactions";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { isStaticImage } from "@/lib/mime-utils";
@@ -24,11 +17,6 @@ import {
   useGalleryRenderQuality,
   useGalleryShowFooter,
 } from "@/stores/gallery-settings-store";
-import {
-  useThumbnailActionButtons,
-  useThumbnailPrimaryAction,
-  useThumbnailSecondaryAction,
-} from "@/stores/thumbnail-interaction-settings-store";
 
 export {
   ThumbnailImage,
@@ -88,17 +76,6 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   ...props
 }: ThumbnailGalleryItemProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const secondaryAction = useThumbnailSecondaryAction();
-  const primaryAction = useThumbnailPrimaryAction();
-  const thumbnailButtons = useThumbnailActionButtons();
-  const hasMenu =
-    secondaryAction.type === "contextMenu" ||
-    primaryAction.type === "contextMenu" ||
-    thumbnailButtons.some(({ action }) => action.type === "contextMenu");
-  const hasRatingsMenu =
-    secondaryAction.type === "ratings" ||
-    primaryAction.type === "ratings" ||
-    thumbnailButtons.some(({ action }) => action.type === "ratings");
   const enableHoverZoom = useGalleryEnableHoverZoom();
   const imageLoadMode = useGalleryImageLoadMode();
   const renderQuality = useGalleryRenderQuality();
@@ -219,58 +196,29 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
       )}
       {...props}
     >
-      <ThumbnailItemActionsProvider item={item}>
-        <ThumbnailGalleryItemFrame menuOpen={menuOpen}>
-          <ThumbnailGalleryItemPrimaryAction
-            fileLink={fileLink}
-            width={width}
-            itemIndex={virtualRow.index}
-            tabIndex={tabIndex}
-            setFocusTarget={setLinkRef}
-            onFocus={onItemFocus}
-            className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
-            aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
-            contextMenu={
-              hasMenu
-                ? (anchor) => (
-                    <ThumbnailGalleryItemContextMenu
-                      item={item}
-                      anchor={anchor}
-                      fileLink={
-                        primaryAction.type !== "open" ? fileLink : undefined
-                      }
-                    />
-                  )
-                : undefined
-            }
-            primaryAction={primaryAction}
-            ratingsMenu={
-              hasRatingsMenu
-                ? (anchor) => (
-                    <ThumbnailGalleryRatingsMenu item={item} anchor={anchor} />
-                  )
-                : undefined
-            }
-            buttons={thumbnailButtons}
-            buttonsClassName={showFooter ? "bottom-7" : undefined}
-            secondaryAction={secondaryAction}
-            onMenuOpenChange={setMenuOpen}
-          />
-          <ThumbnailGalleryItemVisual
-            hoverZoom={enableHoverZoom ? "surface" : undefined}
-            menuOpen={menuOpen}
-            className={enableHoverZoom ? originClass : undefined}
-          >
-            <ThumbnailGalleryItemContent
-              item={item}
-              imageLoadMode={imageLoadMode}
-              renderQuality={renderQuality}
-              optimizeSizeThresholdMB={optimizeSizeThresholdMB}
-              showFooter={showFooter}
-            />
-          </ThumbnailGalleryItemVisual>
-        </ThumbnailGalleryItemFrame>
-      </ThumbnailItemActionsProvider>
+      <ThumbnailGalleryItemInteractions
+        item={item}
+        fileLink={fileLink}
+        width={width}
+        itemIndex={virtualRow.index}
+        tabIndex={tabIndex}
+        setFocusTarget={setLinkRef}
+        onFocus={onItemFocus}
+        className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
+        aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
+        hoverZoom={enableHoverZoom ? "surface" : undefined}
+        visualClassName={enableHoverZoom ? originClass : undefined}
+        showFooter={showFooter}
+        onMenuOpenChange={setMenuOpen}
+      >
+        <ThumbnailGalleryItemContent
+          item={item}
+          imageLoadMode={imageLoadMode}
+          renderQuality={renderQuality}
+          optimizeSizeThresholdMB={optimizeSizeThresholdMB}
+          showFooter={showFooter}
+        />
+      </ThumbnailGalleryItemInteractions>
     </li>
   );
 });

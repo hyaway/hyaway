@@ -20,14 +20,7 @@ import type { SwipeDirection } from "@/stores/review-settings-store";
 import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
-import { ThumbnailGalleryItemContextMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-item-context-menu";
-import { ThumbnailGalleryRatingsMenu } from "@/components/thumbnail-gallery/thumbnail-gallery-ratings-menu";
-import { ThumbnailItemActionsProvider } from "@/components/thumbnail-gallery/thumbnail-item-actions-provider";
-import {
-  ThumbnailGalleryItemFrame,
-  ThumbnailGalleryItemPrimaryAction,
-  ThumbnailGalleryItemVisual,
-} from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
+import { ThumbnailGalleryItemInteractions } from "@/components/thumbnail-gallery/thumbnail-gallery-item-interactions";
 import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
 import { ThumbnailGalleryItemContextRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import { ScrollArea } from "@/components/ui-primitives/scroll-area";
@@ -46,11 +39,6 @@ import {
   useGalleryHoverZoomDuration,
   useGalleryImageBackground,
 } from "@/stores/gallery-settings-store";
-import {
-  useThumbnailActionButtons,
-  useThumbnailPrimaryAction,
-  useThumbnailSecondaryAction,
-} from "@/stores/thumbnail-interaction-settings-store";
 
 /** Height of the polaroid-style footer strip in pixels (h-6 = 24px) */
 const ITEM_FOOTER_HEIGHT = 24;
@@ -102,9 +90,6 @@ export function ReviewDecisionFilmstrip({
   const imageBackground = useGalleryImageBackground();
   const entryDuration = useGalleryEntryDuration();
   const hoverZoomDuration = useGalleryHoverZoomDuration();
-
-  // Track which item has an open context menu
-  const [openMenuIndex, setOpenMenuIndex] = useState<number | null>(null);
 
   // Roving tabindex: only one item is tabbable at a time
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
@@ -361,10 +346,6 @@ export function ReviewDecisionFilmstrip({
                       tabIndex={getTabIndex(virtualItem.index)}
                       setLinkRef={setLinkRef}
                       onItemFocus={setFocusedIndex}
-                      isMenuOpen={openMenuIndex === virtualItem.index}
-                      onMenuOpenChange={(open) =>
-                        setOpenMenuIndex(open ? virtualItem.index : null)
-                      }
                     />
                   ) : (
                     <Skeleton className="h-full w-full rounded-sm" />
@@ -390,8 +371,6 @@ interface FilmstripItemProps {
   tabIndex: number;
   setLinkRef: (el: HTMLElement | null, itemIndex: number) => void;
   onItemFocus: (itemIndex: number) => void;
-  isMenuOpen: boolean;
-  onMenuOpenChange: (open: boolean) => void;
 }
 
 function FilmstripItem({
@@ -403,71 +382,28 @@ function FilmstripItem({
   tabIndex,
   setLinkRef,
   onItemFocus,
-  isMenuOpen,
-  onMenuOpenChange,
 }: FilmstripItemProps) {
-  const secondaryAction = useThumbnailSecondaryAction();
-  const primaryAction = useThumbnailPrimaryAction();
-  const thumbnailButtons = useThumbnailActionButtons();
   const enableHoverZoom = useGalleryEnableHoverZoom();
-  const hasMenu =
-    secondaryAction.type === "contextMenu" ||
-    primaryAction.type === "contextMenu" ||
-    thumbnailButtons.some(({ action }) => action.type === "contextMenu");
-  const hasRatingsMenu =
-    secondaryAction.type === "ratings" ||
-    primaryAction.type === "ratings" ||
-    thumbnailButtons.some(({ action }) => action.type === "ratings");
   const fileLink = linkOptions({
     to: "/review/results/$direction/$fileId",
     params: { direction, fileId: String(fileId) },
   });
 
   return (
-    <ThumbnailItemActionsProvider item={item} hideReviewActions>
-      <ThumbnailGalleryItemFrame menuOpen={isMenuOpen}>
-        <ThumbnailGalleryItemPrimaryAction
-          fileLink={fileLink}
-          width={width}
-          itemIndex={itemIndex}
-          tabIndex={tabIndex}
-          setFocusTarget={setLinkRef}
-          onFocus={onItemFocus}
-          aria-label={`File ${fileId}`}
-          contextMenu={
-            hasMenu
-              ? (anchor) => (
-                  <ThumbnailGalleryItemContextMenu
-                    item={item}
-                    hideReviewActions
-                    anchor={anchor}
-                    fileLink={
-                      primaryAction.type !== "open" ? fileLink : undefined
-                    }
-                  />
-                )
-              : undefined
-          }
-          primaryAction={primaryAction}
-          ratingsMenu={
-            hasRatingsMenu
-              ? (anchor) => (
-                  <ThumbnailGalleryRatingsMenu item={item} anchor={anchor} />
-                )
-              : undefined
-          }
-          buttons={thumbnailButtons}
-          buttonsClassName="bottom-7"
-          secondaryAction={secondaryAction}
-          onMenuOpenChange={onMenuOpenChange}
-        />
-        <ThumbnailGalleryItemVisual
-          hoverZoom={enableHoverZoom ? "image" : undefined}
-          menuOpen={isMenuOpen}
-        >
-          <ThumbnailGalleryItemContent item={item} imageLoading="eager" />
-        </ThumbnailGalleryItemVisual>
-      </ThumbnailGalleryItemFrame>
-    </ThumbnailItemActionsProvider>
+    <ThumbnailGalleryItemInteractions
+      item={item}
+      fileLink={fileLink}
+      width={width}
+      itemIndex={itemIndex}
+      tabIndex={tabIndex}
+      setFocusTarget={setLinkRef}
+      onFocus={onItemFocus}
+      aria-label={`File ${fileId}`}
+      hideReviewActions
+      hoverZoom={enableHoverZoom ? "image" : undefined}
+      showFooter
+    >
+      <ThumbnailGalleryItemContent item={item} imageLoading="eager" />
+    </ThumbnailGalleryItemInteractions>
   );
 }

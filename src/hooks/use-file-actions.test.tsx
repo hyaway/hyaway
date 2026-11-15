@@ -10,24 +10,6 @@ import {
   useFileActions,
 } from "./use-file-actions";
 import type { ReactNode } from "react";
-import type { BoundFileManagementActions } from "./use-file-actions";
-
-const archiveSelector: Parameters<BoundFileManagementActions["bind"]>[0] = (
-  file,
-) =>
-  file.is_inbox === undefined
-    ? undefined
-    : file.is_inbox
-      ? "archive"
-      : "unarchive";
-const trashSelector: Parameters<BoundFileManagementActions["bind"]>[0] = (
-  file,
-) =>
-  file.is_trashed === undefined
-    ? undefined
-    : file.is_trashed
-      ? "untrash"
-      : "trash";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -111,6 +93,15 @@ afterEach(() => {
 
 function setup(isInbox: boolean, isTrashed: boolean, isDeleted = false) {
   const source = { type: "searchPage", entryKey: "gallery" } as const;
+  const data = {
+    file_id: 42,
+    is_inbox: isInbox,
+    is_trashed: isTrashed,
+    is_deleted: isDeleted,
+    ext: "png",
+    filetype_human: "PNG",
+    mime: "image/png",
+  };
   queryClient.setQueryData(["getSingleFileMetadata", 42], {
     file_id: 42,
     is_inbox: isInbox,
@@ -118,22 +109,14 @@ function setup(isInbox: boolean, isTrashed: boolean, isDeleted = false) {
     is_deleted: isDeleted,
   });
   return renderHook(
-    () =>
-      useFileActions(
-        {
-          file_id: 42,
-          is_inbox: isInbox,
-          is_trashed: isTrashed,
-          is_deleted: isDeleted,
-          ext: "png",
-          filetype_human: "PNG",
-          mime: "image/png",
-        },
-        {
-          includeOpen: true,
-          reviewSource: source,
-        },
-      ),
+    () => {
+      const fileActions = useFileActions(data, {
+        includeOpen: true,
+        reviewSource: source,
+      });
+      const managementActions = useBoundFileManagementActions(data, source);
+      return { ...fileActions, managementActions };
+    },
     {
       wrapper: ({ children }: { children: ReactNode }) => (
         <QueryClientProvider client={queryClient}>
@@ -341,13 +324,10 @@ test("scratchpad menu exposes refusal reasons and rechecks before dispatch", asy
 
 test("all explicit management actions remain disabled for permanently deleted files", () => {
   const { result } = setup(false, false, true);
-  for (const operation of [
-    "archive",
-    "unarchive",
-    "trash",
-    "untrash",
-  ] as const) {
-    const action = result.current.managementActions.bind(() => operation);
+  for (const action of [
+    result.current.managementActions.archive,
+    result.current.managementActions.trash,
+  ]) {
     expect(action.disabled).toBe(true);
     expect(action.title).toBeTruthy();
     act(() => action.onClick());
@@ -366,14 +346,12 @@ test("resolved actions and menu actions share the same per-file pending guard", 
     }),
   );
   const { result } = setup(true, false);
-  const trash = result.current.managementActions.bind(() => "trash");
-  act(() => result.current.managementActions.bind(() => "archive").onClick());
+  const trash = result.current.managementActions.trash;
+  act(() => result.current.managementActions.archive.onClick());
   act(() => trash.onClick());
   expect(mocks.trash).not.toHaveBeenCalled();
   await waitFor(() =>
-    expect(result.current.managementActions.bind(() => "trash").isPending).toBe(
-      true,
-    ),
+    expect(result.current.managementActions.trash.isPending).toBe(true),
   );
   const menuTrash = result.current.groups.find(
     (group) => group.id === "management",
@@ -384,20 +362,18 @@ test("resolved actions and menu actions share the same per-file pending guard", 
     release();
   });
   await waitFor(() =>
-    expect(result.current.managementActions.bind(() => "trash").disabled).toBe(
-      false,
-    ),
+    expect(result.current.managementActions.trash.disabled).toBe(false),
   );
 });
 
 test.each([
-  [archiveSelector, "archive", "unarchive"],
-  [trashSelector, "trash", "untrash"],
+  ["archive", "archive", "unarchive"],
+  ["trash", "trash", "untrash"],
 ] as const)(
   "a retained paired action reads current state and dispatches %s/%s/%s",
-  async (select, forward, reverse) => {
+  async (binding, forward, reverse) => {
     const { result } = setup(true, false);
-    const action = result.current.managementActions.bind(select);
+    const action = result.current.managementActions[binding];
     act(() => action.onClick());
     await waitFor(() => expect(mocks[forward]).toHaveBeenCalledOnce());
     await waitFor(() => expect(queryClient.isMutating()).toBe(0));
@@ -441,7 +417,7 @@ test("paired actions use the supplied gallery reader without fetching detail met
       ),
     },
   );
-  const action = result.current.bind(archiveSelector);
+  const action = result.current.archive;
   expect(action.label).toBe("Archive");
   act(() => action.onClick());
   await waitFor(() => expect(mocks.unarchive).toHaveBeenCalledOnce());
@@ -453,7 +429,7 @@ test("paired actions use the supplied gallery reader without fetching detail met
 
 test("paired actions refuse missing state instead of guessing an operation", () => {
   const { result } = setup(true, false);
-  const action = result.current.managementActions.bind(archiveSelector);
+  const action = result.current.managementActions.archive;
   queryClient.removeQueries({ queryKey: ["getSingleFileMetadata", 42] });
   act(() => action.onClick());
   expect(mocks.warning).toHaveBeenCalledExactlyOnceWith(
@@ -481,15 +457,15 @@ test("paired action presentation follows file state", () => {
       ),
     },
   );
-  const archive = result.current.bind(archiveSelector);
-  const trash = result.current.bind(trashSelector);
+  const archive = result.current.archive;
+  const trash = result.current.trash;
   expect(archive.label).toBe("Archive");
   expect(trash.label).toBe("Trash");
   expect(trash.variant).toBe("destructive");
   rerender({ data: { ...target, is_inbox: false, is_trashed: true } });
-  expect(result.current.bind(archiveSelector).label).toBe("Unarchive");
-  expect(result.current.bind(archiveSelector).icon).not.toBe(archive.icon);
-  expect(result.current.bind(trashSelector).label).toBe("Undelete");
-  expect(result.current.bind(trashSelector).icon).not.toBe(trash.icon);
-  expect(result.current.bind(trashSelector).variant).toBeUndefined();
+  expect(result.current.archive.label).toBe("Unarchive");
+  expect(result.current.archive.icon).not.toBe(archive.icon);
+  expect(result.current.trash.label).toBe("Undelete");
+  expect(result.current.trash.icon).not.toBe(trash.icon);
+  expect(result.current.trash.variant).toBeUndefined();
 });

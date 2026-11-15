@@ -19,10 +19,7 @@ import {
 import type { ReactNode } from "react";
 import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
 import type { ThumbnailActionRuntime } from "./thumbnail-item-actions-context";
-import type {
-  ThumbnailActionActivation,
-  ThumbnailRuntimeFamily,
-} from "./thumbnail-action-definitions";
+import type { ThumbnailRuntimeFamily } from "./thumbnail-action-definitions";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import {
   useBoundFileManagementActions,
@@ -46,7 +43,7 @@ export function ThumbnailItemActionsProvider({
   const bindings = useThumbnailActionBindings();
   const families = new Set<ThumbnailRuntimeFamily>();
   for (const { action } of bindings)
-    for (const family of getActivationFamilies(action, "binding"))
+    for (const family of getBindingRuntimeFamilies(action))
       families.add(family);
   if (families.size === 0) return children;
   return (
@@ -58,52 +55,34 @@ export function ThumbnailItemActionsProvider({
   );
 }
 
-function getActivationFamilies(
+function getBindingRuntimeFamilies(
   action: ThumbnailAction,
-  activation: ThumbnailActionActivation,
 ): ReadonlyArray<ThumbnailRuntimeFamily> {
   const definition = THUMBNAIL_ACTION_DEFINITIONS[action.type];
-  if (definition.activation !== activation) return [];
-  switch (definition.presentation) {
-    case "command":
-    case "controls":
-      return [definition.family];
-    case "menu":
-      return definition.requires;
-    case "link":
-    case "none":
-      return [];
-    default:
-      definition satisfies never;
-      throw new Error("Unhandled thumbnail action presentation.");
-  }
+  return definition.presentation === "command" ? [definition.family] : [];
 }
 
-export function ThumbnailActionActivationProvider({
-  action,
-  activation,
+export function ThumbnailActionRuntimeProvider({
+  families,
   ...props
 }: ThumbnailItemActionsProviderProps & {
-  action: ThumbnailAction;
-  activation: ThumbnailActionActivation;
+  families: ReadonlyArray<ThumbnailRuntimeFamily>;
 }) {
-  const families = new Set(getActivationFamilies(action, activation));
-  return <ThumbnailRuntimeProvider {...props} families={families} />;
+  return <ThumbnailRuntimeProvider {...props} families={new Set(families)} />;
 }
 
 export function ThumbnailMenuActionsProvider(
   props: ThumbnailItemActionsProviderProps,
 ) {
   return (
-    <ThumbnailActionActivationProvider
+    <ThumbnailActionRuntimeProvider
       {...props}
-      action={{ type: "contextMenu" }}
-      activation="onOpen"
+      families={THUMBNAIL_ACTION_DEFINITIONS.contextMenu.requires}
     >
       <ResolvedActionsProvider item={props.item}>
         {props.children}
       </ResolvedActionsProvider>
-    </ThumbnailActionActivationProvider>
+    </ThumbnailActionRuntimeProvider>
   );
 }
 

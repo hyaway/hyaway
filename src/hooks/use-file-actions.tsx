@@ -47,7 +47,6 @@ import {
 } from "@/integrations/hydrus-api/models";
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useScratchpadHideSentFiles } from "@/stores/scratchpad-settings-store";
-import { resolveThumbnailCommand } from "@/components/thumbnail-gallery/thumbnail-action-definitions";
 
 export interface FileAction {
   id: string;
@@ -73,15 +72,11 @@ export interface FileActionsGroup {
 
 export interface FileActions {
   groups: Array<FileActionsGroup>;
-  managementActions: BoundFileManagementActions;
 }
 
 export interface BoundFileManagementActions {
-  bind: (
-    selectOperation: (
-      file: FileManagementTarget,
-    ) => FileManagementOperation | undefined,
-  ) => FileAction;
+  archive: FileAction;
+  trash: FileAction;
 }
 
 // --- Navigation Actions ---
@@ -126,49 +121,67 @@ export function useBoundFileManagementActions(
   const actions = useFileManagementActions();
   const queryClient = useQueryClient();
   const pending = actions.isPending(data.file_id);
+  const bind = (
+    selectOperation: (
+      file: FileManagementTarget,
+    ) => FileManagementOperation | undefined,
+  ): FileAction => {
+    const select = (
+      file: FileManagementTarget | undefined,
+    ): { operation: FileManagementOperation } | { reason: string } => {
+      if (!file) return { reason: "The current file state is unavailable." };
+      if (file.is_deleted && file.is_trashed !== true)
+        return { reason: "This file is permanently deleted." };
+      const operation = selectOperation(file);
+      return operation
+        ? { operation }
+        : { reason: "The current file state is unavailable." };
+    };
+    const selected = select(data);
+    const title =
+      "reason" in selected
+        ? selected.reason
+        : !actions.canManage
+          ? "No permission to archive or trash files."
+          : pending
+            ? "A file-management operation is already in progress for this file."
+            : undefined;
+    return {
+      ...("operation" in selected
+        ? MANAGEMENT_PRESENTATION[selected.operation]
+        : {
+            id: "management-unavailable",
+            label: "File management",
+            icon: IconArchive,
+          }),
+      disabled: Boolean(title),
+      title,
+      isPending: pending,
+      onClick: () => {
+        const current = select(readMetadata(queryClient, data.file_id));
+        if ("reason" in current) {
+          toast.warning(current.reason);
+          return;
+        }
+        actions.run(current.operation, data.file_id, reviewSource);
+      },
+    };
+  };
   return {
-    bind: (selectOperation) => {
-      const select = (
-        file: FileManagementTarget | undefined,
-      ): { operation: FileManagementOperation } | { reason: string } => {
-        if (!file) return { reason: "The current file state is unavailable." };
-        if (file.is_deleted && file.is_trashed !== true)
-          return { reason: "This file is permanently deleted." };
-        const operation = selectOperation(file);
-        return operation
-          ? { operation }
-          : { reason: "The current file state is unavailable." };
-      };
-      const selected = select(data);
-      const title =
-        "reason" in selected
-          ? selected.reason
-          : !actions.canManage
-            ? "No permission to archive or trash files."
-            : pending
-              ? "A file-management operation is already in progress for this file."
-              : undefined;
-      return {
-        ...("operation" in selected
-          ? MANAGEMENT_PRESENTATION[selected.operation]
-          : {
-              id: "management-unavailable",
-              label: "File management",
-              icon: IconArchive,
-            }),
-        disabled: Boolean(title),
-        title,
-        isPending: pending,
-        onClick: () => {
-          const current = select(readMetadata(queryClient, data.file_id));
-          if ("reason" in current) {
-            toast.warning(current.reason);
-            return;
-          }
-          actions.run(current.operation, data.file_id, reviewSource);
-        },
-      };
-    },
+    archive: bind((file) =>
+      file.is_inbox === undefined
+        ? undefined
+        : file.is_inbox
+          ? "archive"
+          : "unarchive",
+    ),
+    trash: bind((file) =>
+      file.is_trashed === undefined
+        ? undefined
+        : file.is_trashed
+          ? "untrash"
+          : "trash",
+    ),
   };
 }
 
@@ -421,16 +434,7 @@ export function useFileActions(
   if (!isPermanentlyDeleted) {
     groups.push({
       id: "management",
-      actions: [
-        resolveThumbnailCommand(
-          { item: data, runtime: { management: managementActions } },
-          { type: "trash" },
-        ),
-        resolveThumbnailCommand(
-          { item: data, runtime: { management: managementActions } },
-          { type: "archive" },
-        ),
-      ],
+      actions: [managementActions.trash, managementActions.archive],
     });
     groups.push({ id: "pages", actions: pageActions });
 
@@ -456,5 +460,5 @@ export function useFileActions(
     });
   }
 
-  return { groups, managementActions };
+  return { groups };
 }

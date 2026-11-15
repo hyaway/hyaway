@@ -50,29 +50,18 @@ type ActionBehavior<T extends ThumbnailAction["type"]> =
     ? {
         presentation: "command";
         family: ThumbnailRuntimeFamily;
-        activation: "binding";
       }
     : T extends "ratings"
-      ? {
-          presentation: "controls";
-          family: "ratings";
-          activation: "onServiceOpen";
-        }
+      ? { presentation: "controls" }
       : T extends "contextMenu"
         ? {
             presentation: "menu";
-            family: "fileActions";
-            activation: "onOpen";
             requires: ReadonlyArray<ThumbnailRuntimeFamily>;
           }
         : T extends "open"
-          ? {
-              presentation: "link";
-              family: "navigation";
-              activation: "onInvoke";
-            }
+          ? { presentation: "link" }
           : T extends "none"
-            ? { presentation: "none"; family: null; activation: "never" }
+            ? { presentation: "none" }
             : never;
 
 type ThumbnailActionDefinitions = {
@@ -261,24 +250,18 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     buttonLabel: "No action",
     icon: IconCircleOff,
     presentation: "none",
-    family: null,
-    activation: "never",
   }),
   open: defineAction("open", {
     label: "Open file",
     buttonLabel: "Open file",
     icon: IconPhoto,
     presentation: "link",
-    family: "navigation",
-    activation: "onInvoke",
   }),
   contextMenu: defineAction("contextMenu", {
     label: "Open context menu",
     buttonLabel: "Open context menu",
     icon: IconList,
     presentation: "menu",
-    family: "fileActions",
-    activation: "onOpen",
     requires: ["management", "opening", "scratchpad", "statistics", "review"],
   }),
   ratings: defineAction("ratings", {
@@ -286,8 +269,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     buttonLabel: "Ratings",
     icon: IconHeart,
     presentation: "controls",
-    family: "ratings",
-    activation: "onServiceOpen",
   }),
   rating: defineAction("rating", {
     label: "Rating action",
@@ -295,7 +276,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconHeart,
     presentation: "command",
     family: "ratings",
-    activation: "binding",
 
     editor: RatingEditor,
     resolve: ({ runtime, item }, action) => {
@@ -329,7 +309,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconTag,
     presentation: "command",
     family: "tags",
-    activation: "binding",
 
     editor: TagEditor,
     resolve: ({ runtime, item }, action) => {
@@ -351,7 +330,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconFileText,
     presentation: "command",
     family: "opening",
-    activation: "binding",
 
     resolve: (context) =>
       openingAction(
@@ -366,7 +344,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconFileDownload,
     presentation: "command",
     family: "opening",
-    activation: "binding",
 
     resolve: (context) =>
       openingAction(
@@ -381,7 +358,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconPhoto,
     presentation: "command",
     family: "opening",
-    activation: "binding",
 
     resolve: (context) =>
       openingAction(
@@ -396,7 +372,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconPhoto,
     presentation: "command",
     family: "opening",
-    activation: "binding",
 
     resolve: (context) =>
       openingAction(context, "view-thumbnail", "The thumbnail is unavailable."),
@@ -407,16 +382,9 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconArchive,
     presentation: "command",
     family: "management",
-    activation: "binding",
 
     resolve: ({ runtime }) =>
-      requireRuntime(runtime.management, "management").bind((file) =>
-        file.is_inbox === undefined
-          ? undefined
-          : file.is_inbox
-            ? "archive"
-            : "unarchive",
-      ),
+      requireRuntime(runtime.management, "management").archive,
   }),
   trash: defineAction("trash", {
     label: "Trash / Undelete",
@@ -424,16 +392,9 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconTrash,
     presentation: "command",
     family: "management",
-    activation: "binding",
 
     resolve: ({ runtime }) =>
-      requireRuntime(runtime.management, "management").bind((file) =>
-        file.is_trashed === undefined
-          ? undefined
-          : file.is_trashed
-            ? "untrash"
-            : "trash",
-      ),
+      requireRuntime(runtime.management, "management").trash,
   }),
   scratchpad: defineAction("scratchpad", {
     label: "Add to scratchpad",
@@ -441,7 +402,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconGhost2,
     presentation: "command",
     family: "scratchpad",
-    activation: "binding",
 
     resolve: ({ runtime, item }) => {
       if (item.is_deleted && !item.is_trashed)
@@ -459,7 +419,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconCards,
     presentation: "command",
     family: "review",
-    activation: "binding",
 
     resolve: ({ runtime }) =>
       requireRuntime(runtime.review, "review").commands.newReview,
@@ -470,7 +429,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconCards,
     presentation: "command",
     family: "review",
-    activation: "binding",
 
     resolve: ({ runtime }) =>
       requireRuntime(runtime.review, "review").commands.addToReview,
@@ -481,7 +439,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconEyeOff,
     presentation: "command",
     family: "review",
-    activation: "binding",
 
     resolve: ({ runtime }) =>
       requireRuntime(runtime.review, "review").commands.hideFromView,
@@ -492,7 +449,6 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconClockX,
     presentation: "command",
     family: "statistics",
-    activation: "binding",
 
     resolve: ({ runtime }) =>
       requireRuntime(runtime.statistics, "statistics").clearViews,
@@ -503,15 +459,11 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
     icon: IconClockX,
     presentation: "command",
     family: "statistics",
-    activation: "binding",
 
     resolve: ({ runtime }) =>
       requireRuntime(runtime.statistics, "statistics").clearViewtime,
   }),
 } satisfies { [T in ThumbnailAction["type"]]: RegisteredAction<T> };
-
-export type ThumbnailActionActivation =
-  (typeof THUMBNAIL_ACTION_DEFINITIONS)[ThumbnailAction["type"]]["activation"];
 
 export function isThumbnailActionType(
   value: unknown,

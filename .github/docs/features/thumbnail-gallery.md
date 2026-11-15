@@ -149,8 +149,11 @@ fill, both here and in Review.
 
 ### Item interaction seam
 
-The main gallery and review filmstrip compose the same item frame. The frame
-keeps four interaction roles separate:
+The main gallery and review filmstrip use
+`ThumbnailGalleryItemInteractions` for shared binding, provider, popup, and
+focus wiring. Each surface supplies its contextual file link, dimensions,
+focus callbacks, and visual content/presentation. The interaction module
+composes the lower-level frame roles:
 
 - `ThumbnailGalleryItemFrame` owns the relative group container and semantic
   menu state.
@@ -205,17 +208,18 @@ deleted files remain unavailable.
 Unavailable primary/RMB commands explain the reason without dispatching a
 mutation; buttons and overflow items expose disabled states and descriptions.
 
-`useFileActions` returns display groups and a management binding runtime. Default
-menus and configured bindings resolve Archive and Trash through the same
-definitions, rather than maintaining separate per-operation action records.
-All consumers retain the same management mutation hooks and per-file guards.
+`useFileActions` owns shared file operations and returns display groups. Its
+management runtime provides the adaptive Archive and Trash actions directly;
+the thumbnail catalog consumes those actions without making shared file-action
+code depend on thumbnail modules. Both menus and configured bindings therefore
+retain the same mutation hooks and per-file guards.
 
-The typed `thumbnail-action-definitions.ts` catalog describes every action's
-label/icon, presentation, execution family, and activation lifetime. Commands
-request their family when bound; the file-action menu requests its dependencies
-on open. Ratings is a controls presentation in the ratings family, activated
-only when a service submenu opens. Navigation and unassigned actions require
-no execution family.
+The typed `thumbnail-action-definitions.ts` catalog describes action
+labels/icons, presentation, and the execution family for commands. Configured
+commands request their family when the item provider mounts. The file-action
+menu declares its required families and requests them when opened. Popup-only
+actions do not carry activation-lifetime metadata: the Ratings service submenu
+requests the ratings runtime while its controls are mounted.
 
 Each command definition owns its typed resolver and optional configuration
 editor, as well as creation of a default action. `getCommand` delegates to that
@@ -224,13 +228,12 @@ command names. The settings picker uses the same default factory and renders
 the definition's editor under Suspense. Parameter editors are loaded only when
 selected. A shared normalizer applies availability feedback to resolved actions.
 
-Adaptive management definitions supply an ordinary operation selector to
-`management.bind`. The runtime applies it to rendered metadata for presentation
-and current cached metadata at activation, guarding unavailable state,
-permissions, and pending requests. There is no paired-action configuration DSL
-or separate per-operation binding path. Adding a
-command in an existing family requires its action type and definition, not
-changes to the shared provider or button/overflow renderer.
+The shared management runtime applies Archive/Trash selectors to rendered
+metadata for presentation and current cached metadata at activation, guarding
+unavailable state, permissions, and pending requests. There is no paired-action
+configuration DSL or separate per-operation binding path. Adding a command in
+an existing family requires its action type and definition, not changes to the
+shared provider or button/overflow renderer.
 
 `ThumbnailItemActionsProvider` mounts only the execution families required by
 configured commands: management, opening/download, scratchpad, viewing
@@ -249,19 +252,18 @@ the same view restrictions as the context menu.
 
 The action union separates unassigned, navigation, popup, and command types
 without changing the persisted `{ type }` shape. The catalog's mapped types
-require matching behavior definitions for every action. Activation-family
-selection reads this catalog rather than maintaining separate action-name
-switches. Popup renderers cover every popup type, and command lookup accepts
-only command actions.
+require matching behavior definitions for every action. Binding-family
+selection reads command definitions; popup runtime mounting is explicit at the
+menu or controls that own its lifetime. Popup renderers cover every popup type,
+and command lookup accepts only command actions.
 
 The Ratings action opens the existing service/control menus directly from
 primary, secondary, button, or overflow activation. Rating controls and their
 queries remain lazy. This action opens interactive controls rather than applying
-a preset rating or tag operation. `ThumbnailActionActivationProvider` mounts
-the ratings family at service-open activation; the controls consume that shared
-runtime rather than owning a separate execution path. A rating runtime already
-present in an enclosing provider is reused. The runtime still executes through
-`useFileRatingActions` and the existing React Query rating mutation.
+a preset rating or tag operation. The service submenu mounts the ratings
+runtime alongside its controls, reusing an existing runtime when one is already
+provided. The runtime still executes through `useFileRatingActions` and the
+existing React Query rating mutation.
 
 **Rating action** and **Tag action** are parameterized commands, distinct from
 the Ratings controls popup. Each binding stores one `operation`: ratings select

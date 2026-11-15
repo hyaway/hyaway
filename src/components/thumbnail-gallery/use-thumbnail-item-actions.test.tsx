@@ -211,12 +211,15 @@ const ids = [
 
 function disableManagement(reason: string) {
   const management = mocks.managementActions();
+  const disable = (action: FileAction) => ({
+    ...action,
+    disabled: true,
+    title: reason,
+  });
   mocks.managementActions.mockReturnValue({
     ...management,
-    bind: (select) => {
-      const action = management.bind(select);
-      return { ...action, disabled: true, title: reason };
-    },
+    archive: disable(management.archive),
+    trash: disable(management.trash),
   });
 }
 
@@ -234,17 +237,10 @@ beforeEach(() => {
   });
   const management = {
     archive: boundAction("archive"),
-    unarchive: boundAction("unarchive"),
     trash: boundAction("delete"),
-    untrash: boundAction("undelete"),
   };
   mocks.managementActions.mockReturnValue({
     ...management,
-    bind: (select) => {
-      const operation = select(item);
-      if (!operation) throw new Error("Missing management test state.");
-      return management[operation];
-    },
   });
   mocks.fileActions.mockReturnValue([
     {
@@ -515,11 +511,10 @@ test("context menu reuses the item's runtime instead of registering another set 
 test("management definitions resolve without inspecting menu IDs or presence", () => {
   mocks.fileActions.mockReturnValue([]);
   const { result } = renderActions(item);
-  for (const [command, operation] of [
-    ["archive", "archive"],
-    ["trash", "trash"],
+  for (const [command, bound] of [
+    ["archive", mocks.managementActions().archive],
+    ["trash", mocks.managementActions().trash],
   ] as const) {
-    const bound = mocks.managementActions().bind(() => operation);
     expect(result.current.getCommand(command).id).toBe(bound.id);
     expect(result.current.getCommand(command).disabled).toBe(false);
     result.current.getCommand(command).onClick();

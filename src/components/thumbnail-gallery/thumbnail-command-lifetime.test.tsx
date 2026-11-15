@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 import {
-  ThumbnailActionActivationProvider,
+  ThumbnailActionRuntimeProvider,
   ThumbnailItemActionsProvider,
   ThumbnailMenuActionsProvider,
 } from "./thumbnail-item-actions-provider";
@@ -30,7 +30,7 @@ const mocks = vi.hoisted(() => {
   };
 });
 
-test("the Ratings definition mounts a shared runtime only at service-open activation", () => {
+test("rating controls mount their runtime only while the service submenu is open", () => {
   mocks.action = { type: "ratings" };
   const { client, subscriptions } = createObservedClient();
   const item = {
@@ -41,35 +41,31 @@ test("the Ratings definition mounts a shared runtime only at service-open activa
     is_inbox: true,
     is_trashed: false,
   };
-  const panel = (activation: "onOpen" | "onServiceOpen") => (
+  const panel = (open: boolean) => (
     <QueryClientProvider client={client}>
       <ThumbnailItemActionsProvider item={item}>
-        <ThumbnailActionActivationProvider
-          item={item}
-          action={{ type: "ratings" }}
-          activation={activation}
-        >
-          <ThumbnailActionActivationProvider
-            item={item}
-            action={{ type: "ratings" }}
-            activation={activation}
-          >
-            <span>Rating controls</span>
-          </ThumbnailActionActivationProvider>
-        </ThumbnailActionActivationProvider>
+        {open ? (
+          <ThumbnailActionRuntimeProvider item={item} families={["ratings"]}>
+            <ThumbnailActionRuntimeProvider item={item} families={["ratings"]}>
+              <span>Rating controls</span>
+            </ThumbnailActionRuntimeProvider>
+          </ThumbnailActionRuntimeProvider>
+        ) : (
+          <span>Rating controls</span>
+        )}
       </ThumbnailItemActionsProvider>
     </QueryClientProvider>
   );
-  const view = render(panel("onOpen"));
+  const view = render(panel(false));
   expect(subscriptions()).toBe(0);
   expect(mocks.ratings).not.toHaveBeenCalled();
-  view.rerender(panel("onServiceOpen"));
+  view.rerender(panel(true));
   expect(subscriptions()).toBe(1);
   expect(mocks.ratings).toHaveBeenCalledOnce();
   expect(mocks.clearViews).not.toHaveBeenCalled();
   expect(mocks.scratchpad).not.toHaveBeenCalled();
   expect(mocks.opening).not.toHaveBeenCalled();
-  view.rerender(panel("onOpen"));
+  view.rerender(panel(false));
   expect(subscriptions()).toBe(0);
   view.unmount();
 });
