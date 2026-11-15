@@ -6,6 +6,12 @@ fixed primary and secondary bindings, each selecting Open file, Open context
 menu, or No action. The shared thumbnail settings expose both bindings; card
 and all-appearance resets reset both stores.
 
+The same profile also owns optional button bindings with stable IDs. Shared
+thumbnail interaction settings add, edit, and remove these bindings without
+affecting the fixed primary/secondary entries. Button count is unrestricted;
+the gallery fits one row and overflows excess actions rather than altering
+the saved configuration.
+
 > **Status**: Active pattern used throughout the codebase
 
 Settings follow a **shared controls + thin wrappers** pattern to eliminate duplication between settings pages and inline popovers.

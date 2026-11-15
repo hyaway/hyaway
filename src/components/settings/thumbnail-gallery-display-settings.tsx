@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState, useSyncExternalStore } from "react";
-import { IconAlertTriangle, IconBrowser } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconBrowser,
+  IconPlus,
+  IconX,
+} from "@tabler/icons-react";
 import {
   AccordionSection,
   RangeSliderField,
@@ -64,6 +69,7 @@ import { Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { Accordion } from "@/components/ui-primitives/accordion";
 import { Label } from "@/components/ui-primitives/label";
+import { Button } from "@/components/ui-primitives/button";
 import {
   Select,
   SelectContent,
@@ -75,6 +81,7 @@ import {
   THUMBNAIL_ACTION_DEFINITIONS,
   isThumbnailActionType,
 } from "@/components/thumbnail-gallery/thumbnail-action-definitions";
+import { MIN_THUMBNAIL_ACTION_WIDTH } from "@/components/thumbnail-gallery/thumbnail-action-layout";
 import { Switch } from "@/components/ui-primitives/switch";
 import {
   ToggleGroup,
@@ -221,7 +228,8 @@ export function ThumbnailGalleryDisplaySettings({
     setShowFooter,
     setLastOpenSection,
   } = useGallerySettingsActions();
-  const { setAction } = useThumbnailInteractionSettingsActions();
+  const { setAction, addAction, removeAction } =
+    useThumbnailInteractionSettingsActions();
 
   // Switch to custom mode if Hydrus option is unavailable due to missing permission
   if (!canManageDatabase && galleryBaseWidthMode === "service") {
@@ -400,11 +408,13 @@ export function ThumbnailGalleryDisplaySettings({
       </AccordionSection>
 
       <AccordionSection value="interaction" title="Interaction">
-        {thumbnailActions.map((binding) => {
+        {thumbnailActions.map((binding, index) => {
           const label =
             binding.trigger === "primary"
               ? "Primary action"
-              : "Secondary action (right-click)";
+              : binding.trigger === "secondary"
+                ? "Secondary action (right-click)"
+                : `Button ${index - 1} action`;
           const id = `${idPrefix}thumbnail-action-${binding.id}`;
           return (
             <div key={binding.id} className="flex items-end gap-2">
@@ -425,9 +435,37 @@ export function ThumbnailGalleryDisplaySettings({
                   onChange={(action) => setAction(binding.id, action)}
                 />
               </div>
+              {binding.trigger === "button" && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove button ${index - 1}`}
+                  onClick={() => removeAction(binding.id)}
+                >
+                  <IconX />
+                </Button>
+              )}
             </div>
           );
         })}
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => addAction({ type: "contextMenu" })}
+          >
+            <IconPlus />
+            Add action button
+          </Button>
+          <p className="text-muted-foreground mt-3 text-xs">
+            Buttons fit one row; extras appear in More actions. Thumbnails
+            narrower than {MIN_THUMBNAIL_ACTION_WIDTH}px hide the button row.
+          </p>
+          <p className="text-muted-foreground mt-1 text-xs">
+            Actions may be unavailable for some files, views, or API
+            permissions.
+          </p>
+        </div>
       </AccordionSection>
 
       <AccordionSection value="image-loading" title="Thumbnail image loading">

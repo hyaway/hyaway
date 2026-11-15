@@ -23,6 +23,7 @@ import {
   useGalleryShowFooter,
 } from "@/stores/gallery-settings-store";
 import {
+  useThumbnailActionButtons,
   useThumbnailPrimaryAction,
   useThumbnailSecondaryAction,
 } from "@/stores/thumbnail-interaction-settings-store";
@@ -87,9 +88,11 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   const [menuOpen, setMenuOpen] = useState(false);
   const secondaryAction = useThumbnailSecondaryAction();
   const primaryAction = useThumbnailPrimaryAction();
+  const thumbnailButtons = useThumbnailActionButtons();
   const hasMenu =
     secondaryAction.type === "contextMenu" ||
-    primaryAction.type === "contextMenu";
+    primaryAction.type === "contextMenu" ||
+    thumbnailButtons.some(({ action }) => action.type === "contextMenu");
   const enableHoverZoom = useGalleryEnableHoverZoom();
   const imageLoadMode = useGalleryImageLoadMode();
   const renderQuality = useGalleryRenderQuality();
@@ -213,6 +216,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
       <ThumbnailGalleryItemFrame menuOpen={menuOpen}>
         <ThumbnailGalleryItemPrimaryAction
           fileLink={fileLink}
+          width={width}
           itemIndex={virtualRow.index}
           tabIndex={tabIndex}
           setFocusTarget={setLinkRef}
@@ -233,6 +237,8 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
               : undefined
           }
           primaryAction={primaryAction}
+          buttons={thumbnailButtons}
+          buttonsClassName={showFooter ? "bottom-7" : undefined}
           secondaryAction={secondaryAction}
           onMenuOpenChange={setMenuOpen}
         />

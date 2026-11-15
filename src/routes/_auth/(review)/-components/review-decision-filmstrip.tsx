@@ -44,6 +44,7 @@ import {
   useGalleryImageBackground,
 } from "@/stores/gallery-settings-store";
 import {
+  useThumbnailActionButtons,
   useThumbnailPrimaryAction,
   useThumbnailSecondaryAction,
 } from "@/stores/thumbnail-interaction-settings-store";
@@ -349,6 +350,7 @@ export function ReviewDecisionFilmstrip({
                 >
                   {item ? (
                     <FilmstripItem
+                      width={itemWidth}
                       direction={direction}
                       item={item}
                       fileId={fileId}
@@ -377,6 +379,7 @@ export function ReviewDecisionFilmstrip({
 // --- Filmstrip Item (with optional context menu) ---
 
 interface FilmstripItemProps {
+  width: number;
   direction: SwipeDirection;
   item: FileMetadata;
   fileId: number;
@@ -389,6 +392,7 @@ interface FilmstripItemProps {
 }
 
 function FilmstripItem({
+  width,
   direction,
   item,
   fileId,
@@ -401,9 +405,11 @@ function FilmstripItem({
 }: FilmstripItemProps) {
   const secondaryAction = useThumbnailSecondaryAction();
   const primaryAction = useThumbnailPrimaryAction();
+  const thumbnailButtons = useThumbnailActionButtons();
   const hasMenu =
     secondaryAction.type === "contextMenu" ||
-    primaryAction.type === "contextMenu";
+    primaryAction.type === "contextMenu" ||
+    thumbnailButtons.some(({ action }) => action.type === "contextMenu");
   const fileLink = linkOptions({
     to: "/review/results/$direction/$fileId",
     params: { direction, fileId: String(fileId) },
@@ -413,6 +419,7 @@ function FilmstripItem({
     <ThumbnailGalleryItemFrame menuOpen={isMenuOpen}>
       <ThumbnailGalleryItemPrimaryAction
         fileLink={fileLink}
+        width={width}
         itemIndex={itemIndex}
         tabIndex={tabIndex}
         setFocusTarget={setLinkRef}
@@ -433,6 +440,8 @@ function FilmstripItem({
             : undefined
         }
         primaryAction={primaryAction}
+        buttons={thumbnailButtons}
+        buttonsClassName="bottom-7"
         secondaryAction={secondaryAction}
         onMenuOpenChange={onMenuOpenChange}
       />

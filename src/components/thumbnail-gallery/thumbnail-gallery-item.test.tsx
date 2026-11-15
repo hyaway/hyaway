@@ -1,0 +1,173 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+// @vitest-environment jsdom
+
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ThumbnailGalleryItem } from "./thumbnail-gallery-item";
+import type * as Router from "@tanstack/react-router";
+import { FileMetadataSchema } from "@/integrations/hydrus-api/models";
+import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
+import {
+  useThumbnailActionButtons,
+  useThumbnailInteractionSettingsActions,
+} from "@/stores/thumbnail-interaction-settings-store";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+} from "@/components/ui-primitives/context-menu";
+
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<typeof Router>()),
+  useNavigate: () => vi.fn(),
+  Link: ({
+    to,
+    params,
+    ref,
+    ...props
+  }: React.ComponentProps<"a"> & {
+    to: string;
+    params?: Record<string, string>;
+    ref?: React.Ref<HTMLAnchorElement>;
+  }) => (
+    <a
+      ref={ref}
+      href={to.replace("$fileId", params?.fileId ?? "")}
+      {...props}
+    />
+  ),
+}));
+vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+
+vi.mock("./thumbnail-gallery-item-content", () => ({
+  ThumbnailGalleryItemContent: () => <div data-testid="pixels" />,
+}));
+vi.mock("./thumbnail-gallery-item-context-menu", () => ({
+  ThumbnailGalleryItemContextMenu: ({ anchor }: { anchor?: Element }) => (
+    <ContextMenuContent anchor={anchor}>
+      <ContextMenuItem>File action</ContextMenuItem>
+    </ContextMenuContent>
+  ),
+}));
+
+const item = FileMetadataSchema.parse({
+  file_id: 42,
+  hash: "test",
+  width: 640,
+  height: 480,
+  mime: "image/png",
+  ext: "png",
+  filetype_enum: 2,
+  filetype_forced: false,
+  filetype_human: "PNG",
+  duration: null,
+  has_audio: false,
+  num_frames: null,
+  num_words: null,
+  size: 1024,
+});
+
+beforeEach(() => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  const interactions = renderHook(useThumbnailInteractionSettingsActions).result
+    .current;
+  act(() => {
+    actions.reset();
+    interactions.reset();
+  });
+});
+afterEach(cleanup);
+
+function renderItem() {
+  render(
+    <ThumbnailGalleryItem
+      item={item}
+      virtualRow={{ lane: 0, index: 0, start: 0 }}
+      lanes={3}
+      totalItemsCount={9}
+      width={200}
+      height={150}
+      scrollMargin={0}
+    />,
+  );
+}
+
+test("keeps hover zoom with stationary controls positioned above the footer", () => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  const interactions = renderHook(useThumbnailInteractionSettingsActions).result
+    .current;
+  renderItem();
+
+  expect(screen.getByRole("link", { name: "File 42, image" })).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(
+    screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
+  ).toBe("surface");
+
+  act(() => interactions.addAction({ type: "contextMenu" }));
+  expect(
+    screen.getByRole("button", {
+      name: "Open context menu for File 42, image",
+    }),
+  ).toBeTruthy();
+  expect(
+    screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
+  ).toBe("surface");
+  const more = screen.getByRole("button", {
+    name: "Open context menu for File 42, image",
+  });
+  expect(more.parentElement?.className).toContain("bottom-7");
+  expect(more.parentElement?.className).toContain("right-1");
+  expect(screen.getByTestId("pixels").parentElement?.contains(more)).toBe(
+    false,
+  );
+
+  act(() => actions.setShowFooter(false));
+  expect(more.parentElement?.className).toContain("bottom-1");
+  expect(more.parentElement?.className).not.toContain("bottom-7");
+
+  const buttons = renderHook(useThumbnailActionButtons).result.current;
+  act(() => interactions.removeAction(buttons[0].id));
+  expect(
+    screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
+  ).toBe("surface");
+});
+
+test("opens actions from the thumbnail without relying on right-click", async () => {
+  const actions = renderHook(useThumbnailInteractionSettingsActions).result
+    .current;
+  act(() => {
+    actions.setAction("primary", { type: "contextMenu" });
+    actions.setAction("secondary", { type: "none" });
+  });
+  renderItem();
+  fireEvent.click(screen.getByRole("button", { name: "File 42, image" }));
+  expect(
+    await screen.findByRole("menuitem", { name: "File action" }),
+  ).toBeTruthy();
+});
+
+test("keeps the tile's menu presentation active for overflow without a custom context menu", async () => {
+  const interactions = renderHook(useThumbnailInteractionSettingsActions).result
+    .current;
+  act(() => {
+    interactions.setAction("secondary", { type: "none" });
+    for (let index = 0; index < 5; index++)
+      interactions.addAction({ type: "open" });
+  });
+  renderItem();
+  fireEvent.click(
+    screen.getByRole("button", { name: "More actions for File 42, image" }),
+  );
+  expect(
+    await screen.findAllByRole("menuitem", { name: "Open file" }),
+  ).toHaveLength(2);
+  expect(screen.getByTestId("pixels").closest("[data-menu-open]")).toBeTruthy();
+});

@@ -3,6 +3,8 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { useShallow } from "zustand/shallow";
+import { generateID } from "@react-querybuilder/core";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 
 export type ThumbnailAction =
@@ -10,7 +12,7 @@ export type ThumbnailAction =
 
 export interface ThumbnailActionBinding {
   id: string;
-  trigger: "primary" | "secondary";
+  trigger: "primary" | "secondary" | "button";
   action: ThumbnailAction;
 }
 
@@ -83,6 +85,8 @@ interface ThumbnailInteractionSettingsState {
   profiles: Record<string, ThumbnailInteractionProfile>;
   actions: {
     setAction: (id: string, action: ThumbnailAction) => void;
+    addAction: (action: ThumbnailAction) => void;
+    removeAction: (id: string) => void;
     reset: () => void;
   };
 }
@@ -122,11 +126,27 @@ const useThumbnailInteractionSettingsStore =
         return {
           ...createDefaultProfileState(),
           actions: {
+            addAction: (action) =>
+              updateBindings((bindings) => ({
+                ...bindings,
+                actions: [
+                  ...bindings.actions,
+                  { id: generateID(), trigger: "button", action },
+                ],
+              })),
             setAction: (id, action) =>
               updateBindings((bindings) => ({
                 ...bindings,
                 actions: bindings.actions.map((binding) =>
                   binding.id === id ? { ...binding, action } : binding,
+                ),
+              })),
+            removeAction: (id) =>
+              updateBindings((bindings) => ({
+                ...bindings,
+                actions: bindings.actions.filter(
+                  (binding) =>
+                    binding.id !== id || binding.trigger !== "button",
                 ),
               })),
             reset: () =>
@@ -161,6 +181,15 @@ export const useThumbnailSecondaryAction = () =>
 export const useThumbnailActionBindings = () =>
   useThumbnailInteractionSettingsStore(
     (state) => getActiveProfile(state).bindings.actions,
+  );
+
+export const useThumbnailActionButtons = () =>
+  useThumbnailInteractionSettingsStore(
+    useShallow((state) =>
+      getActiveProfile(state).bindings.actions.filter(
+        (binding) => binding.trigger === "button",
+      ),
+    ),
   );
 
 export const useThumbnailInteractionSettingsActions = () =>

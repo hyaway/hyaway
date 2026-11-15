@@ -153,6 +153,28 @@ bindings. The previous gallery right-click preference is copied once without
 rewriting gallery storage or changing its version. Thumbnail settings resets and
 the all-appearance reset include these interaction preferences.
 
+Optional button bindings use the same three action choices. Each has a stable ID
+and can be edited or removed independently; primary and secondary bindings cannot
+be removed. There is no configured-button limit.
+
+Buttons occupy one stationary bottom-right row outside the scaled thumbnail,
+above its footer when present. They use 50% idle opacity and full opacity on
+hover, keyboard focus, or while open. Open-file controls remain contextual links;
+context-menu controls use the list icon. Hover zoom remains independent.
+
+`getThumbnailActionLayout` fits the actual unscaled tile width using 44 px
+targets, 4 px gaps, and 4 px edge insets. Slots fit at 52, 100, 148, and 196 px.
+When all assigned buttons fit, all appear. Otherwise the last slot becomes an
+ellipsis overflow trigger, preserving action order. One slot means overflow
+only; below 52 px the row is hidden. Unassigned actions consume no slots.
+Gallery and Review filmstrip tiles use their already-calculated widths, without
+changing column settings or adding per-thumbnail measurement observers.
+
+Overflow preserves contextual links and opens context-menu actions in lazy
+submenus. Right-click inside overflow does not invoke the tile's secondary
+action. If resizing removes an open overflow trigger, its popup and tile menu
+presentation close, and focus returns to the primary target without scrolling.
+
 The main gallery and review filmstrip compose the same item frame. The frame
 keeps four interaction roles separate:
 

@@ -1,20 +1,38 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { IconDots } from "@tabler/icons-react";
+import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
+import { getThumbnailActionLayout } from "./thumbnail-action-layout";
+
 import type { ComponentProps, ReactNode } from "react";
 import type { LinkOptions } from "@tanstack/react-router";
-import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type {
+  ThumbnailAction,
+  ThumbnailActionBinding,
+} from "@/stores/thumbnail-interaction-settings-store";
+
 import {
   ContextMenu,
   ContextMenuButtonTrigger,
   ContextMenuTrigger,
 } from "@/components/ui-primitives/context-menu";
+import { Button } from "@/components/ui-primitives/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui-primitives/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 const DEFAULT_PRIMARY_ACTION: ThumbnailAction = { type: "open" };
 const DEFAULT_SECONDARY_ACTION: ThumbnailAction = { type: "contextMenu" };
+const EMPTY_BUTTONS: Array<ThumbnailActionBinding> = [];
 
 interface ThumbnailGalleryItemFrameProps extends ComponentProps<"div"> {
   menuOpen?: boolean;
@@ -36,6 +54,7 @@ export function ThumbnailGalleryItemFrame({
 
 interface ThumbnailGalleryItemPrimaryActionProps {
   fileLink: LinkOptions;
+  width: number;
   itemIndex: number;
   tabIndex: number;
   setFocusTarget?: (element: HTMLElement | null, itemIndex: number) => void;
@@ -44,12 +63,15 @@ interface ThumbnailGalleryItemPrimaryActionProps {
   className?: string;
   contextMenu?: (anchor: Element | undefined) => ReactNode;
   primaryAction?: ThumbnailAction;
+  buttons?: Array<ThumbnailActionBinding>;
+  buttonsClassName?: string;
   secondaryAction?: ThumbnailAction;
   onMenuOpenChange?: (open: boolean) => void;
 }
 
 export function ThumbnailGalleryItemPrimaryAction({
   fileLink,
+  width,
   itemIndex,
   tabIndex,
   setFocusTarget,
@@ -57,16 +79,34 @@ export function ThumbnailGalleryItemPrimaryAction({
   className,
   contextMenu,
   primaryAction = DEFAULT_PRIMARY_ACTION,
+  buttons = EMPTY_BUTTONS,
+  buttonsClassName,
   secondaryAction = DEFAULT_SECONDARY_ACTION,
   onMenuOpenChange,
   "aria-label": ariaLabel,
 }: ThumbnailGalleryItemPrimaryActionProps) {
   const navigate = useNavigate();
+  const primaryRef = useRef<HTMLElement | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<Element>();
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const { visibleButtons, overflowButtons, showOverflow } =
+    getThumbnailActionLayout(buttons, width);
+  // Removing an open trigger on resize does not emit a menu close event.
+  useEffect(() => {
+    if (overflowOpen && !showOverflow) {
+      setOverflowOpen(false);
+      onMenuOpenChange?.(false);
+      primaryRef.current?.focus({ preventScroll: true });
+    }
+  }, [overflowOpen, showOverflow, onMenuOpenChange]);
   const setPrimaryRef = useCallback(
-    (element: HTMLElement | null) => setFocusTarget?.(element, itemIndex),
+    (element: HTMLElement | null) => {
+      primaryRef.current = element;
+      setFocusTarget?.(element, itemIndex);
+    },
     [itemIndex, setFocusTarget],
   );
+
   const primaryProps = {
     ref: setPrimaryRef,
     className: cn("absolute inset-0 z-10 outline-hidden", className),
@@ -95,7 +135,10 @@ export function ThumbnailGalleryItemPrimaryAction({
       primary = (
         <ContextMenuButtonTrigger
           {...primaryProps}
-          aria-description="Open context menu"
+          data-thumbnail-menu={primaryAction.type}
+          aria-description={
+            THUMBNAIL_ACTION_DEFINITIONS[primaryAction.type].label
+          }
           className={cn(primaryProps.className, "border-0 bg-transparent p-0")}
         />
       );
@@ -104,12 +147,81 @@ export function ThumbnailGalleryItemPrimaryAction({
       primaryAction satisfies never;
       throw new Error("Unhandled primary thumbnail action.");
   }
-  let content = primary;
+
+  const content = (
+    <>
+      {primary}
+      {(visibleButtons.length > 0 || showOverflow) && (
+        <ThumbnailGalleryItemInteractionLayer>
+          <div
+            className={cn(
+              "absolute right-1 bottom-1 left-1 flex justify-end gap-1",
+              buttonsClassName,
+            )}
+          >
+            {visibleButtons.map(({ id, action }) => (
+              <ThumbnailActionButton
+                key={id}
+                action={action}
+                fileLink={fileLink}
+                fileLabel={ariaLabel}
+                tabIndex={tabIndex}
+                onFocus={() => onFocus?.(itemIndex)}
+              />
+            ))}
+            {showOverflow && (
+              <DropdownMenu
+                modal={false}
+                open={overflowOpen}
+                onOpenChange={(open) => {
+                  setOverflowOpen(open);
+                  onMenuOpenChange?.(open);
+                }}
+              >
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="bg-card/80 pointer-events-auto opacity-50 transition-opacity hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                    />
+                  }
+                  aria-label={`More actions for ${ariaLabel}`}
+                  tabIndex={tabIndex}
+                  onFocus={() => onFocus?.(itemIndex)}
+                >
+                  <IconDots className="size-5" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  side="top"
+                  showBackdrop={false}
+                  onContextMenu={(event) => event.stopPropagation()}
+                  className="bg-popover/95 supports-backdrop-filter:bg-popover/75 w-auto backdrop-blur-sm"
+                >
+                  {overflowButtons.map(({ id, action }) => (
+                    <ThumbnailOverflowAction
+                      key={id}
+                      action={action}
+                      fileLink={fileLink}
+                      contextMenu={contextMenu}
+                    />
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        </ThumbnailGalleryItemInteractionLayer>
+      )}
+    </>
+  );
+
+  let secondaryContent = content;
   switch (secondaryAction.type) {
     case "none":
       break;
     case "open":
-      content = (
+      secondaryContent = (
         <div
           onContextMenu={(event) => {
             event.preventDefault();
@@ -117,30 +229,130 @@ export function ThumbnailGalleryItemPrimaryAction({
             void navigate({ to: fileLink.to, params: fileLink.params });
           }}
         >
-          {primary}
+          {content}
         </div>
       );
       break;
     case "contextMenu":
       if (contextMenu)
-        content = <ContextMenuTrigger>{primary}</ContextMenuTrigger>;
+        secondaryContent = <ContextMenuTrigger>{content}</ContextMenuTrigger>;
       break;
     default:
       secondaryAction satisfies never;
       throw new Error("Unhandled secondary thumbnail action.");
   }
-  if (!contextMenu) return content;
+
+  if (!contextMenu) return secondaryContent;
+
   return (
     <ContextMenu
       onOpenChange={(open, details) => {
-        if (open) setMenuAnchor(details.trigger);
+        if (open) {
+          setMenuAnchor(details.trigger);
+        }
         onMenuOpenChange?.(open);
       }}
     >
-      {content}
+      {secondaryContent}
       {contextMenu(menuAnchor)}
     </ContextMenu>
   );
+}
+
+function ThumbnailActionButton({
+  action,
+  fileLink,
+  fileLabel,
+  tabIndex,
+  onFocus,
+}: {
+  action: ThumbnailAction;
+  fileLink: LinkOptions;
+  fileLabel: string;
+  tabIndex: number;
+  onFocus: () => void;
+}) {
+  const { icon: ActionIcon, buttonLabel } =
+    THUMBNAIL_ACTION_DEFINITIONS[action.type];
+  const buttonProps = {
+    variant: "ghost",
+    size: "icon",
+    className:
+      "bg-card/80 pointer-events-auto opacity-50 transition-opacity hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100",
+    "aria-label": `${buttonLabel} for ${fileLabel}`,
+    tabIndex,
+    onFocus,
+  } satisfies ComponentProps<typeof Button>;
+
+  switch (action.type) {
+    case "none":
+      return null;
+    case "open":
+      return (
+        <Button
+          {...buttonProps}
+          nativeButton={false}
+          role="link"
+          render={<Link to={fileLink.to} params={fileLink.params} />}
+        >
+          <ActionIcon className="size-5" />
+        </Button>
+      );
+    case "contextMenu":
+      return (
+        <ContextMenuButtonTrigger
+          data-thumbnail-menu={action.type}
+          render={<Button {...buttonProps} />}
+        >
+          <ActionIcon className="size-5" />
+        </ContextMenuButtonTrigger>
+      );
+    default:
+      action satisfies never;
+      throw new Error("Unhandled thumbnail button action.");
+  }
+}
+
+function ThumbnailOverflowAction({
+  action,
+  fileLink,
+  contextMenu,
+}: {
+  action: ThumbnailAction;
+  fileLink: LinkOptions;
+  contextMenu?: (anchor: Element | undefined) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const { icon: ActionIcon, label } = THUMBNAIL_ACTION_DEFINITIONS[action.type];
+
+  switch (action.type) {
+    case "none":
+      return null;
+    case "open":
+      return (
+        <DropdownMenuItem
+          render={<Link to={fileLink.to} params={fileLink.params} />}
+        >
+          <ActionIcon />
+          {label}
+        </DropdownMenuItem>
+      );
+    case "contextMenu": {
+      if (!contextMenu) throw new Error("Menu action requires menu content");
+      return (
+        <DropdownMenuSub open={open} onOpenChange={setOpen}>
+          <DropdownMenuSubTrigger>
+            <ActionIcon />
+            {label}
+          </DropdownMenuSubTrigger>
+          {open && contextMenu(undefined)}
+        </DropdownMenuSub>
+      );
+    }
+    default:
+      action satisfies never;
+      throw new Error("Unhandled thumbnail overflow action.");
+  }
 }
 
 type ThumbnailGalleryItemHoverZoom = "surface" | "image";

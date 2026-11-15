@@ -15,6 +15,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ThumbnailGalleryDisplaySettings } from "./thumbnail-gallery-display-settings";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
 import {
+  useThumbnailActionButtons,
   useThumbnailInteractionSettingsActions,
   useThumbnailPrimaryAction,
   useThumbnailSecondaryAction,
@@ -23,50 +24,107 @@ import {
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({ hasPermission: () => true }),
 }));
+
 beforeEach(() => {
-  const gallery = renderHook(useGallerySettingsActions).result.current;
+  const actions = renderHook(useGallerySettingsActions).result.current;
   const interactions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
   act(() => {
-    gallery.reset();
+    actions.reset();
     interactions.reset();
   });
 });
 afterEach(cleanup);
 
-test("configures the fixed primary and secondary actions with only navigation/menu choices", async () => {
+test("uses the same action choices for primary activation and independent buttons", async () => {
   render(<ThumbnailGalleryDisplaySettings idPrefix="page-" />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
-  expect(
-    screen.queryByRole("button", { name: "Add action button" }),
-  ).toBeNull();
+  expect(screen.queryByRole("combobox", { name: "Profile" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
   expect(
     screen.queryByRole("switch", { name: "Show context menu on right-click" }),
   ).toBeNull();
-  fireEvent.click(screen.getByRole("combobox", { name: "Primary action" }));
-  await screen.findByRole("option", { name: "No action" });
+
+  const primary = screen.getByRole("combobox", { name: "Primary action" });
+  fireEvent.click(primary);
+  expect(await screen.findByRole("option", { name: "No action" })).toBeTruthy();
+  const menuOption = await screen.findByRole("option", {
+    name: "Open context menu",
+  });
   expect(
     screen.getAllByRole("option").map((option) => option.textContent),
   ).toEqual(["No action", "Open file", "Open context menu"]);
-  const menu = screen.getByRole("option", { name: "Open context menu" });
-  fireEvent.pointerDown(menu, { pointerType: "mouse", button: 0 });
-  fireEvent.click(menu);
+  expect(
+    menuOption.querySelector("svg")?.classList.contains("tabler-icon-list"),
+  ).toBe(true);
+  fireEvent.pointerDown(menuOption, { pointerType: "mouse", button: 0 });
+  fireEvent.click(menuOption);
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
     type: "contextMenu",
   });
+  expect(document.getElementById("page-thumbnail-action-primary")).toBeTruthy();
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+
   fireEvent.click(
     screen.getByRole("combobox", { name: "Secondary action (right-click)" }),
   );
-  const native = await screen.findByRole("option", {
+  const noAction = await screen.findByRole("option", {
     name: "Browser context menu",
   });
   expect(
-    native.querySelector("svg")?.classList.contains("tabler-icon-browser"),
+    noAction.querySelector("svg")?.classList.contains("tabler-icon-browser"),
   ).toBe(true);
-  fireEvent.pointerDown(native, { pointerType: "mouse", button: 0 });
-  fireEvent.click(native);
+  expect(screen.queryByRole("option", { name: "No action" })).toBeNull();
+  fireEvent.pointerDown(noAction, { pointerType: "mouse", button: 0 });
+  fireEvent.click(noAction);
   expect(renderHook(useThumbnailSecondaryAction).result.current).toEqual({
     type: "none",
   });
+  expect(
+    screen.getByRole("combobox", { name: "Secondary action (right-click)" })
+      .textContent,
+  ).toContain("Browser context menu");
+
+  fireEvent.click(screen.getByRole("button", { name: "Add action button" }));
+  fireEvent.click(screen.getByRole("button", { name: "Add action button" }));
+  const before = renderHook(useThumbnailActionButtons).result.current;
+  expect(before).toHaveLength(2);
+  fireEvent.click(screen.getByRole("combobox", { name: "Button 1 action" }));
+  const openOption = await screen.findByRole("option", { name: "Open file" });
+  fireEvent.pointerDown(openOption, { pointerType: "mouse", button: 0 });
+  fireEvent.click(openOption);
+  const edited = renderHook(useThumbnailActionButtons).result.current;
+  expect(edited[0]).toEqual({
+    id: before[0].id,
+    trigger: "button",
+    action: { type: "open" },
+  });
+  expect(edited[1]).toEqual(before[1]);
+  expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
+    type: "contextMenu",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Remove button 1" }));
+  expect(renderHook(useThumbnailActionButtons).result.current).toEqual([
+    before[1],
+  ]);
+  expect(screen.queryByText("Change ratings from thumbnail")).toBeNull();
+});
+
+test("keeps hover zoom configurable while thumbnail buttons are shown", () => {
+  render(<ThumbnailGalleryDisplaySettings openMultiple />);
+  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(screen.getByRole("button", { name: "Animation" }));
+
+  const zoom = screen.getByRole("switch", { name: "Hover zoom" });
+  expect(zoom.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Add action button" }));
+
+  expect(zoom.getAttribute("aria-checked")).toBe("true");
+  expect(zoom.hasAttribute("data-disabled")).toBe(false);
+  expect(screen.getByText("Hover zoom duration")).toBeTruthy();
+
+  fireEvent.click(zoom);
+  expect(zoom.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(screen.getByRole("button", { name: "Remove button 1" }));
+  expect(zoom.getAttribute("aria-checked")).toBe("false");
 });
