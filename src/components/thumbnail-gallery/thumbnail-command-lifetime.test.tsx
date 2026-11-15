@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 import {
+  ThumbnailActionActivationProvider,
   ThumbnailItemActionsProvider,
   ThumbnailMenuActionsProvider,
 } from "./thumbnail-item-actions-provider";
@@ -24,7 +25,52 @@ const mocks = vi.hoisted(() => {
     clearViewtime: vi.fn(),
     scratchpad: vi.fn(),
     opening: vi.fn(),
+    ratings: vi.fn(),
   };
+});
+
+test("the Ratings definition mounts a shared runtime only at service-open activation", () => {
+  mocks.action = { type: "ratings" };
+  const { client, subscriptions } = createObservedClient();
+  const item = {
+    file_id: 42,
+    mime: "image/png",
+    ext: "png",
+    filetype_human: "PNG",
+    is_inbox: true,
+    is_trashed: false,
+  };
+  const panel = (activation: "onOpen" | "onServiceOpen") => (
+    <QueryClientProvider client={client}>
+      <ThumbnailItemActionsProvider item={item}>
+        <ThumbnailActionActivationProvider
+          item={item}
+          action={{ type: "ratings" }}
+          activation={activation}
+        >
+          <ThumbnailActionActivationProvider
+            item={item}
+            action={{ type: "ratings" }}
+            activation={activation}
+          >
+            <span>Rating controls</span>
+          </ThumbnailActionActivationProvider>
+        </ThumbnailActionActivationProvider>
+      </ThumbnailItemActionsProvider>
+    </QueryClientProvider>
+  );
+  const view = render(panel("onOpen"));
+  expect(subscriptions()).toBe(0);
+  expect(mocks.ratings).not.toHaveBeenCalled();
+  view.rerender(panel("onServiceOpen"));
+  expect(subscriptions()).toBe(1);
+  expect(mocks.ratings).toHaveBeenCalledOnce();
+  expect(mocks.clearViews).not.toHaveBeenCalled();
+  expect(mocks.scratchpad).not.toHaveBeenCalled();
+  expect(mocks.opening).not.toHaveBeenCalled();
+  view.rerender(panel("onOpen"));
+  expect(subscriptions()).toBe(0);
+  view.unmount();
 });
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
@@ -33,6 +79,18 @@ vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
     { id: "primary", trigger: "primary", action: mocks.action },
     { id: "secondary", trigger: "secondary", action: { type: "contextMenu" } },
   ],
+}));
+vi.mock("@/integrations/hydrus-api/queries/services", () => ({
+  useGetServicesQuery: () => ({ data: { services: {} } }),
+}));
+vi.mock("@/stores/ratings-settings-store", () => ({
+  useReadOnlyRatingServiceKeys: () => new Set<string>(),
+}));
+vi.mock("@/integrations/hydrus-api/queries/ratings", () => ({
+  useSetRatingMutation: () => {
+    mocks.ratings();
+    return useMutation({ mutationKey: ["setRating"], mutationFn: vi.fn() });
+  },
 }));
 vi.mock("./thumbnail-gallery-context", () => ({
   useThumbnailGalleryItemContext: () => ({
@@ -100,7 +158,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(count: number, openMenu = false) {
+function createObservedClient() {
   const client = new QueryClient();
   const cache = client.getMutationCache();
   const subscribe = cache.subscribe.bind(cache);
@@ -113,6 +171,11 @@ function setup(count: number, openMenu = false) {
       unsubscribe();
     };
   });
+  return { client, subscriptions: () => active };
+}
+
+function setup(count: number, openMenu = false) {
+  const { client, subscriptions } = createObservedClient();
   const tiles = (showMenu: boolean) => (
     <QueryClientProvider client={client}>
       {Array.from({ length: count }, (_, index) => (
@@ -149,7 +212,7 @@ function setup(count: number, openMenu = false) {
   const view = render(tiles(openMenu));
   return {
     ...view,
-    subscriptions: () => active,
+    subscriptions,
     toggleMenu: (open: boolean) => view.rerender(tiles(open)),
   };
 }
@@ -162,6 +225,7 @@ test("25 Archive-only tiles mount management without statistics, scratchpad, or 
   expect(mocks.clearViewtime).not.toHaveBeenCalled();
   expect(mocks.scratchpad).not.toHaveBeenCalled();
   expect(mocks.opening).not.toHaveBeenCalled();
+  expect(mocks.ratings).not.toHaveBeenCalled();
   unmount();
   expect(subscriptions()).toBe(0);
 });
@@ -174,6 +238,7 @@ test.each(["archive", "clearViews", "scratchpad"] as const)(
     expect(view.subscriptions()).toBe(1);
     view.toggleMenu(true);
     expect(view.subscriptions()).toBe(3);
+    expect(mocks.ratings).not.toHaveBeenCalled();
     view.toggleMenu(false);
     expect(view.subscriptions()).toBe(1);
     view.toggleMenu(true);

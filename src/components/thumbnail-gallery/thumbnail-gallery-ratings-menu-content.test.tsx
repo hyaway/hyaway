@@ -15,6 +15,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
+import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
   ContextMenu,
@@ -55,7 +56,8 @@ vi.mock("@/stores/theme-store", () => ({
   useActiveTheme: () => "light",
 }));
 
-vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
+vi.mock("@/integrations/hydrus-api/queries/manage-files", async (original) => ({
+  ...(await original<typeof ManagementQueries>()),
   useGetSingleFileMetadata: () => mocks.metadata(),
 }));
 

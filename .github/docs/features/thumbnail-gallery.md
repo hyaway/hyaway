@@ -207,6 +207,13 @@ consume the resolved actions directly, including unavailable operations and
 their reasons, rather than reconstructing them from menu IDs or omitted items.
 All consumers retain the same management mutation hooks and per-file guards.
 
+The typed `thumbnail-action-definitions.ts` catalog describes every action's
+label/icon, presentation, execution family, and activation lifetime. Commands
+request their family when bound; the file-action menu requests its dependencies
+on open. Ratings is a controls presentation in the ratings family, activated
+only when a service submenu opens. Navigation and unassigned actions require
+no execution family.
+
 `ThumbnailItemActionsProvider` mounts only the execution families required by
 configured commands: management, opening/download, scratchpad, viewing
 statistics, and Review/source actions. An Archive-only tile subscribes to
@@ -223,14 +230,20 @@ requiring an eagerly populated command record. Configured review actions honor
 the same view restrictions as the context menu.
 
 The action union separates unassigned, navigation, popup, and command types
-without changing the persisted `{ type }` shape. Command classification is
-exhaustive: new action types require an explicit classification. Popup renderers
-cover every popup type, and command lookup accepts only command actions.
+without changing the persisted `{ type }` shape. The catalog's mapped types
+require matching behavior definitions for every action. Activation-family
+selection reads this catalog rather than maintaining separate action-name
+switches. Popup renderers cover every popup type, and command lookup accepts
+only command actions.
 
 The Ratings action opens the existing service/control menus directly from
 primary, secondary, button, or overflow activation. Rating controls and their
 queries remain lazy. This action opens interactive controls rather than applying
-a preset rating or tag operation.
+a preset rating or tag operation. `ThumbnailActionActivationProvider` mounts
+the ratings family at service-open activation; the controls consume that shared
+runtime rather than owning a separate execution path. A rating runtime already
+present in an enclosing provider is reused. The runtime still executes through
+`useFileRatingActions` and the existing React Query rating mutation.
 
 Hover zoom remains independently configurable while thumbnail controls are shown.
 The interaction layer stays outside the scaled visual, so its buttons neither

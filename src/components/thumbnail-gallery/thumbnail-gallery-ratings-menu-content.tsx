@@ -4,7 +4,9 @@
 import { IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
-import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
+import { ThumbnailActionActivationProvider } from "./thumbnail-item-actions-provider";
+import { useThumbnailRatingActions } from "./thumbnail-item-actions-context";
+import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
 import type {
   RatingServiceInfo,
   RatingValue,
@@ -16,7 +18,6 @@ import {
 } from "@/integrations/hydrus-api/models";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useEditableRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
-import { useFileRatingActions } from "@/hooks/use-file-rating-actions";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import {
   IncDecRatingControl,
@@ -93,7 +94,7 @@ export function ThumbnailGalleryRatingsMenuContent({
   return services.ratingServices.map(([serviceKey, service]) => (
     <RatingServiceSubmenu
       key={serviceKey}
-      fileId={fileId}
+      item={metadata.data}
       serviceKey={serviceKey}
       service={service}
       value={metadata.data.ratings?.[serviceKey] ?? null}
@@ -102,7 +103,7 @@ export function ThumbnailGalleryRatingsMenuContent({
 }
 
 interface RatingServiceMenuProps {
-  fileId: number;
+  item: ThumbnailItemActionData;
   serviceKey: string;
   service: RatingServiceInfo;
   value: RatingValue;
@@ -119,11 +120,17 @@ function RatingServiceSubmenu(props: RatingServiceMenuProps) {
       </ContextMenuSubTrigger>
       <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 min-w-0 backdrop-blur-sm">
         {open && (
-          <ContextMenuGroup aria-label={service.name}>
-            <div className="p-2">
-              <RatingMenuControls {...props} />
-            </div>
-          </ContextMenuGroup>
+          <ThumbnailActionActivationProvider
+            item={props.item}
+            action={{ type: "ratings" }}
+            activation="onServiceOpen"
+          >
+            <ContextMenuGroup aria-label={service.name}>
+              <div className="p-2">
+                <RatingMenuControls {...props} />
+              </div>
+            </ContextMenuGroup>
+          </ThumbnailActionActivationProvider>
         )}
       </ContextMenuSubContent>
     </ContextMenuSub>
@@ -131,13 +138,13 @@ function RatingServiceSubmenu(props: RatingServiceMenuProps) {
 }
 
 function RatingMenuControls({
-  fileId,
+  item,
   serviceKey,
   service,
   value,
 }: RatingServiceMenuProps) {
-  const { readMetadata } = useThumbnailGalleryItemContext();
-  const actions = useFileRatingActions(readMetadata);
+  const fileId = item.file_id;
+  const actions = useThumbnailRatingActions();
   const disabled = actions.isPending(serviceKey, fileId);
   const onChange = (rating: RatingValue) =>
     actions.setRating({ type: "set", serviceKey, value: rating }, fileId);

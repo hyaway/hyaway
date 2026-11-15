@@ -5,8 +5,6 @@ import { use } from "react";
 import {
   ThumbnailActionRuntimeContext,
   ThumbnailItemActionsContext,
-  getThumbnailCommandFamily,
-  isThumbnailCommand,
 } from "./thumbnail-item-actions-context";
 import {
   useThumbnailItemActions,
@@ -14,18 +12,25 @@ import {
   useThumbnailStatisticsActions,
 } from "./use-thumbnail-item-actions";
 import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
+import {
+  THUMBNAIL_ACTION_DEFINITIONS,
+  THUMBNAIL_RUNTIME_FAMILIES,
+} from "./thumbnail-action-definitions";
 import type { ReactNode } from "react";
 import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
+import type { ThumbnailActionRuntime } from "./thumbnail-item-actions-context";
 import type {
-  ThumbnailActionRuntime,
-  ThumbnailCommandFamily,
-} from "./thumbnail-item-actions-context";
+  ThumbnailActionActivation,
+  ThumbnailRuntimeFamily,
+} from "./thumbnail-action-definitions";
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import {
   useBoundFileManagementActions,
   useFileOpeningActions,
   useFilePageActions,
 } from "@/hooks/use-file-actions";
 import { useThumbnailActionBindings } from "@/stores/thumbnail-interaction-settings-store";
+import { useFileRatingActions } from "@/hooks/use-file-rating-actions";
 
 interface ThumbnailItemActionsProviderProps {
   item: ThumbnailItemActionData;
@@ -38,39 +43,76 @@ export function ThumbnailItemActionsProvider({
   ...props
 }: ThumbnailItemActionsProviderProps) {
   const bindings = useThumbnailActionBindings();
-  const families = new Set<ThumbnailCommandFamily>();
+  const families = new Set<ThumbnailRuntimeFamily>();
   for (const { action } of bindings)
-    if (isThumbnailCommand(action))
-      families.add(getThumbnailCommandFamily(action));
+    for (const family of getActivationFamilies(action, "binding"))
+      families.add(family);
   if (families.size === 0) return children;
   return (
     <ThumbnailRuntimeProvider {...props} families={families}>
-      {children}
+      <ResolvedActionsProvider item={props.item}>
+        {children}
+      </ResolvedActionsProvider>
     </ThumbnailRuntimeProvider>
   );
 }
 
-const MENU_FAMILIES = new Set<ThumbnailCommandFamily>([
-  "management",
-  "opening",
-  "scratchpad",
-  "statistics",
-  "review",
-]);
+function getActivationFamilies(
+  action: ThumbnailAction,
+  activation: ThumbnailActionActivation,
+): ReadonlyArray<ThumbnailRuntimeFamily> {
+  const definition = THUMBNAIL_ACTION_DEFINITIONS[action.type];
+  if (definition.activation !== activation) return [];
+  switch (definition.presentation) {
+    case "command":
+    case "controls":
+      return [definition.family];
+    case "menu":
+      return definition.requires;
+    case "link":
+    case "none":
+      return [];
+    default:
+      definition satisfies never;
+      throw new Error("Unhandled thumbnail action presentation.");
+  }
+}
+
+export function ThumbnailActionActivationProvider({
+  action,
+  activation,
+  ...props
+}: ThumbnailItemActionsProviderProps & {
+  action: ThumbnailAction;
+  activation: ThumbnailActionActivation;
+}) {
+  const families = new Set(getActivationFamilies(action, activation));
+  return <ThumbnailRuntimeProvider {...props} families={families} />;
+}
 
 export function ThumbnailMenuActionsProvider(
   props: ThumbnailItemActionsProviderProps,
 ) {
-  return <ThumbnailRuntimeProvider {...props} families={MENU_FAMILIES} />;
+  return (
+    <ThumbnailActionActivationProvider
+      {...props}
+      action={{ type: "contextMenu" }}
+      activation="onOpen"
+    >
+      <ResolvedActionsProvider item={props.item}>
+        {props.children}
+      </ResolvedActionsProvider>
+    </ThumbnailActionActivationProvider>
+  );
 }
 
 interface RuntimeProviderProps extends ThumbnailItemActionsProviderProps {
-  families: ReadonlySet<ThumbnailCommandFamily>;
+  families: ReadonlySet<ThumbnailRuntimeFamily>;
 }
 
 function ThumbnailRuntimeProvider(props: RuntimeProviderProps) {
   const runtime = use(ThumbnailActionRuntimeContext);
-  for (const family of MENU_FAMILIES) {
+  for (const family of THUMBNAIL_RUNTIME_FAMILIES) {
     if (!props.families.has(family)) continue;
     if (runtime[family]) continue;
     switch (family) {
@@ -84,12 +126,14 @@ function ThumbnailRuntimeProvider(props: RuntimeProviderProps) {
         return <StatisticsRuntime {...props} />;
       case "review":
         return <ReviewRuntime {...props} />;
+      case "ratings":
+        return <RatingsRuntime {...props} />;
       default:
         family satisfies never;
         throw new Error("Unhandled thumbnail runtime family.");
     }
   }
-  return <ResolvedActionsProvider {...props} />;
+  return props.children;
 }
 
 function RuntimeLayer({
@@ -134,7 +178,16 @@ function ReviewRuntime(props: RuntimeProviderProps) {
   return <RuntimeLayer {...props} value={{ review }} />;
 }
 
-function ResolvedActionsProvider({ item, children }: RuntimeProviderProps) {
+function RatingsRuntime(props: RuntimeProviderProps) {
+  const { readMetadata } = useThumbnailGalleryItemContext();
+  const ratings = useFileRatingActions(readMetadata);
+  return <RuntimeLayer {...props} value={{ ratings }} />;
+}
+
+function ResolvedActionsProvider({
+  item,
+  children,
+}: Pick<ThumbnailItemActionsProviderProps, "item" | "children">) {
   const actions = useThumbnailItemActions(item);
   return (
     <ThumbnailItemActionsContext value={actions}>
