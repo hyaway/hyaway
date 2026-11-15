@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { IconBolt, IconDots } from "@tabler/icons-react";
+import { IconBolt, IconBoltFilled, IconDots } from "@tabler/icons-react";
 import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
 import type { ThumbnailItemActions } from "./thumbnail-action-executor";
@@ -33,6 +33,8 @@ import { cn } from "@/lib/utils";
 const DEFAULT_PRIMARY_ACTION: ThumbnailAction = { type: "open" };
 const DEFAULT_SECONDARY_ACTION: ThumbnailAction = { type: "contextMenu" };
 const EMPTY_BUTTONS: Array<ThumbnailActionButton> = [];
+const THUMBNAIL_ACTION_BUTTON_CLASS =
+  "bg-card/80 pointer-events-auto opacity-50 transition-none hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100";
 
 interface ThumbnailGalleryItemFrameProps extends ComponentProps<"div"> {
   menuOpen?: boolean;
@@ -196,7 +198,10 @@ export function ThumbnailGalleryItemPrimaryAction({
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="bg-card/80 pointer-events-auto opacity-50 transition-opacity hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100"
+                      className={cn(
+                        "group/quick-actions",
+                        THUMBNAIL_ACTION_BUTTON_CLASS,
+                      )}
                     />
                   }
                   aria-label={`More actions for ${ariaLabel}`}
@@ -204,7 +209,10 @@ export function ThumbnailGalleryItemPrimaryAction({
                   onFocus={() => onFocus?.(itemIndex)}
                 >
                   {buttonDisplay === "menu" ? (
-                    <IconBolt className="size-5" />
+                    <>
+                      <IconBolt className="size-5 group-hover/quick-actions:hidden group-aria-expanded/quick-actions:hidden" />
+                      <IconBoltFilled className="hidden size-5 group-hover/quick-actions:block group-aria-expanded/quick-actions:block" />
+                    </>
                   ) : (
                     <IconDots className="size-5" />
                   )}
@@ -307,8 +315,7 @@ function ThumbnailActionButton({
   const buttonProps = {
     variant: "ghost",
     size: "icon",
-    className:
-      "bg-card/80 pointer-events-auto opacity-50 transition-opacity hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100",
+    className: THUMBNAIL_ACTION_BUTTON_CLASS,
     "aria-label": `${label} for ${fileLabel}`,
     tabIndex,
     onFocus,

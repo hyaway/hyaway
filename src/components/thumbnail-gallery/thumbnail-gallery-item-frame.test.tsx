@@ -298,6 +298,7 @@ test("places custom action buttons outside the real link", () => {
   expect(action.parentElement?.className).toContain("bottom-1");
   expect(action.className).toContain("opacity-50");
   expect(action.className).toContain("hover:opacity-100");
+  expect(action.className).toContain("transition-none");
   expect(action.className).toContain("focus-visible:opacity-100");
   expect(action.className).toContain("aria-expanded:opacity-100");
   expect(renderMenu).toHaveBeenCalledWith(undefined);
@@ -371,6 +372,7 @@ test("reserves the last slot for overflow actions", async () => {
   expect(
     overflow.querySelector("svg")?.classList.contains("tabler-icon-dots"),
   ).toBe(true);
+  expect(overflow.className).toContain("transition-none");
   expect(
     screen.queryByRole("button", { name: "Open context menu for File 42" }),
   ).toBeNull();
