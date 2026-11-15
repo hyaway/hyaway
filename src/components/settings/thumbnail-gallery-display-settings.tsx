@@ -78,7 +78,9 @@ import { Button } from "@/components/ui-primitives/button";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui-primitives/select";
@@ -115,6 +117,28 @@ function useWindowWidth() {
 }
 
 export const THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE = "Thumbnail gallery";
+
+const THUMBNAIL_ACTION_GROUPS = [
+  { label: "General", actions: ["none", "contextMenu"] },
+  { label: "Ratings & tags", actions: ["rating", "tag"] },
+  {
+    label: "File management",
+    actions: ["archive", "trash", "scratchpad", "hideFromView"],
+  },
+  {
+    label: "Open & download",
+    actions: [
+      "open",
+      "openInNewTab",
+      "openOriginal",
+      "openThumbnail",
+      "download",
+    ],
+  },
+] as const satisfies ReadonlyArray<{
+  label: string;
+  actions: ReadonlyArray<ThumbnailAction["type"]>;
+}>;
 
 function ThumbnailActionPicker({
   id,
@@ -153,21 +177,28 @@ function ThumbnailActionPicker({
         </SelectValue>
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
-        {Object.entries(THUMBNAIL_ACTION_DEFINITIONS)
-          .filter(([type]) =>
-            buttonActionOnly
-              ? isThumbnailButtonActionType(type)
-              : isThumbnailActionType(type),
-          )
-          .map(([type, option]) => {
-            const OptionIcon = type === "none" ? unassignedIcon : option.icon;
-            return (
-              <SelectItem key={type} value={type}>
-                <OptionIcon />
-                {type === "none" ? unassignedLabel : option.label}
-              </SelectItem>
-            );
-          })}
+        {THUMBNAIL_ACTION_GROUPS.map(({ label: groupLabel, actions }) => {
+          const options = actions.filter(
+            (type) => !buttonActionOnly || isThumbnailButtonActionType(type),
+          );
+          if (options.length === 0) return null;
+          return (
+            <SelectGroup key={groupLabel}>
+              <SelectLabel>{groupLabel}</SelectLabel>
+              {options.map((type) => {
+                const option = THUMBNAIL_ACTION_DEFINITIONS[type];
+                const OptionIcon =
+                  type === "none" ? unassignedIcon : option.icon;
+                return (
+                  <SelectItem key={type} value={type}>
+                    <OptionIcon />
+                    {type === "none" ? unassignedLabel : option.label}
+                  </SelectItem>
+                );
+              })}
+            </SelectGroup>
+          );
+        })}
       </SelectContent>
     </Select>
   );

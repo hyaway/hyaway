@@ -36,14 +36,14 @@ export type ThumbnailCommandAction =
   | ThumbnailRatingAction
   | ThumbnailTagAction;
 
-export type ThumbnailAction =
-  | ThumbnailUnassignedAction
-  | ThumbnailNavigationAction
-  | ThumbnailPopupAction
-  | ThumbnailCommandAction;
-
 export type ThumbnailButtonAction =
-  ThumbnailNavigationAction | ThumbnailCommandAction;
+  | ThumbnailNavigationAction
+  | { type: Exclude<ThumbnailSimpleCommandType, "newReview" | "addToReview"> }
+  | ThumbnailRatingAction
+  | ThumbnailTagAction;
+
+export type ThumbnailAction =
+  ThumbnailUnassignedAction | ThumbnailPopupAction | ThumbnailButtonAction;
 
 export interface ThumbnailActionButton {
   id: string;

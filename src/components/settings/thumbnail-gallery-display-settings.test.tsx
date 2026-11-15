@@ -10,6 +10,7 @@ import {
   renderHook,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ThumbnailGalleryDisplaySettings } from "./thumbnail-gallery-display-settings";
@@ -169,6 +170,12 @@ test("allows click menus but not menu and page utilities as quick actions", asyn
   expect(screen.queryByRole("option", { name: "Unarchive" })).toBeNull();
   expect(screen.getByRole("option", { name: "Trash / Undelete" })).toBeTruthy();
   expect(screen.queryByRole("option", { name: "Undelete" })).toBeNull();
+  expect(
+    screen.queryByRole("option", { name: "New review from here" }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("option", { name: "Add to review from here" }),
+  ).toBeNull();
   fireEvent.pointerDown(archive, { pointerType: "mouse", button: 0 });
   fireEvent.click(archive);
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
@@ -186,6 +193,12 @@ test("allows click menus but not menu and page utilities as quick actions", asyn
   ).toBeNull();
   expect(screen.queryByRole("option", { name: "Ratings" })).toBeNull();
   expect(screen.queryByRole("option", { name: "Clear API views" })).toBeNull();
+  expect(
+    screen.queryByRole("option", { name: "New review from here" }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("option", { name: "Add to review from here" }),
+  ).toBeNull();
 
   fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
@@ -198,6 +211,62 @@ test("allows click menus but not menu and page utilities as quick actions", asyn
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
     type: "contextMenu",
   });
+});
+
+test("groups picker choices and hides groups without quick actions", async () => {
+  render(<ThumbnailGalleryDisplaySettings />);
+  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  const primary = screen.getByRole("combobox", { name: "Primary action" });
+  fireEvent.click(primary);
+
+  const openGroup = await screen.findByRole("group", {
+    name: "Open & download",
+  });
+  expect(
+    within(openGroup).getByRole("option", { name: "Open file" }),
+  ).toBeTruthy();
+  expect(
+    within(openGroup).getByRole("option", { name: "Download" }),
+  ).toBeTruthy();
+  expect(screen.getAllByRole("group")).toEqual([
+    screen.getByRole("group", { name: "General" }),
+    screen.getByRole("group", { name: "Ratings & tags" }),
+    screen.getByRole("group", { name: "File management" }),
+    openGroup,
+  ]);
+  expect(screen.queryByRole("group", { name: "Review" })).toBeNull();
+  expect(screen.getAllByRole("option")).toHaveLength(13);
+
+  fireEvent.click(primary);
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  const secondary = screen.getByRole("combobox", {
+    name: "Secondary action (right-click)",
+  });
+  fireEvent.click(secondary);
+  expect(
+    await screen.findByRole("option", { name: "Browser context menu" }),
+  ).toBeTruthy();
+  expect(
+    screen.queryByRole("option", { name: "New review from here" }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("option", { name: "Add to review from here" }),
+  ).toBeNull();
+  fireEvent.click(secondary);
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
+  expect(
+    await screen.findByRole("group", { name: "Ratings & tags" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "General" })).toBeNull();
+  expect(screen.queryByRole("group", { name: "Review" })).toBeNull();
+  expect(screen.getAllByRole("group")).toEqual([
+    screen.getByRole("group", { name: "Ratings & tags" }),
+    screen.getByRole("group", { name: "File management" }),
+    screen.getByRole("group", { name: "Open & download" }),
+  ]);
+  expect(screen.getAllByRole("option")).toHaveLength(11);
 });
 
 test("opens the parameter editor for the selected action", async () => {

@@ -265,7 +265,10 @@ zoom remains guarded by
 The quick-action **Show all** setting is enabled by default in gallery settings.
 Turning it off puts every assigned action behind one bolt button, even on narrow
 tiles. With no assigned actions, there is no button. This display preference
-belongs to the gallery store, independently of the action profiles.
+belongs to the gallery store, independently of the action profiles. Multi-file
+review actions are excluded from configurable thumbnail actions and remain
+available in the context menu. The settings pickers group choices by purpose
+and omit empty groups.
 
 There is no configured-button limit or arbitrary visible-button cap. Expanded capacity
 uses the tile's already-calculated, unscaled width: 44 px targets, 4 px gaps, and

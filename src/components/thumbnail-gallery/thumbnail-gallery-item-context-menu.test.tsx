@@ -406,7 +406,7 @@ test.each(["filesize", "views", "viewtime"] as const)(
     const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
       .result.current;
     act(() => {
-      addButton({ type: "newReview" });
+      addButton({ type: "openOriginal" });
       addButton({ type: "openInNewTab" });
     });
     mocks.queueRemaining = 2;
@@ -417,7 +417,7 @@ test.each(["filesize", "views", "viewtime"] as const)(
       .getAllByRole("menuitem")
       .map((item) => item.textContent);
     expect(names).toEqual([
-      "New review from here",
+      "Open png",
       "Open in new tab",
       "Review",
       ...(infoMode === "views"
@@ -450,7 +450,7 @@ test("groups all quick actions in order when there are more than two", async () 
   const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
     .result.current;
   act(() => {
-    addButton({ type: "newReview" });
+    addButton({ type: "openOriginal" });
     addButton({ type: "openInNewTab" });
     addButton({ type: "download" });
   });
@@ -476,10 +476,10 @@ test("groups all quick actions in order when there are more than two", async () 
   ).toBeNull();
 
   fireEvent.click(screen.getByRole("menuitem", { name: "Quick actions" }));
-  const review = await screen.findByRole("menuitem", {
-    name: "New review from here",
+  const original = await screen.findByRole("menuitem", {
+    name: "Open png",
   });
-  const submenu = review.closest('[role="menu"]');
+  const submenu = original.closest('[role="menu"]');
   if (!(submenu instanceof HTMLElement)) {
     throw new Error("Missing quick actions submenu");
   }
@@ -487,14 +487,10 @@ test("groups all quick actions in order when there are more than two", async () 
     within(submenu)
       .getAllByRole("menuitem")
       .map((item) => item.textContent),
-  ).toEqual(["New review from here", "Open in new tab", "Download"]);
+  ).toEqual(["Open png", "Open in new tab", "Download"]);
 
-  fireEvent.click(review);
-  expect(mocks.setQueue).toHaveBeenCalledWith(
-    [42, 43],
-    mocks.context.reviewSource,
-  );
-  expect(mocks.navigate).toHaveBeenCalledWith({ to: "/review" });
+  fireEvent.click(original);
+  expect(mocks.fileActions().openOriginal.onClick).toHaveBeenCalledOnce();
 });
 
 test("counts only visible quick actions when a file link is unavailable", async () => {
@@ -502,7 +498,7 @@ test("counts only visible quick actions when a file link is unavailable", async 
     .result.current;
   act(() => {
     addButton({ type: "open" });
-    addButton({ type: "newReview" });
+    addButton({ type: "openOriginal" });
     addButton({ type: "download" });
   });
   render(<Menus />);
@@ -513,7 +509,7 @@ test("counts only visible quick actions when a file link is unavailable", async 
       .getAllByRole("menuitem")
       .slice(0, 2)
       .map((item) => item.textContent),
-  ).toEqual(["New review from here", "Download"]);
+  ).toEqual(["Open png", "Download"]);
   expect(screen.queryByRole("menuitem", { name: "Quick actions" })).toBeNull();
 });
 
