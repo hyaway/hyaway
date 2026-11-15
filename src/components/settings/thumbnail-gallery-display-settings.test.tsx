@@ -25,6 +25,10 @@ vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({ hasPermission: () => true }),
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/components/settings/thumbnail-action-configuration-editor", () => ({
+  ThumbnailRatingActionEditor: () => <div>Rating configuration</div>,
+  ThumbnailTagActionEditor: () => <div>Tag configuration</div>,
+}));
 
 beforeEach(() => {
   const actions = renderHook(useGallerySettingsActions).result.current;
@@ -131,7 +135,13 @@ test("selects context-menu commands and Ratings through the same structured pick
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   const primary = screen.getByRole("combobox", { name: "Primary action" });
   fireEvent.click(primary);
-  const archive = await screen.findByRole("option", { name: "Archive" });
+  const archive = await screen.findByRole("option", {
+    name: "Archive / Unarchive",
+  });
+  expect(screen.queryByRole("option", { name: "Archive" })).toBeNull();
+  expect(screen.queryByRole("option", { name: "Unarchive" })).toBeNull();
+  expect(screen.getByRole("option", { name: "Trash / Undelete" })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: "Undelete" })).toBeNull();
   fireEvent.pointerDown(archive, { pointerType: "mouse", button: 0 });
   fireEvent.click(archive);
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
@@ -144,5 +154,18 @@ test("selects context-menu commands and Ratings through the same structured pick
   fireEvent.click(ratings);
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
     type: "ratings",
+  });
+});
+
+test("the selected definition renders its parameter editor without action-name branches", async () => {
+  render(<ThumbnailGalleryDisplaySettings />);
+  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Primary action" }));
+  const option = await screen.findByRole("option", { name: "Rating action" });
+  fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+  fireEvent.click(option);
+  expect(await screen.findByText("Rating configuration")).toBeTruthy();
+  expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
+    type: "rating",
   });
 });

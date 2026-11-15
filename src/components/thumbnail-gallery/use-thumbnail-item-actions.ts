@@ -6,7 +6,11 @@ import { toast } from "sonner";
 import { use } from "react";
 import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
 import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
-import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
+import {
+  THUMBNAIL_ACTION_DEFINITIONS,
+  resolveThumbnailCommand,
+  withThumbnailActionAvailability as withAvailability,
+} from "./thumbnail-action-definitions";
 import { ThumbnailActionRuntimeContext } from "./thumbnail-item-actions-context";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { FileAction } from "@/hooks/use-file-actions";
@@ -15,8 +19,6 @@ import type {
   ThumbnailCommandType,
   ThumbnailSimpleCommandType,
 } from "@/stores/thumbnail-interaction-settings-store";
-import { getConfiguredRatingOperation } from "@/lib/file-rating-operations";
-import { getConfiguredTagOperation } from "@/lib/file-tag-operations";
 import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
@@ -45,33 +47,6 @@ export type ThumbnailItemActionData = Pick<
 
 export interface ThumbnailCommand extends FileAction {
   disabledReason?: string;
-}
-
-function withAvailability(
-  action: FileAction,
-  disabledReason?: string,
-): ThumbnailCommand {
-  const reason =
-    disabledReason ??
-    (action.title && action.disabled
-      ? action.title
-      : action.isPending
-        ? "This action is in progress."
-        : action.disabled
-          ? "This action is unavailable with the current permissions or API version."
-          : undefined);
-  return {
-    ...action,
-    disabled: Boolean(reason),
-    disabledReason: reason,
-    onClick: () => {
-      if (reason) {
-        toast.warning(reason);
-        return;
-      }
-      action.onClick();
-    },
-  };
 }
 
 function command(
@@ -246,102 +221,29 @@ export function useThumbnailItemActions(item: ThumbnailItemActionData) {
   const permanentlyDeleted = item.is_deleted && !item.is_trashed;
   const actionGroups: Array<{ id: string; actions: Array<ThumbnailCommand> }> =
     [];
-  const commands: Partial<
-    Record<ThumbnailSimpleCommandType, ThumbnailCommand>
-  > = {
-    ...runtime.statistics,
-    ...runtime.review?.commands,
-  };
-  if (runtime.opening) {
-    const opening = runtime.opening.map((group) => ({
-      ...group,
-      actions: group.actions.map((action) => withAvailability(action)),
-    }));
-    const navigation = opening.find((group) => group.id === "navigation");
-    if (navigation) actionGroups.push(navigation);
-    const fileActions = new Map(
-      opening.flatMap((group) =>
-        group.actions.map((action) => [action.id, action] as const),
-      ),
-    );
-    const bind = (type: ThumbnailCommandType, id: string, reason: string) =>
-      fileActions.get(id) ?? command(type, () => toast.warning(reason), reason);
-    commands.openInNewTab = bind(
-      "openInNewTab",
-      "open-details-new-tab",
-      "Opening this file in a new tab is unavailable.",
-    );
-    if (permanentlyDeleted) {
-      commands.download = command(
-        "download",
-        () => {},
-        "This file is not available to download.",
-      );
-      commands.openOriginal = command(
-        "openOriginal",
-        () => {},
-        "The original file is unavailable.",
-      );
-      commands.openThumbnail = command(
-        "openThumbnail",
-        () => {},
-        "The thumbnail is unavailable.",
-      );
-    } else {
-      commands.download = bind(
-        "download",
-        "download",
-        "This file is not available to download.",
-      );
-      commands.openOriginal = bind(
-        "openOriginal",
-        "open-new-tab",
-        "The original file is unavailable.",
-      );
-      commands.openThumbnail = bind(
-        "openThumbnail",
-        "view-thumbnail",
-        "The thumbnail is unavailable.",
-      );
-    }
-  }
-  if (runtime.management) {
-    const management = {
-      archive: withAvailability(runtime.management.archive),
-      unarchive: withAvailability(runtime.management.unarchive),
-      trash: withAvailability(runtime.management.trash),
-      undelete: withAvailability(runtime.management.untrash),
-    };
-    Object.assign(commands, management);
-    if (!permanentlyDeleted)
+  const navigation = runtime.opening?.find(
+    (group) => group.id === "navigation",
+  );
+  if (navigation)
+    actionGroups.push({
+      ...navigation,
+      actions: navigation.actions.map((action) => withAvailability(action)),
+    });
+  if (!permanentlyDeleted) {
+    if (runtime.management)
       actionGroups.push({
         id: "management",
         actions: [
-          item.is_trashed ? management.undelete : management.trash,
-          item.is_inbox ? management.archive : management.unarchive,
+          resolveThumbnailCommand({ item, runtime }, { type: "trash" }),
+          resolveThumbnailCommand({ item, runtime }, { type: "archive" }),
         ],
       });
-  }
-  if (runtime.scratchpad) {
-    const actions = runtime.scratchpad.map((action) =>
-      withAvailability(action),
-    );
-    commands.scratchpad = permanentlyDeleted
-      ? command(
-          "scratchpad",
-          () => {},
-          "This file cannot be sent to the scratchpad.",
-        )
-      : (actions.find((action) => action.id === "add-to-scratchpad") ??
-        command(
-          "scratchpad",
-          () => {},
-          "This file cannot be sent to the scratchpad.",
-        ));
-    if (!permanentlyDeleted) actionGroups.push({ id: "pages", actions });
-  }
-  if (runtime.opening && !permanentlyDeleted) {
-    const external = runtime.opening.find((group) => group.id === "external");
+    if (runtime.scratchpad)
+      actionGroups.push({
+        id: "pages",
+        actions: runtime.scratchpad.map((action) => withAvailability(action)),
+      });
+    const external = runtime.opening?.find((group) => group.id === "external");
     if (external)
       actionGroups.push({
         ...external,
@@ -353,58 +255,11 @@ export function useThumbnailItemActions(item: ThumbnailItemActionData) {
     getCommand: (
       input: ThumbnailCommandAction | ThumbnailSimpleCommandType,
     ): ThumbnailCommand => {
-      const action = typeof input === "string" ? { type: input } : input;
-      if (action.type === "rating") {
-        if (!runtime.ratings)
-          throw new Error("Thumbnail rating runtime is not mounted.");
-        const operation = getConfiguredRatingOperation(action.operation);
-        if ("error" in operation)
-          return command("rating", () => {}, operation.error);
-        const error = runtime.ratings.getError(operation, item.file_id);
-        const label =
-          operation.type === "adjust"
-            ? operation.delta === 1
-              ? "Increment"
-              : "Decrement"
-            : operation.value === null
-              ? "Clear rating"
-              : operation.value === true
-                ? "Like"
-                : operation.value === false
-                  ? "Dislike"
-                  : `Set rating to ${operation.value}`;
-        const ratings = runtime.ratings;
-        return {
-          ...command(
-            "rating",
-            () => ratings.setRating(operation, item.file_id),
-            error,
-          ),
-          label: `${label} · ${ratings.getServiceName(operation.serviceKey) ?? operation.serviceKey}`,
-        };
-      }
-      if (action.type === "tag") {
-        if (!runtime.tags)
-          throw new Error("Thumbnail tag runtime is not mounted.");
-        const operation = getConfiguredTagOperation(action.operation);
-        if ("error" in operation)
-          return command("tag", () => {}, operation.error);
-        const tags = runtime.tags;
-        return {
-          ...command(
-            "tag",
-            () => tags.updateTag(operation, item.file_id),
-            tags.getError(operation, item.file_id),
-          ),
-          label: `${operation.type === "add" ? "Add" : "Remove"} tag: ${operation.tag} · ${tags.getServiceName(operation.serviceKey) ?? operation.serviceKey}`,
-        };
-      }
-      const resolved = commands[action.type];
-      if (!resolved)
-        throw new Error(
-          `Thumbnail command runtime is not mounted: ${action.type}`,
-        );
-      return resolved;
+      const action =
+        typeof input === "string"
+          ? THUMBNAIL_ACTION_DEFINITIONS[input].create()
+          : input;
+      return resolveThumbnailCommand({ item, runtime }, action);
     },
     queueRemaining: runtime.review?.queueRemaining ?? 0,
     infoMode,

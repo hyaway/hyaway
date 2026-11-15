@@ -26,6 +26,7 @@ import type {
   FileManagementOperation,
   FileManagementTarget,
 } from "@/lib/file-management-operations";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 import {
   useDownloadFileIdUrl,
@@ -33,7 +34,10 @@ import {
   useThumbnailUrl,
 } from "@/hooks/use-url-with-api-key";
 import { useFileManagementActions } from "@/hooks/use-file-management-actions";
-import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import {
+  getCachedSingleFileMetadata,
+  hideFileIdsInViewCaches,
+} from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useAddFilesToScratchpadMutation } from "@/integrations/hydrus-api/queries/manage-pages";
 import { useApiVersionQuery } from "@/integrations/hydrus-api/queries/access";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
@@ -43,6 +47,7 @@ import {
 } from "@/integrations/hydrus-api/models";
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useScratchpadHideSentFiles } from "@/stores/scratchpad-settings-store";
+import { resolveThumbnailCommand } from "@/components/thumbnail-gallery/thumbnail-action-definitions";
 
 export interface FileAction {
   id: string;
@@ -68,7 +73,15 @@ export interface FileActionsGroup {
 
 export interface FileActions {
   groups: Array<FileActionsGroup>;
-  managementActions: Record<FileManagementOperation, FileAction>;
+  managementActions: BoundFileManagementActions;
+}
+
+export interface BoundFileManagementActions {
+  bind: (
+    selectOperation: (
+      file: FileManagementTarget,
+    ) => FileManagementOperation | undefined,
+  ) => FileAction;
 }
 
 // --- Navigation Actions ---
@@ -108,62 +121,54 @@ const MANAGEMENT_PRESENTATION = {
 export function useBoundFileManagementActions(
   data: FileManagementTarget,
   reviewSource?: ReviewSource | Array<ReviewSource>,
-): Record<FileManagementOperation, FileAction> {
+  readMetadata: FileMetadataReader = getCachedSingleFileMetadata,
+): BoundFileManagementActions {
   const actions = useFileManagementActions();
-  const isPermanentlyDeleted = data.is_deleted && !data.is_trashed;
+  const queryClient = useQueryClient();
   const pending = actions.isPending(data.file_id);
-
-  const bind = (
-    operation: FileManagementOperation,
-    stateReason?: string,
-  ): FileAction => {
-    const title =
-      stateReason ??
-      (!actions.canManage
-        ? "No permission to archive or trash files."
-        : pending
-          ? "A file-management operation is already in progress for this file."
-          : undefined);
-    return {
-      ...MANAGEMENT_PRESENTATION[operation],
-      onClick: () => {
-        if (stateReason) {
-          toast.warning(stateReason);
-          return;
-        }
-        actions.run(operation, data.file_id, reviewSource);
-      },
-      isPending: pending,
-      disabled: Boolean(title),
-      title,
-    };
-  };
-
   return {
-    archive: bind(
-      "archive",
-      isPermanentlyDeleted || !data.is_inbox
-        ? "This file is already archived or cannot be archived."
-        : undefined,
-    ),
-    unarchive: bind(
-      "unarchive",
-      isPermanentlyDeleted || data.is_inbox
-        ? "This file is already in the inbox or cannot be unarchived."
-        : undefined,
-    ),
-    trash: bind(
-      "trash",
-      isPermanentlyDeleted || data.is_trashed
-        ? "This file is already trashed or permanently deleted."
-        : undefined,
-    ),
-    untrash: bind(
-      "untrash",
-      isPermanentlyDeleted || !data.is_trashed
-        ? "This file is not in the trash."
-        : undefined,
-    ),
+    bind: (selectOperation) => {
+      const select = (
+        file: FileManagementTarget | undefined,
+      ): { operation: FileManagementOperation } | { reason: string } => {
+        if (!file) return { reason: "The current file state is unavailable." };
+        if (file.is_deleted && file.is_trashed !== true)
+          return { reason: "This file is permanently deleted." };
+        const operation = selectOperation(file);
+        return operation
+          ? { operation }
+          : { reason: "The current file state is unavailable." };
+      };
+      const selected = select(data);
+      const title =
+        "reason" in selected
+          ? selected.reason
+          : !actions.canManage
+            ? "No permission to archive or trash files."
+            : pending
+              ? "A file-management operation is already in progress for this file."
+              : undefined;
+      return {
+        ...("operation" in selected
+          ? MANAGEMENT_PRESENTATION[selected.operation]
+          : {
+              id: "management-unavailable",
+              label: "File management",
+              icon: IconArchive,
+            }),
+        disabled: Boolean(title),
+        title,
+        isPending: pending,
+        onClick: () => {
+          const current = select(readMetadata(queryClient, data.file_id));
+          if ("reason" in current) {
+            toast.warning(current.reason);
+            return;
+          }
+          actions.run(current.operation, data.file_id, reviewSource);
+        },
+      };
+    },
   };
 }
 
@@ -417,8 +422,14 @@ export function useFileActions(
     groups.push({
       id: "management",
       actions: [
-        data.is_trashed ? managementActions.untrash : managementActions.trash,
-        data.is_inbox ? managementActions.archive : managementActions.unarchive,
+        resolveThumbnailCommand(
+          { item: data, runtime: { management: managementActions } },
+          { type: "trash" },
+        ),
+        resolveThumbnailCommand(
+          { item: data, runtime: { management: managementActions } },
+          { type: "archive" },
+        ),
       ],
     });
     groups.push({ id: "pages", actions: pageActions });

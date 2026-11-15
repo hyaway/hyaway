@@ -16,7 +16,10 @@ import { IconArchive } from "@tabler/icons-react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type * as Router from "@tanstack/react-router";
-import type { FileAction, FileActionsGroup } from "@/hooks/use-file-actions";
+import type {
+  BoundFileManagementActions,
+  FileActionsGroup,
+} from "@/hooks/use-file-actions";
 import type {
   FileManagementOperation,
   FileManagementTarget,
@@ -158,7 +161,7 @@ vi.mock("@/hooks/use-file-actions", async () => {
   return {
     useBoundFileManagementActions: function useBoundFileManagementActions(
       item: FileManagementTarget,
-    ): Record<FileManagementOperation, FileAction> {
+    ): BoundFileManagementActions {
       mocks.fileActions();
       const actions = useFileManagementActions();
       const pending = actions.isPending(item.file_id);
@@ -175,10 +178,11 @@ vi.mock("@/hooks/use-file-actions", async () => {
         },
       });
       const managementActions = {
-        archive: bind("archive"),
-        unarchive: bind("unarchive"),
-        trash: bind("trash"),
-        untrash: bind("untrash"),
+        bind: (select: Parameters<BoundFileManagementActions["bind"]>[0]) => {
+          const operation = select(item);
+          if (!operation) throw new Error("Missing management test state.");
+          return bind(operation);
+        },
       };
       return managementActions;
     },

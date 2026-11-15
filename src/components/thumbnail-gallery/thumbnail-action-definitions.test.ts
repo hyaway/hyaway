@@ -20,9 +20,7 @@ test("exposes every context-menu operation as a valid action choice", () => {
     "openOriginal",
     "openThumbnail",
     "archive",
-    "unarchive",
     "trash",
-    "undelete",
     "scratchpad",
     "newReview",
     "addToReview",
@@ -32,10 +30,19 @@ test("exposes every context-menu operation as a valid action choice", () => {
   ]) {
     expect(isThumbnailActionType(type)).toBe(true);
   }
-  expect(Object.keys(THUMBNAIL_ACTION_DEFINITIONS)).toHaveLength(20);
+  expect(Object.keys(THUMBNAIL_ACTION_DEFINITIONS)).toHaveLength(18);
 });
 
-test.each([undefined, null, "", "unknown", "toString", {}, 4])(
-  "does not accept an invalid action choice: %j",
-  (value) => expect(isThumbnailActionType(value)).toBe(false),
+test.each([
+  undefined,
+  null,
+  "",
+  "unknown",
+  "toString",
+  "unarchive",
+  "undelete",
+  {},
+  4,
+])("does not accept an invalid action choice: %j", (value) =>
+  expect(isThumbnailActionType(value)).toBe(false),
 );

@@ -5,8 +5,29 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { useFileActions } from "./use-file-actions";
+import {
+  useBoundFileManagementActions,
+  useFileActions,
+} from "./use-file-actions";
 import type { ReactNode } from "react";
+import type { BoundFileManagementActions } from "./use-file-actions";
+
+const archiveSelector: Parameters<BoundFileManagementActions["bind"]>[0] = (
+  file,
+) =>
+  file.is_inbox === undefined
+    ? undefined
+    : file.is_inbox
+      ? "archive"
+      : "unarchive";
+const trashSelector: Parameters<BoundFileManagementActions["bind"]>[0] = (
+  file,
+) =>
+  file.is_trashed === undefined
+    ? undefined
+    : file.is_trashed
+      ? "untrash"
+      : "trash";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -184,7 +205,7 @@ test("permanently deleted files still omit management actions", () => {
   ]);
 });
 
-test("a retained menu action always sends its explicit setter without switching intent", async () => {
+test("a retained menu action follows the current cached file state", async () => {
   const { result } = setup(false, false);
   const action = result.current.groups.find(
     (group) => group.id === "management",
@@ -196,14 +217,15 @@ test("a retained menu action always sends its explicit setter without switching 
     is_inbox: true,
   });
   await act(() => action.onClick());
-  expect(mocks.unarchive).toHaveBeenCalledTimes(1);
+  expect(mocks.archive).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(queryClient.isMutating()).toBe(0));
   queryClient.setQueryData(["getSingleFileMetadata", 42], {
     file_id: 42,
     is_inbox: false,
   });
   await act(() => action.onClick());
   expect(mocks.unarchive).toHaveBeenCalledWith({ file_id: 42 });
-  expect(mocks.archive).not.toHaveBeenCalled();
+  expect(mocks.archive).toHaveBeenCalledTimes(1);
 });
 
 test("scratchpad completion feedback and source hiding survive the initiating menu unmount", async () => {
@@ -317,37 +339,15 @@ test("scratchpad menu exposes refusal reasons and rechecks before dispatch", asy
   );
 });
 
-test.each([
-  [
-    true,
-    false,
-    "unarchive",
-    "This file is already in the inbox or cannot be unarchived.",
-  ],
-  [
-    false,
-    false,
-    "archive",
-    "This file is already archived or cannot be archived.",
-  ],
-  [true, true, "trash", "This file is already trashed or permanently deleted."],
-  [true, false, "untrash", "This file is not in the trash."],
-] as const)(
-  "resolves unavailable %s/%s/%s even though the default menu omits it",
-  (inbox, trashed, operation, reason) => {
-    const { result } = setup(inbox, trashed);
-    const action = result.current.managementActions[operation];
-    expect(action.disabled).toBe(true);
-    expect(action.title).toBe(reason);
-    act(() => action.onClick());
-    expect(mocks[operation]).not.toHaveBeenCalled();
-    expect(mocks.warning).toHaveBeenCalledExactlyOnceWith(reason);
-  },
-);
-
 test("all explicit management actions remain disabled for permanently deleted files", () => {
   const { result } = setup(false, false, true);
-  for (const action of Object.values(result.current.managementActions)) {
+  for (const operation of [
+    "archive",
+    "unarchive",
+    "trash",
+    "untrash",
+  ] as const) {
+    const action = result.current.managementActions.bind(() => operation);
     expect(action.disabled).toBe(true);
     expect(action.title).toBeTruthy();
     act(() => action.onClick());
@@ -366,12 +366,14 @@ test("resolved actions and menu actions share the same per-file pending guard", 
     }),
   );
   const { result } = setup(true, false);
-  const trash = result.current.managementActions.trash;
-  act(() => result.current.managementActions.archive.onClick());
+  const trash = result.current.managementActions.bind(() => "trash");
+  act(() => result.current.managementActions.bind(() => "archive").onClick());
   act(() => trash.onClick());
   expect(mocks.trash).not.toHaveBeenCalled();
   await waitFor(() =>
-    expect(result.current.managementActions.trash.isPending).toBe(true),
+    expect(result.current.managementActions.bind(() => "trash").isPending).toBe(
+      true,
+    ),
   );
   const menuTrash = result.current.groups.find(
     (group) => group.id === "management",
@@ -382,6 +384,112 @@ test("resolved actions and menu actions share the same per-file pending guard", 
     release();
   });
   await waitFor(() =>
-    expect(result.current.managementActions.trash.disabled).toBe(false),
+    expect(result.current.managementActions.bind(() => "trash").disabled).toBe(
+      false,
+    ),
   );
+});
+
+test.each([
+  [archiveSelector, "archive", "unarchive"],
+  [trashSelector, "trash", "untrash"],
+] as const)(
+  "a retained paired action reads current state and dispatches %s/%s/%s",
+  async (select, forward, reverse) => {
+    const { result } = setup(true, false);
+    const action = result.current.managementActions.bind(select);
+    act(() => action.onClick());
+    await waitFor(() => expect(mocks[forward]).toHaveBeenCalledOnce());
+    await waitFor(() => expect(queryClient.isMutating()).toBe(0));
+    act(() => action.onClick());
+    await waitFor(() => expect(mocks[reverse]).toHaveBeenCalledOnce());
+    expect(mocks[forward]).toHaveBeenCalledTimes(1);
+  },
+);
+
+test("paired actions use the supplied gallery reader without fetching detail metadata", async () => {
+  const data = {
+    file_id: 42,
+    is_inbox: true,
+    is_trashed: false,
+    is_deleted: false,
+    ext: "png",
+    filetype_human: "PNG",
+    mime: "image/png",
+    hash: "test",
+    width: 100,
+    height: 100,
+    size: 1,
+    duration: null,
+    has_audio: false,
+    num_frames: null,
+    num_words: null,
+    filetype_enum: 2,
+    filetype_forced: false,
+  };
+  const { result } = renderHook(
+    () =>
+      useBoundFileManagementActions(data, undefined, () => ({
+        ...data,
+        is_inbox: false,
+      })),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      ),
+    },
+  );
+  const action = result.current.bind(archiveSelector);
+  expect(action.label).toBe("Archive");
+  act(() => action.onClick());
+  await waitFor(() => expect(mocks.unarchive).toHaveBeenCalledOnce());
+  expect(mocks.archive).not.toHaveBeenCalled();
+  expect(
+    queryClient.getQueryState(["getSingleFileMetadata", 42]),
+  ).toBeUndefined();
+});
+
+test("paired actions refuse missing state instead of guessing an operation", () => {
+  const { result } = setup(true, false);
+  const action = result.current.managementActions.bind(archiveSelector);
+  queryClient.removeQueries({ queryKey: ["getSingleFileMetadata", 42] });
+  act(() => action.onClick());
+  expect(mocks.warning).toHaveBeenCalledExactlyOnceWith(
+    "The current file state is unavailable.",
+  );
+  expect(mocks.archive).not.toHaveBeenCalled();
+  expect(mocks.unarchive).not.toHaveBeenCalled();
+});
+
+test("paired action presentation follows file state", () => {
+  const target = {
+    file_id: 42,
+    is_inbox: true,
+    is_trashed: false,
+    is_deleted: false,
+  };
+  const { result, rerender } = renderHook(
+    ({ data }) => useBoundFileManagementActions(data),
+    {
+      initialProps: { data: target },
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      ),
+    },
+  );
+  const archive = result.current.bind(archiveSelector);
+  const trash = result.current.bind(trashSelector);
+  expect(archive.label).toBe("Archive");
+  expect(trash.label).toBe("Trash");
+  expect(trash.variant).toBe("destructive");
+  rerender({ data: { ...target, is_inbox: false, is_trashed: true } });
+  expect(result.current.bind(archiveSelector).label).toBe("Unarchive");
+  expect(result.current.bind(archiveSelector).icon).not.toBe(archive.icon);
+  expect(result.current.bind(trashSelector).label).toBe("Undelete");
+  expect(result.current.bind(trashSelector).icon).not.toBe(trash.icon);
+  expect(result.current.bind(trashSelector).variant).toBeUndefined();
 });

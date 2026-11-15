@@ -198,16 +198,16 @@ the context menu and configurable bindings. It delegates file operations to
 `useFileActions`, preserves source-scoped hiding and review ordering, and clears
 one viewing statistic without changing the other. Missing statistics or Edit
 file times permission disable the clear actions. Archive/Unarchive and
-Trash/Undelete are separate choices, not implicit toggles; operations that do not
-apply to a file remain disabled rather than running their opposite.
+Trash/Undelete are single adaptive choices. Their labels, icons, and destructive
+styling follow the file state; activation reads current owning-gallery metadata
+before selecting the underlying explicit operation. Missing state and permanently
+deleted files remain unavailable.
 Unavailable primary/RMB commands explain the reason without dispatching a
 mutation; buttons and overflow items expose disabled states and descriptions.
 
-`useFileActions` returns display groups and a complete management-action record
-keyed by explicit operations. The default menu selects Archive/Unarchive and
-Trash/Undelete entries from that record based on file state. Configured bindings
-consume the resolved actions directly, including unavailable operations and
-their reasons, rather than reconstructing them from menu IDs or omitted items.
+`useFileActions` returns display groups and a management binding runtime. Default
+menus and configured bindings resolve Archive and Trash through the same
+definitions, rather than maintaining separate per-operation action records.
 All consumers retain the same management mutation hooks and per-file guards.
 
 The typed `thumbnail-action-definitions.ts` catalog describes every action's
@@ -216,6 +216,21 @@ request their family when bound; the file-action menu requests its dependencies
 on open. Ratings is a controls presentation in the ratings family, activated
 only when a service submenu opens. Navigation and unassigned actions require
 no execution family.
+
+Each command definition owns its typed resolver and optional configuration
+editor, as well as creation of a default action. `getCommand` delegates to that
+definition; shared presentation code does not switch on rating/tag or other
+command names. The settings picker uses the same default factory and renders
+the definition's editor under Suspense. Parameter editors are loaded only when
+selected. A shared normalizer applies availability feedback to resolved actions.
+
+Adaptive management definitions supply an ordinary operation selector to
+`management.bind`. The runtime applies it to rendered metadata for presentation
+and current cached metadata at activation, guarding unavailable state,
+permissions, and pending requests. There is no paired-action configuration DSL
+or separate per-operation binding path. Adding a
+command in an existing family requires its action type and definition, not
+changes to the shared provider or button/overflow renderer.
 
 `ThumbnailItemActionsProvider` mounts only the execution families required by
 configured commands: management, opening/download, scratchpad, viewing

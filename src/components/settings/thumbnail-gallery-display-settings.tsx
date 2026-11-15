@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useState, useSyncExternalStore } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import {
   IconAlertTriangle,
   IconBrowser,
@@ -14,10 +14,6 @@ import {
   SliderField,
   SwitchField,
 } from "./setting-fields";
-import {
-  ThumbnailRatingActionEditor,
-  ThumbnailTagActionEditor,
-} from "./thumbnail-action-configuration-editor";
 import type { Icon } from "@tabler/icons-react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import type { GalleryImageLoadMode } from "@/stores/gallery-settings-store";
@@ -137,7 +133,7 @@ function ThumbnailActionPicker({
       value={action.type}
       onValueChange={(value) => {
         if (isThumbnailActionType(value)) {
-          onChange({ type: value });
+          onChange(THUMBNAIL_ACTION_DEFINITIONS[value].create());
         }
       }}
     >
@@ -438,18 +434,20 @@ export function ThumbnailGalleryDisplaySettings({
                   }
                   onChange={(action) => setAction(binding.id, action)}
                 />
-                {binding.action.type === "rating" && (
-                  <ThumbnailRatingActionEditor
-                    action={binding.action}
-                    onChange={(action) => setAction(binding.id, action)}
-                  />
-                )}
-                {binding.action.type === "tag" && (
-                  <ThumbnailTagActionEditor
-                    action={binding.action}
-                    onChange={(action) => setAction(binding.id, action)}
-                  />
-                )}
+                <Suspense
+                  fallback={
+                    <p className="text-muted-foreground text-xs">
+                      Loading action settings...
+                    </p>
+                  }
+                >
+                  {THUMBNAIL_ACTION_DEFINITIONS[
+                    binding.action.type
+                  ].renderEditor?.({
+                    action: binding.action,
+                    onChange: (action) => setAction(binding.id, action),
+                  })}
+                </Suspense>
               </div>
               {binding.trigger === "button" && (
                 <Button

@@ -21,9 +21,12 @@ import { ThumbnailGalleryItemPrimaryAction } from "./thumbnail-gallery-item-fram
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import type * as Router from "@tanstack/react-router";
 import type * as Query from "@tanstack/react-query";
-import type { FileAction, FileActionsGroup } from "@/hooks/use-file-actions";
+import type {
+  BoundFileManagementActions,
+  FileAction,
+  FileActionsGroup,
+} from "@/hooks/use-file-actions";
 import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
-import type { FileManagementOperation } from "@/lib/file-management-operations";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import { CanvasType } from "@/integrations/hydrus-api/models";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
@@ -35,7 +38,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   fileActions: vi.fn(),
-  managementActions: vi.fn<() => Record<FileManagementOperation, FileAction>>(),
+  managementActions: vi.fn<() => BoundFileManagementActions>(),
   fileAction: vi.fn(),
   navigate: vi.fn(),
   setQueue: vi.fn(),
@@ -206,11 +209,14 @@ const ids = [
   "add-to-scratchpad",
 ];
 
-function disableManagement(operation: FileManagementOperation, reason: string) {
+function disableManagement(reason: string) {
   const management = mocks.managementActions();
   mocks.managementActions.mockReturnValue({
     ...management,
-    [operation]: { ...management[operation], disabled: true, title: reason },
+    bind: (select) => {
+      const action = management.bind(select);
+      return { ...action, disabled: true, title: reason };
+    },
   });
 }
 
@@ -226,11 +232,19 @@ beforeEach(() => {
     icon: IconPhoto,
     onClick: () => mocks.fileAction(id),
   });
-  mocks.managementActions.mockReturnValue({
+  const management = {
     archive: boundAction("archive"),
     unarchive: boundAction("unarchive"),
     trash: boundAction("delete"),
     untrash: boundAction("undelete"),
+  };
+  mocks.managementActions.mockReturnValue({
+    ...management,
+    bind: (select) => {
+      const operation = select(item);
+      if (!operation) throw new Error("Missing management test state.");
+      return management[operation];
+    },
   });
   mocks.fileActions.mockReturnValue([
     {
@@ -258,9 +272,7 @@ test.each([
   ["openOriginal", "open-new-tab"],
   ["openThumbnail", "view-thumbnail"],
   ["archive", "archive"],
-  ["unarchive", "unarchive"],
   ["trash", "delete"],
-  ["undelete", "undelete"],
   ["scratchpad", "add-to-scratchpad"],
 ] as const)("reuses the existing handler for %s", (type, id) => {
   const { result } = renderActions(item);
@@ -304,7 +316,7 @@ test("clearing a statistic preserves the other and hiding remains source-scoped"
 
 test("unavailable actions are disabled and cannot bypass availability guards", () => {
   mocks.fileActions.mockReturnValue([]);
-  disableManagement("archive", "No permission to archive or trash files.");
+  disableManagement("No permission to archive or trash files.");
   mocks.queueRemaining = 0;
   mocks.canEditTimes = false;
   const { result } = renderActions(item, true);
@@ -326,7 +338,6 @@ test("unavailable actions are disabled and cannot bypass availability guards", (
 
 test("pending and permission-disabled file actions are disabled in both surfaces", () => {
   disableManagement(
-    "archive",
     "A file-management operation is already in progress for this file.",
   );
   mocks.fileActions.mockReturnValue([
@@ -467,7 +478,7 @@ test("a command in overflow retains the same handler", async () => {
 
 test("disabled primary commands explain why they cannot execute", () => {
   mocks.fileActions.mockReturnValue([]);
-  disableManagement("archive", "No permission to archive or trash files.");
+  disableManagement("No permission to archive or trash files.");
   renderConfigured({ type: "archive" }, { type: "none" });
   const primary = screen.getByRole("button", { name: "File 42" });
   expect(primary.getAttribute("aria-disabled")).toBe("true");
@@ -476,18 +487,13 @@ test("disabled primary commands explain why they cannot execute", () => {
   expect(mocks.fileAction).not.toHaveBeenCalled();
 });
 
-test("unavailable button commands expose a reason instead of running a different action", () => {
+test("unavailable adaptive buttons explain their reason without dispatching", () => {
   mocks.fileActions.mockReturnValue([]);
-  disableManagement(
-    "unarchive",
-    "This file is already in the inbox or cannot be unarchived.",
-  );
-  renderConfigured({ type: "open" }, { type: "none" }, { type: "unarchive" });
-  const button = screen.getByRole("button", { name: "Unarchive for File 42" });
+  disableManagement("No permission to archive or trash files.");
+  renderConfigured({ type: "open" }, { type: "none" }, { type: "archive" });
+  const button = screen.getByRole("button", { name: "archive for File 42" });
   expect(button.hasAttribute("disabled")).toBe(true);
-  expect(button.getAttribute("aria-description")).toContain(
-    "already in the inbox",
-  );
+  expect(button.getAttribute("aria-description")).toContain("No permission");
   fireEvent.click(button);
   expect(mocks.fileAction).not.toHaveBeenCalled();
 });
@@ -506,26 +512,19 @@ test("context menu reuses the item's runtime instead of registering another set 
   expect(mocks.managementActions).toHaveBeenCalledOnce();
 });
 
-test("management commands use explicit operations without inspecting menu IDs or presence", () => {
+test("management definitions resolve without inspecting menu IDs or presence", () => {
   mocks.fileActions.mockReturnValue([]);
   const { result } = renderActions(item);
   for (const [command, operation] of [
     ["archive", "archive"],
-    ["unarchive", "unarchive"],
     ["trash", "trash"],
-    ["undelete", "untrash"],
   ] as const) {
-    const bound = mocks.managementActions()[operation];
+    const bound = mocks.managementActions().bind(() => operation);
     expect(result.current.getCommand(command).id).toBe(bound.id);
     expect(result.current.getCommand(command).disabled).toBe(false);
     result.current.getCommand(command).onClick();
   }
-  expect(mocks.fileAction.mock.calls).toEqual([
-    ["archive"],
-    ["unarchive"],
-    ["delete"],
-    ["undelete"],
-  ]);
+  expect(mocks.fileAction.mock.calls).toEqual([["archive"], ["delete"]]);
 });
 
 test.each(["primary", "secondary", "button", "overflow"] as const)(

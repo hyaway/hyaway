@@ -9,14 +9,17 @@ import type {
   ThumbnailReviewActions,
   ThumbnailStatisticsActions,
 } from "./use-thumbnail-item-actions";
-import type { FileAction, FileActionsGroup } from "@/hooks/use-file-actions";
-import type { FileManagementOperation } from "@/lib/file-management-operations";
+import type {
+  BoundFileManagementActions,
+  FileAction,
+  FileActionsGroup,
+} from "@/hooks/use-file-actions";
 
 export const ThumbnailItemActionsContext =
   createContext<ThumbnailItemActions | null>(null);
 
 export interface ThumbnailActionRuntime {
-  management?: Record<FileManagementOperation, FileAction>;
+  management?: BoundFileManagementActions;
   opening?: Array<FileActionsGroup>;
   scratchpad?: Array<FileAction>;
   statistics?: ThumbnailStatisticsActions;

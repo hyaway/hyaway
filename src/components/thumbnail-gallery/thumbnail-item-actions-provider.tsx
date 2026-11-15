@@ -152,8 +152,12 @@ function RuntimeLayer({
 }
 
 function ManagementRuntime(props: RuntimeProviderProps) {
-  const { reviewSource } = useThumbnailGalleryItemContext();
-  const management = useBoundFileManagementActions(props.item, reviewSource);
+  const { reviewSource, readMetadata } = useThumbnailGalleryItemContext();
+  const management = useBoundFileManagementActions(
+    props.item,
+    reviewSource,
+    readMetadata,
+  );
   return <RuntimeLayer {...props} value={{ management }} />;
 }
 

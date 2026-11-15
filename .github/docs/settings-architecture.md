@@ -61,6 +61,9 @@ preconfigured rating/tag actions will be added separately.
 
 `thumbnail-action-definitions.ts` is the shared typed action catalog, including
 picker labels/icons, presentation, execution family, and activation lifetime.
+Definitions also own default configuration creation, command resolution, and
+optional lazy editor rendering. The shared settings list does not branch on
+action names to select editors.
 `useThumbnailItemActions` shares the actual command handlers and availability
 between bindings and the context menu. A per-item provider mounts only the
 execution families needed by configured commands; an open menu adds missing
