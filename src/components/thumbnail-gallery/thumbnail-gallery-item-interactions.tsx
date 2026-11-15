@@ -9,8 +9,12 @@ import {
   ThumbnailGalleryItemPrimaryAction,
   ThumbnailGalleryItemVisual,
 } from "./thumbnail-gallery-item-frame";
-import { ThumbnailItemActionsProvider } from "./thumbnail-item-actions-provider";
-import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
+import { useThumbnailItemActions } from "./thumbnail-action-executor";
+import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
+import type {
+  ThumbnailAction,
+  ThumbnailActionButton,
+} from "@/stores/thumbnail-interaction-settings-store";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
@@ -38,6 +42,38 @@ interface ThumbnailGalleryItemInteractionsProps {
 }
 
 export function ThumbnailGalleryItemInteractions({
+  ...props
+}: ThumbnailGalleryItemInteractionsProps) {
+  const primaryAction = useThumbnailPrimaryAction();
+  const secondaryAction = useThumbnailSecondaryAction();
+  const buttons = useThumbnailActionButtons();
+  return (
+    <ThumbnailItemInteractions
+      {...props}
+      primaryAction={primaryAction}
+      secondaryAction={secondaryAction}
+      buttons={buttons}
+    />
+  );
+}
+
+export function ThumbnailFilmstripItemInteractions(
+  props: ThumbnailGalleryItemInteractionsProps,
+) {
+  const buttons = useThumbnailActionButtons();
+  return (
+    <ThumbnailItemInteractions
+      {...props}
+      hideReviewActions
+      primaryAction={{ type: "open" }}
+      secondaryAction={{ type: "contextMenu" }}
+      buttons={buttons}
+      buttonDisplay="menu"
+    />
+  );
+}
+
+function ThumbnailItemInteractions({
   item,
   fileLink,
   width,
@@ -53,11 +89,18 @@ export function ThumbnailGalleryItemInteractions({
   showFooter = true,
   children,
   onMenuOpenChange,
-}: ThumbnailGalleryItemInteractionsProps) {
+  primaryAction,
+  secondaryAction,
+  buttons,
+  buttonDisplay,
+}: ThumbnailGalleryItemInteractionsProps & {
+  primaryAction: ThumbnailAction;
+  secondaryAction: ThumbnailAction;
+  buttons: Array<ThumbnailActionButton>;
+  buttonDisplay?: "responsive" | "menu";
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const primaryAction = useThumbnailPrimaryAction();
-  const secondaryAction = useThumbnailSecondaryAction();
-  const buttons = useThumbnailActionButtons();
+  const commands = useThumbnailItemActions(item, hideReviewActions);
   const actions = [
     primaryAction,
     secondaryAction,
@@ -73,55 +116,52 @@ export function ThumbnailGalleryItemInteractions({
   };
 
   return (
-    <ThumbnailItemActionsProvider
-      item={item}
-      hideReviewActions={hideReviewActions}
-    >
-      <ThumbnailGalleryItemFrame menuOpen={menuOpen}>
-        <ThumbnailGalleryItemPrimaryAction
-          fileLink={fileLink}
-          width={width}
-          itemIndex={itemIndex}
-          tabIndex={tabIndex}
-          setFocusTarget={setFocusTarget}
-          onFocus={onFocus}
-          aria-label={ariaLabel}
-          className={className}
-          primaryAction={primaryAction}
-          buttons={buttons}
-          buttonsClassName={showFooter ? "bottom-7" : undefined}
-          secondaryAction={secondaryAction}
-          contextMenu={
-            hasContextMenu
-              ? (anchor) => (
-                  <ThumbnailGalleryItemContextMenu
-                    item={item}
-                    hideReviewActions={hideReviewActions}
-                    anchor={anchor}
-                    fileLink={
-                      primaryAction.type !== "open" ? fileLink : undefined
-                    }
-                  />
-                )
-              : undefined
-          }
-          ratingsMenu={
-            hasRatingsMenu
-              ? (anchor) => (
-                  <ThumbnailGalleryRatingsMenu item={item} anchor={anchor} />
-                )
-              : undefined
-          }
-          onMenuOpenChange={setMenuState}
-        />
-        <ThumbnailGalleryItemVisual
-          hoverZoom={hoverZoom}
-          menuOpen={menuOpen}
-          className={visualClassName}
-        >
-          {children}
-        </ThumbnailGalleryItemVisual>
-      </ThumbnailGalleryItemFrame>
-    </ThumbnailItemActionsProvider>
+    <ThumbnailGalleryItemFrame menuOpen={menuOpen}>
+      <ThumbnailGalleryItemPrimaryAction
+        fileLink={fileLink}
+        width={width}
+        itemIndex={itemIndex}
+        tabIndex={tabIndex}
+        setFocusTarget={setFocusTarget}
+        onFocus={onFocus}
+        aria-label={ariaLabel}
+        className={className}
+        primaryAction={primaryAction}
+        commands={commands}
+        buttons={buttons}
+        buttonDisplay={buttonDisplay}
+        buttonsClassName={showFooter ? "bottom-7" : undefined}
+        secondaryAction={secondaryAction}
+        contextMenu={
+          hasContextMenu
+            ? (anchor) => (
+                <ThumbnailGalleryItemContextMenu
+                  item={item}
+                  hideReviewActions={hideReviewActions}
+                  anchor={anchor}
+                  fileLink={
+                    primaryAction.type !== "open" ? fileLink : undefined
+                  }
+                />
+              )
+            : undefined
+        }
+        ratingsMenu={
+          hasRatingsMenu
+            ? (anchor) => (
+                <ThumbnailGalleryRatingsMenu item={item} anchor={anchor} />
+              )
+            : undefined
+        }
+        onMenuOpenChange={setMenuState}
+      />
+      <ThumbnailGalleryItemVisual
+        hoverZoom={hoverZoom}
+        menuOpen={menuOpen}
+        className={visualClassName}
+      >
+        {children}
+      </ThumbnailGalleryItemVisual>
+    </ThumbnailGalleryItemFrame>
   );
 }

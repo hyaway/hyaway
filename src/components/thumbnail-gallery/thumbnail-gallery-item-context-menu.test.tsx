@@ -14,11 +14,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
+import { ThumbnailActionsProvider } from "./thumbnail-action-executor";
+import { ThumbnailGalleryItemContextRoot } from "./thumbnail-gallery-context";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type * as Router from "@tanstack/react-router";
 import type {
   BoundFileManagementActions,
-  FileActionsGroup,
+  FileAction,
 } from "@/hooks/use-file-actions";
 import type {
   FileManagementOperation,
@@ -46,16 +48,23 @@ vi.mock("./thumbnail-gallery-ratings-menu-content", () => ({
 const mocks = vi.hoisted(() => {
   const context: {
     reviewFileIds: Array<number>;
-    infoMode: "none" | "views" | "viewtime";
+    infoMode: "filesize" | "views" | "viewtime";
     reviewSource: { type: "searchPage"; entryKey: string };
   } = {
     reviewFileIds: [42, 43],
-    infoMode: "none",
+    infoMode: "filesize",
     reviewSource: { type: "searchPage", entryKey: "source" },
   };
   return {
     context,
-    fileActions: vi.fn<() => Array<FileActionsGroup> | undefined>(),
+    fileActions: vi.fn<
+      () => {
+        openInNewTab: FileAction;
+        download: FileAction;
+        openOriginal: FileAction;
+        openThumbnail: FileAction;
+      }
+    >(),
     queueRemaining: 0,
     clearViewsHook: vi.fn(),
     clearViewtimeHook: vi.fn(),
@@ -78,17 +87,6 @@ const mocks = vi.hoisted(() => {
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),
   useNavigate: () => mocks.navigate,
-}));
-vi.mock("./thumbnail-gallery-context", () => ({
-  useThumbnailGalleryItemContext: () => ({
-    ...mocks.context,
-    readMetadata: (queryClient: QueryClient, fileId: number) =>
-      getCachedInfiniteFileMetadata(
-        queryClient,
-        fileId,
-        getInfiniteFileMetadataQueryKey([42, 43]),
-      ),
-  }),
 }));
 vi.mock("./use-thumbnail-gallery-view", () => ({
   getFileIdsFromFileId: (ids: Array<number>, fileId: number) => {
@@ -118,6 +116,21 @@ vi.mock("@/stores/review-queue-store", () => ({
   useReviewQueueRemaining: () => mocks.queueRemaining,
 }));
 vi.mock("sonner", () => ({ toast: { error: mocks.error } }));
+vi.mock("@/hooks/use-file-rating-actions", () => ({
+  useFileRatingActions: () => ({
+    setRating: vi.fn(),
+    getError: () => undefined,
+    getServiceName: () => undefined,
+    isPendingNow: () => false,
+  }),
+}));
+vi.mock("@/hooks/use-file-tag-actions", () => ({
+  useFileTagActions: () => ({
+    updateTag: vi.fn(),
+    getError: () => undefined,
+    getServiceName: () => undefined,
+  }),
+}));
 vi.mock(
   "@/integrations/hydrus-api/queries/manage-files",
   async (importOriginal) => {
@@ -159,35 +172,39 @@ vi.mock("@/hooks/use-file-actions", async () => {
   const { useFileManagementActions } =
     await import("@/hooks/use-file-management-actions");
   return {
-    useBoundFileManagementActions: function useBoundFileManagementActions(
-      item: FileManagementTarget,
-    ): BoundFileManagementActions {
-      mocks.fileActions();
+    useFileManagementActionFactory: function useFileManagementActionFactory() {
       const actions = useFileManagementActions();
-      const pending = actions.isPending(item.file_id);
-      const bindOperation = (operation: FileManagementOperation) => ({
-        id: operation,
-        label: operation === "archive" ? "Archive" : operation,
-        icon: IconArchive,
-        disabled: pending,
-        title: pending
-          ? "A file-management operation is already in progress for this file."
-          : undefined,
-        onClick: () => {
-          actions.run(operation, item.file_id);
-        },
-      });
-      const managementActions = {
-        archive: bindOperation(item.is_inbox ? "archive" : "unarchive"),
-        trash: bindOperation(item.is_trashed ? "untrash" : "trash"),
+      const forFile = (
+        item: FileManagementTarget,
+      ): BoundFileManagementActions => {
+        const pending = actions.isPendingNow(item.file_id);
+        const bindOperation = (operation: FileManagementOperation) => ({
+          id: operation,
+          label: operation === "archive" ? "Archive" : operation,
+          icon: IconArchive,
+          disabled: pending,
+          title: pending
+            ? "A file-management operation is already in progress for this file."
+            : undefined,
+          onClick: () => {
+            actions.run(operation, item.file_id);
+          },
+        });
+        const managementActions = {
+          archive: bindOperation(item.is_inbox ? "archive" : "unarchive"),
+          trash: bindOperation(item.is_trashed ? "untrash" : "trash"),
+        };
+        return managementActions;
       };
-      return managementActions;
+      return { forFile };
     },
-    useFileOpeningActions: () =>
-      (mocks.fileActions() ?? []).filter(
-        (group) => group.id === "navigation" || group.id === "external",
-      ),
-    useFilePageActions: () => [],
+    useFileOpeningActionFactory: () => () => mocks.fileActions(),
+    useFilePageActionFactory: () => () => ({
+      id: "scratchpad",
+      label: "Add to scratchpad",
+      icon: IconArchive,
+      onClick: vi.fn(),
+    }),
   };
 });
 
@@ -198,9 +215,20 @@ beforeEach(() => {
   mocks.archive.mockReset().mockResolvedValue(undefined);
   mocks.clearViews.mockReset().mockResolvedValue(undefined);
   mocks.clearViewtime.mockReset().mockResolvedValue(undefined);
-  mocks.context.infoMode = "none";
+  mocks.context.infoMode = "filesize";
   mocks.queueRemaining = 0;
-  mocks.fileActions.mockReturnValue(undefined);
+  const openingAction = (id: string, label: string): FileAction => ({
+    id,
+    label,
+    icon: IconArchive,
+    onClick: vi.fn(),
+  });
+  mocks.fileActions.mockReturnValue({
+    openInNewTab: openingAction("open-details-new-tab", "Open in new tab"),
+    download: openingAction("download", "Download"),
+    openOriginal: openingAction("open-new-tab", "Open png"),
+    openThumbnail: openingAction("view-thumbnail", "Open thumbnail"),
+  });
   mocks.canEditTimes = true;
   activeMutationSubscriptions = 0;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -246,38 +274,55 @@ afterEach(() => {
 function Menus({
   count = 1,
   hideReviewActions = false,
+  infoMode = mocks.context.infoMode,
 }: {
   count?: number;
   hideReviewActions?: boolean;
+  infoMode?: "filesize" | "views" | "viewtime";
 }) {
   return (
     <QueryClientProvider client={client}>
-      {Array.from({ length: count }, (_, index) => (
-        <ContextMenu key={index}>
-          <ContextMenuTrigger render={<button>File {index}</button>} />
-          <ThumbnailGalleryItemContextMenu
-            hideReviewActions={hideReviewActions}
-            item={{
-              file_id: 42 + index,
-              is_inbox: true,
-              is_trashed: false,
-              is_deleted: false,
-              mime: "image/png",
-              ext: "png",
-              filetype_human: "PNG",
-              file_viewing_statistics: [
-                {
-                  canvas_type: CanvasType.CLIENT_API,
-                  canvas_type_pretty: "Client API",
-                  views: 5,
-                  viewtime: 1.25,
-                  last_viewed_timestamp: null,
-                },
-              ],
-            }}
-          />
-        </ContextMenu>
-      ))}
+      <ThumbnailGalleryItemContextRoot
+        infoMode={infoMode}
+        reviewFileIds={mocks.context.reviewFileIds}
+        reviewSource={mocks.context.reviewSource}
+        readMetadata={(queryClient, fileId) =>
+          getCachedInfiniteFileMetadata(
+            queryClient,
+            fileId,
+            getInfiniteFileMetadataQueryKey([42, 43]),
+          )
+        }
+      >
+        <ThumbnailActionsProvider surface="gallery">
+          {Array.from({ length: count }, (_, index) => (
+            <ContextMenu key={index}>
+              <ContextMenuTrigger render={<button>File {index}</button>} />
+              <ThumbnailGalleryItemContextMenu
+                hideReviewActions={hideReviewActions}
+                item={{
+                  file_id: 42 + index,
+                  is_inbox: true,
+                  is_trashed: false,
+                  is_deleted: false,
+                  mime: "image/png",
+                  ext: "png",
+                  filetype_human: "PNG",
+                  file_viewing_statistics: [
+                    {
+                      canvas_type: CanvasType.CLIENT_API,
+                      canvas_type_pretty: "Client API",
+                      views: 5,
+                      viewtime: 1.25,
+                      last_viewed_timestamp: null,
+                    },
+                  ],
+                }}
+              />
+            </ContextMenu>
+          ))}
+        </ThumbnailActionsProvider>
+      </ThumbnailGalleryItemContextRoot>
     </QueryClientProvider>
   );
 }
@@ -290,18 +335,19 @@ async function openFirstMenu() {
   return screen.findByRole("menuitem", { name: "Archive" });
 }
 
-test("closed thumbnails mount no action hooks or mutation-cache subscriptions", async () => {
-  render(<Menus count={25} />);
+test("closed thumbnails share one action runtime regardless of tile count", async () => {
+  const view = render(<Menus count={25} />);
   expect(mocks.fileActions).not.toHaveBeenCalled();
-  expect(mocks.clearViewsHook).not.toHaveBeenCalled();
-  expect(mocks.clearViewtimeHook).not.toHaveBeenCalled();
-  expect(activeMutationSubscriptions).toBe(0);
+  expect(mocks.clearViewsHook).toHaveBeenCalledOnce();
+  expect(mocks.clearViewtimeHook).toHaveBeenCalledOnce();
+  const baseline = activeMutationSubscriptions;
+  view.rerender(<Menus count={1} />);
+  expect(activeMutationSubscriptions).toBe(baseline);
   await openFirstMenu();
   expect(mocks.fileActions).toHaveBeenCalled();
-  expect(mocks.clearViewsHook).toHaveBeenCalled();
-  await waitFor(() => expect(activeMutationSubscriptions).toBe(2));
+  await waitFor(() => expect(activeMutationSubscriptions).toBe(baseline + 1));
   fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-  await waitFor(() => expect(activeMutationSubscriptions).toBe(0));
+  await waitFor(() => expect(activeMutationSubscriptions).toBe(baseline));
 });
 
 test("closing and reopening a menu observes the outstanding request rather than creating a new lock", async () => {
@@ -315,7 +361,6 @@ test("closing and reopening a menu observes the outstanding request rather than 
   fireEvent.click(await openFirstMenu());
   await waitFor(() => expect(mocks.archive).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  await waitFor(() => expect(activeMutationSubscriptions).toBe(0));
   const pending = await openFirstMenu();
   expect(pending.getAttribute("aria-disabled")).toBe("true");
   expect(pending.getAttribute("title")).toBe(
@@ -381,30 +426,15 @@ test("mounts rating controls only while their submenu is open", async () => {
 
 test("keeps opening and download commands inside the Open submenu", async () => {
   const download = vi.fn();
-  mocks.fileActions.mockReturnValue([
-    {
-      id: "navigation",
-      actions: [
-        {
-          id: "open-details-new-tab",
-          label: "Open in new tab",
-          icon: IconArchive,
-          onClick: vi.fn(),
-        },
-      ],
+  mocks.fileActions.mockReturnValue({
+    ...mocks.fileActions(),
+    download: {
+      id: "download",
+      label: "Download",
+      icon: IconArchive,
+      onClick: download,
     },
-    {
-      id: "external",
-      actions: [
-        {
-          id: "download",
-          label: "Download",
-          icon: IconArchive,
-          onClick: download,
-        },
-      ],
-    },
-  ]);
+  });
   render(<Menus />);
   fireEvent.contextMenu(screen.getByRole("button", { name: "File 0" }));
   const open = await screen.findByRole("menuitem", { name: "Open" });
@@ -569,7 +599,7 @@ test.each(["views", "viewtime"] as const)(
     const active = mode === "views" ? mocks.clearViews : mocks.clearViewtime;
     const other = mode === "views" ? mocks.clearViewtime : mocks.clearViews;
     active.mockReturnValueOnce(request);
-    render(<Menus />);
+    const view = render(<Menus />);
     await openFirstMenu();
     fireEvent.click(
       screen.getByRole("menuitem", {
@@ -578,7 +608,7 @@ test.each(["views", "viewtime"] as const)(
     );
     await waitFor(() => expect(active).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    mocks.context.infoMode = mode === "views" ? "viewtime" : "views";
+    view.rerender(<Menus infoMode={mode === "views" ? "viewtime" : "views"} />);
     await openFirstMenu();
     const item = screen.getByRole("menuitem", {
       name: mode === "views" ? "Clear API viewtime" : "Clear API views",

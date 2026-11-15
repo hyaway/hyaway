@@ -5,19 +5,27 @@
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  useDownloadFileIdUrl,
+  useFileActionUrls,
+  useFullFileIdUrl,
   useImageDetailCheckpoints,
   useImagePreviewUrl,
   usePrefetchFileImage,
   useRenderFileIdUrl,
+  useThumbnailUrl,
 } from "./use-url-with-api-key";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
-const settings = vi.hoisted(() => ({ resize: true, quality: 100 }));
+const settings = vi.hoisted(() => ({
+  resize: true,
+  quality: 100,
+  useSession: false,
+}));
 vi.mock("@/integrations/hydrus-api/hydrus-config-store", () => ({
   useApiEndpoint: () => "http://hydrus.test",
   useApiAccessKey: () => "test-access",
   useApiSessionKey: () => "test-session",
-  useAuthWithSessionKey: () => false,
+  useAuthWithSessionKey: () => settings.useSession,
 }));
 vi.mock("@/integrations/hydrus-api/clients/session-key-client", () => ({
   refreshSessionKey: vi.fn(),
@@ -49,6 +57,7 @@ beforeEach(() => {
   images.length = 0;
   settings.resize = true;
   settings.quality = 100;
+  settings.useSession = false;
   vi.spyOn(window.screen, "width", "get").mockReturnValue(1920);
   vi.spyOn(window.screen, "height", "get").mockReturnValue(1080);
   vi.stubGlobal("devicePixelRatio", 1);
@@ -67,6 +76,28 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+test("builds per-file action URLs with the same current auth as media hooks", () => {
+  const { result, rerender } = renderHook(() => ({
+    build: useFileActionUrls(),
+    file: useFullFileIdUrl(42).url,
+    thumbnail: useThumbnailUrl(42).url,
+    download: useDownloadFileIdUrl(42),
+  }));
+  expect(result.current.build(42)).toEqual({
+    fileUrl: result.current.file,
+    thumbnailUrl: result.current.thumbnail,
+    downloadUrl: result.current.download,
+  });
+  settings.useSession = true;
+  rerender();
+  expect(result.current.build(42)).toEqual({
+    fileUrl: result.current.file,
+    thumbnailUrl: result.current.thumbnail,
+    downloadUrl: result.current.download,
+  });
+  expect(result.current.build(43).fileUrl).toContain("file_id=43");
 });
 
 test.each([40, 72, 99, 100])(

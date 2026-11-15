@@ -1,0 +1,482 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+
+import {
+  createContext,
+  use,
+  useCallback,
+  useMemo,
+  useSyncExternalStore,
+} from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
+import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
+import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
+import type { ReactNode } from "react";
+import type { QueryClient } from "@tanstack/react-query";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { FileAction } from "@/hooks/use-file-actions";
+import type {
+  ThumbnailCommandAction,
+  ThumbnailCommandType,
+  ThumbnailSimpleCommandType,
+} from "@/stores/thumbnail-interaction-settings-store";
+import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
+import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
+import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import {
+  FILE_VIEWING_STATISTICS_MUTATION_KEYS,
+  useClearFileViewsMutation,
+  useClearFileViewtimeMutation,
+} from "@/integrations/hydrus-api/queries/manage-files";
+import {
+  useFileManagementActionFactory,
+  useFileOpeningActionFactory,
+  useFilePageActionFactory,
+} from "@/hooks/use-file-actions";
+import { useFileRatingActions } from "@/hooks/use-file-rating-actions";
+import { useFileTagActions } from "@/hooks/use-file-tag-actions";
+import { useReviewQueueNavigation } from "@/hooks/use-review-queue-navigation";
+import { getConfiguredRatingOperation } from "@/lib/file-rating-operations";
+import { getConfiguredTagOperation } from "@/lib/file-tag-operations";
+import { mutationTargetsFile } from "@/lib/file-mutation-targets";
+import { useReviewQueueRemaining } from "@/stores/review-queue-store";
+import { useThumbnailActionBindings } from "@/stores/thumbnail-interaction-settings-store";
+
+export type ThumbnailItemActionData = Pick<
+  FileMetadata,
+  | "file_id"
+  | "is_inbox"
+  | "is_trashed"
+  | "is_deleted"
+  | "ext"
+  | "filetype_human"
+  | "mime"
+  | "file_viewing_statistics"
+  | "ratings"
+  | "tags"
+>;
+
+export interface ThumbnailCommand extends FileAction {
+  disabledReason?: string;
+}
+
+function withAvailability(
+  action: FileAction,
+  disabledReason?: string,
+): ThumbnailCommand {
+  const reason =
+    disabledReason ??
+    (action.disabled ? action.title : undefined) ??
+    (action.isPending
+      ? "This action is in progress."
+      : action.disabled
+        ? "This action is unavailable with the current permissions or API version."
+        : undefined);
+  return {
+    ...action,
+    disabled: Boolean(reason),
+    disabledReason: reason,
+    onClick: () => {
+      if (reason) {
+        toast.warning(reason);
+        return;
+      }
+      action.onClick();
+    },
+  };
+}
+
+function command(
+  type: ThumbnailCommandType,
+  onClick: () => void,
+  disabledReason?: string,
+  label: string = THUMBNAIL_ACTION_DEFINITIONS[type].label,
+): ThumbnailCommand {
+  return withAvailability(
+    {
+      id: type,
+      label,
+      icon: THUMBNAIL_ACTION_DEFINITIONS[type].icon,
+      onClick,
+      variant:
+        type === "clearViews" || type === "clearViewtime"
+          ? "destructive"
+          : undefined,
+    },
+    disabledReason,
+  );
+}
+
+function createFileMutationObserver(client: QueryClient) {
+  const cache = client.getMutationCache();
+  const listeners = new Map<number, Set<() => void>>();
+  let unsubscribe: (() => void) | undefined;
+
+  return {
+    subscribe(fileId: number, listener: () => void) {
+      let fileListeners = listeners.get(fileId);
+      if (!fileListeners) {
+        fileListeners = new Set();
+        listeners.set(fileId, fileListeners);
+      }
+      fileListeners.add(listener);
+      unsubscribe ??= cache.subscribe((event) => {
+        if (
+          event.type !== "added" &&
+          event.type !== "updated" &&
+          event.type !== "removed"
+        )
+          return;
+        for (const [id, callbacks] of listeners) {
+          if (mutationTargetsFile(event.mutation.state.variables, id)) {
+            for (const callback of callbacks) callback();
+          }
+        }
+      });
+      return () => {
+        fileListeners.delete(listener);
+        if (fileListeners.size === 0) listeners.delete(fileId);
+        if (listeners.size === 0) {
+          unsubscribe?.();
+          unsubscribe = undefined;
+        }
+      };
+    },
+    snapshot(fileId: number) {
+      return cache
+        .findAll({
+          status: "pending",
+          predicate: (mutation) =>
+            mutationTargetsFile(mutation.state.variables, fileId),
+        })
+        .map((mutation) => mutation.mutationId)
+        .join(",");
+    },
+  };
+}
+
+type FileMutationObserver = ReturnType<typeof createFileMutationObserver>;
+
+const statisticsKeys = Object.values(FILE_VIEWING_STATISTICS_MUTATION_KEYS).map(
+  ([key]) => key,
+);
+
+function isClearingStatistics(client: QueryClient, fileId: number) {
+  return (
+    client.isMutating({
+      predicate: (mutation) =>
+        statisticsKeys.some(
+          (key) => mutation.options.mutationKey?.[0] === key,
+        ) && mutationTargetsFile(mutation.state.variables, fileId),
+    }) > 0
+  );
+}
+
+function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
+  const client = useQueryClient();
+  const { readMetadata, infoMode, reviewSource, reviewFileIds } =
+    useThumbnailGalleryItemContext();
+  const bindings = useThumbnailActionBindings();
+  const configured = [
+    ...(surface === "gallery" ? [bindings.primary, bindings.secondary] : []),
+    ...bindings.buttons.map((button) => button.action),
+  ];
+  const { forFile: management } = useFileManagementActionFactory(readMetadata);
+  const opening = useFileOpeningActionFactory();
+  const scratchpad = useFilePageActionFactory();
+  const {
+    setRating,
+    getError: getRatingError,
+    getServiceName: getRatingServiceName,
+    isPendingNow: isRatingPending,
+  } = useFileRatingActions(
+    readMetadata,
+    configured.some((action) => action.type === "rating"),
+  );
+  const {
+    updateTag,
+    getError: getTagError,
+    getServiceName: getTagServiceName,
+  } = useFileTagActions(
+    readMetadata,
+    configured.some((action) => action.type === "tag"),
+  );
+  const { mutate: clearViews } = useClearFileViewsMutation();
+  const { mutate: clearViewtime } = useClearFileViewtimeMutation();
+  const { hasPermission, isFetched } = usePermissions();
+  const canEditTimes = isFetched && hasPermission(Permission.EDIT_FILE_TIMES);
+  const { startReview, addToReview } = useReviewQueueNavigation();
+  const queueRemaining = useReviewQueueRemaining();
+  const observer = useMemo(() => createFileMutationObserver(client), [client]);
+
+  const resolve = useCallback(
+    (
+      item: ThumbnailItemActionData,
+      input: ThumbnailCommandAction | ThumbnailSimpleCommandType,
+      hideReviewActions: boolean,
+      pending: string,
+    ): ThumbnailCommand => {
+      const action: ThumbnailCommandAction =
+        typeof input === "string" ? { type: input } : input;
+      const fileId = item.file_id;
+      const permanentlyDeleted = item.is_deleted && !item.is_trashed;
+      const noPending = pending === "" ? false : undefined;
+      const unavailable = (reason: string) =>
+        command(action.type, () => {}, reason);
+
+      switch (action.type) {
+        case "archive":
+        case "trash":
+          return withAvailability(
+            management(item, reviewSource, noPending)[action.type],
+          );
+        case "openInNewTab":
+          return withAvailability(opening(item).openInNewTab);
+        case "download":
+        case "openOriginal":
+        case "openThumbnail":
+          if (permanentlyDeleted)
+            return unavailable(
+              action.type === "download"
+                ? "This file is not available to download."
+                : action.type === "openOriginal"
+                  ? "The original file is unavailable."
+                  : "The thumbnail is unavailable.",
+            );
+          return withAvailability(opening(item)[action.type]);
+        case "scratchpad":
+          if (permanentlyDeleted)
+            return unavailable("This file cannot be sent to the scratchpad.");
+          return withAvailability(scratchpad(fileId, reviewSource, noPending));
+        case "newReview":
+        case "addToReview": {
+          const reason = hideReviewActions
+            ? "Review actions are unavailable in this view."
+            : action.type === "addToReview" && queueRemaining === 0
+              ? "There is no review queue to add to."
+              : undefined;
+          return command(
+            action.type,
+            () => {
+              const ids = reviewFileIds
+                ? getFileIdsFromFileId(reviewFileIds, fileId)
+                : [fileId];
+              if (action.type === "newReview") startReview(ids, reviewSource);
+              else addToReview(ids, reviewSource);
+            },
+            reason,
+          );
+        }
+        case "hideFromView":
+          return command(
+            action.type,
+            () => hideFileIdsInViewCaches(client, [fileId], reviewSource),
+            reviewSource
+              ? undefined
+              : "This view has no source gallery to hide files from.",
+          );
+        case "clearViews":
+        case "clearViewtime": {
+          const reason = !canEditTimes
+            ? "No permission to edit file viewing statistics."
+            : readMetadata(client, fileId)?.file_viewing_statistics ===
+                undefined
+              ? "Load the current viewing statistics before clearing them."
+              : pending !== "" && isClearingStatistics(client, fileId)
+                ? "A viewing-statistics clear is already in progress for this file."
+                : undefined;
+          return command(
+            action.type,
+            () => {
+              if (isClearingStatistics(client, fileId)) {
+                toast.error(
+                  "A viewing-statistics clear is already in progress for this file.",
+                );
+                return;
+              }
+              const statistics = readMetadata(
+                client,
+                fileId,
+              )?.file_viewing_statistics;
+              if (!statistics) {
+                toast.error(
+                  "Load the current viewing statistics before clearing them.",
+                );
+                return;
+              }
+              const current = statistics.find(
+                (stat) => stat.canvas_type === CanvasType.CLIENT_API,
+              );
+              if (!current) return;
+              if (
+                !Number.isSafeInteger(current.views) ||
+                current.views < 0 ||
+                !Number.isFinite(current.viewtime) ||
+                current.viewtime < 0
+              ) {
+                toast.error(
+                  "The current Client API viewing statistics are invalid.",
+                );
+                return;
+              }
+              if (action.type === "clearViews") {
+                if (current.views !== 0)
+                  clearViews({ fileId, currentViewtime: current.viewtime });
+              } else if (current.viewtime !== 0) {
+                clearViewtime({ fileId, currentViews: current.views });
+              }
+            },
+            reason,
+          );
+        }
+        case "rating": {
+          const operation = getConfiguredRatingOperation(action.operation);
+          if ("error" in operation) return unavailable(operation.error);
+          const label =
+            operation.type === "adjust"
+              ? operation.delta === 1
+                ? "Increment"
+                : "Decrement"
+              : operation.value === null
+                ? "Clear rating"
+                : operation.value === true
+                  ? "Like"
+                  : operation.value === false
+                    ? "Dislike"
+                    : `Set rating to ${operation.value}`;
+          return command(
+            action.type,
+            () => setRating(operation, fileId),
+            getRatingError(operation, fileId),
+            `${label} · ${getRatingServiceName(operation.serviceKey) ?? operation.serviceKey}`,
+          );
+        }
+        case "tag": {
+          const operation = getConfiguredTagOperation(action.operation);
+          if ("error" in operation) return unavailable(operation.error);
+          return command(
+            action.type,
+            () => updateTag(operation, fileId),
+            getTagError(operation, fileId),
+            `${operation.type === "add" ? "Add" : "Remove"} tag: ${operation.tag} · ${getTagServiceName(operation.serviceKey) ?? operation.serviceKey}`,
+          );
+        }
+        default:
+          action satisfies never;
+          throw new Error("Unhandled thumbnail command.");
+      }
+    },
+    [
+      addToReview,
+      canEditTimes,
+      clearViews,
+      clearViewtime,
+      client,
+      getRatingError,
+      getRatingServiceName,
+      getTagError,
+      getTagServiceName,
+      management,
+      opening,
+      queueRemaining,
+      readMetadata,
+      reviewFileIds,
+      reviewSource,
+      scratchpad,
+      setRating,
+      startReview,
+      updateTag,
+    ],
+  );
+  return useMemo(
+    () => ({
+      resolve,
+      observer,
+      infoMode,
+      reviewSource,
+      queueRemaining,
+      setRating,
+      isRatingPending,
+    }),
+    [
+      resolve,
+      observer,
+      infoMode,
+      reviewSource,
+      queueRemaining,
+      setRating,
+      isRatingPending,
+    ],
+  );
+}
+
+type ThumbnailActionExecutor = ReturnType<typeof useThumbnailActionExecutor>;
+const ThumbnailActionExecutorContext =
+  createContext<ThumbnailActionExecutor | null>(null);
+
+export function ThumbnailActionsProvider({
+  children,
+  surface,
+}: {
+  children: ReactNode;
+  surface: "gallery" | "filmstrip";
+}) {
+  const executor = useThumbnailActionExecutor(surface);
+  return (
+    <ThumbnailActionExecutorContext value={executor}>
+      {children}
+    </ThumbnailActionExecutorContext>
+  );
+}
+
+function useExecutor() {
+  const executor = use(ThumbnailActionExecutorContext);
+  if (!executor)
+    throw new Error("Thumbnail actions require a surface action provider.");
+  return executor;
+}
+
+function useFilePending(observer: FileMutationObserver, fileId: number) {
+  const subscribe = useCallback(
+    (listener: () => void) => observer.subscribe(fileId, listener),
+    [observer, fileId],
+  );
+  const snapshot = useCallback(
+    () => observer.snapshot(fileId),
+    [observer, fileId],
+  );
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
+}
+
+export function useThumbnailItemActions(
+  item: ThumbnailItemActionData,
+  hideReviewActions = false,
+) {
+  const executor = useExecutor();
+  const pending = useFilePending(executor.observer, item.file_id);
+  return useMemo(
+    () => ({
+      getCommand: (
+        action: ThumbnailCommandAction | ThumbnailSimpleCommandType,
+      ) => executor.resolve(item, action, hideReviewActions, pending),
+      infoMode: executor.infoMode,
+      reviewSource: executor.reviewSource,
+      queueRemaining: executor.queueRemaining,
+    }),
+    [executor, item, hideReviewActions, pending],
+  );
+}
+
+export type ThumbnailItemActions = ReturnType<typeof useThumbnailItemActions>;
+
+export function useThumbnailRatingActions(fileId: number) {
+  const executor = useExecutor();
+  const pending = useFilePending(executor.observer, fileId);
+  return {
+    setRating: executor.setRating,
+    isPending: (serviceKey: string) =>
+      pending !== "" && executor.isRatingPending(serviceKey, fileId),
+  };
+}

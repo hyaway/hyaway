@@ -3,7 +3,6 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { useShallow } from "zustand/shallow";
 import { generateID } from "@react-querybuilder/core";
 import type { RatingOperationDraft } from "@/lib/file-rating-operations";
 import type { TagOperationDraft } from "@/lib/file-tag-operations";
@@ -44,14 +43,15 @@ export type ThumbnailAction =
   | ThumbnailPopupAction
   | ThumbnailCommandAction;
 
-export interface ThumbnailActionBinding {
+export interface ThumbnailActionButton {
   id: string;
-  trigger: "primary" | "secondary" | "button";
   action: ThumbnailAction;
 }
 
 export interface ThumbnailInteractionBindings {
-  actions: Array<ThumbnailActionBinding>;
+  primary: ThumbnailAction;
+  secondary: ThumbnailAction;
+  buttons: Array<ThumbnailActionButton>;
 }
 
 export interface ThumbnailInteractionProfile {
@@ -72,14 +72,9 @@ function createDefaultProfileState() {
         id,
         name: "Default",
         bindings: {
-          actions: [
-            { id: "primary", trigger: "primary", action: { type: "open" } },
-            {
-              id: "secondary",
-              trigger: "secondary",
-              action: { type: "contextMenu" },
-            },
-          ],
+          primary: { type: "open" },
+          secondary: { type: "contextMenu" },
+          buttons: [],
         } satisfies ThumbnailInteractionBindings,
       },
     },
@@ -90,9 +85,11 @@ interface ThumbnailInteractionSettingsState {
   activeProfileId: string;
   profiles: Record<string, ThumbnailInteractionProfile>;
   actions: {
-    setAction: (id: string, action: ThumbnailAction) => void;
-    addAction: (action: ThumbnailAction) => void;
-    removeAction: (id: string) => void;
+    setPrimaryAction: (action: ThumbnailAction) => void;
+    setSecondaryAction: (action: ThumbnailAction) => void;
+    addButton: (action: ThumbnailAction) => void;
+    setButtonAction: (id: string, action: ThumbnailAction) => void;
+    removeButton: (id: string) => void;
     reset: () => void;
   };
 }
@@ -132,27 +129,27 @@ const useThumbnailInteractionSettingsStore =
         return {
           ...createDefaultProfileState(),
           actions: {
-            addAction: (action) =>
+            setPrimaryAction: (primary) =>
+              updateBindings((bindings) => ({ ...bindings, primary })),
+            setSecondaryAction: (secondary) =>
+              updateBindings((bindings) => ({ ...bindings, secondary })),
+            addButton: (action) =>
               updateBindings((bindings) => ({
                 ...bindings,
-                actions: [
-                  ...bindings.actions,
-                  { id: generateID(), trigger: "button", action },
-                ],
+                buttons: [...bindings.buttons, { id: generateID(), action }],
               })),
-            setAction: (id, action) =>
+            setButtonAction: (id, action) =>
               updateBindings((bindings) => ({
                 ...bindings,
-                actions: bindings.actions.map((binding) =>
+                buttons: bindings.buttons.map((binding) =>
                   binding.id === id ? { ...binding, action } : binding,
                 ),
               })),
-            removeAction: (id) =>
+            removeButton: (id) =>
               updateBindings((bindings) => ({
                 ...bindings,
-                actions: bindings.actions.filter(
-                  (binding) =>
-                    binding.id !== id || binding.trigger !== "button",
+                buttons: bindings.buttons.filter(
+                  (binding) => binding.id !== id,
                 ),
               })),
             reset: () =>
@@ -164,7 +161,6 @@ const useThumbnailInteractionSettingsStore =
       },
       {
         name: STORAGE_KEY,
-        version: 0,
         storage: createJSONStorage(() => localStorage),
         partialize: ({ actions, ...state }) => state,
       },
@@ -175,42 +171,26 @@ export const useActiveThumbnailInteractionProfile = () =>
   useThumbnailInteractionSettingsStore(getActiveProfile);
 
 export const useThumbnailPrimaryAction = () =>
-  useThumbnailInteractionSettingsStore((state) =>
-    getRequiredAction(state, "primary"),
+  useThumbnailInteractionSettingsStore(
+    (state) => getActiveProfile(state).bindings.primary,
   );
 
 export const useThumbnailSecondaryAction = () =>
-  useThumbnailInteractionSettingsStore((state) =>
-    getRequiredAction(state, "secondary"),
+  useThumbnailInteractionSettingsStore(
+    (state) => getActiveProfile(state).bindings.secondary,
   );
 
 export const useThumbnailActionBindings = () =>
   useThumbnailInteractionSettingsStore(
-    (state) => getActiveProfile(state).bindings.actions,
+    (state) => getActiveProfile(state).bindings,
   );
 
 export const useThumbnailActionButtons = () =>
   useThumbnailInteractionSettingsStore(
-    useShallow((state) =>
-      getActiveProfile(state).bindings.actions.filter(
-        (binding) => binding.trigger === "button",
-      ),
-    ),
+    (state) => getActiveProfile(state).bindings.buttons,
   );
 
 export const useThumbnailInteractionSettingsActions = () =>
   useThumbnailInteractionSettingsStore((state) => state.actions);
 
 setupCrossTabSync(useThumbnailInteractionSettingsStore);
-
-function getRequiredAction(
-  state: ThumbnailInteractionSettingsState,
-  trigger: "primary" | "secondary",
-) {
-  const binding = getActiveProfile(state).bindings.actions.find(
-    (entry) => entry.trigger === trigger,
-  );
-  if (!binding)
-    throw new Error(`Missing required thumbnail action: ${trigger}`);
-  return binding.action;
-}

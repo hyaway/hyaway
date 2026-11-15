@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { Suspense, useState, useSyncExternalStore } from "react";
+import { Suspense, lazy, useState, useSyncExternalStore } from "react";
 import {
   IconAlertTriangle,
   IconBrowser,
@@ -79,6 +79,7 @@ import {
 } from "@/components/ui-primitives/select";
 import {
   THUMBNAIL_ACTION_DEFINITIONS,
+  createThumbnailAction,
   isThumbnailActionType,
 } from "@/components/thumbnail-gallery/thumbnail-action-definitions";
 import { MIN_THUMBNAIL_ACTION_WIDTH } from "@/components/thumbnail-gallery/thumbnail-action-layout";
@@ -109,6 +110,17 @@ function useWindowWidth() {
 
 export const THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE = "Thumbnail gallery";
 
+const RatingEditor = lazy(() =>
+  import("./thumbnail-action-configuration-editor").then((module) => ({
+    default: module.ThumbnailRatingActionEditor,
+  })),
+);
+const TagEditor = lazy(() =>
+  import("./thumbnail-action-configuration-editor").then((module) => ({
+    default: module.ThumbnailTagActionEditor,
+  })),
+);
+
 function ThumbnailActionPicker({
   id,
   label,
@@ -133,7 +145,7 @@ function ThumbnailActionPicker({
       value={action.type}
       onValueChange={(value) => {
         if (isThumbnailActionType(value)) {
-          onChange(THUMBNAIL_ACTION_DEFINITIONS[value].create());
+          onChange(createThumbnailAction(value));
         }
       }}
     >
@@ -228,8 +240,13 @@ export function ThumbnailGalleryDisplaySettings({
     setShowFooter,
     setLastOpenSection,
   } = useGallerySettingsActions();
-  const { setAction, addAction, removeAction } =
-    useThumbnailInteractionSettingsActions();
+  const {
+    setPrimaryAction,
+    setSecondaryAction,
+    addButton,
+    setButtonAction,
+    removeButton,
+  } = useThumbnailInteractionSettingsActions();
 
   // Switch to custom mode if Hydrus option is unavailable due to missing permission
   if (!canManageDatabase && galleryBaseWidthMode === "service") {
@@ -268,6 +285,35 @@ export function ThumbnailGalleryDisplaySettings({
       setLastOpenSection(value.length > 0 ? value[0] : "");
     }
   };
+
+  const actionRows: Array<{
+    id: string;
+    label: string;
+    action: ThumbnailAction;
+    onChange: (action: ThumbnailAction) => void;
+    secondary?: boolean;
+    onRemove?: () => void;
+  }> = [
+    {
+      id: "primary",
+      label: "Primary action",
+      action: thumbnailActions.primary,
+      onChange: setPrimaryAction,
+    },
+    {
+      id: "secondary",
+      label: "Secondary action (right-click)",
+      action: thumbnailActions.secondary,
+      onChange: setSecondaryAction,
+      secondary: true,
+    },
+    ...thumbnailActions.buttons.map((button, index) => ({
+      ...button,
+      label: `Button ${index + 1} action`,
+      onChange: (action: ThumbnailAction) => setButtonAction(button.id, action),
+      onRemove: () => removeButton(button.id),
+    })),
+  ];
 
   return (
     <Accordion
@@ -408,13 +454,8 @@ export function ThumbnailGalleryDisplaySettings({
       </AccordionSection>
 
       <AccordionSection value="interaction" title="Interaction">
-        {thumbnailActions.map((binding, index) => {
-          const label =
-            binding.trigger === "primary"
-              ? "Primary action"
-              : binding.trigger === "secondary"
-                ? "Secondary action (right-click)"
-                : `Button ${index - 1} action`;
+        {actionRows.map((binding, index) => {
+          const { label } = binding;
           const id = `${idPrefix}thumbnail-action-${binding.id}`;
           return (
             <div key={binding.id} className="flex items-end gap-2">
@@ -425,14 +466,10 @@ export function ThumbnailGalleryDisplaySettings({
                   label={label}
                   action={binding.action}
                   unassignedLabel={
-                    binding.trigger === "secondary"
-                      ? "Browser context menu"
-                      : undefined
+                    binding.secondary ? "Browser context menu" : undefined
                   }
-                  unassignedIcon={
-                    binding.trigger === "secondary" ? IconBrowser : undefined
-                  }
-                  onChange={(action) => setAction(binding.id, action)}
+                  unassignedIcon={binding.secondary ? IconBrowser : undefined}
+                  onChange={binding.onChange}
                 />
                 <Suspense
                   fallback={
@@ -441,20 +478,25 @@ export function ThumbnailGalleryDisplaySettings({
                     </p>
                   }
                 >
-                  {THUMBNAIL_ACTION_DEFINITIONS[
-                    binding.action.type
-                  ].renderEditor?.({
-                    action: binding.action,
-                    onChange: (action) => setAction(binding.id, action),
-                  })}
+                  {binding.action.type === "rating" ? (
+                    <RatingEditor
+                      action={binding.action}
+                      onChange={binding.onChange}
+                    />
+                  ) : binding.action.type === "tag" ? (
+                    <TagEditor
+                      action={binding.action}
+                      onChange={binding.onChange}
+                    />
+                  ) : null}
                 </Suspense>
               </div>
-              {binding.trigger === "button" && (
+              {binding.onRemove && (
                 <Button
                   variant="ghost"
                   size="icon-sm"
                   aria-label={`Remove button ${index - 1}`}
-                  onClick={() => removeAction(binding.id)}
+                  onClick={binding.onRemove}
                 >
                   <IconX />
                 </Button>
@@ -466,14 +508,16 @@ export function ThumbnailGalleryDisplaySettings({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => addAction({ type: "contextMenu" })}
+            onClick={() => addButton({ type: "contextMenu" })}
           >
             <IconPlus />
             Add action button
           </Button>
           <p className="text-muted-foreground mt-3 text-xs">
-            Buttons fit one row; extras appear in More actions. Thumbnails
-            narrower than {MIN_THUMBNAIL_ACTION_WIDTH}px hide the button row.
+            Gallery buttons fit one row; extras appear in More actions.
+            Thumbnails narrower than {MIN_THUMBNAIL_ACTION_WIDTH}px hide the
+            button row. Review filmstrips always open the file on click and the
+            context menu on right-click, with all buttons in More actions.
           </p>
           <p className="text-muted-foreground mt-1 text-xs">
             Actions may be unavailable for some files, views, or API

@@ -12,11 +12,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconPhoto } from "@tabler/icons-react";
-import { useThumbnailItemActions } from "./use-thumbnail-item-actions";
 import {
-  ThumbnailItemActionsProvider,
-  ThumbnailMenuActionsProvider,
-} from "./thumbnail-item-actions-provider";
+  ThumbnailActionsProvider,
+  useThumbnailItemActions,
+} from "./thumbnail-action-executor";
 import { ThumbnailGalleryItemPrimaryAction } from "./thumbnail-gallery-item-frame";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import type * as Router from "@tanstack/react-router";
@@ -24,9 +23,8 @@ import type * as Query from "@tanstack/react-query";
 import type {
   BoundFileManagementActions,
   FileAction,
-  FileActionsGroup,
 } from "@/hooks/use-file-actions";
-import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
+import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import { CanvasType } from "@/integrations/hydrus-api/models";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
@@ -38,6 +36,7 @@ import {
 
 const mocks = vi.hoisted(() => ({
   fileActions: vi.fn(),
+  managementFactory: vi.fn(),
   managementActions: vi.fn<() => BoundFileManagementActions>(),
   fileAction: vi.fn(),
   navigate: vi.fn(),
@@ -49,7 +48,13 @@ const mocks = vi.hoisted(() => ({
   clearViewtime: vi.fn(),
   canEditTimes: true,
   hasSource: true,
-  queryClient: { isMutating: vi.fn(() => 0) },
+  queryClient: {
+    isMutating: vi.fn(() => 0),
+    getMutationCache: () => ({
+      subscribe: () => () => {},
+      findAll: () => [],
+    }),
+  },
   readMetadata: vi.fn(),
   warning: vi.fn(),
   setRating: vi.fn(),
@@ -87,7 +92,7 @@ vi.mock("@/hooks/use-file-rating-actions", () => ({
   useFileRatingActions: () => ({
     setRating: mocks.setRating,
     getError: () => mocks.presetError,
-    isPending: () => false,
+    isPendingNow: () => false,
     getServiceName: () => "Favourites",
   }),
 }));
@@ -101,22 +106,17 @@ vi.mock("@/hooks/use-file-tag-actions", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { warning: mocks.warning } }));
 vi.mock("@/hooks/use-file-actions", () => ({
-  useBoundFileManagementActions: () => mocks.managementActions(),
-  useFileOpeningActions: (...args: Array<unknown>) =>
-    mocks
-      .fileActions(...args)
-      .filter(
-        (group: FileActionsGroup) =>
-          group.id === "navigation" || group.id === "external",
-      ),
-  useFilePageActions: () => [
-    {
-      id: "add-to-scratchpad",
-      label: "add-to-scratchpad",
-      icon: IconPhoto,
-      onClick: () => mocks.fileAction("add-to-scratchpad"),
-    },
-  ],
+  useFileManagementActionFactory: () => {
+    mocks.managementFactory();
+    return { forFile: () => mocks.managementActions() };
+  },
+  useFileOpeningActionFactory: () => () => mocks.fileActions(),
+  useFilePageActionFactory: () => () => ({
+    id: "add-to-scratchpad",
+    label: "add-to-scratchpad",
+    icon: IconPhoto,
+    onClick: () => mocks.fileAction("add-to-scratchpad"),
+  }),
 }));
 vi.mock("./thumbnail-gallery-context", () => ({
   useThumbnailGalleryItemContext: () => ({
@@ -182,33 +182,25 @@ const item = {
 };
 const fileLink = { to: "/file/$fileId", params: { fileId: "42" } } as const;
 
+function TestPrimaryAction(
+  props: React.ComponentProps<typeof ThumbnailGalleryItemPrimaryAction>,
+) {
+  const commands = useThumbnailItemActions(item);
+  return <ThumbnailGalleryItemPrimaryAction {...props} commands={commands} />;
+}
+
 function renderActions(
   data: ThumbnailItemActionData = item,
   hideReviewActions = false,
 ) {
-  return renderHook(() => useThumbnailItemActions(data), {
+  return renderHook(() => useThumbnailItemActions(data, hideReviewActions), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
-      <ThumbnailMenuActionsProvider
-        item={data}
-        hideReviewActions={hideReviewActions}
-      >
+      <ThumbnailActionsProvider surface="gallery">
         {children}
-      </ThumbnailMenuActionsProvider>
+      </ThumbnailActionsProvider>
     ),
   });
 }
-const ids = [
-  "open-details-new-tab",
-  "download",
-  "open-new-tab",
-  "view-thumbnail",
-  "archive",
-  "unarchive",
-  "delete",
-  "undelete",
-  "add-to-scratchpad",
-];
-
 function disableManagement(reason: string) {
   const management = mocks.managementActions();
   const disable = (action: FileAction) => ({
@@ -242,17 +234,18 @@ beforeEach(() => {
   mocks.managementActions.mockReturnValue({
     ...management,
   });
-  mocks.fileActions.mockReturnValue([
-    {
-      id: "navigation",
-      actions: ids.map((id) => ({
-        id,
-        label: id,
-        icon: IconPhoto,
-        onClick: () => mocks.fileAction(id),
-      })),
-    },
-  ] satisfies Array<FileActionsGroup>);
+  const openingAction = (id: string): FileAction => ({
+    id,
+    label: id,
+    icon: IconPhoto,
+    onClick: () => mocks.fileAction(id),
+  });
+  mocks.fileActions.mockReturnValue({
+    openInNewTab: openingAction("open-details-new-tab"),
+    download: openingAction("download"),
+    openOriginal: openingAction("open-new-tab"),
+    openThumbnail: openingAction("view-thumbnail"),
+  });
   const actions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
   act(() => actions.reset());
@@ -311,7 +304,6 @@ test("clearing a statistic preserves the other and hiding remains source-scoped"
 });
 
 test("unavailable actions are disabled and cannot bypass availability guards", () => {
-  mocks.fileActions.mockReturnValue([]);
   disableManagement("No permission to archive or trash files.");
   mocks.queueRemaining = 0;
   mocks.canEditTimes = false;
@@ -332,30 +324,11 @@ test("unavailable actions are disabled and cannot bypass availability guards", (
   expect(mocks.warning).toHaveBeenCalledTimes(4);
 });
 
-test("pending and permission-disabled file actions are disabled in both surfaces", () => {
+test("pending file actions remain disabled", () => {
   disableManagement(
     "A file-management operation is already in progress for this file.",
   );
-  mocks.fileActions.mockReturnValue([
-    {
-      id: "management",
-      actions: [
-        {
-          id: "archive",
-          label: "Archive",
-          icon: IconPhoto,
-          isPending: true,
-          onClick: mocks.fileAction,
-        },
-      ],
-    },
-  ]);
   const { result } = renderActions(item);
-  expect(
-    result.current.actionGroups
-      .find((group) => group.id === "management")
-      ?.actions.find((action) => action.label === "archive")?.disabled,
-  ).toBe(true);
   expect(result.current.getCommand("archive").disabled).toBe(true);
 });
 
@@ -398,13 +371,13 @@ function renderConfigured(
   const actions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
   act(() => {
-    actions.setAction("primary", primary);
-    actions.setAction("secondary", secondary);
-    if (button) actions.addAction(button);
+    actions.setPrimaryAction(primary);
+    actions.setSecondaryAction(secondary);
+    if (button) actions.addButton(button);
   });
   render(
-    <ThumbnailItemActionsProvider item={item}>
-      <ThumbnailGalleryItemPrimaryAction
+    <ThumbnailActionsProvider surface="gallery">
+      <TestPrimaryAction
         fileLink={fileLink}
         width={width}
         itemIndex={0}
@@ -412,16 +385,14 @@ function renderConfigured(
         aria-label="File 42"
         primaryAction={primary}
         secondaryAction={secondary}
-        buttons={
-          button ? [{ id: "button", trigger: "button", action: button }] : []
-        }
+        buttons={button ? [{ id: "button", action: button }] : []}
         contextMenu={(anchor) => (
           <ContextMenuContent anchor={anchor}>
             <ContextMenuItem>File action</ContextMenuItem>
           </ContextMenuContent>
         )}
       />
-    </ThumbnailItemActionsProvider>,
+    </ThumbnailActionsProvider>,
   );
 }
 
@@ -448,10 +419,10 @@ test("primary, secondary and button commands execute through the same runtime", 
 test("a command in overflow retains the same handler", async () => {
   const actions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
-  act(() => actions.addAction({ type: "archive" }));
+  act(() => actions.addButton({ type: "archive" }));
   render(
-    <ThumbnailItemActionsProvider item={item}>
-      <ThumbnailGalleryItemPrimaryAction
+    <ThumbnailActionsProvider surface="gallery">
+      <TestPrimaryAction
         fileLink={fileLink}
         width={52}
         itemIndex={0}
@@ -459,11 +430,11 @@ test("a command in overflow retains the same handler", async () => {
         aria-label="File 42"
         secondaryAction={{ type: "none" }}
         buttons={[
-          { id: "open", trigger: "button", action: { type: "open" } },
-          { id: "archive", trigger: "button", action: { type: "archive" } },
+          { id: "open", action: { type: "open" } },
+          { id: "archive", action: { type: "archive" } },
         ]}
       />
-    </ThumbnailItemActionsProvider>,
+    </ThumbnailActionsProvider>,
   );
   fireEvent.click(
     screen.getByRole("button", { name: "More actions for File 42" }),
@@ -473,7 +444,6 @@ test("a command in overflow retains the same handler", async () => {
 });
 
 test("disabled primary commands explain why they cannot execute", () => {
-  mocks.fileActions.mockReturnValue([]);
   disableManagement("No permission to archive or trash files.");
   renderConfigured({ type: "archive" }, { type: "none" });
   const primary = screen.getByRole("button", { name: "File 42" });
@@ -484,7 +454,6 @@ test("disabled primary commands explain why they cannot execute", () => {
 });
 
 test("unavailable adaptive buttons explain their reason without dispatching", () => {
-  mocks.fileActions.mockReturnValue([]);
   disableManagement("No permission to archive or trash files.");
   renderConfigured({ type: "open" }, { type: "none" }, { type: "archive" });
   const button = screen.getByRole("button", { name: "archive for File 42" });
@@ -494,22 +463,21 @@ test("unavailable adaptive buttons explain their reason without dispatching", ()
   expect(mocks.fileAction).not.toHaveBeenCalled();
 });
 
-test("context menu reuses the item's runtime instead of registering another set of hooks", () => {
+test("context menu reuses the surface executor instead of mounting another factory", () => {
   const actions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
-  act(() => actions.setAction("primary", { type: "archive" }));
+  act(() => actions.setPrimaryAction({ type: "archive" }));
   render(
-    <ThumbnailItemActionsProvider item={item}>
+    <ThumbnailActionsProvider surface="gallery">
       <ContextMenu defaultOpen>
         <ThumbnailGalleryItemContextMenu item={item} />
       </ContextMenu>
-    </ThumbnailItemActionsProvider>,
+    </ThumbnailActionsProvider>,
   );
-  expect(mocks.managementActions).toHaveBeenCalledOnce();
+  expect(mocks.managementFactory).toHaveBeenCalledOnce();
 });
 
-test("management definitions resolve without inspecting menu IDs or presence", () => {
-  mocks.fileActions.mockReturnValue([]);
+test("management commands resolve without inspecting menu IDs or presence", () => {
   const { result } = renderActions(item);
   for (const [command, bound] of [
     ["archive", mocks.managementActions().archive],
@@ -545,10 +513,10 @@ test.each(["primary", "secondary", "button", "overflow"] as const)(
           trigger === "button" ? action : undefined,
         );
       } else {
-        act(() => setters.addAction(action));
+        act(() => setters.addButton(action));
         render(
-          <ThumbnailItemActionsProvider item={item}>
-            <ThumbnailGalleryItemPrimaryAction
+          <ThumbnailActionsProvider surface="gallery">
+            <TestPrimaryAction
               fileLink={fileLink}
               width={52}
               itemIndex={0}
@@ -556,11 +524,11 @@ test.each(["primary", "secondary", "button", "overflow"] as const)(
               aria-label="File 42"
               secondaryAction={{ type: "none" }}
               buttons={[
-                { id: "open", trigger: "button", action: { type: "open" } },
-                { id: "configured", trigger: "button", action },
+                { id: "open", action: { type: "open" } },
+                { id: "configured", action },
               ]}
             />
-          </ThumbnailItemActionsProvider>,
+          </ThumbnailActionsProvider>,
         );
       }
       if (trigger === "primary")
@@ -632,12 +600,12 @@ test("different rating buttons retain independent values in one shared family", 
     operation: { type: "set", serviceKey: "likes", value: false },
   };
   act(() => {
-    actions.addAction(like);
-    actions.addAction(dislike);
+    actions.addButton(like);
+    actions.addButton(dislike);
   });
   render(
-    <ThumbnailItemActionsProvider item={item}>
-      <ThumbnailGalleryItemPrimaryAction
+    <ThumbnailActionsProvider surface="gallery">
+      <TestPrimaryAction
         fileLink={fileLink}
         width={200}
         itemIndex={0}
@@ -645,11 +613,11 @@ test("different rating buttons retain independent values in one shared family", 
         aria-label="File 42"
         secondaryAction={{ type: "none" }}
         buttons={[
-          { id: "like", trigger: "button", action: like },
-          { id: "dislike", trigger: "button", action: dislike },
+          { id: "like", action: like },
+          { id: "dislike", action: dislike },
         ]}
       />
-    </ThumbnailItemActionsProvider>,
+    </ThumbnailActionsProvider>,
   );
   fireEvent.click(
     screen.getByRole("button", { name: "Dislike · Favourites for File 42" }),

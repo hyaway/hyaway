@@ -47,9 +47,11 @@ vi.mock("@/integrations/hydrus-api/queries/options", () => ({
   useHydrusHideFromViewOptions: () => ({ hideTrashedFiles: false }),
 }));
 vi.mock("@/hooks/use-url-with-api-key", () => ({
-  useFullFileIdUrl: () => ({ url: "file-url" }),
-  useThumbnailUrl: () => ({ url: "thumbnail-url" }),
-  useDownloadFileIdUrl: () => "download-url",
+  useFileActionUrls: () => () => ({
+    fileUrl: "file-url",
+    thumbnailUrl: "thumbnail-url",
+    downloadUrl: "download-url",
+  }),
 }));
 vi.mock("@/integrations/hydrus-api/queries/manage-pages", async () => {
   const { useMutation } = await import("@tanstack/react-query");

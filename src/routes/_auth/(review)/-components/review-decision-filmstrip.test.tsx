@@ -11,20 +11,24 @@ import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manag
 import type { ThumbnailGalleryItemPrimaryAction } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
 import type {
   ThumbnailAction,
-  ThumbnailActionBinding,
+  ThumbnailActionButton,
 } from "@/stores/thumbnail-interaction-settings-store";
 
 const preferences = vi.hoisted(
   (): {
     primaryAction: ThumbnailAction;
     secondaryAction: ThumbnailAction;
-    buttons: Array<ThumbnailActionBinding>;
+    buttons: Array<ThumbnailActionButton>;
     enableHoverZoom: boolean;
+    width: number;
+    height: number;
   } => ({
     primaryAction: { type: "open" },
     secondaryAction: { type: "none" },
     buttons: [],
     enableHoverZoom: true,
+    width: 640,
+    height: 480,
   }),
 );
 
@@ -43,7 +47,19 @@ vi.mock("@tanstack/react-virtual", () => ({
 vi.mock("@/integrations/hydrus-api/queries/manage-files", async (original) => ({
   ...(await original<typeof ManagementQueries>()),
   useInfiniteGetFilesMetadata: () => ({
-    data: { pages: [{ metadata: [{ file_id: 42, width: 640, height: 480 }] }] },
+    data: {
+      pages: [
+        {
+          metadata: [
+            {
+              file_id: 42,
+              width: preferences.width,
+              height: preferences.height,
+            },
+          ],
+        },
+      ],
+    },
     fetchNextPage: vi.fn(),
     hasNextPage: false,
     isFetchingNextPage: false,
@@ -63,15 +79,11 @@ vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
   useThumbnailSecondaryAction: () => preferences.secondaryAction,
   useThumbnailPrimaryAction: () => preferences.primaryAction,
   useThumbnailActionButtons: () => preferences.buttons,
-  useThumbnailActionBindings: () => [
-    { id: "primary", trigger: "primary", action: preferences.primaryAction },
-    {
-      id: "secondary",
-      trigger: "secondary",
-      action: preferences.secondaryAction,
-    },
-    ...preferences.buttons,
-  ],
+  useThumbnailActionBindings: () => ({
+    primary: preferences.primaryAction,
+    secondary: preferences.secondaryAction,
+    buttons: preferences.buttons,
+  }),
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
@@ -84,6 +96,7 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
     primaryAction,
     secondaryAction,
     buttons,
+    buttonDisplay,
     contextMenu,
   }: ComponentProps<typeof ThumbnailGalleryItemPrimaryAction>) => (
     <a
@@ -94,6 +107,7 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
       data-primary-action={primaryAction?.type}
       data-secondary-action={secondaryAction?.type}
       data-button-actions={JSON.stringify(buttons)}
+      data-button-display={buttonDisplay}
       data-has-menu={Boolean(contextMenu)}
     >
       File
@@ -130,12 +144,19 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-context", () => ({
     children: React.ReactNode;
   }) => children,
 }));
+vi.mock("@/components/thumbnail-gallery/thumbnail-action-executor", () => ({
+  ThumbnailActionsProvider: ({ children }: { children: React.ReactNode }) =>
+    children,
+  useThumbnailItemActions: () => ({}),
+}));
 
 beforeEach(() => {
   preferences.primaryAction = { type: "open" };
   preferences.secondaryAction = { type: "none" };
   preferences.buttons = [];
   preferences.enableHoverZoom = true;
+  preferences.width = 640;
+  preferences.height = 480;
 });
 afterEach(cleanup);
 test.each(["left", "right", "up", "down"] as const)(
@@ -155,22 +176,39 @@ test.each(["left", "right", "up", "down"] as const)(
   },
 );
 
-test("shares thumbnail action preferences without disabling hover zoom", () => {
+test("keeps fixed filmstrip actions and puts configured buttons in one menu", () => {
   preferences.primaryAction = { type: "contextMenu" };
+  preferences.secondaryAction = { type: "none" };
   preferences.buttons = [
-    { id: "menu", trigger: "button", action: { type: "contextMenu" } },
-    { id: "open", trigger: "button", action: { type: "open" } },
+    { id: "menu", action: { type: "contextMenu" } },
+    { id: "open", action: { type: "open" } },
   ];
   preferences.enableHoverZoom = true;
   render(<ReviewDecisionFilmstrip direction="right" fileIds={[42]} />);
 
   const primary = screen.getByTestId("file-link");
-  expect(primary.getAttribute("data-primary-action")).toBe("contextMenu");
+  expect(primary.getAttribute("data-primary-action")).toBe("open");
+  expect(primary.getAttribute("data-secondary-action")).toBe("contextMenu");
+  expect(primary.getAttribute("data-button-display")).toBe("menu");
   expect(
     JSON.parse(primary.getAttribute("data-button-actions") ?? "[]"),
   ).toEqual(preferences.buttons);
   expect(primary.getAttribute("data-has-menu")).toBe("true");
   expect(screen.getByTestId("visual").getAttribute("data-hover-zoom")).toBe(
     "image",
+  );
+});
+
+test("updates a tile width when its current metadata dimensions change", () => {
+  const view = render(
+    <ReviewDecisionFilmstrip direction="right" fileIds={[42]} />,
+  );
+  expect(screen.getByTestId("file-link").getAttribute("data-width")).toBe(
+    "235",
+  );
+  preferences.width = 480;
+  view.rerender(<ReviewDecisionFilmstrip direction="right" fileIds={[42]} />);
+  expect(screen.getByTestId("file-link").getAttribute("data-width")).toBe(
+    "176",
   );
 });

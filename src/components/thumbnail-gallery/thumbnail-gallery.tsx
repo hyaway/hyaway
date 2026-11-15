@@ -19,6 +19,7 @@ import {
   isThumbnailGalleryNearRenderedEnd,
 } from "./thumbnail-gallery-load-more";
 import { ThumbnailGallerySkeleton } from "./thumbnail-gallery-skeleton";
+import { ThumbnailActionsProvider } from "./thumbnail-action-executor";
 import type { FileLinkBuilder } from "./thumbnail-gallery-item";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ThumbnailGalleryView } from "./use-thumbnail-gallery-view";
@@ -97,15 +98,17 @@ export function ThumbnailGallery({
   }
 
   return (
-    <PureThumbnailGallery
-      metadataQuery={metadataQuery}
-      galleryView={view}
-      loadAll={shouldLoadAllMetadata}
-      defaultDimensions={defaultDimensions}
-      getFileLink={getFileLink}
-      preserveCurrentScroll={preserveCurrentScroll}
-      aria-label={ariaLabel}
-    />
+    <ThumbnailActionsProvider surface="gallery">
+      <PureThumbnailGallery
+        metadataQuery={metadataQuery}
+        galleryView={view}
+        loadAll={shouldLoadAllMetadata}
+        defaultDimensions={defaultDimensions}
+        getFileLink={getFileLink}
+        preserveCurrentScroll={preserveCurrentScroll}
+        aria-label={ariaLabel}
+      />
+    </ThumbnailActionsProvider>
   );
 }
 

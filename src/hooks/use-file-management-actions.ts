@@ -36,8 +36,20 @@ export function useFileManagementActions() {
     },
     select: (mutation) => mutation.state.variables,
   });
-  const isPending = (fileId: number) =>
-    pending.some((variables) => mutationTargetsFile(variables, fileId));
+  const isPending = useCallback(
+    (fileId: number) =>
+      pending.some((variables) => mutationTargetsFile(variables, fileId)),
+    [pending],
+  );
+  const isPendingNow = useCallback(
+    (fileId: number) =>
+      client.isMutating({
+        predicate: (mutation) =>
+          keys.some((key) => mutation.options.mutationKey?.[0] === key) &&
+          mutationTargetsFile(mutation.state.variables, fileId),
+      }) > 0,
+    [client],
+  );
   const run = useCallback(
     (
       operation: FileManagementOperation,
@@ -48,13 +60,7 @@ export function useFileManagementActions() {
         toast.error("No permission to archive or trash files.");
         return false;
       }
-      if (
-        client.isMutating({
-          predicate: (mutation) =>
-            keys.some((key) => mutation.options.mutationKey?.[0] === key) &&
-            mutationTargetsFile(mutation.state.variables, fileId),
-        })
-      ) {
+      if (isPendingNow(fileId)) {
         toast.error(
           "A file-management operation is already in progress for this file.",
         );
@@ -79,7 +85,7 @@ export function useFileManagementActions() {
       }
       return true;
     },
-    [canManage, client, archive, unarchive, trash, untrash],
+    [canManage, isPendingNow, archive, unarchive, trash, untrash],
   );
-  return { run, isPending, canManage };
+  return { run, isPending, isPendingNow, canManage };
 }

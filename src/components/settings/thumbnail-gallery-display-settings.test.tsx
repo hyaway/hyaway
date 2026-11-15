@@ -44,6 +44,9 @@ afterEach(cleanup);
 test("uses the same action choices for primary activation and independent buttons", async () => {
   render(<ThumbnailGalleryDisplaySettings idPrefix="page-" />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  expect(
+    screen.getByText(/Review filmstrips always open the file/),
+  ).toBeTruthy();
   expect(screen.queryByRole("combobox", { name: "Profile" })).toBeNull();
   expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
   expect(
@@ -97,7 +100,6 @@ test("uses the same action choices for primary activation and independent button
   const edited = renderHook(useThumbnailActionButtons).result.current;
   expect(edited[0]).toEqual({
     id: before[0].id,
-    trigger: "button",
     action: { type: "open" },
   });
   expect(edited[1]).toEqual(before[1]);
@@ -157,7 +159,7 @@ test("selects context-menu commands and Ratings through the same structured pick
   });
 });
 
-test("the selected definition renders its parameter editor without action-name branches", async () => {
+test("opens the parameter editor for the selected action", async () => {
   render(<ThumbnailGalleryDisplaySettings />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   fireEvent.click(screen.getByRole("combobox", { name: "Primary action" }));

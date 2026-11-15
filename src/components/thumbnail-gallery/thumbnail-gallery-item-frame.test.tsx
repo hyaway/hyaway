@@ -20,7 +20,7 @@ import {
 import type * as Router from "@tanstack/react-router";
 import type {
   ThumbnailAction,
-  ThumbnailActionBinding,
+  ThumbnailActionButton,
 } from "@/stores/thumbnail-interaction-settings-store";
 import {
   ContextMenuContent,
@@ -204,12 +204,14 @@ function renderInteractiveItem({
   buttons = [],
   secondaryAction = { type: "contextMenu" },
   tabIndex = 0,
+  buttonDisplay = "responsive",
 }: {
   width?: number;
   primaryAction?: ThumbnailAction;
-  buttons?: Array<ThumbnailActionBinding>;
+  buttons?: Array<ThumbnailActionButton>;
   secondaryAction?: ThumbnailAction;
   tabIndex?: number;
+  buttonDisplay?: "responsive" | "menu";
 } = {}) {
   const renderMenu = vi.fn((anchor: Element | undefined) => (
     <ContextMenuContent anchor={anchor}>
@@ -228,6 +230,7 @@ function renderInteractiveItem({
         aria-label="File 42"
         primaryAction={primaryAction}
         buttons={buttons}
+        buttonDisplay={buttonDisplay}
         secondaryAction={secondaryAction}
         setFocusTarget={setFocusTarget}
         contextMenu={renderMenu}
@@ -260,9 +263,7 @@ test("opens the menu from the primary button even when right-click menus are dis
 
 test("places the more-actions trigger outside the real link and opens the same menu", async () => {
   const { renderMenu } = renderInteractiveItem({
-    buttons: [
-      { id: "menu", trigger: "button", action: { type: "contextMenu" } },
-    ],
+    buttons: [{ id: "menu", action: { type: "contextMenu" } }],
     secondaryAction: { type: "none" },
   });
   const link = screen.getByRole("link", { name: "File 42" });
@@ -291,9 +292,7 @@ test("places the more-actions trigger outside the real link and opens the same m
 
 test("returns to the pointer anchor for right-click after opening from a button", async () => {
   const { renderMenu } = renderInteractiveItem({
-    buttons: [
-      { id: "menu", trigger: "button", action: { type: "contextMenu" } },
-    ],
+    buttons: [{ id: "menu", action: { type: "contextMenu" } }],
   });
   fireEvent.click(
     screen.getByRole("button", { name: "Open context menu for File 42" }),
@@ -328,8 +327,8 @@ test("renders multiple independent buttons with contextual links and roving tab 
   renderInteractiveItem({
     primaryAction: { type: "contextMenu" },
     buttons: [
-      { id: "open", trigger: "button", action: { type: "open" } },
-      { id: "menu", trigger: "button", action: { type: "contextMenu" } },
+      { id: "open", action: { type: "open" } },
+      { id: "menu", action: { type: "contextMenu" } },
     ],
     tabIndex: -1,
   });
@@ -355,7 +354,7 @@ test("renders open-file buttons without needing a context menu", () => {
       itemIndex={7}
       tabIndex={0}
       aria-label="File 42"
-      buttons={[{ id: "open", trigger: "button", action: { type: "open" } }]}
+      buttons={[{ id: "open", action: { type: "open" } }]}
     />,
   );
   expect(
@@ -370,9 +369,9 @@ test("reserves the last slot for overflow and keeps context-menu actions distinc
   renderInteractiveItem({
     width: 100,
     buttons: [
-      { id: "first", trigger: "button", action: { type: "open" } },
-      { id: "second", trigger: "button", action: { type: "open" } },
-      { id: "menu", trigger: "button", action: { type: "contextMenu" } },
+      { id: "first", action: { type: "open" } },
+      { id: "second", action: { type: "open" } },
+      { id: "menu", action: { type: "contextMenu" } },
     ],
   });
   const direct = screen.getByRole("link", { name: "Open file for File 42" });
@@ -415,7 +414,6 @@ test("shows only overflow when one slot fits and supports keyboard opening", asy
     secondaryAction: { type: "none" },
     buttons: Array.from({ length: 6 }, (_, index) => ({
       id: String(index),
-      trigger: "button",
       action: { type: "open" },
     })),
   });
@@ -442,8 +440,8 @@ test("recalculates the single row as the unscaled tile width changes", () => {
       width: 100,
       secondaryAction: { type: "none" },
       buttons: [
-        { id: "one", trigger: "button", action: { type: "open" } },
-        { id: "two", trigger: "button", action: { type: "open" } },
+        { id: "one", action: { type: "open" } },
+        { id: "two", action: { type: "open" } },
       ],
     };
   const { rerender } = render(<ThumbnailGalleryItemPrimaryAction {...props} />);
@@ -480,8 +478,8 @@ test("releases menu presentation when resizing removes the overflow trigger", as
       width: 52,
       secondaryAction: { type: "none" },
       buttons: [
-        { id: "one", trigger: "button", action: { type: "open" } },
-        { id: "two", trigger: "button", action: { type: "open" } },
+        { id: "one", action: { type: "open" } },
+        { id: "two", action: { type: "open" } },
       ],
       onMenuOpenChange,
     };
@@ -506,8 +504,8 @@ test("right-clicking an overflow item does not execute the thumbnail's secondary
     width: 52,
     secondaryAction: { type: "open" },
     buttons: [
-      { id: "one", trigger: "button", action: { type: "open" } },
-      { id: "two", trigger: "button", action: { type: "open" } },
+      { id: "one", action: { type: "open" } },
+      { id: "two", action: { type: "open" } },
     ],
   });
   fireEvent.click(
@@ -539,7 +537,7 @@ test.each(["primary", "secondary", "button"] as const)(
       secondaryAction: { type: trigger === "secondary" ? "ratings" : "none" },
       buttons:
         trigger === "button"
-          ? [{ id: "ratings", trigger: "button", action: { type: "ratings" } }]
+          ? [{ id: "ratings", action: { type: "ratings" } }]
           : [],
     });
     if (trigger === "primary")
@@ -562,8 +560,8 @@ test("opens rating controls from overflow without showing the full file menu", a
     width: 52,
     secondaryAction: { type: "none" },
     buttons: [
-      { id: "open", trigger: "button", action: { type: "open" } },
-      { id: "ratings", trigger: "button", action: { type: "ratings" } },
+      { id: "open", action: { type: "open" } },
+      { id: "ratings", action: { type: "ratings" } },
     ],
   });
   fireEvent.click(
@@ -598,4 +596,29 @@ test("an unassigned primary action does not navigate but retains secondary activ
   expect(
     await screen.findByRole("menuitem", { name: "File action" }),
   ).toBeTruthy();
+});
+
+test("menu-only buttons show every assigned action in one overflow", async () => {
+  renderInteractiveItem({
+    width: 200,
+    buttonDisplay: "menu",
+    buttons: [
+      { id: "none", action: { type: "none" } },
+      { id: "open", action: { type: "open" } },
+      { id: "menu", action: { type: "contextMenu" } },
+    ],
+  });
+  expect(
+    screen.queryByRole("link", { name: "Open file for File 42" }),
+  ).toBeNull();
+  fireEvent.click(
+    screen.getByRole("button", { name: "More actions for File 42" }),
+  );
+  expect(
+    await screen.findByRole("menuitem", { name: "Open file" }),
+  ).toBeTruthy();
+  expect(
+    screen.getByRole("menuitem", { name: "Open context menu" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("menuitem", { name: "No action" })).toBeNull();
 });

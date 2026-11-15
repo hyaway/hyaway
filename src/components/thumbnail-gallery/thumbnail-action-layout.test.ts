@@ -3,13 +3,12 @@
 
 import { expect, test } from "vitest";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
-import type { ThumbnailActionBinding } from "@/stores/thumbnail-interaction-settings-store";
+import type { ThumbnailActionButton } from "@/stores/thumbnail-interaction-settings-store";
 
-const buttons: Array<ThumbnailActionBinding> = Array.from(
+const buttons: Array<ThumbnailActionButton> = Array.from(
   { length: 10 },
   (_, index) => ({
     id: String(index),
-    trigger: "button",
     action: { type: "open" },
   }),
 );
@@ -47,9 +46,8 @@ test("has no arbitrary visible or configured action limit", () => {
 });
 
 test("unassigned actions consume no slots and never enter overflow", () => {
-  const none: ThumbnailActionBinding = {
+  const none: ThumbnailActionButton = {
     id: "none",
-    trigger: "button",
     action: { type: "none" },
   };
   const layout = getThumbnailActionLayout(
@@ -60,19 +58,17 @@ test("unassigned actions consume no slots and never enter overflow", () => {
   expect(layout.showOverflow).toBe(false);
 });
 
-test("primary and secondary bindings never consume the visual button budget", () => {
-  const layout = getThumbnailActionLayout(
-    [
-      { id: "primary", trigger: "primary", action: { type: "open" } },
-      {
-        id: "secondary",
-        trigger: "secondary",
-        action: { type: "contextMenu" },
-      },
-      buttons[0],
-    ],
-    52,
+test("menu-only display hides all assigned actions regardless of width", () => {
+  const none: ThumbnailActionButton = {
+    id: "none",
+    action: { type: "none" },
+  };
+  expect(getThumbnailActionLayout([none], 200, "menu").showOverflow).toBe(
+    false,
   );
-  expect(layout.visibleButtons).toEqual([buttons[0]]);
-  expect(layout.showOverflow).toBe(false);
+  expect(getThumbnailActionLayout([none, ...buttons], 200, "menu")).toEqual({
+    visibleButtons: [],
+    overflowButtons: buttons,
+    showOverflow: true,
+  });
 });

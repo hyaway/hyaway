@@ -49,6 +49,9 @@ vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("./thumbnail-gallery-item-content", () => ({
   ThumbnailGalleryItemContent: () => <div data-testid="pixels" />,
 }));
+vi.mock("./thumbnail-action-executor", () => ({
+  useThumbnailItemActions: () => ({}),
+}));
 vi.mock("./thumbnail-gallery-item-context-menu", () => ({
   ThumbnailGalleryItemContextMenu: ({ anchor }: { anchor?: Element }) => (
     <ContextMenuContent anchor={anchor}>
@@ -111,7 +114,7 @@ test("keeps hover zoom with stationary controls positioned above the footer", ()
     screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
   ).toBe("surface");
 
-  act(() => interactions.addAction({ type: "contextMenu" }));
+  act(() => interactions.addButton({ type: "contextMenu" }));
   expect(
     screen.getByRole("button", {
       name: "Open context menu for File 42, image",
@@ -134,7 +137,7 @@ test("keeps hover zoom with stationary controls positioned above the footer", ()
   expect(more.parentElement?.className).not.toContain("bottom-7");
 
   const buttons = renderHook(useThumbnailActionButtons).result.current;
-  act(() => interactions.removeAction(buttons[0].id));
+  act(() => interactions.removeButton(buttons[0].id));
   expect(
     screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
   ).toBe("surface");
@@ -144,8 +147,8 @@ test("opens actions from the thumbnail without relying on right-click", async ()
   const actions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
   act(() => {
-    actions.setAction("primary", { type: "contextMenu" });
-    actions.setAction("secondary", { type: "none" });
+    actions.setPrimaryAction({ type: "contextMenu" });
+    actions.setSecondaryAction({ type: "none" });
   });
   renderItem();
   fireEvent.click(screen.getByRole("button", { name: "File 42, image" }));
@@ -158,9 +161,9 @@ test("keeps the tile's menu presentation active for overflow without a custom co
   const interactions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
   act(() => {
-    interactions.setAction("secondary", { type: "none" });
+    interactions.setSecondaryAction({ type: "none" });
     for (let index = 0; index < 5; index++)
-      interactions.addAction({ type: "open" });
+      interactions.addButton({ type: "open" });
   });
   renderItem();
   fireEvent.click(

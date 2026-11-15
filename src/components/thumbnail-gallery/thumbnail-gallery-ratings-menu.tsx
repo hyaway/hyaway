@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
-import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
+import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
 import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
 
 export function ThumbnailGalleryRatingsMenu({

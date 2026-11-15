@@ -6,14 +6,13 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { IconDots } from "@tabler/icons-react";
 import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
-import { useOptionalThumbnailItemActions } from "./thumbnail-item-actions-context";
-import type { ThumbnailItemActions } from "./use-thumbnail-item-actions";
+import type { ThumbnailItemActions } from "./thumbnail-action-executor";
 
 import type { ComponentProps, ReactNode } from "react";
 import type { LinkOptions } from "@tanstack/react-router";
 import type {
   ThumbnailAction,
-  ThumbnailActionBinding,
+  ThumbnailActionButton,
   ThumbnailCommandAction,
   ThumbnailPopupAction,
 } from "@/stores/thumbnail-interaction-settings-store";
@@ -36,7 +35,7 @@ import { cn } from "@/lib/utils";
 
 const DEFAULT_PRIMARY_ACTION: ThumbnailAction = { type: "open" };
 const DEFAULT_SECONDARY_ACTION: ThumbnailAction = { type: "contextMenu" };
-const EMPTY_BUTTONS: Array<ThumbnailActionBinding> = [];
+const EMPTY_BUTTONS: Array<ThumbnailActionButton> = [];
 
 interface ThumbnailGalleryItemFrameProps extends ComponentProps<"div"> {
   menuOpen?: boolean;
@@ -68,7 +67,9 @@ interface ThumbnailGalleryItemPrimaryActionProps {
   contextMenu?: (anchor: Element | undefined) => ReactNode;
   ratingsMenu?: (anchor: Element | undefined) => ReactNode;
   primaryAction?: ThumbnailAction;
-  buttons?: Array<ThumbnailActionBinding>;
+  commands?: ThumbnailItemActions;
+  buttons?: Array<ThumbnailActionButton>;
+  buttonDisplay?: "responsive" | "menu";
   buttonsClassName?: string;
   secondaryAction?: ThumbnailAction;
   onMenuOpenChange?: (open: boolean) => void;
@@ -85,21 +86,22 @@ export function ThumbnailGalleryItemPrimaryAction({
   contextMenu,
   ratingsMenu,
   primaryAction = DEFAULT_PRIMARY_ACTION,
+  commands,
   buttons = EMPTY_BUTTONS,
+  buttonDisplay = "responsive",
   buttonsClassName,
   secondaryAction = DEFAULT_SECONDARY_ACTION,
   onMenuOpenChange,
   "aria-label": ariaLabel,
 }: ThumbnailGalleryItemPrimaryActionProps) {
   const navigate = useNavigate();
-  const commands = useOptionalThumbnailItemActions();
   const primaryRef = useRef<HTMLElement | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<Element>();
   const [popupKind, setPopupKind] =
     useState<ThumbnailPopupAction["type"]>("contextMenu");
   const [overflowOpen, setOverflowOpen] = useState(false);
   const { visibleButtons, overflowButtons, showOverflow } =
-    getThumbnailActionLayout(buttons, width);
+    getThumbnailActionLayout(buttons, width, buttonDisplay);
   // Removing an open trigger on resize does not emit a menu close event.
   useEffect(() => {
     if (overflowOpen && !showOverflow) {
@@ -184,6 +186,7 @@ export function ThumbnailGalleryItemPrimaryAction({
               <ThumbnailActionButton
                 key={id}
                 action={action}
+                commands={commands}
                 fileLink={fileLink}
                 fileLabel={ariaLabel}
                 tabIndex={tabIndex}
@@ -224,6 +227,7 @@ export function ThumbnailGalleryItemPrimaryAction({
                     <ThumbnailOverflowAction
                       key={id}
                       action={action}
+                      commands={commands}
                       fileLink={fileLink}
                       contextMenu={contextMenu}
                       ratingsMenu={ratingsMenu}
@@ -308,26 +312,26 @@ export function ThumbnailGalleryItemPrimaryAction({
 
 function ThumbnailActionButton({
   action,
+  commands,
   fileLink,
   fileLabel,
   tabIndex,
   onFocus,
 }: {
   action: ThumbnailAction;
+  commands?: ThumbnailItemActions;
   fileLink: LinkOptions;
   fileLabel: string;
   tabIndex: number;
   onFocus: () => void;
 }) {
-  const commands = useOptionalThumbnailItemActions();
-  const { icon: ActionIcon, buttonLabel } =
-    THUMBNAIL_ACTION_DEFINITIONS[action.type];
+  const { icon: ActionIcon, label } = THUMBNAIL_ACTION_DEFINITIONS[action.type];
   const buttonProps = {
     variant: "ghost",
     size: "icon",
     className:
       "bg-card/80 pointer-events-auto opacity-50 transition-opacity hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100",
-    "aria-label": `${buttonLabel} for ${fileLabel}`,
+    "aria-label": `${label} for ${fileLabel}`,
     tabIndex,
     onFocus,
   } satisfies ComponentProps<typeof Button>;
@@ -377,16 +381,17 @@ function ThumbnailActionButton({
 
 function ThumbnailOverflowAction({
   action,
+  commands,
   fileLink,
   contextMenu,
   ratingsMenu,
 }: {
   action: ThumbnailAction;
+  commands?: ThumbnailItemActions;
   fileLink: LinkOptions;
   contextMenu?: (anchor: Element | undefined) => ReactNode;
   ratingsMenu?: (anchor: Element | undefined) => ReactNode;
 }) {
-  const commands = useOptionalThumbnailItemActions();
   const [open, setOpen] = useState(false);
   const { icon: ActionIcon, label } = THUMBNAIL_ACTION_DEFINITIONS[action.type];
 
@@ -442,7 +447,7 @@ function ThumbnailOverflowAction({
 
 function getThumbnailCommand(
   action: ThumbnailCommandAction,
-  commands: ThumbnailItemActions | null,
+  commands: ThumbnailItemActions | undefined,
 ) {
   if (!commands)
     throw new Error("Thumbnail command requires an item action provider");

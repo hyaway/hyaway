@@ -133,15 +133,16 @@ top-level.
 The **Ratings** submenu lists service names without current-rating badges. Each
 service opens a third-level submenu with the same visual like/dislike, star,
 and counter controls as Review. The service list uses the shared cached services
-query only while Ratings is open. File ratings come from the gallery's supplied
-item metadata; gallery menus never request individual detail metadata. Open
-controls follow gallery metadata updates, and unknown ratings are explicitly
-unavailable rather than treated as an unrated file. Each service's controls and
-mutation subscription mount only while that service's submenu is open. Rating
-actions keep the menu open and use `useFileRatingActions` with the owning gallery
-metadata reader, so count adjustments read current cache values at activation and
-thumbnail overlays update without opening the file viewer. Read-only services
-are excluded, and editing requires the Edit file ratings permission.
+query when Ratings is open, or earlier when a configured rating/tag command
+needs it. File ratings come from the gallery's supplied item metadata; gallery
+menus never request individual detail metadata. Open controls follow gallery
+metadata updates, and unknown ratings are explicitly unavailable rather than
+treated as an unrated file. Each service's controls mount only while its
+submenu is open. Rating actions keep the menu open and use the surface's shared
+`useFileRatingActions` with the owning gallery metadata reader, so count
+adjustments read current cache values at activation and thumbnail overlays
+update without opening the file viewer. Read-only services are excluded, and
+editing requires the Edit file ratings permission.
 The controls compose their buttons with menu items for keyboard navigation
 without changing their presentation or closing the menu after each edit.
 Shared rating buttons retain icon hover feedback without an additional background
@@ -149,11 +150,11 @@ fill, both here and in Review.
 
 ### Item interaction seam
 
-The main gallery and review filmstrip use
-`ThumbnailGalleryItemInteractions` for shared binding, provider, popup, and
-focus wiring. Each surface supplies its contextual file link, dimensions,
-focus callbacks, and visual content/presentation. The interaction module
-composes the lower-level frame roles:
+The main gallery and review filmstrip use the gallery and filmstrip variants in
+`thumbnail-gallery-item-interactions.tsx` for shared popup and focus wiring.
+Each surface supplies its contextual file link, dimensions, focus callbacks, and
+visual content/presentation. The interaction module composes the lower-level
+frame roles:
 
 - `ThumbnailGalleryItemFrame` owns the relative group container and semantic
   menu state.
@@ -170,100 +171,60 @@ composes the lower-level frame roles:
 The dedicated `thumbnail-interaction-settings-store.ts` owns interaction types,
 profiles, defaults, mutations, persistence, and selectors, separately from gallery
 layout and appearance. It keeps an `activeProfileId` and a `profiles` record;
-each profile has an ID, name, and `bindings.actions` list. Every entry has a stable
-`id`, a `trigger` (`primary`, `secondary`, or `button`), and one structured `action`.
-Primary click and secondary/right-click are ordinary entries in this list that
-can be reassigned but cannot be removed. Added button entries are removable.
-All entries use the same action picker and structured action union. Choices
+each profile has an ID, name, and `bindings` with explicit `primary`,
+`secondary`, and `buttons` fields. Button entries have stable IDs and can be
+removed. All entries use the same action picker and structured action union. Choices
 include Open file, Open context menu, Ratings, opening the file page in a new tab,
 download, original/thumbnail opening, Archive/Unarchive, Trash/Undelete,
 scratchpad, New/Add to review from here, Hide from view, and clearing API
 views/viewtime. No action remains available. Defaults are Open file for primary,
-Open context menu for secondary, and no added buttons. New and migrated
-preferences start on one **Default** profile; profile selection and management UI
-are intentionally not exposed yet. Binding edits target the active profile.
+Open context menu for secondary, and no added buttons. New preferences start on
+one **Default** profile; profile selection and management UI are intentionally
+not exposed yet. Binding edits target the active profile. Preferences are
+independent of the gallery store.
 
-These settings apply to full galleries and Review result filmstrips. Assigning
-**Browser context menu** (the unassigned action) to secondary leaves native browser right-click behavior unchanged,
-equivalent to disabling the previous custom-context-menu option. Secondary can
-also open the contextual file viewer directly. Primary-menu activation and
-context-menu buttons work independently of the secondary assignment. No action
-on primary performs no activation; unassigned button entries render no control.
-Open-file buttons remain real contextual links, including when there is no menu.
-Primary/secondary context-menu activation and direct context-menu buttons share
-one root menu. Button activation anchors to that button; right-click/long-press
-retains the pointer anchor. When primary activation
-opens the menu, **Open > Open file** preserves the source's contextual viewer
-link rather than forcing standalone viewing.
+Primary and secondary settings apply to full galleries. Assigning **Browser
+context menu** (the unassigned action) to secondary leaves native browser
+right-click behavior unchanged. Secondary can also open the contextual viewer
+directly. Primary-menu activation and context-menu buttons work independently
+of the secondary assignment. No action on primary performs no activation;
+unassigned button entries render no control.
 
-`useThumbnailItemActions` owns the shared handlers and availability used by both
-the context menu and configurable bindings. It delegates file operations to
-`useFileActions`, preserves source-scoped hiding and review ordering, and clears
-one viewing statistic without changing the other. Missing statistics or Edit
-file times permission disable the clear actions. Archive/Unarchive and
-Trash/Undelete are single adaptive choices. Their labels, icons, and destructive
-styling follow the file state; activation reads current owning-gallery metadata
-before selecting the underlying explicit operation. Missing state and permanently
-deleted files remain unavailable.
-Unavailable primary/RMB commands explain the reason without dispatching a
-mutation; buttons and overflow items expose disabled states and descriptions.
+Review result filmstrips always open their contextual file on click and the
+normal application context menu on right-click. They ignore the configured
+primary and secondary actions and put all assigned custom buttons behind one
+More actions button, regardless of tile width. With no assigned buttons, that
+button is absent. Open-file actions remain real contextual links. Button menu
+activation anchors to the button; right-click/long-press retains the pointer
+anchor. When primary activation opens the menu, **Open > Open file** preserves
+the source's contextual viewer link rather than forcing standalone viewing.
 
-`useFileActions` owns shared file operations and returns display groups. Its
-management runtime provides the adaptive Archive and Trash actions directly;
-the thumbnail catalog consumes those actions without making shared file-action
-code depend on thumbnail modules. Both menus and configured bindings therefore
-retain the same mutation hooks and per-file guards.
+`ThumbnailActionsProvider` owns one executor per gallery or filmstrip.
+`useThumbnailItemActions` resolves commands for a file using that executor; the
+context menu explicitly arranges the same named actions into sections. The
+executor delegates to the shared file-action hooks, preserves source-scoped
+hiding and review ordering, and clears one viewing statistic without changing
+the other. Missing statistics or Edit file times permission disable the clear
+actions. Archive/Unarchive and Trash/Undelete are adaptive choices: presentation
+follows rendered file state, while activation reads the current owning-gallery
+metadata. Missing state and permanently deleted files remain unavailable.
+Unavailable primary/secondary commands explain the reason without dispatching;
+buttons and overflow items expose disabled states and descriptions.
 
-The typed `thumbnail-action-definitions.ts` catalog describes action
-labels/icons, presentation, and the execution family for commands. Configured
-commands request their family when the item provider mounts. The file-action
-menu declares its required families and requests them when opened. Popup-only
-actions do not carry activation-lifetime metadata: the Ratings service submenu
-requests the ratings runtime while its controls are mounted.
-
-Each command definition owns its typed resolver and optional configuration
-editor, as well as creation of a default action. `getCommand` delegates to that
-definition; shared presentation code does not switch on rating/tag or other
-command names. The settings picker uses the same default factory and renders
-the definition's editor under Suspense. Parameter editors are loaded only when
-selected. A shared normalizer applies availability feedback to resolved actions.
-
-The shared management runtime applies Archive/Trash selectors to rendered
-metadata for presentation and current cached metadata at activation, guarding
-unavailable state, permissions, and pending requests. There is no paired-action
-configuration DSL or separate per-operation binding path. Adding a command in
-an existing family requires its action type and definition, not changes to the
-shared provider or button/overflow renderer.
-
-`ThumbnailItemActionsProvider` mounts only the execution families required by
-configured commands: management, opening/download, scratchpad, viewing
-statistics, and Review/source actions. An Archive-only tile subscribes to
-management state without mounting statistic clears, scratchpad mutations, or
-opening URL hooks. Basic navigation and popup-only configurations mount none
-of these families.
-
-The context menu mounts `ThumbnailMenuActionsProvider` inside its popup portal.
-It adds missing families while reusing those already mounted by the tile;
-closing the popup releases only the menu-owned families. Pending state remains
-in the shared mutation cache. `useThumbnailItemActions` assembles presentation
-from the mounted families, with guarded `getCommand(type)` lookup instead of
-requiring an eagerly populated command record. Configured review actions honor
-the same view restrictions as the context menu.
-
-The action union separates unassigned, navigation, popup, and command types
-without changing the persisted `{ type }` shape. The catalog's mapped types
-require matching behavior definitions for every action. Binding-family
-selection reads command definitions; popup runtime mounting is explicit at the
-menu or controls that own its lifetime. Popup renderers cover every popup type,
-and command lookup accepts only command actions.
+The typed `thumbnail-action-definitions.ts` catalog contains labels and icons.
+An exhaustive executor switch resolves command behavior, and settings explicitly
+select the lazy rating/tag editors. Shared file-action hooks do not depend on
+thumbnail modules. The executor mounts a fixed number of mutation hooks per
+surface; one mutation-cache observer notifies only subscribers for the affected
+file, so unrelated thumbnails do not rerender when a mutation starts or ends.
+Pending requests survive menu closure in the shared query-client cache. The
+context menu and each rating control mount their presentation only when opened.
 
 The Ratings action opens the existing service/control menus directly from
-primary, secondary, button, or overflow activation. Rating controls and their
-queries remain lazy. This action opens interactive controls rather than applying
-a preset rating or tag operation. The service submenu mounts the ratings
-runtime alongside its controls, reusing an existing runtime when one is already
-provided. The runtime still executes through `useFileRatingActions` and the
-existing React Query rating mutation.
+primary, secondary, button, or overflow activation. This opens interactive
+controls rather than applying a preset rating or tag operation. Services are
+fetched lazily for the popup unless a configured rating/tag command already
+requires them. Mutations use the shared executor and existing React Query hooks.
 
 **Rating action** and **Tag action** are parameterized commands, distinct from
 the Ratings controls popup. Each binding stores one `operation`: ratings select
@@ -306,21 +267,13 @@ thumbnail's secondary action on right-click. If resizing removes the overflow
 trigger, its popup closes, tile menu presentation clears, and focus returns to
 the primary target without scrolling.
 
-The same width calculation is used by gallery tiles and variable-width Review
-filmstrip tiles. Preferred thumbnail width and minimum-column settings retain
-their existing behavior, including shrinking tiles; button fitting neither
-changes columns nor adds a measurement observer per thumbnail.
+This width calculation applies to gallery tiles only. Preferred thumbnail width
+and minimum-column settings retain their existing behavior, including shrinking
+tiles; button fitting neither changes columns nor adds a measurement observer
+per thumbnail. Filmstrips always use the single overflow button described above.
 
-For navigation/menu-only bindings, `ThumbnailGalleryItemContextMenu` keeps
-action, mutation, and pending-state hooks inside its popup portal. Closed
-thumbnails mount none of these hooks; opening a menu subscribes its content
-until the portal unmounts after closing. Configured command bindings mount
-their required execution families, which the menu reuses.
-Outstanding management requests stay in the shared
-query-client mutation cache after a menu closes, so a reopened menu sees the
-same per-file busy state.
-View-stat clearing and scratchpad busy indicators also use shared mutation
-state so they survive reopening. Scratchpad completion feedback and optional
+Outstanding management, viewing-statistics, and scratchpad requests remain
+visible after reopening a menu. Scratchpad completion feedback and optional
 source hiding await the request directly rather than relying on a per-call
 mutation observer callback that can disappear when the popup unmounts.
 

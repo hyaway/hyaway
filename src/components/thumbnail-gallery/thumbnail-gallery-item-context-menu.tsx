@@ -5,23 +5,17 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   IconCards,
-  IconClockX,
   IconExternalLink,
-  IconEyeOff,
   IconHeart,
   IconPhoto,
 } from "@tabler/icons-react";
-
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
-import { useOptionalThumbnailItemActions } from "./thumbnail-item-actions-context";
-import { ThumbnailMenuActionsProvider } from "./thumbnail-item-actions-provider";
-
+import { useThumbnailItemActions } from "./thumbnail-action-executor";
 import type {
+  ThumbnailCommand,
   ThumbnailItemActionData,
-  ThumbnailItemActions,
-} from "./use-thumbnail-item-actions";
+} from "./thumbnail-action-executor";
 import type { LinkOptions } from "@tanstack/react-router";
-
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -33,76 +27,61 @@ import {
 
 interface ThumbnailGalleryItemContextMenuProps {
   item: ThumbnailItemActionData;
-  /** Hide review queue actions (useful when already in review context) */
   hideReviewActions?: boolean;
   anchor?: Element;
   fileLink?: LinkOptions;
 }
 
-export function ThumbnailGalleryItemContextMenu(
-  props: ThumbnailGalleryItemContextMenuProps,
-) {
+export function ThumbnailGalleryItemContextMenu({
+  item,
+  hideReviewActions = false,
+  anchor,
+  fileLink,
+}: ThumbnailGalleryItemContextMenuProps) {
   return (
     <ContextMenuContent
-      anchor={props.anchor}
+      anchor={anchor}
       className="bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
     >
-      <ThumbnailMenuActionsProvider
-        item={props.item}
-        hideReviewActions={props.hideReviewActions}
-      >
-        <ThumbnailGalleryItemContextMenuBody {...props} />
-      </ThumbnailMenuActionsProvider>
+      <ThumbnailContextMenuBody
+        item={item}
+        hideReviewActions={hideReviewActions}
+        fileLink={fileLink}
+      />
     </ContextMenuContent>
   );
 }
 
-function ThumbnailGalleryItemContextMenuBody(
-  props: ThumbnailGalleryItemContextMenuProps,
-) {
-  const actions = useOptionalThumbnailItemActions();
-  if (!actions)
-    throw new Error("Thumbnail context menu requires its action runtime.");
-  return <ThumbnailContextMenuView {...props} actions={actions} />;
+function ActionItem({ action }: { action: ThumbnailCommand }) {
+  return (
+    <ContextMenuItem
+      onClick={action.disabled ? undefined : action.onClick}
+      variant={action.variant}
+      disabled={action.disabled}
+      aria-description={action.disabledReason}
+      title={action.disabledReason}
+    >
+      <action.icon />
+      {action.label}
+      {action.external && <IconExternalLink className="ml-auto opacity-50" />}
+    </ContextMenuItem>
+  );
 }
 
-function ThumbnailContextMenuView({
+function ThumbnailContextMenuBody({
   item,
   hideReviewActions = false,
   fileLink,
-  actions,
-}: ThumbnailGalleryItemContextMenuProps & { actions: ThumbnailItemActions }) {
+}: Omit<ThumbnailGalleryItemContextMenuProps, "anchor">) {
   const [ratingsOpen, setRatingsOpen] = useState(false);
-  const { actionGroups, getCommand, queueRemaining, infoMode, reviewSource } =
-    actions;
-  const menuActionGroups = actionGroups.filter(
-    (group) => group.id !== "external",
-  );
-  const pagesGroupIndex = menuActionGroups.findIndex(
-    (group) => group.id === "pages",
-  );
-  menuActionGroups.splice(
-    pagesGroupIndex < 0 ? menuActionGroups.length : pagesGroupIndex,
-    0,
-    { id: "ratings", actions: [] },
-  );
-  const openActions = actionGroups
-    .filter((group) => group.id === "navigation" || group.id === "external")
-    .flatMap((group) => group.actions);
-
-  // Show clear actions based on infoMode
+  const { getCommand, queueRemaining, infoMode, reviewSource } =
+    useThumbnailItemActions(item, hideReviewActions);
+  const permanentlyDeleted = item.is_deleted && !item.is_trashed;
   const showClearViewtime = infoMode === "viewtime";
   const showClearViews = infoMode === "views";
-  const newReviewItem = (
-    <ContextMenuItem onClick={getCommand("newReview").onClick}>
-      <IconCards />
-      New review from here
-    </ContextMenuItem>
-  );
 
   return (
     <>
-      {/* Review actions */}
       {!hideReviewActions &&
         (queueRemaining > 0 ? (
           <ContextMenuSub>
@@ -111,7 +90,7 @@ function ThumbnailContextMenuView({
               Review
             </ContextMenuSubTrigger>
             <ContextMenuSubContent>
-              {newReviewItem}
+              <ActionItem action={getCommand("newReview")} />
               <ContextMenuItem onClick={getCommand("addToReview").onClick}>
                 <span aria-hidden className="inline-flex items-center">
                   <IconCards />
@@ -125,113 +104,72 @@ function ThumbnailContextMenuView({
             </ContextMenuSubContent>
           </ContextMenuSub>
         ) : (
-          newReviewItem
+          <ActionItem action={getCommand("newReview")} />
         ))}
 
-      {/* Clear viewtime/views actions based on infoMode */}
       {(showClearViewtime || showClearViews) && !hideReviewActions && (
         <ContextMenuSeparator />
       )}
-      {showClearViewtime && (
-        <ContextMenuItem
-          onClick={getCommand("clearViewtime").onClick}
-          variant="destructive"
-          disabled={getCommand("clearViewtime").disabled}
-          aria-description={getCommand("clearViewtime").disabledReason}
-          title={getCommand("clearViewtime").disabledReason}
-        >
-          <IconClockX />
-          Clear API viewtime
-        </ContextMenuItem>
-      )}
-      {showClearViews && (
-        <ContextMenuItem
-          onClick={getCommand("clearViews").onClick}
-          variant="destructive"
-          disabled={getCommand("clearViews").disabled}
-          aria-description={getCommand("clearViews").disabledReason}
-          title={getCommand("clearViews").disabledReason}
-        >
-          <IconClockX />
-          Clear API views
-        </ContextMenuItem>
+      {showClearViewtime && <ActionItem action={getCommand("clearViewtime")} />}
+      {showClearViews && <ActionItem action={getCommand("clearViews")} />}
+      {(!hideReviewActions || showClearViewtime || showClearViews) && (
+        <ContextMenuSeparator />
       )}
 
-      {menuActionGroups.length > 0 &&
-        (!hideReviewActions || showClearViewtime || showClearViews) && (
-          <ContextMenuSeparator />
-        )}
-
-      {menuActionGroups.map((group, groupIndex) => {
-        const isOpenGroup = group.id === "navigation";
-        const actionItems = (isOpenGroup ? openActions : group.actions).map(
-          (action) => (
+      <ContextMenuSub>
+        <ContextMenuSubTrigger className="gap-3">
+          <IconPhoto />
+          Open
+        </ContextMenuSubTrigger>
+        <ContextMenuSubContent>
+          {fileLink && (
             <ContextMenuItem
-              key={action.id}
-              onClick={action.disabled ? undefined : action.onClick}
-              variant={action.variant}
-              disabled={action.disabled}
-              aria-description={action.disabledReason}
-              title={action.disabledReason}
+              render={<Link to={fileLink.to} params={fileLink.params} />}
             >
-              <action.icon />
-              {action.label}
-              {action.external && (
-                <IconExternalLink className="ml-auto opacity-50" />
-              )}
+              <IconPhoto />
+              Open file
             </ContextMenuItem>
-          ),
-        );
+          )}
+          <ActionItem action={getCommand("openInNewTab")} />
+          {!permanentlyDeleted && (
+            <>
+              <ActionItem action={getCommand("download")} />
+              <ActionItem action={getCommand("openOriginal")} />
+              <ActionItem action={getCommand("openThumbnail")} />
+            </>
+          )}
+        </ContextMenuSubContent>
+      </ContextMenuSub>
 
-        return (
-          <div key={group.id}>
-            {groupIndex > 0 && <ContextMenuSeparator />}
-            {isOpenGroup ? (
-              <ContextMenuSub>
-                <ContextMenuSubTrigger className="gap-3">
-                  <IconPhoto />
-                  Open
-                </ContextMenuSubTrigger>
-                <ContextMenuSubContent>
-                  {fileLink && (
-                    <ContextMenuItem
-                      render={
-                        <Link to={fileLink.to} params={fileLink.params} />
-                      }
-                    >
-                      <IconPhoto />
-                      Open file
-                    </ContextMenuItem>
-                  )}
-                  {actionItems}
-                </ContextMenuSubContent>
-              </ContextMenuSub>
-            ) : group.id === "ratings" ? (
-              <ContextMenuSub open={ratingsOpen} onOpenChange={setRatingsOpen}>
-                <ContextMenuSubTrigger className="gap-3">
-                  <IconHeart />
-                  Ratings
-                </ContextMenuSubTrigger>
-                <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 max-h-[min(60dvh,var(--available-height))] min-w-56 backdrop-blur-sm">
-                  {ratingsOpen && (
-                    <ThumbnailGalleryRatingsMenuContent item={item} />
-                  )}
-                </ContextMenuSubContent>
-              </ContextMenuSub>
-            ) : (
-              actionItems
-            )}
-          </div>
-        );
-      })}
+      {!permanentlyDeleted && (
+        <>
+          <ContextMenuSeparator />
+          <ActionItem action={getCommand("trash")} />
+          <ActionItem action={getCommand("archive")} />
+        </>
+      )}
 
+      <ContextMenuSeparator />
+      <ContextMenuSub open={ratingsOpen} onOpenChange={setRatingsOpen}>
+        <ContextMenuSubTrigger className="gap-3">
+          <IconHeart />
+          Ratings
+        </ContextMenuSubTrigger>
+        <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 max-h-[min(60dvh,var(--available-height))] min-w-56 backdrop-blur-sm">
+          {ratingsOpen && <ThumbnailGalleryRatingsMenuContent item={item} />}
+        </ContextMenuSubContent>
+      </ContextMenuSub>
+
+      {!permanentlyDeleted && (
+        <>
+          <ContextMenuSeparator />
+          <ActionItem action={getCommand("scratchpad")} />
+        </>
+      )}
       {reviewSource && (
         <>
           <ContextMenuSeparator />
-          <ContextMenuItem onClick={getCommand("hideFromView").onClick}>
-            <IconEyeOff />
-            Hide from view
-          </ContextMenuItem>
+          <ActionItem action={getCommand("hideFromView")} />
         </>
       )}
     </>

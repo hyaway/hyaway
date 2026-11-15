@@ -18,8 +18,9 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
+import { ThumbnailActionsProvider } from "./thumbnail-action-executor";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
-import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
+import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
@@ -65,8 +66,38 @@ vi.mock("@/stores/theme-store", () => ({
 vi.mock("@/integrations/hydrus-api/queries/manage-files", async (original) => ({
   ...(await original<typeof ManagementQueries>()),
   useGetSingleFileMetadata: () => mocks.details(),
+  useClearFileViewsMutation: () => ({ mutate: vi.fn() }),
+  useClearFileViewtimeMutation: () => ({ mutate: vi.fn() }),
 }));
 
+vi.mock("@/hooks/use-file-actions", () => ({
+  useFileManagementActionFactory: () => ({ forFile: vi.fn() }),
+  useFileOpeningActionFactory: () => vi.fn(),
+  useFilePageActionFactory: () => vi.fn(),
+}));
+vi.mock("@/hooks/use-file-tag-actions", () => ({
+  useFileTagActions: () => ({
+    updateTag: vi.fn(),
+    getError: vi.fn(),
+    getServiceName: vi.fn(),
+  }),
+}));
+vi.mock("@/hooks/use-review-queue-navigation", () => ({
+  useReviewQueueNavigation: () => ({
+    startReview: vi.fn(),
+    addToReview: vi.fn(),
+  }),
+}));
+vi.mock("@/stores/review-queue-store", () => ({
+  useReviewQueueRemaining: () => 0,
+}));
+vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
+  useThumbnailActionBindings: () => ({
+    primary: { type: "open" },
+    secondary: { type: "contextMenu" },
+    buttons: [],
+  }),
+}));
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => mocks.permissions(),
 }));
@@ -163,11 +194,13 @@ function renderContent(pending = false) {
   }
   render(
     <QueryClientProvider client={client}>
-      <ContextMenu defaultOpen>
-        <ContextMenuContent>
-          <GalleryRatingsContent />
-        </ContextMenuContent>
-      </ContextMenu>
+      <ThumbnailActionsProvider surface="gallery">
+        <ContextMenu defaultOpen>
+          <ContextMenuContent>
+            <GalleryRatingsContent />
+          </ContextMenuContent>
+        </ContextMenu>
+      </ThumbnailActionsProvider>
     </QueryClientProvider>,
   );
   return client;
@@ -415,14 +448,14 @@ test("uses the compact dropdown for large numerical scales without closing Ratin
   expect(screen.getByRole("group", { name: /Quality/ })).toBeTruthy();
 });
 
-test("mounts controls and their mutation only for the invoked service", async () => {
+test("mounts controls only for the invoked service", async () => {
   renderContent();
 
   expect(screen.getAllByRole("menuitem")).toHaveLength(3);
   expect(
     screen.getAllByRole("menuitem").map((menuItem) => menuItem.textContent),
   ).toEqual(["Favourites", "Quality", "Score"]);
-  expect(mocks.mutation).not.toHaveBeenCalled();
+  expect(mocks.mutation).toHaveBeenCalled();
   expect(screen.queryByRole("menuitem", { name: "Like" })).toBeNull();
 
   const likes = await openService("Favourites");

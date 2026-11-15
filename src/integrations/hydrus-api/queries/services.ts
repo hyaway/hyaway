@@ -8,7 +8,7 @@ import { useIsApiConfigured } from "../hydrus-config-store";
 import { ServiceType } from "../models";
 import type { LocalTagServiceInfo } from "../models";
 
-export const useGetServicesQuery = () => {
+export const useGetServicesQuery = (enabled = true) => {
   const isConfigured = useIsApiConfigured();
 
   return useQuery({
@@ -16,7 +16,7 @@ export const useGetServicesQuery = () => {
     queryFn: async () => {
       return getServices();
     },
-    enabled: isConfigured,
+    enabled: isConfigured && enabled,
   });
 };
 
@@ -34,8 +34,8 @@ export const useAllKnownTagsServiceQuery = () => {
 
 export type LocalTagServiceEntry = [string, LocalTagServiceInfo];
 
-export const useLocalTagServices = () => {
-  const servicesQuery = useGetServicesQuery();
+export const useLocalTagServices = (enabled = true) => {
+  const servicesQuery = useGetServicesQuery(enabled);
 
   const entries = useMemo(
     () =>

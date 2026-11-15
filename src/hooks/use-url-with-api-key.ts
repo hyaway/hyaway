@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageDetailCheckpoint } from "@/hooks/use-progressive-image-source";
 import {
@@ -136,25 +136,46 @@ export function usePrefetchFileImage(metadata: FileMetadata | undefined): void {
   }, [metadata, url]);
 }
 
+const getFileResourceUrl = (
+  endpoint: string,
+  resource: "file" | "thumbnail",
+  fileId: number,
+) => `${endpoint}/get_files/${resource}?file_id=${fileId}`;
+
 export const useFullFileIdUrl = (fileId: number) => {
   const apiEndpoint = useApiEndpoint();
-  return useMediaUrlWithRetry(
-    `${apiEndpoint}/get_files/file?file_id=${fileId}`,
-  );
+  return useMediaUrlWithRetry(getFileResourceUrl(apiEndpoint, "file", fileId));
 };
 
 export const useThumbnailUrl = (fileId: number) => {
   const apiEndpoint = useApiEndpoint();
   return useMediaUrlWithRetry(
-    `${apiEndpoint}/get_files/thumbnail?file_id=${fileId}`,
+    getFileResourceUrl(apiEndpoint, "thumbnail", fileId),
   );
 };
 
 export const useDownloadFileIdUrl = (fileId: number) => {
   const apiEndpoint = useApiEndpoint();
   const { authKey, headerName } = useAuthForUrl();
-  return `${apiEndpoint}/get_files/file?file_id=${fileId}&download=true&${headerName}=${authKey}`;
+  return `${getFileResourceUrl(apiEndpoint, "file", fileId)}&download=true&${headerName}=${authKey}`;
 };
+
+export function useFileActionUrls() {
+  const apiEndpoint = useApiEndpoint();
+  const { authKey, headerName } = useAuthForUrl();
+  return useCallback(
+    (fileId: number) => {
+      const file = getFileResourceUrl(apiEndpoint, "file", fileId);
+      const thumbnail = getFileResourceUrl(apiEndpoint, "thumbnail", fileId);
+      return {
+        fileUrl: `${file}&${headerName}=${authKey}`,
+        thumbnailUrl: `${thumbnail}&${headerName}=${authKey}`,
+        downloadUrl: `${file}&download=true&${headerName}=${authKey}`,
+      };
+    },
+    [apiEndpoint, authKey, headerName],
+  );
+}
 
 /**
  * Render format enum for the /get_files/render endpoint.

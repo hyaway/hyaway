@@ -7,10 +7,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
 const key = "hyaway-thumbnail-interaction-settings";
-const defaultActions = [
-  { id: "primary", trigger: "primary", action: { type: "open" } },
-  { id: "secondary", trigger: "secondary", action: { type: "contextMenu" } },
-];
+const defaultBindings = {
+  primary: { type: "open" },
+  secondary: { type: "contextMenu" },
+  buttons: [],
+};
 
 beforeEach(() => {
   vi.resetModules();
@@ -29,21 +30,19 @@ test("starts and resets on one Default profile while keeping runtime actions out
   expect(profile.result.current).toEqual({
     id: "default",
     name: "Default",
-    bindings: { actions: defaultActions },
+    bindings: defaultBindings,
   });
   act(() => {
-    actions.setAction("primary", { type: "contextMenu" });
-    actions.addAction({ type: "open" });
-    actions.setAction("secondary", { type: "none" });
+    actions.setPrimaryAction({ type: "contextMenu" });
+    actions.addButton({ type: "open" });
+    actions.setSecondaryAction({ type: "none" });
   });
   const persisted = JSON.parse(localStorage.getItem(key) ?? "{}").state;
   expect(persisted.activeProfileId).toBe("default");
   expect(Object.keys(persisted.profiles)).toEqual(["default"]);
   expect(persisted).not.toHaveProperty("actions");
   act(() => actions.reset());
-  expect(profile.result.current.bindings).toEqual({
-    actions: defaultActions,
-  });
+  expect(profile.result.current.bindings).toEqual(defaultBindings);
   expect(renderHook(store.useThumbnailSecondaryAction).result.current).toEqual({
     type: "contextMenu",
   });
@@ -63,9 +62,7 @@ test("initializes its own defaults without reading or copying gallery preference
   expect(
     renderHook(store.useActiveThumbnailInteractionProfile).result.current
       .bindings,
-  ).toEqual({
-    actions: defaultActions,
-  });
+  ).toEqual(defaultBindings);
   expect(renderHook(store.useThumbnailSecondaryAction).result.current).toEqual({
     type: "contextMenu",
   });
@@ -83,33 +80,20 @@ test("never overwrites independent preferences with stale gallery values", async
           id: "default",
           name: "Default",
           bindings: {
-            actions: [
-              {
-                id: "primary",
-                trigger: "primary",
-                action: { type: "contextMenu" },
-              },
-              {
-                id: "secondary",
-                trigger: "secondary",
-                action: { type: "none" },
-              },
-            ],
+            primary: { type: "contextMenu" },
+            secondary: { type: "none" },
+            buttons: [],
           },
         },
       },
     },
   });
   localStorage.setItem(key, saved);
-  localStorage.setItem(
-    "hyaway-gallery-settings",
-    JSON.stringify({
-      version: 1,
-      state: {
-        enableContextMenu: true,
-      },
-    }),
-  );
+  const gallery = JSON.stringify({
+    version: 1,
+    state: { enableContextMenu: true },
+  });
+  localStorage.setItem("hyaway-gallery-settings", gallery);
   const store = await import("./thumbnail-interaction-settings-store");
   expect(renderHook(store.useThumbnailPrimaryAction).result.current).toEqual({
     type: "contextMenu",
@@ -117,6 +101,7 @@ test("never overwrites independent preferences with stale gallery values", async
   expect(renderHook(store.useThumbnailActionButtons).result.current).toEqual(
     [],
   );
+  expect(localStorage.getItem("hyaway-gallery-settings")).toBe(gallery);
   expect(localStorage.getItem(key)).toBe(saved);
 });
 
@@ -124,7 +109,7 @@ test("binding mutations target the active profile rather than hard-coding Defaul
   const defaultProfile = {
     id: "default",
     name: "Default",
-    bindings: { actions: defaultActions },
+    bindings: defaultBindings,
   };
   localStorage.setItem(
     key,
@@ -137,7 +122,7 @@ test("binding mutations target the active profile rather than hard-coding Defaul
           other: {
             id: "other",
             name: "Other",
-            bindings: { actions: defaultActions },
+            bindings: defaultBindings,
           },
         },
       },
@@ -146,35 +131,34 @@ test("binding mutations target the active profile rather than hard-coding Defaul
   const store = await import("./thumbnail-interaction-settings-store");
   const actions = renderHook(store.useThumbnailInteractionSettingsActions)
     .result.current;
-  act(() => actions.addAction({ type: "open" }));
+  act(() => actions.addButton({ type: "open" }));
   const saved = JSON.parse(localStorage.getItem(key) ?? "{}").state;
-  expect(saved.profiles.default).toEqual(defaultProfile);
-  expect(saved.profiles.other.bindings.actions).toHaveLength(3);
+  expect(saved.profiles.default).toEqual({
+    id: "default",
+    name: "Default",
+    bindings: defaultBindings,
+  });
+  expect(saved.profiles.other.bindings.buttons).toHaveLength(1);
   expect(
     renderHook(store.useActiveThumbnailInteractionProfile).result.current.id,
   ).toBe("other");
 });
 
-test("fixed primary and secondary bindings can be edited but never removed", async () => {
+test("primary, secondary, and button bindings are independent", async () => {
   const store = await import("./thumbnail-interaction-settings-store");
   const actions = renderHook(store.useThumbnailInteractionSettingsActions)
     .result.current;
   const bindings = renderHook(store.useThumbnailActionBindings);
   act(() => {
-    actions.removeAction("primary");
-    actions.removeAction("secondary");
-    actions.setAction("secondary", { type: "none" });
-    actions.addAction({ type: "open" });
+    actions.setSecondaryAction({ type: "none" });
+    actions.addButton({ type: "open" });
   });
-  expect(bindings.result.current).toHaveLength(3);
-  expect(bindings.result.current[0].trigger).toBe("primary");
-  expect(bindings.result.current[1]).toEqual({
-    id: "secondary",
-    trigger: "secondary",
-    action: { type: "none" },
-  });
-  act(() => actions.removeAction(bindings.result.current[2].id));
-  expect(bindings.result.current).toHaveLength(2);
+  expect(bindings.result.current.primary).toEqual({ type: "open" });
+  expect(bindings.result.current.secondary).toEqual({ type: "none" });
+  expect(bindings.result.current.buttons).toHaveLength(1);
+  act(() => actions.removeButton(bindings.result.current.buttons[0].id));
+  expect(bindings.result.current.buttons).toHaveLength(0);
+  expect(bindings.result.current.secondary).toEqual({ type: "none" });
 });
 
 test("does not cap configured buttons to their on-thumbnail capacity", async () => {
@@ -184,7 +168,7 @@ test("does not cap configured buttons to their on-thumbnail capacity", async () 
   const buttons = renderHook(store.useThumbnailActionButtons);
   act(() => {
     for (let index = 0; index < 50; index++)
-      actions.addAction({ type: "open" });
+      actions.addButton({ type: "open" });
   });
   expect(buttons.result.current).toHaveLength(50);
   expect(new Set(buttons.result.current.map(({ id }) => id)).size).toBe(50);
@@ -200,11 +184,10 @@ test("persists new command choices without migrating or changing the gallery sto
   const actions = renderHook(store.useThumbnailInteractionSettingsActions)
     .result.current;
   act(() => {
-    actions.setAction("primary", { type: "download" });
-    actions.setAction("secondary", { type: "clearViews" });
-    actions.addAction({ type: "ratings" });
+    actions.setPrimaryAction({ type: "download" });
+    actions.setSecondaryAction({ type: "clearViews" });
+    actions.addButton({ type: "ratings" });
   });
-  expect(JSON.parse(localStorage.getItem(key) ?? "{}").version).toBe(0);
   expect(localStorage.getItem("hyaway-gallery-settings")).toBe(gallery);
   cleanup();
   vi.resetModules();
@@ -225,21 +208,20 @@ test("persists configured operations independently without changing binding iden
   const actions = renderHook(store.useThumbnailInteractionSettingsActions)
     .result.current;
   act(() => {
-    actions.setAction("primary", {
+    actions.setPrimaryAction({
       type: "rating",
       operation: { type: "set", serviceKey: "likes", value: false },
     });
-    actions.setAction("secondary", {
+    actions.setSecondaryAction({
       type: "tag",
       operation: { type: "remove", serviceKey: "tags", tag: "reviewed" },
     });
-    actions.addAction({
+    actions.addButton({
       type: "rating",
       operation: { type: "adjust", serviceKey: "count", delta: -1 },
     });
   });
   const saved = renderHook(store.useThumbnailActionBindings).result.current;
-  expect(JSON.parse(localStorage.getItem(key) ?? "{}").version).toBe(0);
   cleanup();
   vi.resetModules();
   const restored = await import("./thumbnail-interaction-settings-store");

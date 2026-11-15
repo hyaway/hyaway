@@ -27,10 +27,11 @@ function matchesRating(variables: unknown, serviceKey: string, fileId: number) {
 
 export function useFileRatingActions(
   readMetadata: FileMetadataReader = getCachedSingleFileMetadata,
+  servicesEnabled = true,
 ) {
   const client = useQueryClient();
   const { hasPermission, isFetched } = usePermissions();
-  const { data: services } = useGetServicesQuery();
+  const { data: services } = useGetServicesQuery(servicesEnabled);
   const readOnly = useReadOnlyRatingServiceKeys();
   const { mutate } = useSetRatingMutation();
   const pending = useMutationState({
@@ -42,6 +43,15 @@ export function useFileRatingActions(
       pending.some((variables) => matchesRating(variables, serviceKey, fileId)),
     [pending],
   );
+  const isPendingNow = useCallback(
+    (serviceKey: string, fileId: number) =>
+      client.isMutating({
+        mutationKey: ["setRating"],
+        predicate: (mutation) =>
+          matchesRating(mutation.state.variables, serviceKey, fileId),
+      }) > 0,
+    [client],
+  );
   const prepare = useCallback(
     (operation: RatingOperation, fileId: number) => {
       if (!isFetched || !hasPermission(Permission.EDIT_FILE_RATINGS))
@@ -51,17 +61,7 @@ export function useFileRatingActions(
         return { error: "The selected rating service is unavailable." };
       if (readOnly.has(operation.serviceKey))
         return { error: "The selected rating service is read-only." };
-      if (
-        client.isMutating({
-          mutationKey: ["setRating"],
-          predicate: (mutation) =>
-            matchesRating(
-              mutation.state.variables,
-              operation.serviceKey,
-              fileId,
-            ),
-        })
-      )
+      if (isPendingNow(operation.serviceKey, fileId))
         return {
           error:
             "A rating operation is already in progress for this file and service.",
@@ -72,7 +72,15 @@ export function useFileRatingActions(
         service,
       );
     },
-    [isFetched, hasPermission, services, readOnly, client, readMetadata],
+    [
+      isFetched,
+      hasPermission,
+      services,
+      readOnly,
+      client,
+      readMetadata,
+      isPendingNow,
+    ],
   );
   const getError = useCallback(
     (operation: RatingOperation, fileId: number) => {
@@ -102,10 +110,15 @@ export function useFileRatingActions(
     },
     [prepare, mutate],
   );
+  const getServiceName = useCallback(
+    (key: string) => services?.services[key]?.name,
+    [services],
+  );
   return {
     setRating,
     isPending,
+    isPendingNow,
     getError,
-    getServiceName: (key: string) => services?.services[key]?.name,
+    getServiceName,
   };
 }

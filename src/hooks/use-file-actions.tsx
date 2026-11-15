@@ -16,6 +16,7 @@ import {
 } from "@tabler/icons-react";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { toast } from "sonner";
 
 import type { ComponentType, SVGProps } from "react";
@@ -28,11 +29,7 @@ import type {
 } from "@/lib/file-management-operations";
 import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
-import {
-  useDownloadFileIdUrl,
-  useFullFileIdUrl,
-  useThumbnailUrl,
-} from "@/hooks/use-url-with-api-key";
+import { useFileActionUrls } from "@/hooks/use-url-with-api-key";
 import { useFileManagementActions } from "@/hooks/use-file-management-actions";
 import {
   getCachedSingleFileMetadata,
@@ -79,23 +76,6 @@ export interface BoundFileManagementActions {
   trash: FileAction;
 }
 
-// --- Navigation Actions ---
-
-function useNavigationActions(fileId: number): Array<FileAction> {
-  return [
-    {
-      id: "open-details-new-tab",
-      label: "Open in new tab",
-      icon: IconFileText,
-      onClick: () => {
-        window.open(`/file/${fileId}`, "_blank", "noopener,noreferrer");
-      },
-      href: `/file/${fileId}`,
-      external: true,
-    },
-  ];
-}
-
 // --- Management Actions (Trash/Archive) ---
 
 const MANAGEMENT_PRESENTATION = {
@@ -113,98 +93,104 @@ const MANAGEMENT_PRESENTATION = {
   Pick<FileAction, "id" | "label" | "icon" | "variant">
 >;
 
+export function useFileManagementActionFactory(
+  readMetadata: FileMetadataReader = getCachedSingleFileMetadata,
+) {
+  const { run, isPending, isPendingNow, canManage } =
+    useFileManagementActions();
+  const queryClient = useQueryClient();
+  const forFile = useCallback(
+    (
+      data: FileManagementTarget,
+      reviewSource?: ReviewSource | Array<ReviewSource>,
+      pending = isPendingNow(data.file_id),
+    ): BoundFileManagementActions => {
+      const bind = (
+        selectOperation: (
+          file: FileManagementTarget,
+        ) => FileManagementOperation | undefined,
+      ): FileAction => {
+        const select = (
+          file: FileManagementTarget | undefined,
+        ): { operation: FileManagementOperation } | { reason: string } => {
+          if (!file)
+            return { reason: "The current file state is unavailable." };
+          if (file.is_deleted && file.is_trashed !== true)
+            return { reason: "This file is permanently deleted." };
+          const operation = selectOperation(file);
+          return operation
+            ? { operation }
+            : { reason: "The current file state is unavailable." };
+        };
+        const selected = select(data);
+        const title =
+          "reason" in selected
+            ? selected.reason
+            : !canManage
+              ? "No permission to archive or trash files."
+              : pending
+                ? "A file-management operation is already in progress for this file."
+                : undefined;
+        return {
+          ...("operation" in selected
+            ? MANAGEMENT_PRESENTATION[selected.operation]
+            : {
+                id: "management-unavailable",
+                label: "File management",
+                icon: IconArchive,
+              }),
+          disabled: Boolean(title),
+          title,
+          isPending: pending,
+          onClick: () => {
+            const current = select(readMetadata(queryClient, data.file_id));
+            if ("reason" in current) {
+              toast.warning(current.reason);
+              return;
+            }
+            run(current.operation, data.file_id, reviewSource);
+          },
+        };
+      };
+      return {
+        archive: bind((file) =>
+          file.is_inbox === undefined
+            ? undefined
+            : file.is_inbox
+              ? "archive"
+              : "unarchive",
+        ),
+        trash: bind((file) =>
+          file.is_trashed === undefined
+            ? undefined
+            : file.is_trashed
+              ? "untrash"
+              : "trash",
+        ),
+      };
+    },
+    [canManage, isPendingNow, queryClient, readMetadata, run],
+  );
+  return { forFile, isPending };
+}
+
 export function useBoundFileManagementActions(
   data: FileManagementTarget,
   reviewSource?: ReviewSource | Array<ReviewSource>,
   readMetadata: FileMetadataReader = getCachedSingleFileMetadata,
 ): BoundFileManagementActions {
-  const actions = useFileManagementActions();
-  const queryClient = useQueryClient();
-  const pending = actions.isPending(data.file_id);
-  const bind = (
-    selectOperation: (
-      file: FileManagementTarget,
-    ) => FileManagementOperation | undefined,
-  ): FileAction => {
-    const select = (
-      file: FileManagementTarget | undefined,
-    ): { operation: FileManagementOperation } | { reason: string } => {
-      if (!file) return { reason: "The current file state is unavailable." };
-      if (file.is_deleted && file.is_trashed !== true)
-        return { reason: "This file is permanently deleted." };
-      const operation = selectOperation(file);
-      return operation
-        ? { operation }
-        : { reason: "The current file state is unavailable." };
-    };
-    const selected = select(data);
-    const title =
-      "reason" in selected
-        ? selected.reason
-        : !actions.canManage
-          ? "No permission to archive or trash files."
-          : pending
-            ? "A file-management operation is already in progress for this file."
-            : undefined;
-    return {
-      ...("operation" in selected
-        ? MANAGEMENT_PRESENTATION[selected.operation]
-        : {
-            id: "management-unavailable",
-            label: "File management",
-            icon: IconArchive,
-          }),
-      disabled: Boolean(title),
-      title,
-      isPending: pending,
-      onClick: () => {
-        const current = select(readMetadata(queryClient, data.file_id));
-        if ("reason" in current) {
-          toast.warning(current.reason);
-          return;
-        }
-        actions.run(current.operation, data.file_id, reviewSource);
-      },
-    };
-  };
-  return {
-    archive: bind((file) =>
-      file.is_inbox === undefined
-        ? undefined
-        : file.is_inbox
-          ? "archive"
-          : "unarchive",
-    ),
-    trash: bind((file) =>
-      file.is_trashed === undefined
-        ? undefined
-        : file.is_trashed
-          ? "untrash"
-          : "trash",
-    ),
-  };
+  const { forFile, isPending } = useFileManagementActionFactory(readMetadata);
+  return forFile(data, reviewSource, isPending(data.file_id));
 }
 
 // --- Page Actions ---
 
-export function useFilePageActions({
-  fileId,
-  reviewSource,
-}: {
-  fileId: number;
-  reviewSource?: ReviewSource | Array<ReviewSource>;
-}): Array<FileAction> {
+export function useFilePageActionFactory() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { mutateAsync: addToScratchpad } = useAddFilesToScratchpadMutation();
   const { data: api } = useApiVersionQuery();
   const { hasPermission, isFetched } = usePermissions();
-  const pendingFilter = {
-    mutationKey: ["addFilesToScratchpad"],
-    predicate: (mutation: { state: { variables: unknown } }) =>
-      mutationTargetsFile(mutation.state.variables, fileId),
-  };
-  const isPending = useIsMutating(pendingFilter) > 0;
   const reason =
     !isFetched || !hasPermission(Permission.MANAGE_PAGES)
       ? "No permission to manage Hydrus pages."
@@ -215,53 +201,80 @@ export function useFilePageActions({
           : undefined;
   const scratchpadHideSentFiles = useScratchpadHideSentFiles();
 
-  const handleAddToScratchpad = async () => {
-    if (reason) {
-      toast.error(reason);
-      return;
-    }
-    if (queryClient.isMutating(pendingFilter)) {
-      toast.error("This file is already being added to scratchpad.");
-      return;
-    }
-    let pageKey: string;
-    try {
-      pageKey = await addToScratchpad({ file_id: fileId });
-    } catch {
-      return;
-    } // The mutation's onError reports failure even after this menu unmounts.
-    if (scratchpadHideSentFiles) {
-      hideFileIdsInViewCaches(queryClient, [fileId], reviewSource);
-    }
-    toast.success("Added to scratchpad", {
-      action: {
-        label: "Open scratchpad",
-        onClick: () =>
-          navigate({
-            to: "/pages/$pageId",
-            params: { pageId: pageKey },
-          }),
-      },
-    });
-  };
-
-  return [
-    {
-      id: "add-to-scratchpad",
-      label: "Add to scratchpad",
-      icon: IconGhost2,
-      onClick: () => {
-        void handleAddToScratchpad();
-      },
-      isPending,
-      disabled: !!reason || isPending,
-      title:
-        reason ??
-        (isPending
-          ? "This file is already being added to scratchpad."
-          : undefined),
+  return useCallback(
+    (
+      fileId: number,
+      reviewSource?: ReviewSource | Array<ReviewSource>,
+      pending?: boolean,
+    ): FileAction => {
+      const pendingFilter = {
+        mutationKey: ["addFilesToScratchpad"],
+        predicate: (mutation: { state: { variables: unknown } }) =>
+          mutationTargetsFile(mutation.state.variables, fileId),
+      };
+      const isPending = pending ?? queryClient.isMutating(pendingFilter) > 0;
+      const handleAddToScratchpad = async () => {
+        if (reason) {
+          toast.error(reason);
+          return;
+        }
+        if (queryClient.isMutating(pendingFilter)) {
+          toast.error("This file is already being added to scratchpad.");
+          return;
+        }
+        let pageKey: string;
+        try {
+          pageKey = await addToScratchpad({ file_id: fileId });
+        } catch {
+          return; // The mutation reports errors even after the menu unmounts.
+        }
+        if (scratchpadHideSentFiles) {
+          hideFileIdsInViewCaches(queryClient, [fileId], reviewSource);
+        }
+        toast.success("Added to scratchpad", {
+          action: {
+            label: "Open scratchpad",
+            onClick: () =>
+              navigate({
+                to: "/pages/$pageId",
+                params: { pageId: pageKey },
+              }),
+          },
+        });
+      };
+      return {
+        id: "add-to-scratchpad",
+        label: "Add to scratchpad",
+        icon: IconGhost2,
+        onClick: () => {
+          void handleAddToScratchpad();
+        },
+        isPending,
+        disabled: !!reason || isPending,
+        title:
+          reason ??
+          (isPending
+            ? "This file is already being added to scratchpad."
+            : undefined),
+      };
     },
-  ];
+    [queryClient, reason, addToScratchpad, scratchpadHideSentFiles, navigate],
+  );
+}
+
+export function useFilePageActions({
+  fileId,
+  reviewSource,
+}: {
+  fileId: number;
+  reviewSource?: ReviewSource | Array<ReviewSource>;
+}): Array<FileAction> {
+  const pending = useIsMutating({
+    mutationKey: ["addFilesToScratchpad"],
+    predicate: (mutation) =>
+      mutationTargetsFile(mutation.state.variables, fileId),
+  });
+  return [useFilePageActionFactory()(fileId, reviewSource, pending > 0)];
 }
 
 // --- External Actions (Download/Open File/Thumbnail) ---
@@ -273,71 +286,74 @@ interface ExternalActionData {
   mime: string;
 }
 
-interface UseExternalActionsOptions {
-  includeThumbnail?: boolean;
-}
+export function useFileOpeningActionFactory() {
+  const getUrls = useFileActionUrls();
+  return useCallback(
+    (data: ExternalActionData) => {
+      const { fileUrl, thumbnailUrl, downloadUrl } = getUrls(data.file_id);
+      const mimeBasedIcon = data.mime.startsWith("image/")
+        ? IconPhoto
+        : data.mime.startsWith("video/")
+          ? IconMovie
+          : data.mime.startsWith("audio/")
+            ? IconMusic
+            : IconFileText;
 
-function useExternalActions(
-  data: ExternalActionData,
-  options: UseExternalActionsOptions = {},
-): Array<FileAction> {
-  const { includeThumbnail = true } = options;
-
-  const { url: fileUrl } = useFullFileIdUrl(data.file_id);
-  const { url: thumbnailUrl } = useThumbnailUrl(data.file_id);
-  const downloadUrl = useDownloadFileIdUrl(data.file_id);
-
-  const mimeBasedIcon = data.mime.startsWith("image/")
-    ? IconPhoto
-    : data.mime.startsWith("video/")
-      ? IconMovie
-      : data.mime.startsWith("audio/")
-        ? IconMusic
-        : IconFileText;
-
-  const actions: Array<FileAction> = [
-    {
-      id: "download",
-      label: "Download",
-      icon: IconFileDownload,
-      onClick: () => {
-        const link = document.createElement("a");
-        link.href = downloadUrl;
-        link.download = "";
-        link.click();
-      },
-      href: downloadUrl,
-      download: true,
-      overflowOnly: true,
+      return {
+        openInNewTab: {
+          id: "open-details-new-tab",
+          label: "Open in new tab",
+          icon: IconFileText,
+          onClick: () => {
+            window.open(
+              `/file/${data.file_id}`,
+              "_blank",
+              "noopener,noreferrer",
+            );
+          },
+          href: `/file/${data.file_id}`,
+          external: true,
+        },
+        download: {
+          id: "download",
+          label: "Download",
+          icon: IconFileDownload,
+          onClick: () => {
+            const link = document.createElement("a");
+            link.href = downloadUrl;
+            link.download = "";
+            link.click();
+          },
+          href: downloadUrl,
+          download: true,
+          overflowOnly: true,
+        },
+        openOriginal: {
+          id: "open-new-tab",
+          label: `Open ${data.ext || data.filetype_human}`,
+          icon: mimeBasedIcon,
+          onClick: () => {
+            window.open(fileUrl, "_blank", "noopener,noreferrer");
+          },
+          href: fileUrl,
+          external: true,
+          overflowOnly: true,
+        },
+        openThumbnail: {
+          id: "view-thumbnail",
+          label: "Open thumbnail",
+          icon: IconPhoto,
+          onClick: () => {
+            window.open(thumbnailUrl, "_blank", "noopener,noreferrer");
+          },
+          href: thumbnailUrl,
+          external: true,
+          overflowOnly: true,
+        },
+      };
     },
-    {
-      id: "open-new-tab",
-      label: `Open ${data.ext || data.filetype_human}`,
-      icon: mimeBasedIcon,
-      onClick: () => {
-        window.open(fileUrl, "_blank", "noopener,noreferrer");
-      },
-      href: fileUrl,
-      external: true,
-      overflowOnly: true,
-    },
-  ];
-
-  if (includeThumbnail) {
-    actions.push({
-      id: "view-thumbnail",
-      label: "Open thumbnail",
-      icon: IconPhoto,
-      onClick: () => {
-        window.open(thumbnailUrl, "_blank", "noopener,noreferrer");
-      },
-      href: thumbnailUrl,
-      external: true,
-      overflowOnly: true,
-    });
-  }
-
-  return actions;
+    [getUrls],
+  );
 }
 
 // --- Loading Placeholder Actions ---
@@ -346,10 +362,11 @@ export function useFileOpeningActions(
   data: ExternalActionData,
   includeThumbnail = true,
 ): [FileActionsGroup, FileActionsGroup] {
-  const navigation = useNavigationActions(data.file_id);
-  const external = useExternalActions(data, { includeThumbnail });
+  const opening = useFileOpeningActionFactory()(data);
+  const external = [opening.download, opening.openOriginal];
+  if (includeThumbnail) external.push(opening.openThumbnail);
   return [
-    { id: "navigation", actions: navigation },
+    { id: "navigation", actions: [opening.openInNewTab] },
     { id: "external", actions: external },
   ];
 }

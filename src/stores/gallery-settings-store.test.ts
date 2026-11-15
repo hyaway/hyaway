@@ -57,9 +57,9 @@ test("keeps interaction preferences independent of gallery persistence and reset
   const buttons = renderHook(interactions.useThumbnailActionButtons);
 
   act(() => {
-    actions.setAction("primary", { type: "contextMenu" });
-    actions.addAction({ type: "contextMenu" });
-    actions.addAction({ type: "open" });
+    actions.setPrimaryAction({ type: "contextMenu" });
+    actions.addButton({ type: "contextMenu" });
+    actions.addButton({ type: "open" });
   });
   expect(primaryAction.result.current).toEqual({ type: "contextMenu" });
   expect(buttons.result.current.map(({ action }) => action)).toEqual([
@@ -76,32 +76,21 @@ test("keeps interaction preferences independent of gallery persistence and reset
     profiles: {
       default: {
         bindings: {
-          actions: [
-            {
-              id: "primary",
-              trigger: "primary",
-              action: { type: "contextMenu" },
-            },
-            {
-              id: "secondary",
-              trigger: "secondary",
-              action: { type: "contextMenu" },
-            },
-            ...buttons.result.current,
-          ],
+          primary: { type: "contextMenu" },
+          secondary: { type: "contextMenu" },
+          buttons: buttons.result.current,
         },
       },
     },
   });
 
   const [first, second] = buttons.result.current;
-  act(() => actions.setAction(first.id, { type: "open" }));
+  act(() => actions.setButtonAction(first.id, { type: "open" }));
   expect(buttons.result.current[0]).toEqual({
     id: first.id,
-    trigger: "button",
     action: { type: "open" },
   });
-  act(() => actions.removeAction(first.id));
+  act(() => actions.removeButton(first.id));
   expect(buttons.result.current).toEqual([second]);
   expect(primaryAction.result.current).toEqual({ type: "contextMenu" });
   act(() => galleryActions.reset());
@@ -127,14 +116,14 @@ test("keeps hover zoom independent of interactive controls", async () => {
   const buttons = renderHook(interactions.useThumbnailActionButtons);
   expect(hoverZoom.result.current).toBe(true);
 
-  act(() => interactionActions.addAction({ type: "contextMenu" }));
+  act(() => interactionActions.addButton({ type: "contextMenu" }));
   expect(hoverZoom.result.current).toBe(true);
 
-  act(() => interactionActions.removeAction(buttons.result.current[0].id));
+  act(() => interactionActions.removeButton(buttons.result.current[0].id));
   expect(hoverZoom.result.current).toBe(true);
   act(() => {
     actions.setEnableHoverZoom(false);
-    interactionActions.addAction({ type: "open" });
+    interactionActions.addButton({ type: "open" });
   });
   expect(hoverZoom.result.current).toBe(false);
 });

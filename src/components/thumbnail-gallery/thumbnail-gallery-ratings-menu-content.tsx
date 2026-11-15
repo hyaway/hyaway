@@ -4,9 +4,8 @@
 import { IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
-import { ThumbnailActionRuntimeProvider } from "./thumbnail-item-actions-provider";
-import { useThumbnailRatingActions } from "./thumbnail-item-actions-context";
-import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
+import { useThumbnailRatingActions } from "./thumbnail-action-executor";
+import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
 import type {
   RatingServiceInfo,
   RatingValue,
@@ -126,16 +125,11 @@ function RatingServiceSubmenu(props: RatingServiceMenuProps) {
       </ContextMenuSubTrigger>
       <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 min-w-0 backdrop-blur-sm">
         {open && (
-          <ThumbnailActionRuntimeProvider
-            item={props.item}
-            families={["ratings"]}
-          >
-            <ContextMenuGroup aria-label={service.name}>
-              <div className="p-2">
-                <RatingMenuControls {...props} />
-              </div>
-            </ContextMenuGroup>
-          </ThumbnailActionRuntimeProvider>
+          <ContextMenuGroup aria-label={service.name}>
+            <div className="p-2">
+              <RatingMenuControls {...props} />
+            </div>
+          </ContextMenuGroup>
         )}
       </ContextMenuSubContent>
     </ContextMenuSub>
@@ -149,8 +143,8 @@ function RatingMenuControls({
   value,
 }: RatingServiceMenuProps) {
   const fileId = item.file_id;
-  const actions = useThumbnailRatingActions();
-  const disabled = actions.isPending(serviceKey, fileId);
+  const actions = useThumbnailRatingActions(fileId);
+  const disabled = actions.isPending(serviceKey);
   const onChange = (rating: RatingValue) =>
     actions.setRating({ type: "set", serviceKey, value: rating }, fileId);
 

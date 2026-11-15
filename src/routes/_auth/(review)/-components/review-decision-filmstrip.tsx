@@ -20,9 +20,10 @@ import type { SwipeDirection } from "@/stores/review-settings-store";
 import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
-import { ThumbnailGalleryItemInteractions } from "@/components/thumbnail-gallery/thumbnail-gallery-item-interactions";
+import { ThumbnailFilmstripItemInteractions } from "@/components/thumbnail-gallery/thumbnail-gallery-item-interactions";
 import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
 import { ThumbnailGalleryItemContextRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailActionsProvider } from "@/components/thumbnail-gallery/thumbnail-action-executor";
 import { ScrollArea } from "@/components/ui-primitives/scroll-area";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";
@@ -188,23 +189,12 @@ export function ReviewDecisionFilmstrip({
     return map;
   }, [deferredItems]);
 
-  // Width cache - invalidates when contentHeight or gap changes (same pattern as gallery heightCache)
-  const widthCache = useMemo(
-    () => new Map<number, number>(),
-    [contentHeight, horizontalGap],
-  );
-
   const getItemWidth = (item: FileMetadata): number => {
-    const cached = widthCache.get(item.file_id);
-    if (cached !== undefined) return cached;
-
     const aspectRatio = Math.max(
       MIN_ASPECT_RATIO,
       Math.min(MAX_ASPECT_RATIO, item.width / item.height),
     );
-    const width = Math.round(contentHeight * aspectRatio);
-    widthCache.set(item.file_id, width);
-    return width;
+    return Math.round(contentHeight * aspectRatio);
   };
 
   // Default width for items not yet loaded
@@ -298,64 +288,66 @@ export function ReviewDecisionFilmstrip({
       infoMode="filesize"
       readMetadata={readMetadata}
     >
-      <div
-        className="group/gallery"
-        data-image-bg={imageBackground}
-        onKeyDown={handleKeyDown}
-        style={{
-          "--gallery-entry-duration": `${entryDuration}ms`,
-          "--gallery-hover-zoom-duration": `${hoverZoomDuration}ms`,
-        }}
-      >
-        <ScrollArea
-          viewportClassName="scroll-p-2 p-2 pb-5"
-          orientation="horizontal"
-          ref={scrollContainerRef}
-          tabIndex={-1}
-          scrollRestorationId={scrollRestorationId}
+      <ThumbnailActionsProvider surface="filmstrip">
+        <div
+          className="group/gallery"
+          data-image-bg={imageBackground}
+          onKeyDown={handleKeyDown}
+          style={{
+            "--gallery-entry-duration": `${entryDuration}ms`,
+            "--gallery-hover-zoom-duration": `${hoverZoomDuration}ms`,
+          }}
         >
-          <div
-            className="relative mx-auto"
-            style={{
-              width: `${virtualizer.getTotalSize()}px`,
-              height: `${fixedHeight}px`,
-            }}
+          <ScrollArea
+            viewportClassName="scroll-p-2 p-2 pb-5"
+            orientation="horizontal"
+            ref={scrollContainerRef}
+            tabIndex={-1}
+            scrollRestorationId={scrollRestorationId}
           >
-            {virtualItems.map((virtualItem) => {
-              const fileId = fileIds[virtualItem.index];
-              const item = itemsMap.get(fileId);
-              const itemWidth = item ? getItemWidth(item) : defaultWidth;
+            <div
+              className="relative mx-auto"
+              style={{
+                width: `${virtualizer.getTotalSize()}px`,
+                height: `${fixedHeight}px`,
+              }}
+            >
+              {virtualItems.map((virtualItem) => {
+                const fileId = fileIds[virtualItem.index];
+                const item = itemsMap.get(fileId);
+                const itemWidth = item ? getItemWidth(item) : defaultWidth;
 
-              return (
-                <div
-                  key={virtualItem.key}
-                  className="absolute top-0 left-0"
-                  style={{
-                    width: `${itemWidth}px`,
-                    height: `${fixedHeight}px`,
-                    transform: `translateX(${virtualItem.start}px)`,
-                  }}
-                >
-                  {item ? (
-                    <FilmstripItem
-                      width={itemWidth}
-                      direction={direction}
-                      item={item}
-                      fileId={fileId}
-                      itemIndex={virtualItem.index}
-                      tabIndex={getTabIndex(virtualItem.index)}
-                      setLinkRef={setLinkRef}
-                      onItemFocus={setFocusedIndex}
-                    />
-                  ) : (
-                    <Skeleton className="h-full w-full rounded-sm" />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </ScrollArea>
-      </div>
+                return (
+                  <div
+                    key={virtualItem.key}
+                    className="absolute top-0 left-0"
+                    style={{
+                      width: `${itemWidth}px`,
+                      height: `${fixedHeight}px`,
+                      transform: `translateX(${virtualItem.start}px)`,
+                    }}
+                  >
+                    {item ? (
+                      <FilmstripItem
+                        width={itemWidth}
+                        direction={direction}
+                        item={item}
+                        fileId={fileId}
+                        itemIndex={virtualItem.index}
+                        tabIndex={getTabIndex(virtualItem.index)}
+                        setLinkRef={setLinkRef}
+                        onItemFocus={setFocusedIndex}
+                      />
+                    ) : (
+                      <Skeleton className="h-full w-full rounded-sm" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </ScrollArea>
+        </div>
+      </ThumbnailActionsProvider>
     </ThumbnailGalleryItemContextRoot>
   );
 }
@@ -390,7 +382,7 @@ function FilmstripItem({
   });
 
   return (
-    <ThumbnailGalleryItemInteractions
+    <ThumbnailFilmstripItemInteractions
       item={item}
       fileLink={fileLink}
       width={width}
@@ -399,11 +391,10 @@ function FilmstripItem({
       setFocusTarget={setLinkRef}
       onFocus={onItemFocus}
       aria-label={`File ${fileId}`}
-      hideReviewActions
       hoverZoom={enableHoverZoom ? "image" : undefined}
       showFooter
     >
       <ThumbnailGalleryItemContent item={item} imageLoading="eager" />
-    </ThumbnailGalleryItemInteractions>
+    </ThumbnailFilmstripItemInteractions>
   );
 }
