@@ -33,9 +33,11 @@ import {
 
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("./thumbnail-gallery-ratings-menu-content", () => ({
-  ThumbnailGalleryRatingsMenuContent: ({ fileId }: { fileId: number }) => (
-    <div>Rating controls for {fileId}</div>
-  ),
+  ThumbnailGalleryRatingsMenuContent: ({
+    item,
+  }: {
+    item: { file_id: number };
+  }) => <div>Rating controls for {item.file_id}</div>,
 }));
 
 const mocks = vi.hoisted(() => {

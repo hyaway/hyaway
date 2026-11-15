@@ -12,9 +12,14 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
+import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
@@ -24,7 +29,8 @@ import {
 
 const mocks = vi.hoisted(() => ({
   services: vi.fn(),
-  metadata: vi.fn(),
+  galleryItem: vi.fn<() => ThumbnailItemActionData>(),
+  details: vi.fn(),
   permissions: vi.fn(),
   mutation: vi.fn(),
   mutate: vi.fn(),
@@ -58,7 +64,7 @@ vi.mock("@/stores/theme-store", () => ({
 
 vi.mock("@/integrations/hydrus-api/queries/manage-files", async (original) => ({
   ...(await original<typeof ManagementQueries>()),
-  useGetSingleFileMetadata: () => mocks.metadata(),
+  useGetSingleFileMetadata: () => mocks.details(),
 }));
 
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
@@ -92,6 +98,14 @@ const services: Record<string, RatingServiceInfo> = {
   },
 };
 
+const item: ThumbnailItemActionData = {
+  file_id: 42,
+  mime: "image/png",
+  ext: "png",
+  filetype_human: "PNG",
+  ratings: { likes: false, stars: 3, counter: 2 },
+};
+
 beforeEach(() => {
   mocks.readOnly.clear();
   mocks.services.mockReturnValue({
@@ -100,11 +114,7 @@ beforeEach(() => {
     isError: false,
     refetch: vi.fn(),
   });
-  mocks.metadata.mockReturnValue({
-    data: { file_id: 42, ratings: { likes: false, stars: 3, counter: 2 } },
-    isError: false,
-    refetch: vi.fn(),
-  });
+  mocks.galleryItem.mockReturnValue(item);
   mocks.permissions.mockReturnValue({
     hasPermission: () => true,
     isPending: false,
@@ -115,12 +125,25 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  expect(mocks.details).not.toHaveBeenCalled();
   vi.clearAllMocks();
 });
 
+function GalleryRatingsContent() {
+  const { data } = useQuery({
+    queryKey: ["owning-gallery"],
+    queryFn: (): Promise<ThumbnailItemActionData> => {
+      throw new Error("This test must not fetch metadata.");
+    },
+    enabled: false,
+  });
+  if (!data) throw new Error("Missing gallery fixture.");
+  return <ThumbnailGalleryRatingsMenuContent item={data} />;
+}
+
 function renderContent(pending = false) {
   const client = new QueryClient();
-  client.setQueryData(["owning-gallery"], mocks.metadata().data);
+  client.setQueryData(["owning-gallery"], mocks.galleryItem());
   if (pending) {
     client.getMutationCache().build(
       client,
@@ -142,7 +165,7 @@ function renderContent(pending = false) {
     <QueryClientProvider client={client}>
       <ContextMenu defaultOpen>
         <ContextMenuContent>
-          <ThumbnailGalleryRatingsMenuContent fileId={42} />
+          <GalleryRatingsContent />
         </ContextMenuContent>
       </ContextMenu>
     </QueryClientProvider>,
@@ -199,10 +222,7 @@ test("shows current ratings and edits or clears them without closing the menu", 
 });
 
 test("increments and decrements counters and prevents decrementing below zero", async () => {
-  mocks.metadata.mockReturnValue({
-    data: { file_id: 42, ratings: { counter: 0 } },
-    isError: false,
-  });
+  mocks.galleryItem.mockReturnValue({ ...item, ratings: { counter: 0 } });
   renderContent();
 
   const counter = await openService("Score");
@@ -223,8 +243,8 @@ test("counter adjustments read the current owning gallery after the controls ope
   const client = renderContent();
   const counter = await openService("Score");
   act(() => {
-    client.setQueryData(["owning-gallery"], {
-      file_id: 42,
+    client.setQueryData<ThumbnailItemActionData>(["owning-gallery"], {
+      ...item,
       ratings: { counter: 8 },
     });
   });
@@ -277,8 +297,8 @@ test("disables rating actions while saving", async () => {
   renderContent(true);
 
   const counter = await openService("Score");
-  for (const item of counter.getAllByRole("menuitem")) {
-    expect(item.getAttribute("aria-disabled")).toBe("true");
+  for (const menuItem of counter.getAllByRole("menuitem")) {
+    expect(menuItem.getAttribute("aria-disabled")).toBe("true");
   }
   expect(
     counter
@@ -287,14 +307,52 @@ test("disables rating actions while saving", async () => {
   ).toBe("true");
 });
 
-test("shows loading instead of editable defaults until metadata is available", () => {
-  mocks.metadata.mockReturnValue({ data: undefined, isError: false });
+test("unknown gallery ratings remain unavailable without fetching detail metadata", () => {
+  mocks.galleryItem.mockReturnValue({ ...item, ratings: undefined });
   renderContent();
 
   expect(
-    screen.getByRole("menuitem", { name: "Loading ratings..." }),
+    screen.getByRole("menuitem", {
+      name: "Ratings are unavailable for this file",
+    }),
   ).toBeTruthy();
   expect(screen.queryByRole("group", { name: /Favourites/ })).toBeNull();
+});
+
+test("known unrated gallery data offers controls without fetching detail metadata", async () => {
+  mocks.galleryItem.mockReturnValue({ ...item, ratings: {} });
+  const client = renderContent();
+  const likes = await openService("Favourites");
+  expect(
+    likes.getByRole("menuitem", { name: "Like" }).getAttribute("aria-pressed"),
+  ).toBe("false");
+  expect(
+    likes
+      .getByRole("menuitem", { name: "Dislike" })
+      .getAttribute("aria-pressed"),
+  ).toBe("false");
+  expect(client.getQueryState(["getSingleFileMetadata", 42])).toBeUndefined();
+  expect(mocks.details).not.toHaveBeenCalled();
+});
+
+test("open controls follow updates to gallery metadata without a detail query", async () => {
+  const client = renderContent();
+  await openService("Favourites");
+  act(() => {
+    client.setQueryData<ThumbnailItemActionData>(["owning-gallery"], {
+      ...item,
+      ratings: { likes: true },
+    });
+  });
+  await waitFor(() => {
+    expect(
+      screen
+        .getByRole("menuitem", { name: "Remove like" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+  expect(client.getQueryState(["getSingleFileMetadata", 42])).toBeUndefined();
+  expect(mocks.details).not.toHaveBeenCalled();
 });
 
 test("shows an explicit empty state when all services are read-only", () => {
@@ -306,9 +364,9 @@ test("shows an explicit empty state when all services are read-only", () => {
   ).toBeTruthy();
 });
 
-test("offers retry when rating metadata fails to load", () => {
+test("offers retry when rating services fail to load", () => {
   const refetch = vi.fn();
-  mocks.metadata.mockReturnValue({ isError: true, refetch });
+  mocks.services.mockReturnValue({ isError: true, refetch });
   renderContent();
 
   fireEvent.click(
@@ -362,7 +420,7 @@ test("mounts controls and their mutation only for the invoked service", async ()
 
   expect(screen.getAllByRole("menuitem")).toHaveLength(3);
   expect(
-    screen.getAllByRole("menuitem").map((item) => item.textContent),
+    screen.getAllByRole("menuitem").map((menuItem) => menuItem.textContent),
   ).toEqual(["Favourites", "Quality", "Score"]);
   expect(mocks.mutation).not.toHaveBeenCalled();
   expect(screen.queryByRole("menuitem", { name: "Like" })).toBeNull();

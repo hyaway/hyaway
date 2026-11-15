@@ -452,10 +452,7 @@ function FilmstripItem({
           ratingsMenu={
             hasRatingsMenu
               ? (anchor) => (
-                  <ThumbnailGalleryRatingsMenu
-                    fileId={fileId}
-                    anchor={anchor}
-                  />
+                  <ThumbnailGalleryRatingsMenu item={item} anchor={anchor} />
                 )
               : undefined
           }

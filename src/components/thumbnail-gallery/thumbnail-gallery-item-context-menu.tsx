@@ -214,7 +214,7 @@ function ThumbnailContextMenuView({
                 </ContextMenuSubTrigger>
                 <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 max-h-[min(60dvh,var(--available-height))] min-w-56 backdrop-blur-sm">
                   {ratingsOpen && (
-                    <ThumbnailGalleryRatingsMenuContent fileId={item.file_id} />
+                    <ThumbnailGalleryRatingsMenuContent item={item} />
                   )}
                 </ContextMenuSubContent>
               </ContextMenuSub>

@@ -33,6 +33,7 @@ export type ThumbnailItemActionData = Pick<
   | "filetype_human"
   | "mime"
   | "file_viewing_statistics"
+  | "ratings"
 >;
 
 export interface ThumbnailCommand extends FileAction {

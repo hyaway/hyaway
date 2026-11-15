@@ -16,7 +16,6 @@ import {
   isLikeRatingService,
   isNumericalRatingService,
 } from "@/integrations/hydrus-api/models";
-import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useEditableRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import {
@@ -46,12 +45,12 @@ const menuButton = (
 );
 
 export function ThumbnailGalleryRatingsMenuContent({
-  fileId,
+  item,
 }: {
-  fileId: number;
+  item: ThumbnailItemActionData;
 }) {
   const services = useEditableRatingServices();
-  const metadata = useGetSingleFileMetadata(fileId);
+  const ratings = item.ratings;
   const { hasPermission, isPending: permissionsPending } = usePermissions();
 
   if (permissionsPending) {
@@ -66,13 +65,12 @@ export function ThumbnailGalleryRatingsMenuContent({
     );
   }
 
-  if (services.isError || metadata.isError) {
+  if (services.isError) {
     return (
       <ContextMenuItem
         closeOnClick={false}
         onClick={() => {
-          if (services.isError) void services.refetch();
-          if (metadata.isError) void metadata.refetch();
+          void services.refetch();
         }}
       >
         <IconRefresh />
@@ -81,8 +79,16 @@ export function ThumbnailGalleryRatingsMenuContent({
     );
   }
 
-  if (services.isLoading || !metadata.data) {
+  if (services.isLoading) {
     return <ContextMenuItem disabled>Loading ratings...</ContextMenuItem>;
+  }
+
+  if (ratings === undefined) {
+    return (
+      <ContextMenuItem disabled>
+        Ratings are unavailable for this file
+      </ContextMenuItem>
+    );
   }
 
   if (services.ratingServices.length === 0) {
@@ -94,10 +100,10 @@ export function ThumbnailGalleryRatingsMenuContent({
   return services.ratingServices.map(([serviceKey, service]) => (
     <RatingServiceSubmenu
       key={serviceKey}
-      item={metadata.data}
+      item={item}
       serviceKey={serviceKey}
       service={service}
-      value={metadata.data.ratings?.[serviceKey] ?? null}
+      value={ratings[serviceKey] ?? null}
     />
   ));
 }

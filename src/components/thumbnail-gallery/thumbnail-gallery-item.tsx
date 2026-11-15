@@ -247,10 +247,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
             ratingsMenu={
               hasRatingsMenu
                 ? (anchor) => (
-                    <ThumbnailGalleryRatingsMenu
-                      fileId={item.file_id}
-                      anchor={anchor}
-                    />
+                    <ThumbnailGalleryRatingsMenu item={item} anchor={anchor} />
                   )
                 : undefined
             }

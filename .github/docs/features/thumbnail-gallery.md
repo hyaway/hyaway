@@ -132,8 +132,11 @@ top-level.
 
 The **Ratings** submenu lists service names without current-rating badges. Each
 service opens a third-level submenu with the same visual like/dislike, star,
-and counter controls as Review. The service list and metadata/service
-subscriptions mount only while Ratings is open; each service's controls and
+and counter controls as Review. The service list uses the shared cached services
+query only while Ratings is open. File ratings come from the gallery's supplied
+item metadata; gallery menus never request individual detail metadata. Open
+controls follow gallery metadata updates, and unknown ratings are explicitly
+unavailable rather than treated as an unrated file. Each service's controls and
 mutation subscription mount only while that service's submenu is open. Rating
 actions keep the menu open and use `useFileRatingActions` with the owning gallery
 metadata reader, so count adjustments read current cache values at activation and
