@@ -14,7 +14,7 @@ import {
 
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 import { useOptionalThumbnailItemActions } from "./thumbnail-item-actions-context";
-import { useThumbnailItemActions } from "./use-thumbnail-item-actions";
+import { ThumbnailMenuActionsProvider } from "./thumbnail-item-actions-provider";
 
 import type {
   ThumbnailItemActionData,
@@ -47,7 +47,12 @@ export function ThumbnailGalleryItemContextMenu(
       anchor={props.anchor}
       className="bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
     >
-      <ThumbnailGalleryItemContextMenuBody {...props} />
+      <ThumbnailMenuActionsProvider
+        item={props.item}
+        hideReviewActions={props.hideReviewActions}
+      >
+        <ThumbnailGalleryItemContextMenuBody {...props} />
+      </ThumbnailMenuActionsProvider>
     </ContextMenuContent>
   );
 }
@@ -56,17 +61,8 @@ function ThumbnailGalleryItemContextMenuBody(
   props: ThumbnailGalleryItemContextMenuProps,
 ) {
   const actions = useOptionalThumbnailItemActions();
-  return actions ? (
-    <ThumbnailContextMenuView {...props} actions={actions} />
-  ) : (
-    <StandaloneThumbnailContextMenu {...props} />
-  );
-}
-
-function StandaloneThumbnailContextMenu(
-  props: ThumbnailGalleryItemContextMenuProps,
-) {
-  const actions = useThumbnailItemActions(props.item, props.hideReviewActions);
+  if (!actions)
+    throw new Error("Thumbnail context menu requires its action runtime.");
   return <ThumbnailContextMenuView {...props} actions={actions} />;
 }
 
@@ -77,7 +73,7 @@ function ThumbnailContextMenuView({
   actions,
 }: ThumbnailGalleryItemContextMenuProps & { actions: ThumbnailItemActions }) {
   const [ratingsOpen, setRatingsOpen] = useState(false);
-  const { actionGroups, commands, queueRemaining, infoMode, reviewSource } =
+  const { actionGroups, getCommand, queueRemaining, infoMode, reviewSource } =
     actions;
   const menuActionGroups = actionGroups.filter(
     (group) => group.id !== "external",
@@ -98,7 +94,7 @@ function ThumbnailContextMenuView({
   const showClearViewtime = infoMode === "viewtime";
   const showClearViews = infoMode === "views";
   const newReviewItem = (
-    <ContextMenuItem onClick={commands.newReview.onClick}>
+    <ContextMenuItem onClick={getCommand("newReview").onClick}>
       <IconCards />
       New review from here
     </ContextMenuItem>
@@ -116,7 +112,7 @@ function ThumbnailContextMenuView({
             </ContextMenuSubTrigger>
             <ContextMenuSubContent>
               {newReviewItem}
-              <ContextMenuItem onClick={commands.addToReview.onClick}>
+              <ContextMenuItem onClick={getCommand("addToReview").onClick}>
                 <span aria-hidden className="inline-flex items-center">
                   <IconCards />
                   <span className="-ml-1.5 text-xl font-normal [-webkit-text-stroke:3px_var(--color-muted)]">
@@ -138,11 +134,11 @@ function ThumbnailContextMenuView({
       )}
       {showClearViewtime && (
         <ContextMenuItem
-          onClick={commands.clearViewtime.onClick}
+          onClick={getCommand("clearViewtime").onClick}
           variant="destructive"
-          disabled={commands.clearViewtime.disabled}
-          aria-description={commands.clearViewtime.disabledReason}
-          title={commands.clearViewtime.disabledReason}
+          disabled={getCommand("clearViewtime").disabled}
+          aria-description={getCommand("clearViewtime").disabledReason}
+          title={getCommand("clearViewtime").disabledReason}
         >
           <IconClockX />
           Clear API viewtime
@@ -150,11 +146,11 @@ function ThumbnailContextMenuView({
       )}
       {showClearViews && (
         <ContextMenuItem
-          onClick={commands.clearViews.onClick}
+          onClick={getCommand("clearViews").onClick}
           variant="destructive"
-          disabled={commands.clearViews.disabled}
-          aria-description={commands.clearViews.disabledReason}
-          title={commands.clearViews.disabledReason}
+          disabled={getCommand("clearViews").disabled}
+          aria-description={getCommand("clearViews").disabledReason}
+          title={getCommand("clearViews").disabledReason}
         >
           <IconClockX />
           Clear API views
@@ -232,7 +228,7 @@ function ThumbnailContextMenuView({
       {reviewSource && (
         <>
           <ContextMenuSeparator />
-          <ContextMenuItem onClick={commands.hideFromView.onClick}>
+          <ContextMenuItem onClick={getCommand("hideFromView").onClick}>
             <IconEyeOff />
             Hide from view
           </ContextMenuItem>

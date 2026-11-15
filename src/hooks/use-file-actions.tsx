@@ -105,7 +105,7 @@ const MANAGEMENT_PRESENTATION = {
   Pick<FileAction, "id" | "label" | "icon" | "variant">
 >;
 
-function useManagementActions(
+export function useBoundFileManagementActions(
   data: FileManagementTarget,
   reviewSource?: ReviewSource | Array<ReviewSource>,
 ): Record<FileManagementOperation, FileAction> {
@@ -169,7 +169,7 @@ function useManagementActions(
 
 // --- Page Actions ---
 
-function usePageActions({
+export function useFilePageActions({
   fileId,
   reviewSource,
 }: {
@@ -324,6 +324,18 @@ function useExternalActions(
 
 // --- Loading Placeholder Actions ---
 
+export function useFileOpeningActions(
+  data: ExternalActionData,
+  includeThumbnail = true,
+): [FileActionsGroup, FileActionsGroup] {
+  const navigation = useNavigationActions(data.file_id);
+  const external = useExternalActions(data, { includeThumbnail });
+  return [
+    { id: "navigation", actions: navigation },
+    { id: "external", actions: external },
+  ];
+}
+
 /**
  * Placeholder actions to show during loading states.
  * These maintain layout consistency while data is being fetched.
@@ -387,18 +399,17 @@ export function useFileActions(
   const isPermanentlyDeleted = data.is_deleted && !data.is_trashed;
 
   // Always call hooks (rules of hooks), but conditionally include results
-  const navigationActions = useNavigationActions(data.file_id);
-  const managementActions = useManagementActions(data, reviewSource);
-  const pageActions = usePageActions({
+  const openingGroups = useFileOpeningActions(data, includeThumbnail);
+  const managementActions = useBoundFileManagementActions(data, reviewSource);
+  const pageActions = useFilePageActions({
     fileId: data.file_id,
     reviewSource,
   });
-  const externalActions = useExternalActions(data, { includeThumbnail });
 
   const groups: Array<FileActionsGroup> = [];
 
   if (includeOpen) {
-    groups.push({ id: "navigation", actions: navigationActions });
+    groups.push(openingGroups[0]);
   }
 
   // Skip management and external actions for permanently deleted files
@@ -413,7 +424,7 @@ export function useFileActions(
     groups.push({ id: "pages", actions: pageActions });
 
     if (includeExternal) {
-      groups.push({ id: "external", actions: externalActions });
+      groups.push(openingGroups[1]);
     }
   }
 

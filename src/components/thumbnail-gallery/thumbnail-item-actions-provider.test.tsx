@@ -8,11 +8,21 @@ import { ThumbnailItemActionsProvider } from "./thumbnail-item-actions-provider"
 import { useOptionalThumbnailItemActions } from "./thumbnail-item-actions-context";
 
 const mocks = vi.hoisted(() => ({ bindings: vi.fn(), actions: vi.fn() }));
+vi.mock("./thumbnail-gallery-context", () => ({
+  useThumbnailGalleryItemContext: () => ({ reviewSource: undefined }),
+}));
+vi.mock("@/hooks/use-file-actions", () => ({
+  useBoundFileManagementActions: () => ({}),
+  useFileOpeningActions: () => [],
+  useFilePageActions: () => [],
+}));
 vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
   useThumbnailActionBindings: () => mocks.bindings(),
 }));
 vi.mock("./use-thumbnail-item-actions", () => ({
   useThumbnailItemActions: (...args: Array<unknown>) => mocks.actions(...args),
+  useThumbnailStatisticsActions: () => ({}),
+  useThumbnailReviewActions: () => ({}),
 }));
 afterEach(() => {
   cleanup();
@@ -43,7 +53,7 @@ test.each(["none", "open", "contextMenu", "ratings"])(
 
 function Consumer() {
   const actions = useOptionalThumbnailItemActions();
-  return <span>{actions?.commands.archive.label}</span>;
+  return <span>{actions?.getCommand("archive").label}</span>;
 }
 
 test.each([
@@ -67,7 +77,7 @@ test.each([
     { id: "button", trigger: "button", action: { type } },
   ]);
   mocks.actions.mockReturnValue({
-    commands: { archive: { label: "Archive" } },
+    getCommand: () => ({ label: "Archive" }),
   });
   render(
     <ThumbnailItemActionsProvider item={item} hideReviewActions>
@@ -76,5 +86,5 @@ test.each([
     </ThumbnailItemActionsProvider>,
   );
   expect(screen.getAllByText("Archive")).toHaveLength(2);
-  expect(mocks.actions).toHaveBeenCalledExactlyOnceWith(item, true);
+  expect(mocks.actions).toHaveBeenCalledExactlyOnceWith(item);
 });

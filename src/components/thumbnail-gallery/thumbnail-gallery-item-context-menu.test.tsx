@@ -16,7 +16,7 @@ import { IconArchive } from "@tabler/icons-react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type * as Router from "@tanstack/react-router";
-import type { FileActions, FileActionsGroup } from "@/hooks/use-file-actions";
+import type { FileAction, FileActionsGroup } from "@/hooks/use-file-actions";
 import type {
   FileManagementOperation,
   FileManagementTarget,
@@ -154,10 +154,10 @@ vi.mock("@/hooks/use-file-actions", async () => {
   const { useFileManagementActions } =
     await import("@/hooks/use-file-management-actions");
   return {
-    useFileActions: function useFileActions(
+    useBoundFileManagementActions: function useBoundFileManagementActions(
       item: FileManagementTarget,
-    ): FileActions {
-      const groups = mocks.fileActions();
+    ): Record<FileManagementOperation, FileAction> {
+      mocks.fileActions();
       const actions = useFileManagementActions();
       const pending = actions.isPending(item.file_id);
       const bind = (operation: FileManagementOperation) => ({
@@ -178,16 +178,13 @@ vi.mock("@/hooks/use-file-actions", async () => {
         trash: bind("trash"),
         untrash: bind("untrash"),
       };
-      return {
-        managementActions,
-        groups: groups ?? [
-          {
-            id: "management",
-            actions: [managementActions.archive],
-          },
-        ],
-      };
+      return managementActions;
     },
+    useFileOpeningActions: () =>
+      (mocks.fileActions() ?? []).filter(
+        (group) => group.id === "navigation" || group.id === "external",
+      ),
+    useFilePageActions: () => [],
   };
 });
 

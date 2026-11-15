@@ -4,14 +4,15 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { use } from "react";
 import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
 import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
 import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
+import { ThumbnailActionRuntimeContext } from "./thumbnail-item-actions-context";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { FileAction } from "@/hooks/use-file-actions";
 import type { ThumbnailCommandType } from "@/stores/thumbnail-interaction-settings-store";
 import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
-import { useFileActions } from "@/hooks/use-file-actions";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import {
@@ -68,16 +69,30 @@ function withAvailability(
   };
 }
 
-export function useThumbnailItemActions(
-  item: ThumbnailItemActionData,
-  hideReviewActions = false,
-) {
-  const navigate = useNavigate();
+function command(
+  type: ThumbnailCommandType,
+  onClick: () => void,
+  disabledReason?: string,
+): ThumbnailCommand {
+  const { label, icon } = THUMBNAIL_ACTION_DEFINITIONS[type];
+  return withAvailability(
+    {
+      id: type,
+      label,
+      icon,
+      onClick,
+      variant:
+        type === "clearViews" || type === "clearViewtime"
+          ? "destructive"
+          : undefined,
+    },
+    disabledReason,
+  );
+}
+
+export function useThumbnailStatisticsActions(item: ThumbnailItemActionData) {
   const queryClient = useQueryClient();
-  const { setQueue, addToQueue } = useReviewQueueActions();
-  const queueRemaining = useReviewQueueRemaining();
-  const { reviewFileIds, infoMode, reviewSource, readMetadata } =
-    useThumbnailGalleryItemContext();
+  const { readMetadata } = useThumbnailGalleryItemContext();
   const clearViewtime = useClearFileViewtimeMutation();
   const clearViews = useClearFileViewsMutation();
   const { hasPermission, isFetched } = usePermissions();
@@ -151,97 +166,42 @@ export function useThumbnailItemActions(
         throw new Error("Unhandled viewing statistic.");
     }
   };
-  const { groups, managementActions } = useFileActions(item, {
-    includeOpen: true,
-    includeExternal: true,
-    reviewSource,
-  });
-  const actionGroups = groups.map((group) => ({
-    ...group,
-    actions: group.actions.map((action) => withAvailability(action)),
-  }));
-  const fileActions = new Map(
-    actionGroups.flatMap((group) =>
-      group.actions.map((action) => [action.id, action] as const),
+  return {
+    clearViewtime: command(
+      "clearViewtime",
+      () => clearStatistics("viewtime"),
+      statisticsDisabledReason,
     ),
-  );
+    clearViews: command(
+      "clearViews",
+      () => clearStatistics("views"),
+      statisticsDisabledReason,
+    ),
+  };
+}
+
+export type ThumbnailStatisticsActions = ReturnType<
+  typeof useThumbnailStatisticsActions
+>;
+
+export function useThumbnailReviewActions(
+  item: ThumbnailItemActionData,
+  hideReviewActions = false,
+) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { setQueue, addToQueue } = useReviewQueueActions();
+  const queueRemaining = useReviewQueueRemaining();
+  const { reviewFileIds, reviewSource } = useThumbnailGalleryItemContext();
   const getFileIdsFromHere = () =>
     reviewFileIds
       ? getFileIdsFromFileId(reviewFileIds, item.file_id)
       : [item.file_id];
-  const unavailable = (
-    type: ThumbnailCommandType,
-    reason: string,
-  ): ThumbnailCommand => {
-    const { label, icon } = THUMBNAIL_ACTION_DEFINITIONS[type];
-    return {
-      id: type,
-      label,
-      icon,
-      disabled: true,
-      disabledReason: reason,
-      onClick: () => toast.warning(reason),
-    };
-  };
-  const fromFileAction = (
-    type: ThumbnailCommandType,
-    id: string,
-    reason: string,
-  ) => fileActions.get(id) ?? unavailable(type, reason);
-  const command = (
-    type: ThumbnailCommandType,
-    onClick: () => void,
-    disabledReason?: string,
-  ): ThumbnailCommand => {
-    const { label, icon } = THUMBNAIL_ACTION_DEFINITIONS[type];
-    return withAvailability(
-      {
-        id: type,
-        label,
-        icon,
-        onClick,
-        variant:
-          type === "clearViews" || type === "clearViewtime"
-            ? "destructive"
-            : undefined,
-      },
-      disabledReason,
-    );
-  };
   const reviewDisabledReason = hideReviewActions
     ? "Review actions are unavailable in this view."
     : undefined;
 
-  const commands: Record<ThumbnailCommandType, ThumbnailCommand> = {
-    openInNewTab: fromFileAction(
-      "openInNewTab",
-      "open-details-new-tab",
-      "Opening this file in a new tab is unavailable.",
-    ),
-    download: fromFileAction(
-      "download",
-      "download",
-      "This file is not available to download.",
-    ),
-    openOriginal: fromFileAction(
-      "openOriginal",
-      "open-new-tab",
-      "The original file is unavailable.",
-    ),
-    openThumbnail: fromFileAction(
-      "openThumbnail",
-      "view-thumbnail",
-      "The thumbnail is unavailable.",
-    ),
-    archive: withAvailability(managementActions.archive),
-    unarchive: withAvailability(managementActions.unarchive),
-    trash: withAvailability(managementActions.trash),
-    undelete: withAvailability(managementActions.untrash),
-    scratchpad: fromFileAction(
-      "scratchpad",
-      "add-to-scratchpad",
-      "This file cannot be sent to the scratchpad.",
-    ),
+  const commands = {
     newReview: command(
       "newReview",
       () => {
@@ -270,18 +230,132 @@ export function useThumbnailItemActions(
         ? undefined
         : "This view has no source gallery to hide files from.",
     ),
-    clearViewtime: command(
-      "clearViewtime",
-      () => clearStatistics("viewtime"),
-      statisticsDisabledReason,
-    ),
-    clearViews: command(
-      "clearViews",
-      () => clearStatistics("views"),
-      statisticsDisabledReason,
-    ),
   };
-  return { actionGroups, commands, queueRemaining, infoMode, reviewSource };
+  return { commands, queueRemaining };
+}
+
+export type ThumbnailReviewActions = ReturnType<
+  typeof useThumbnailReviewActions
+>;
+
+export function useThumbnailItemActions(item: ThumbnailItemActionData) {
+  const runtime = use(ThumbnailActionRuntimeContext);
+  const { infoMode, reviewSource } = useThumbnailGalleryItemContext();
+  const permanentlyDeleted = item.is_deleted && !item.is_trashed;
+  const actionGroups: Array<{ id: string; actions: Array<ThumbnailCommand> }> =
+    [];
+  const commands: Partial<Record<ThumbnailCommandType, ThumbnailCommand>> = {
+    ...runtime.statistics,
+    ...runtime.review?.commands,
+  };
+  if (runtime.opening) {
+    const opening = runtime.opening.map((group) => ({
+      ...group,
+      actions: group.actions.map((action) => withAvailability(action)),
+    }));
+    const navigation = opening.find((group) => group.id === "navigation");
+    if (navigation) actionGroups.push(navigation);
+    const fileActions = new Map(
+      opening.flatMap((group) =>
+        group.actions.map((action) => [action.id, action] as const),
+      ),
+    );
+    const bind = (type: ThumbnailCommandType, id: string, reason: string) =>
+      fileActions.get(id) ?? command(type, () => toast.warning(reason), reason);
+    commands.openInNewTab = bind(
+      "openInNewTab",
+      "open-details-new-tab",
+      "Opening this file in a new tab is unavailable.",
+    );
+    if (permanentlyDeleted) {
+      commands.download = command(
+        "download",
+        () => {},
+        "This file is not available to download.",
+      );
+      commands.openOriginal = command(
+        "openOriginal",
+        () => {},
+        "The original file is unavailable.",
+      );
+      commands.openThumbnail = command(
+        "openThumbnail",
+        () => {},
+        "The thumbnail is unavailable.",
+      );
+    } else {
+      commands.download = bind(
+        "download",
+        "download",
+        "This file is not available to download.",
+      );
+      commands.openOriginal = bind(
+        "openOriginal",
+        "open-new-tab",
+        "The original file is unavailable.",
+      );
+      commands.openThumbnail = bind(
+        "openThumbnail",
+        "view-thumbnail",
+        "The thumbnail is unavailable.",
+      );
+    }
+  }
+  if (runtime.management) {
+    const management = {
+      archive: withAvailability(runtime.management.archive),
+      unarchive: withAvailability(runtime.management.unarchive),
+      trash: withAvailability(runtime.management.trash),
+      undelete: withAvailability(runtime.management.untrash),
+    };
+    Object.assign(commands, management);
+    if (!permanentlyDeleted)
+      actionGroups.push({
+        id: "management",
+        actions: [
+          item.is_trashed ? management.undelete : management.trash,
+          item.is_inbox ? management.archive : management.unarchive,
+        ],
+      });
+  }
+  if (runtime.scratchpad) {
+    const actions = runtime.scratchpad.map((action) =>
+      withAvailability(action),
+    );
+    commands.scratchpad = permanentlyDeleted
+      ? command(
+          "scratchpad",
+          () => {},
+          "This file cannot be sent to the scratchpad.",
+        )
+      : (actions.find((action) => action.id === "add-to-scratchpad") ??
+        command(
+          "scratchpad",
+          () => {},
+          "This file cannot be sent to the scratchpad.",
+        ));
+    if (!permanentlyDeleted) actionGroups.push({ id: "pages", actions });
+  }
+  if (runtime.opening && !permanentlyDeleted) {
+    const external = runtime.opening.find((group) => group.id === "external");
+    if (external)
+      actionGroups.push({
+        ...external,
+        actions: external.actions.map((action) => withAvailability(action)),
+      });
+  }
+  return {
+    actionGroups,
+    getCommand: (type: ThumbnailCommandType): ThumbnailCommand => {
+      const resolved = commands[type];
+      if (!resolved)
+        throw new Error(`Thumbnail command runtime is not mounted: ${type}`);
+      return resolved;
+    },
+    queueRemaining: runtime.review?.queueRemaining ?? 0,
+    infoMode,
+    reviewSource,
+  };
 }
 
 export type ThumbnailItemActions = ReturnType<typeof useThumbnailItemActions>;

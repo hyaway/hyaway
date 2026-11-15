@@ -13,12 +13,16 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconPhoto } from "@tabler/icons-react";
 import { useThumbnailItemActions } from "./use-thumbnail-item-actions";
-import { ThumbnailItemActionsProvider } from "./thumbnail-item-actions-provider";
+import {
+  ThumbnailItemActionsProvider,
+  ThumbnailMenuActionsProvider,
+} from "./thumbnail-item-actions-provider";
 import { ThumbnailGalleryItemPrimaryAction } from "./thumbnail-gallery-item-frame";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import type * as Router from "@tanstack/react-router";
 import type * as Query from "@tanstack/react-query";
 import type { FileAction, FileActionsGroup } from "@/hooks/use-file-actions";
+import type { ThumbnailItemActionData } from "./use-thumbnail-item-actions";
 import type { FileManagementOperation } from "@/lib/file-management-operations";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import { CanvasType } from "@/integrations/hydrus-api/models";
@@ -75,10 +79,22 @@ vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("sonner", () => ({ toast: { warning: mocks.warning } }));
 vi.mock("@/hooks/use-file-actions", () => ({
-  useFileActions: (...args: Array<unknown>) => ({
-    groups: mocks.fileActions(...args),
-    managementActions: mocks.managementActions(),
-  }),
+  useBoundFileManagementActions: () => mocks.managementActions(),
+  useFileOpeningActions: (...args: Array<unknown>) =>
+    mocks
+      .fileActions(...args)
+      .filter(
+        (group: FileActionsGroup) =>
+          group.id === "navigation" || group.id === "external",
+      ),
+  useFilePageActions: () => [
+    {
+      id: "add-to-scratchpad",
+      label: "add-to-scratchpad",
+      icon: IconPhoto,
+      onClick: () => mocks.fileAction("add-to-scratchpad"),
+    },
+  ],
 }));
 vi.mock("./thumbnail-gallery-context", () => ({
   useThumbnailGalleryItemContext: () => ({
@@ -143,6 +159,22 @@ const item = {
   ],
 };
 const fileLink = { to: "/file/$fileId", params: { fileId: "42" } } as const;
+
+function renderActions(
+  data: ThumbnailItemActionData = item,
+  hideReviewActions = false,
+) {
+  return renderHook(() => useThumbnailItemActions(data), {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <ThumbnailMenuActionsProvider
+        item={data}
+        hideReviewActions={hideReviewActions}
+      >
+        {children}
+      </ThumbnailMenuActionsProvider>
+    ),
+  });
+}
 const ids = [
   "open-details-new-tab",
   "download",
@@ -211,15 +243,15 @@ test.each([
   ["undelete", "undelete"],
   ["scratchpad", "add-to-scratchpad"],
 ] as const)("reuses the existing handler for %s", (type, id) => {
-  const { result } = renderHook(() => useThumbnailItemActions(item));
-  result.current.commands[type].onClick();
+  const { result } = renderActions(item);
+  result.current.getCommand(type).onClick();
   expect(mocks.fileAction).toHaveBeenCalledExactlyOnceWith(id);
 });
 
 test("review commands preserve source and from-here ordering", () => {
-  const { result } = renderHook(() => useThumbnailItemActions(item));
-  result.current.commands.newReview.onClick();
-  result.current.commands.addToReview.onClick();
+  const { result } = renderActions(item);
+  result.current.getCommand("newReview").onClick();
+  result.current.getCommand("addToReview").onClick();
   expect(mocks.setQueue).toHaveBeenCalledWith([42, 99], {
     type: "remotePage",
     pageKey: "page",
@@ -232,10 +264,10 @@ test("review commands preserve source and from-here ordering", () => {
 });
 
 test("clearing a statistic preserves the other and hiding remains source-scoped", () => {
-  const { result } = renderHook(() => useThumbnailItemActions(item));
-  result.current.commands.clearViews.onClick();
-  result.current.commands.clearViewtime.onClick();
-  result.current.commands.hideFromView.onClick();
+  const { result } = renderActions(item);
+  result.current.getCommand("clearViews").onClick();
+  result.current.getCommand("clearViewtime").onClick();
+  result.current.getCommand("hideFromView").onClick();
   expect(mocks.clearViews).toHaveBeenCalledWith({
     fileId: 42,
     currentViewtime: 19,
@@ -255,15 +287,15 @@ test("unavailable actions are disabled and cannot bypass availability guards", (
   disableManagement("archive", "No permission to archive or trash files.");
   mocks.queueRemaining = 0;
   mocks.canEditTimes = false;
-  const { result } = renderHook(() => useThumbnailItemActions(item, true));
+  const { result } = renderActions(item, true);
   for (const type of [
     "archive",
     "addToReview",
     "newReview",
     "clearViews",
   ] as const) {
-    expect(result.current.commands[type].disabled).toBe(true);
-    result.current.commands[type].onClick();
+    expect(result.current.getCommand(type).disabled).toBe(true);
+    result.current.getCommand(type).onClick();
   }
   expect(mocks.fileAction).not.toHaveBeenCalled();
   expect(mocks.addToQueue).not.toHaveBeenCalled();
@@ -291,9 +323,13 @@ test("pending and permission-disabled file actions are disabled in both surfaces
       ],
     },
   ]);
-  const { result } = renderHook(() => useThumbnailItemActions(item));
-  expect(result.current.actionGroups[0].actions[0].disabled).toBe(true);
-  expect(result.current.commands.archive.disabled).toBe(true);
+  const { result } = renderActions(item);
+  expect(
+    result.current.actionGroups
+      .find((group) => group.id === "management")
+      ?.actions.find((action) => action.label === "archive")?.disabled,
+  ).toBe(true);
+  expect(result.current.getCommand("archive").disabled).toBe(true);
 });
 
 test("never clears unknown viewing statistics using fabricated preservation values", () => {
@@ -301,16 +337,14 @@ test("never clears unknown viewing statistics using fabricated preservation valu
     ...item,
     file_viewing_statistics: undefined,
   });
-  const { result } = renderHook(() =>
-    useThumbnailItemActions({
-      ...item,
-      file_viewing_statistics: undefined,
-    }),
-  );
-  expect(result.current.commands.clearViews.disabled).toBe(true);
-  expect(result.current.commands.clearViewtime.disabled).toBe(true);
-  result.current.commands.clearViews.onClick();
-  result.current.commands.clearViewtime.onClick();
+  const { result } = renderActions({
+    ...item,
+    file_viewing_statistics: undefined,
+  });
+  expect(result.current.getCommand("clearViews").disabled).toBe(true);
+  expect(result.current.getCommand("clearViewtime").disabled).toBe(true);
+  result.current.getCommand("clearViews").onClick();
+  result.current.getCommand("clearViewtime").onClick();
   expect(mocks.clearViews).not.toHaveBeenCalled();
   expect(mocks.clearViewtime).not.toHaveBeenCalled();
 });
@@ -318,12 +352,12 @@ test("never clears unknown viewing statistics using fabricated preservation valu
 test("source-less views cannot hide files and an empty queue cannot be appended to", () => {
   mocks.hasSource = false;
   mocks.queueRemaining = 0;
-  const { result } = renderHook(() => useThumbnailItemActions(item));
-  expect(result.current.commands.hideFromView.disabled).toBe(true);
-  expect(result.current.commands.addToReview.disabled).toBe(true);
-  expect(result.current.commands.newReview.disabled).toBe(false);
-  result.current.commands.hideFromView.onClick();
-  result.current.commands.addToReview.onClick();
+  const { result } = renderActions(item);
+  expect(result.current.getCommand("hideFromView").disabled).toBe(true);
+  expect(result.current.getCommand("addToReview").disabled).toBe(true);
+  expect(result.current.getCommand("newReview").disabled).toBe(false);
+  result.current.getCommand("hideFromView").onClick();
+  result.current.getCommand("addToReview").onClick();
   expect(mocks.hide).not.toHaveBeenCalled();
   expect(mocks.addToQueue).not.toHaveBeenCalled();
 });
@@ -449,12 +483,12 @@ test("context menu reuses the item's runtime instead of registering another set 
       </ContextMenu>
     </ThumbnailItemActionsProvider>,
   );
-  expect(mocks.fileActions).toHaveBeenCalledOnce();
+  expect(mocks.managementActions).toHaveBeenCalledOnce();
 });
 
 test("management commands use explicit operations without inspecting menu IDs or presence", () => {
   mocks.fileActions.mockReturnValue([]);
-  const { result } = renderHook(() => useThumbnailItemActions(item));
+  const { result } = renderActions(item);
   for (const [command, operation] of [
     ["archive", "archive"],
     ["unarchive", "unarchive"],
@@ -462,9 +496,9 @@ test("management commands use explicit operations without inspecting menu IDs or
     ["undelete", "untrash"],
   ] as const) {
     const bound = mocks.managementActions()[operation];
-    expect(result.current.commands[command].id).toBe(bound.id);
-    expect(result.current.commands[command].disabled).toBe(false);
-    result.current.commands[command].onClick();
+    expect(result.current.getCommand(command).id).toBe(bound.id);
+    expect(result.current.getCommand(command).disabled).toBe(false);
+    result.current.getCommand(command).onClick();
   }
   expect(mocks.fileAction.mock.calls).toEqual([
     ["archive"],

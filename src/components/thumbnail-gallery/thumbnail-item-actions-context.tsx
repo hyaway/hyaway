@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createContext, use } from "react";
-import type { ThumbnailItemActions } from "./use-thumbnail-item-actions";
+import type {
+  ThumbnailItemActions,
+  ThumbnailReviewActions,
+  ThumbnailStatisticsActions,
+} from "./use-thumbnail-item-actions";
+import type { FileAction, FileActionsGroup } from "@/hooks/use-file-actions";
+import type { FileManagementOperation } from "@/lib/file-management-operations";
 import type {
   ThumbnailAction,
   ThumbnailCommandAction,
@@ -10,6 +16,48 @@ import type {
 
 export const ThumbnailItemActionsContext =
   createContext<ThumbnailItemActions | null>(null);
+
+export interface ThumbnailActionRuntime {
+  management?: Record<FileManagementOperation, FileAction>;
+  opening?: Array<FileActionsGroup>;
+  scratchpad?: Array<FileAction>;
+  statistics?: ThumbnailStatisticsActions;
+  review?: ThumbnailReviewActions;
+}
+
+export const ThumbnailActionRuntimeContext =
+  createContext<ThumbnailActionRuntime>({});
+
+export type ThumbnailCommandFamily = keyof ThumbnailActionRuntime;
+
+export function getThumbnailCommandFamily(
+  action: ThumbnailCommandAction,
+): ThumbnailCommandFamily {
+  switch (action.type) {
+    case "archive":
+    case "unarchive":
+    case "trash":
+    case "undelete":
+      return "management";
+    case "openInNewTab":
+    case "download":
+    case "openOriginal":
+    case "openThumbnail":
+      return "opening";
+    case "scratchpad":
+      return "scratchpad";
+    case "clearViews":
+    case "clearViewtime":
+      return "statistics";
+    case "newReview":
+    case "addToReview":
+    case "hideFromView":
+      return "review";
+    default:
+      action.type satisfies never;
+      throw new Error("Unhandled thumbnail command family.");
+  }
+}
 
 export function isThumbnailCommand(
   action: ThumbnailAction,

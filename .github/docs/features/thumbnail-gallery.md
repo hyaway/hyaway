@@ -201,11 +201,20 @@ consume the resolved actions directly, including unavailable operations and
 their reasons, rather than reconstructing them from menu IDs or omitted items.
 All consumers retain the same management mutation hooks and per-file guards.
 
-`ThumbnailItemActionsProvider` mounts one command runtime per tile only when
-configured actions need it. The tile's context menu reuses that runtime rather
-than creating another set of query/mutation subscriptions. Basic navigation and
-menu-only configurations do not mount the command runtime. Configured review
-actions honor the same view restrictions as the context menu.
+`ThumbnailItemActionsProvider` mounts only the execution families required by
+configured commands: management, opening/download, scratchpad, viewing
+statistics, and Review/source actions. An Archive-only tile subscribes to
+management state without mounting statistic clears, scratchpad mutations, or
+opening URL hooks. Basic navigation and popup-only configurations mount none
+of these families.
+
+The context menu mounts `ThumbnailMenuActionsProvider` inside its popup portal.
+It adds missing families while reusing those already mounted by the tile;
+closing the popup releases only the menu-owned families. Pending state remains
+in the shared mutation cache. `useThumbnailItemActions` assembles presentation
+from the mounted families, with guarded `getCommand(type)` lookup instead of
+requiring an eagerly populated command record. Configured review actions honor
+the same view restrictions as the context menu.
 
 The action union separates unassigned, navigation, popup, and command types
 without changing the persisted `{ type }` shape. Command classification is
@@ -249,7 +258,7 @@ For navigation/menu-only bindings, `ThumbnailGalleryItemContextMenu` keeps
 action, mutation, and pending-state hooks inside its popup portal. Closed
 thumbnails mount none of these hooks; opening a menu subscribes its content
 until the portal unmounts after closing. Configured command bindings mount
-one tile runtime that the menu reuses.
+their required execution families, which the menu reuses.
 Outstanding management requests stay in the shared
 query-client mutation cache after a menu closes, so a reopened menu sees the
 same per-file busy state.

@@ -61,8 +61,10 @@ preconfigured rating/tag actions will be added separately.
 
 `thumbnail-action-definitions.ts` owns the shared picker labels/icons.
 `useThumbnailItemActions` shares the actual command handlers and availability
-between bindings and the context menu. A per-item provider is mounted only for
-configured commands that need it; popup-only settings keep rating controls lazy.
+between bindings and the context menu. A per-item provider mounts only the
+execution families needed by configured commands; an open menu adds missing
+families and reuses the tile's existing ones. Popup-only settings keep rating
+controls lazy.
 Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason. The gallery and interaction persistence
 versions do not change when adding action choices.
