@@ -14,7 +14,8 @@ import type { LinkOptions } from "@tanstack/react-router";
 import type {
   ThumbnailAction,
   ThumbnailActionBinding,
-  ThumbnailCommandType,
+  ThumbnailCommandAction,
+  ThumbnailPopupAction,
 } from "@/stores/thumbnail-interaction-settings-store";
 
 import {
@@ -94,9 +95,8 @@ export function ThumbnailGalleryItemPrimaryAction({
   const commands = useOptionalThumbnailItemActions();
   const primaryRef = useRef<HTMLElement | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<Element>();
-  const [popupKind, setPopupKind] = useState<"contextMenu" | "ratings">(
-    "contextMenu",
-  );
+  const [popupKind, setPopupKind] =
+    useState<ThumbnailPopupAction["type"]>("contextMenu");
   const [overflowOpen, setOverflowOpen] = useState(false);
   const { visibleButtons, overflowButtons, showOverflow } =
     getThumbnailActionLayout(buttons, width);
@@ -278,7 +278,14 @@ export function ThumbnailGalleryItemPrimaryAction({
   }
 
   if (!contextMenu && !ratingsMenu) return secondaryContent;
-  const popup = popupKind === "ratings" ? ratingsMenu : contextMenu;
+  const popupContent = {
+    contextMenu,
+    ratings: ratingsMenu,
+  } satisfies Record<
+    ThumbnailPopupAction["type"],
+    ((anchor: Element | undefined) => ReactNode) | undefined
+  >;
+  const popup = popupContent[popupKind];
 
   return (
     <ContextMenu
@@ -397,7 +404,14 @@ function ThumbnailOverflowAction({
       );
     case "contextMenu":
     case "ratings": {
-      const popup = action.type === "ratings" ? ratingsMenu : contextMenu;
+      const popupContent = {
+        contextMenu,
+        ratings: ratingsMenu,
+      } satisfies Record<
+        ThumbnailPopupAction["type"],
+        ((anchor: Element | undefined) => ReactNode) | undefined
+      >;
+      const popup = popupContent[action.type];
       if (!popup) throw new Error("Menu action requires menu content");
       return (
         <DropdownMenuSub open={open} onOpenChange={setOpen}>
@@ -427,7 +441,7 @@ function ThumbnailOverflowAction({
 }
 
 function getThumbnailCommand(
-  action: { type: ThumbnailCommandType },
+  action: ThumbnailCommandAction,
   commands: ThumbnailItemActions | null,
 ) {
   if (!commands)

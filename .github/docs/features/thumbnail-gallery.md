@@ -207,6 +207,11 @@ than creating another set of query/mutation subscriptions. Basic navigation and
 menu-only configurations do not mount the command runtime. Configured review
 actions honor the same view restrictions as the context menu.
 
+The action union separates unassigned, navigation, popup, and command types
+without changing the persisted `{ type }` shape. Command classification is
+exhaustive: new action types require an explicit classification. Popup renderers
+cover every popup type, and command lookup accepts only command actions.
+
 The Ratings action opens the existing service/control menus directly from
 primary, secondary, button, or overflow activation. Rating controls and their
 queries remain lazy. This action opens interactive controls rather than applying

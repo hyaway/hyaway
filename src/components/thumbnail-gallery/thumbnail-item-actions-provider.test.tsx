@@ -46,9 +46,25 @@ function Consumer() {
   return <span>{actions?.commands.archive.label}</span>;
 }
 
-test("provides one shared command runtime when any configured binding needs it", () => {
+test.each([
+  "openInNewTab",
+  "download",
+  "openOriginal",
+  "openThumbnail",
+  "archive",
+  "unarchive",
+  "trash",
+  "undelete",
+  "scratchpad",
+  "newReview",
+  "addToReview",
+  "hideFromView",
+  "clearViews",
+  "clearViewtime",
+])("provides one shared command runtime for the %s binding", (type) => {
   mocks.bindings.mockReturnValue([
-    { id: "button", trigger: "button", action: { type: "archive" } },
+    { id: "primary", trigger: "primary", action: { type: "ratings" } },
+    { id: "button", trigger: "button", action: { type } },
   ]);
   mocks.actions.mockReturnValue({
     commands: { archive: { label: "Archive" } },

@@ -23,12 +23,16 @@ export type ThumbnailCommandType =
   | "clearViews"
   | "clearViewtime";
 
+export type ThumbnailUnassignedAction = { type: "none" };
+export type ThumbnailNavigationAction = { type: "open" };
+export type ThumbnailPopupAction = { type: "contextMenu" | "ratings" };
+export type ThumbnailCommandAction = { type: ThumbnailCommandType };
+
 export type ThumbnailAction =
-  | { type: "none" }
-  | { type: "open" }
-  | { type: "contextMenu" }
-  | { type: "ratings" }
-  | { type: ThumbnailCommandType };
+  | ThumbnailUnassignedAction
+  | ThumbnailNavigationAction
+  | ThumbnailPopupAction
+  | ThumbnailCommandAction;
 
 export interface ThumbnailActionBinding {
   id: string;
