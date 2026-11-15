@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useNavigate } from "@tanstack/react-router";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { use } from "react";
@@ -21,10 +20,8 @@ import {
   useClearFileViewtimeMutation,
 } from "@/integrations/hydrus-api/queries/manage-files";
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
-import {
-  useReviewQueueActions,
-  useReviewQueueRemaining,
-} from "@/stores/review-queue-store";
+import { useReviewQueueRemaining } from "@/stores/review-queue-store";
+import { useReviewQueueNavigation } from "@/hooks/use-review-queue-navigation";
 
 export type ThumbnailItemActionData = Pick<
   FileMetadata,
@@ -188,9 +185,8 @@ export function useThumbnailReviewActions(
   item: ThumbnailItemActionData,
   hideReviewActions = false,
 ) {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { setQueue, addToQueue } = useReviewQueueActions();
+  const { startReview, addToReview } = useReviewQueueNavigation();
   const queueRemaining = useReviewQueueRemaining();
   const { reviewFileIds, reviewSource } = useThumbnailGalleryItemContext();
   const getFileIdsFromHere = () =>
@@ -205,16 +201,14 @@ export function useThumbnailReviewActions(
     newReview: command(
       "newReview",
       () => {
-        setQueue(getFileIdsFromHere(), reviewSource);
-        void navigate({ to: "/review" });
+        startReview(getFileIdsFromHere(), reviewSource);
       },
       reviewDisabledReason,
     ),
     addToReview: command(
       "addToReview",
       () => {
-        addToQueue(getFileIdsFromHere(), reviewSource);
-        void navigate({ to: "/review" });
+        addToReview(getFileIdsFromHere(), reviewSource);
       },
       reviewDisabledReason ??
         (queueRemaining === 0

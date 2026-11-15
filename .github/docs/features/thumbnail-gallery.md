@@ -106,6 +106,12 @@ is preserved.
 without adding review actions. It preserves pages whose footer intentionally
 did not previously expose review controls.
 
+Review target selection stays with the surface: the footer selects the whole
+ordered gallery, while a thumbnail selects its suffix with
+`getFileIdsFromFileId`. Both pass explicit file IDs and source context to
+`useReviewQueueNavigation`, which replaces or appends the queue before opening
+Review. Queue deduplication and source tracking remain in the existing store.
+
 ### `ThumbnailGalleryItem`
 
 Individual item component (memoized). Renders thumbnail, blurhash placeholder, status badges, and handles hover/focus states.

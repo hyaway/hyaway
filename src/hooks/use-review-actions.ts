@@ -2,15 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createElement } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { IconCards } from "@tabler/icons-react";
 import type { ComponentType, SVGProps } from "react";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import { useThumbnailGalleryContext } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
-import {
-  useReviewQueueActions,
-  useReviewQueueRemaining,
-} from "@/stores/review-queue-store";
+import { useReviewQueueRemaining } from "@/stores/review-queue-store";
+import { useReviewQueueNavigation } from "@/hooks/use-review-queue-navigation";
 
 /** Cards icon with a plus badge overlapping the front card */
 const IconCardsPlus: ComponentType<SVGProps<SVGSVGElement>> = (props) =>
@@ -43,22 +40,17 @@ export function useReviewActions(): Array<FloatingFooterAction> {
   const { state, meta } = useThumbnailGalleryContext();
   const reviewFileIds = state.view.reviewFileIds;
   const reviewSource = meta.reviewSource;
-  const navigate = useNavigate();
-  const { setQueue, addToQueue } = useReviewQueueActions();
+  const { startReview, addToReview } = useReviewQueueNavigation();
   const queueRemaining = useReviewQueueRemaining();
 
   const hasFiles = reviewFileIds.length > 0;
 
   const handleReview = () => {
-    if (!hasFiles) return;
-    setQueue(reviewFileIds, reviewSource);
-    navigate({ to: "/review" });
+    startReview(reviewFileIds, reviewSource);
   };
 
   const handleAddToQueue = () => {
-    if (!hasFiles) return;
-    addToQueue(reviewFileIds, reviewSource);
-    navigate({ to: "/review" });
+    addToReview(reviewFileIds, reviewSource);
   };
 
   if (!hasFiles) {
