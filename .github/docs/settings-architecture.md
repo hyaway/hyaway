@@ -64,7 +64,7 @@ actions**. The latter uses the existing context menu with only the configured
 quick-action items, even when thumbnail controls are hidden; neither popup
 choice can itself be added as a quick action.
 For secondary, No action is labeled **Browser context menu** and leaves
-native right-click behavior unchanged. The interactive Ratings panel and
+native right-click behavior unchanged. The all-services Ratings panel and
 viewing-statistics clearing remain menu-only. The context menu orders quick
 actions, Review, page-specific utilities (API views/viewtime clearing), then
 standard actions. Scratchpad and Hide from view remain together at the bottom,
@@ -88,6 +88,10 @@ Single-operation editors reuse Review's service/value controls and storage-tag
 autocomplete/cleaning without Review bindings, bundles, or history semantics.
 Click bindings and optional quick actions share these editors. Selecting a
 rating service does not implicitly select Clear.
+**Pick rating** instead saves only a `serviceKey`, reusing the
+same service selector without value controls. It is available for quick actions
+and click bindings, and opens that service's rating controls without changing
+the current rating. The original **Quick rate** keeps its preset-value behavior.
 Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason.
 

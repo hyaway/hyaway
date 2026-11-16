@@ -8,8 +8,9 @@ import {
   IconFileText,
   IconGhost2,
   IconHeart,
+  IconHeartBolt,
   IconPhoto,
-  IconTag,
+  IconTagBolt,
   IconTrash,
 } from "@tabler/icons-react";
 import type { Icon } from "@tabler/icons-react";
@@ -19,6 +20,10 @@ import type { TagOperationDraft } from "@/lib/file-tag-operations";
 export type QuickRatingAction = {
   type: "rating";
   operation?: RatingOperationDraft;
+};
+export type QuickRatingMenuAction = {
+  type: "ratingMenu";
+  serviceKey?: string;
 };
 export type QuickTagAction = { type: "tag"; operation?: TagOperationDraft };
 export type QuickAction =
@@ -35,6 +40,7 @@ export type QuickAction =
         | "hideFromView";
     }
   | QuickRatingAction
+  | QuickRatingMenuAction
   | QuickTagAction;
 
 export interface QuickActionButton {
@@ -44,8 +50,9 @@ export interface QuickActionButton {
 
 export const QUICK_ACTION_DEFINITIONS = {
   open: { label: "Open file", icon: IconPhoto },
-  rating: { label: "Quick rate", icon: IconHeart },
-  tag: { label: "Quick tag", icon: IconTag },
+  rating: { label: "Quick rate", icon: IconHeartBolt },
+  ratingMenu: { label: "Pick rating", icon: IconHeart },
+  tag: { label: "Quick tag", icon: IconTagBolt },
   openInNewTab: { label: "Open in new tab", icon: IconFileText },
   download: { label: "Download", icon: IconFileDownload },
   openOriginal: { label: "Open original file", icon: IconPhoto },

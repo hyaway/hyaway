@@ -160,7 +160,13 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function GalleryRatingsContent() {
+function GalleryRatingsContent({
+  serviceKey,
+  direct,
+}: {
+  serviceKey?: string;
+  direct?: boolean;
+}) {
   const { data } = useQuery({
     queryKey: ["owning-gallery"],
     queryFn: (): Promise<ThumbnailItemActionData> => {
@@ -169,10 +175,16 @@ function GalleryRatingsContent() {
     enabled: false,
   });
   if (!data) throw new Error("Missing gallery fixture.");
-  return <ThumbnailGalleryRatingsMenuContent item={data} />;
+  return (
+    <ThumbnailGalleryRatingsMenuContent
+      item={data}
+      serviceKey={serviceKey}
+      direct={direct}
+    />
+  );
 }
 
-function renderContent(pending = false) {
+function renderContent(pending = false, serviceKey?: string, direct = false) {
   const client = new QueryClient();
   client.setQueryData(["owning-gallery"], mocks.galleryItem());
   if (pending) {
@@ -195,9 +207,12 @@ function renderContent(pending = false) {
   render(
     <QueryClientProvider client={client}>
       <ThumbnailActionsProvider surface="gallery">
-        <ContextMenu defaultOpen>
+        <ContextMenu
+          defaultOpen
+          orientation={direct ? "horizontal" : "vertical"}
+        >
           <ContextMenuContent>
-            <GalleryRatingsContent />
+            <GalleryRatingsContent serviceKey={serviceKey} direct={direct} />
           </ContextMenuContent>
         </ContextMenu>
       </ThumbnailActionsProvider>
@@ -210,6 +225,58 @@ async function openService(name: string) {
   fireEvent.click(screen.getByRole("menuitem", { name: new RegExp(name) }));
   return within(await screen.findByRole("group", { name: new RegExp(name) }));
 }
+
+test("opens only the configured service controls without changing its rating", async () => {
+  renderContent(false, "likes", true);
+  const like = await screen.findByRole("menuitem", { name: "Like" });
+  expect(screen.queryByRole("menuitem", { name: "Quality" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Favourites" })).toBeNull();
+  expect(mocks.mutate).not.toHaveBeenCalled();
+  act(() => like.focus());
+  fireEvent.keyDown(like, { key: "ArrowRight" });
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("menuitem", { name: "Remove dislike" }),
+    ),
+  );
+  expect(mocks.mutate).not.toHaveBeenCalled();
+  fireEvent.click(like);
+  expect(mocks.mutate).toHaveBeenCalledExactlyOnceWith({
+    file_id: 42,
+    rating_service_key: "likes",
+    rating: true,
+  });
+});
+
+test.each([
+  ["", "Choose a rating service in settings"],
+  ["missing", "The selected rating service is unavailable"],
+])(
+  "explains an unusable selected rating service (%s)",
+  (serviceKey, message) => {
+    renderContent(false, serviceKey, true);
+    expect(
+      screen
+        .getByRole("menuitem", { name: message })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
+    expect(screen.queryByRole("menuitem", { name: "Like" })).toBeNull();
+    expect(mocks.mutate).not.toHaveBeenCalled();
+  },
+);
+
+test("does not offer controls for a selected service made read-only", () => {
+  mocks.readOnly.add("likes");
+  renderContent(false, "likes", true);
+  expect(
+    screen
+      .getByRole("menuitem", {
+        name: "The selected rating service is read-only",
+      })
+      .getAttribute("aria-disabled"),
+  ).toBe("true");
+  expect(mocks.mutate).not.toHaveBeenCalled();
+});
 
 test("shows current ratings and edits or clears them without closing the menu", async () => {
   renderContent();

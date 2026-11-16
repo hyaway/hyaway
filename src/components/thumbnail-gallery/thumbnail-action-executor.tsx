@@ -203,7 +203,9 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
     isPendingNow: isRatingPending,
   } = useFileRatingActions(
     readMetadata,
-    configured.some((action) => action.type === "rating"),
+    configured.some(
+      (action) => action.type === "rating" || action.type === "ratingMenu",
+    ),
   );
   const {
     updateTag,

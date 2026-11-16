@@ -47,8 +47,12 @@ const menuButton = (
 
 export function ThumbnailGalleryRatingsMenuContent({
   item,
+  serviceKey,
+  direct = false,
 }: {
   item: ThumbnailItemActionData;
+  serviceKey?: string;
+  direct?: boolean;
 }) {
   const services = useEditableRatingServices();
   const ratings = item.ratings;
@@ -92,19 +96,61 @@ export function ThumbnailGalleryRatingsMenuContent({
     );
   }
 
+  if (serviceKey !== undefined) {
+    if (!serviceKey) {
+      return (
+        <ContextMenuItem disabled>
+          Choose a rating service in settings
+        </ContextMenuItem>
+      );
+    }
+    if (services.readOnlyServiceKeys.has(serviceKey)) {
+      return (
+        <ContextMenuItem disabled>
+          The selected rating service is read-only
+        </ContextMenuItem>
+      );
+    }
+    const service = services.ratingServices.find(
+      ([key]) => key === serviceKey,
+    )?.[1];
+    if (!service) {
+      return (
+        <ContextMenuItem disabled>
+          The selected rating service is unavailable
+        </ContextMenuItem>
+      );
+    }
+    const props = {
+      item,
+      serviceKey,
+      service,
+      value: ratings[serviceKey] ?? null,
+    };
+    return direct ? (
+      <ContextMenuGroup aria-label={service.name}>
+        <div className="p-2">
+          <RatingMenuControls {...props} />
+        </div>
+      </ContextMenuGroup>
+    ) : (
+      <RatingServiceSubmenu {...props} />
+    );
+  }
+
   if (services.ratingServices.length === 0) {
     return (
       <ContextMenuItem disabled>No editable rating services</ContextMenuItem>
     );
   }
 
-  return services.ratingServices.map(([serviceKey, service]) => (
+  return services.ratingServices.map(([key, service]) => (
     <RatingServiceSubmenu
-      key={serviceKey}
+      key={key}
       item={item}
-      serviceKey={serviceKey}
+      serviceKey={key}
       service={service}
-      value={ratings[serviceKey] ?? null}
+      value={ratings[key] ?? null}
     />
   ));
 }

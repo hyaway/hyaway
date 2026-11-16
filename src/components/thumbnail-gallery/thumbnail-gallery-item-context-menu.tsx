@@ -20,6 +20,7 @@ import type {
 import type { QuickAction } from "@/lib/quick-actions";
 import type { LinkOptions } from "@tanstack/react-router";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { cn } from "@/lib/utils";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -36,6 +37,7 @@ interface ThumbnailGalleryItemContextMenuProps {
   fileLink?: LinkOptions;
   showOpenFile?: boolean;
   quickActionsOnly?: boolean;
+  ratingServiceKey?: string;
 }
 
 export function ThumbnailGalleryItemContextMenu({
@@ -45,14 +47,23 @@ export function ThumbnailGalleryItemContextMenu({
   fileLink,
   showOpenFile,
   quickActionsOnly,
+  ratingServiceKey,
 }: ThumbnailGalleryItemContextMenuProps) {
   return (
     <ContextMenuContent
       anchor={anchor}
-      className="bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
+      side="top"
+      align="end"
+      alignOffset={0}
+      sideOffset={4}
+      className={cn(
+        "bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm",
+        ratingServiceKey !== undefined && "w-max min-w-0",
+      )}
       onKeyDown={(event) => {
         if (
           event.key === "ArrowLeft" &&
+          ratingServiceKey === undefined &&
           event.target instanceof Node &&
           event.currentTarget.contains(event.target)
         ) {
@@ -61,13 +72,21 @@ export function ThumbnailGalleryItemContextMenu({
         }
       }}
     >
-      <ThumbnailContextMenuBody
-        item={item}
-        hideReviewActions={hideReviewActions}
-        fileLink={fileLink}
-        showOpenFile={showOpenFile}
-        quickActionsOnly={quickActionsOnly}
-      />
+      {ratingServiceKey !== undefined ? (
+        <ThumbnailGalleryRatingsMenuContent
+          item={item}
+          serviceKey={ratingServiceKey}
+          direct
+        />
+      ) : (
+        <ThumbnailContextMenuBody
+          item={item}
+          hideReviewActions={hideReviewActions}
+          fileLink={fileLink}
+          showOpenFile={showOpenFile}
+          quickActionsOnly={quickActionsOnly}
+        />
+      )}
     </ContextMenuContent>
   );
 }
@@ -92,11 +111,21 @@ function QuickActionItem({
   action,
   getCommand,
   fileLink,
+  item,
 }: {
   action: QuickAction;
   getCommand: ThumbnailItemActions["getCommand"];
   fileLink?: LinkOptions;
+  item: ThumbnailItemActionData;
 }) {
+  if (action.type === "ratingMenu") {
+    return (
+      <ThumbnailGalleryRatingsMenuContent
+        item={item}
+        serviceKey={action.serviceKey ?? ""}
+      />
+    );
+  }
   if (action.type === "open") {
     if (!fileLink) return null;
     return (
@@ -133,6 +162,7 @@ function ThumbnailContextMenuBody({
         action={action}
         getCommand={getCommand}
         fileLink={fileLink}
+        item={item}
       />
     ));
 

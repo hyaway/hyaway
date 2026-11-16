@@ -6,6 +6,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type {
   QuickAction,
   QuickRatingAction,
+  QuickRatingMenuAction,
   QuickTagAction,
 } from "@/lib/quick-actions";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
@@ -27,7 +28,7 @@ export type ThumbnailCommandType =
 
 export type ThumbnailUnassignedAction = { type: "none" };
 export type ThumbnailPopupAction =
-  { type: "contextMenu" } | { type: "quickActions" };
+  { type: "contextMenu" } | { type: "quickActions" } | QuickRatingMenuAction;
 export type ThumbnailCommandAction =
   { type: ThumbnailSimpleCommandType } | QuickRatingAction | QuickTagAction;
 

@@ -33,7 +33,7 @@ const DEFINITIONS = {
 
 const GROUPS = [
   { label: "General", actions: ["none", "contextMenu", "quickActions"] },
-  { label: "Ratings & tags", actions: ["rating", "tag"] },
+  { label: "Ratings & tags", actions: ["rating", "ratingMenu", "tag"] },
   {
     label: "File management",
     actions: ["archive", "trash", "scratchpad", "hideFromView"],

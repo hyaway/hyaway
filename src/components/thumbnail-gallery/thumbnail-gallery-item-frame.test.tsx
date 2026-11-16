@@ -280,7 +280,7 @@ test("opens the menu from the primary button even when right-click menus are dis
   expect(
     await screen.findByRole("menuitem", { name: "File action" }),
   ).toBeTruthy();
-  expect(renderMenu).toHaveBeenLastCalledWith(primary, false);
+  expect(renderMenu).toHaveBeenLastCalledWith(primary, false, undefined);
 });
 
 test("places custom action buttons outside the real link", () => {
@@ -303,7 +303,7 @@ test("places custom action buttons outside the real link", () => {
   expect(action.className).toContain("focus-visible:inset-ring-3");
   expect(action.className).toContain("focus-visible:inset-ring-black");
   expect(action.className).toContain("dark:focus-visible:inset-ring-white");
-  expect(renderMenu).toHaveBeenCalledWith(undefined, false);
+  expect(renderMenu).toHaveBeenCalledWith(undefined, false, undefined);
 });
 
 test("keeps destructive action color without a separate resting background", () => {

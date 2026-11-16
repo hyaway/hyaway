@@ -57,9 +57,11 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
               <IconX />
             </Button>
             {(button.action.type === "rating" ||
+              button.action.type === "ratingMenu" ||
               button.action.type === "tag") && (
               <div className="col-start-1 min-w-0">
-                {button.action.type === "rating" ? (
+                {button.action.type === "rating" ||
+                button.action.type === "ratingMenu" ? (
                   <FileRatingActionEditor
                     action={button.action}
                     onChange={(action) => setButtonAction(button.id, action)}

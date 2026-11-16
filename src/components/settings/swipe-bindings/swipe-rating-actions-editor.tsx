@@ -397,14 +397,14 @@ function getRatingActionLabel(
 
 interface RatingActionEditorProps {
   selectedServiceKey: string;
-  ratingAction: LooseRatingSwipeAction | undefined;
+  ratingAction?: LooseRatingSwipeAction;
   ratingServices: Array<[string, RatingServiceInfo]>;
   readOnlyServiceKeys: Set<string>;
   usedServiceKeys: Set<string>;
   disabled?: boolean;
   validationMessage?: string;
   onServiceChange: (serviceKey: string) => void;
-  onRatingActionChange: (action: LooseRatingSwipeAction | undefined) => void;
+  onRatingActionChange?: (action: LooseRatingSwipeAction | undefined) => void;
   onRemove?: () => void;
 }
 
@@ -526,7 +526,7 @@ export function RatingActionEditor({
         )}
       </div>
 
-      {selectedService && (
+      {selectedService && onRatingActionChange && (
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="text-muted-foreground shrink-0 text-xs">

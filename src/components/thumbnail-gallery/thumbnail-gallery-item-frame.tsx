@@ -16,7 +16,10 @@ import type {
   ThumbnailAction,
   ThumbnailCommandAction,
 } from "@/stores/thumbnail-interaction-settings-store";
-import type { QuickActionButton } from "@/lib/quick-actions";
+import type {
+  QuickActionButton,
+  QuickRatingMenuAction,
+} from "@/lib/quick-actions";
 
 import {
   ContextMenu,
@@ -120,7 +123,9 @@ interface ThumbnailGalleryItemPrimaryActionProps {
   contextMenu?: (
     anchor: Element | undefined,
     quickActionsOnly: boolean,
+    ratingServiceKey?: string,
   ) => ReactNode;
+  ratingMenu?: (action: QuickRatingMenuAction) => ReactNode;
   primaryAction?: ThumbnailAction;
   commands?: ThumbnailItemActions;
   buttons?: Array<QuickActionButton>;
@@ -141,6 +146,7 @@ export function ThumbnailGalleryItemPrimaryAction({
   onFocus,
   className,
   contextMenu,
+  ratingMenu,
   primaryAction = DEFAULT_PRIMARY_ACTION,
   commands,
   buttons = EMPTY_BUTTONS,
@@ -155,6 +161,7 @@ export function ThumbnailGalleryItemPrimaryAction({
   const [menu, setMenu] = useState<{
     anchor?: Element;
     quickActions: boolean;
+    ratingServiceKey?: string;
   }>({ quickActions: false });
   const [overflowOpen, setOverflowOpen] = useState(false);
   const isStrip = displayMode === "footer-strip-combined";
@@ -210,6 +217,7 @@ export function ThumbnailGalleryItemPrimaryAction({
       break;
     case "contextMenu":
     case "quickActions":
+    case "ratingMenu":
       primary = (
         <ContextMenuButtonTrigger
           {...primaryProps}
@@ -301,6 +309,7 @@ export function ThumbnailGalleryItemPrimaryAction({
                       action={action}
                       commands={commands}
                       fileLink={fileLink}
+                      ratingMenu={ratingMenu}
                     />
                   ))}
                 </DropdownMenuContent>
@@ -331,6 +340,7 @@ export function ThumbnailGalleryItemPrimaryAction({
       break;
     case "contextMenu":
     case "quickActions":
+    case "ratingMenu":
       if (contextMenu)
         secondaryContent = <ContextMenuTrigger>{content}</ContextMenuTrigger>;
       break;
@@ -355,22 +365,33 @@ export function ThumbnailGalleryItemPrimaryAction({
 
   return (
     <ContextMenu
+      orientation={
+        menu.ratingServiceKey !== undefined ? "horizontal" : "vertical"
+      }
       onOpenChange={(open, details) => {
         if (open) {
           const action =
             details.trigger === primaryRef.current
               ? primaryAction
               : secondaryAction;
+          const ratingTrigger = details.trigger?.hasAttribute(
+            "data-rating-service-key",
+          );
           setMenu({
             anchor: details.trigger,
             quickActions: action.type === "quickActions",
+            ratingServiceKey: ratingTrigger
+              ? (details.trigger?.getAttribute("data-rating-service-key") ?? "")
+              : action.type === "ratingMenu"
+                ? (action.serviceKey ?? "")
+                : undefined,
           });
         }
         onMenuOpenChange?.(open);
       }}
     >
       {secondaryContent}
-      {contextMenu(menu.anchor, menu.quickActions)}
+      {contextMenu(menu.anchor, menu.quickActions, menu.ratingServiceKey)}
     </ContextMenu>
   );
 }
@@ -404,6 +425,15 @@ function ThumbnailActionButton({
   } satisfies ComponentProps<typeof Button>;
 
   switch (action.type) {
+    case "ratingMenu":
+      return (
+        <ContextMenuButtonTrigger
+          render={<Button {...buttonProps} />}
+          data-rating-service-key={action.serviceKey ?? ""}
+        >
+          <ActionIcon className="size-5" />
+        </ContextMenuButtonTrigger>
+      );
     case "open":
       return (
         <Button
@@ -443,14 +473,20 @@ function ThumbnailOverflowAction({
   action,
   commands,
   fileLink,
+  ratingMenu,
 }: {
   action: QuickActionButton["action"];
   commands?: ThumbnailItemActions;
   fileLink: LinkOptions;
+  ratingMenu?: (action: QuickRatingMenuAction) => ReactNode;
 }) {
   const { icon: ActionIcon, label } = THUMBNAIL_ACTION_DEFINITIONS[action.type];
 
   switch (action.type) {
+    case "ratingMenu":
+      if (!ratingMenu)
+        throw new Error("Rating menus require a rating menu renderer.");
+      return ratingMenu(action);
     case "open":
       return (
         <DropdownMenuItem

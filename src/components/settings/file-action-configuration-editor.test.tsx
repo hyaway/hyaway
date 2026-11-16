@@ -15,7 +15,11 @@ import {
   FileRatingActionEditor,
   FileTagActionEditor,
 } from "./file-action-configuration-editor";
-import type { QuickRatingAction, QuickTagAction } from "@/lib/quick-actions";
+import type {
+  QuickRatingAction,
+  QuickRatingMenuAction,
+  QuickTagAction,
+} from "@/lib/quick-actions";
 import type * as ServicesQueries from "@/integrations/hydrus-api/queries/services";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 
@@ -121,7 +125,7 @@ afterEach(() => {
 function RatingHarness({
   initial = { type: "rating" },
 }: {
-  initial?: QuickRatingAction;
+  initial?: QuickRatingAction | QuickRatingMenuAction;
 }) {
   const [action, setAction] = useState(initial);
   return (
@@ -165,6 +169,27 @@ test("selects a rating service without implicitly creating Clear, then configure
     operation: { type: "set", serviceKey: "likes", value: true },
   });
 });
+
+test.each([
+  ["likes", "Favourites"],
+  ["stars", "Quality"],
+  ["counter", "Count"],
+])(
+  "configures %s for choosing a rating later without a preset value",
+  async (serviceKey, name) => {
+    render(<RatingHarness initial={{ type: "ratingMenu" }} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Select rating service..." }),
+    );
+    fireEvent.click(await screen.findByRole("menuitemradio", { name }));
+    expect(saved()).toEqual({ type: "ratingMenu", serviceKey });
+    expect(screen.queryByText("Set to:")).toBeNull();
+    expect(screen.queryByText("Change by:")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Like" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Decrement" })).toBeNull();
+  },
+);
 
 test("numerical values and explicit Clear preserve zero and null", () => {
   render(

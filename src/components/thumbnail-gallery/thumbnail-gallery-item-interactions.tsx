@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
+import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 import {
   ThumbnailGalleryItemFrame,
   ThumbnailGalleryItemPrimaryAction,
@@ -113,7 +114,10 @@ function ThumbnailItemInteractions({
     ...buttons.map(({ action }) => action),
   ];
   const hasContextMenu = actions.some(
-    (action) => action.type === "contextMenu" || action.type === "quickActions",
+    (action) =>
+      action.type === "contextMenu" ||
+      action.type === "quickActions" ||
+      action.type === "ratingMenu",
   );
   const setMenuState = (open: boolean) => {
     setMenuOpen(open);
@@ -133,6 +137,12 @@ function ThumbnailItemInteractions({
         className={className}
         primaryAction={primaryAction}
         commands={commands}
+        ratingMenu={(action) => (
+          <ThumbnailGalleryRatingsMenuContent
+            item={item}
+            serviceKey={action.serviceKey ?? ""}
+          />
+        )}
         buttons={displayedButtons}
         displayMode={displayMode}
         buttonsClassName={
@@ -145,7 +155,7 @@ function ThumbnailItemInteractions({
         secondaryAction={secondaryAction}
         contextMenu={
           hasContextMenu
-            ? (anchor, quickActionsOnly) => (
+            ? (anchor, quickActionsOnly, ratingServiceKey) => (
                 <ThumbnailGalleryItemContextMenu
                   item={item}
                   hideReviewActions={hideReviewActions}
@@ -153,6 +163,7 @@ function ThumbnailItemInteractions({
                   fileLink={fileLink}
                   showOpenFile={primaryAction.type !== "open"}
                   quickActionsOnly={quickActionsOnly}
+                  ratingServiceKey={ratingServiceKey}
                 />
               )
             : undefined

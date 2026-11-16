@@ -10,7 +10,11 @@ import { TagActionEditor } from "./swipe-bindings/swipe-tag-actions-editor";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import type { LooseRatingSwipeAction } from "@/stores/review-settings-store";
 import type { RatingOperationDraft } from "@/lib/file-rating-operations";
-import type { QuickRatingAction, QuickTagAction } from "@/lib/quick-actions";
+import type {
+  QuickRatingAction,
+  QuickRatingMenuAction,
+  QuickTagAction,
+} from "@/lib/quick-actions";
 import {
   Permission,
   isLikeRatingService,
@@ -82,16 +86,22 @@ export function FileRatingActionEditor({
   action,
   onChange,
 }: {
-  action: QuickRatingAction;
-  onChange: (action: QuickRatingAction) => void;
+  action: QuickRatingAction | QuickRatingMenuAction;
+  onChange: (action: QuickRatingAction | QuickRatingMenuAction) => void;
 }) {
   const services = useRatingServices();
   const readOnly = useReadOnlyRatingServiceKeys();
   const { hasPermission, isFetched } = usePermissions();
   const canEdit = isFetched && hasPermission(Permission.EDIT_FILE_RATINGS);
-  const selectedKey = action.operation?.serviceKey ?? "";
+  const selectedKey =
+    (action.type === "ratingMenu"
+      ? action.serviceKey
+      : action.operation?.serviceKey) ?? "";
   const service = services.ratingServicesByKey.get(selectedKey);
-  const operation = getConfiguredRatingOperation(action.operation);
+  const operation =
+    action.type === "rating"
+      ? getConfiguredRatingOperation(action.operation)
+      : undefined;
   const validationMessage = services.isError
     ? "Could not load rating services."
     : !canEdit
@@ -100,41 +110,59 @@ export function FileRatingActionEditor({
         ? "The selected rating service is unavailable."
         : readOnly.has(selectedKey)
           ? "The selected rating service is read-only."
-          : "error" in operation
-            ? operation.error
-            : operation.type === "set" &&
-                service &&
-                !isValidRatingValue(service, operation.value)
-              ? "The requested rating is not valid for this service."
+          : operation
+            ? "error" in operation
+              ? operation.error
+              : operation.type === "set" &&
+                  service &&
+                  !isValidRatingValue(service, operation.value)
+                ? "The requested rating is not valid for this service."
+                : undefined
+            : !selectedKey
+              ? "Choose a rating service."
               : undefined;
   return (
     <RatingActionEditor
       selectedServiceKey={selectedKey}
-      ratingAction={toRatingDraft(action.operation, service)}
+      ratingAction={
+        action.type === "rating"
+          ? toRatingDraft(action.operation, service)
+          : undefined
+      }
       ratingServices={services.ratingServices}
       readOnlyServiceKeys={readOnly}
       usedServiceKeys={NO_USED_SERVICES}
       disabled={!canEdit}
       validationMessage={validationMessage}
       onServiceChange={(serviceKey) =>
-        onChange({
-          type: "rating",
-          operation: fromRatingDraft(
-            getEmptyRatingAction(serviceKey, services.ratingServices),
-          ),
-        })
+        onChange(
+          action.type === "ratingMenu"
+            ? { type: "ratingMenu", serviceKey: serviceKey || undefined }
+            : {
+                type: "rating",
+                operation: fromRatingDraft(
+                  getEmptyRatingAction(serviceKey, services.ratingServices),
+                ),
+              },
+        )
       }
-      onRatingActionChange={(draft) =>
-        onChange({
-          type: "rating",
-          operation:
-            fromRatingDraft(draft) ??
-            (selectedKey
-              ? fromRatingDraft(
-                  getEmptyRatingAction(selectedKey, services.ratingServices),
-                )
-              : undefined),
-        })
+      onRatingActionChange={
+        action.type === "rating"
+          ? (draft) =>
+              onChange({
+                type: "rating",
+                operation:
+                  fromRatingDraft(draft) ??
+                  (selectedKey
+                    ? fromRatingDraft(
+                        getEmptyRatingAction(
+                          selectedKey,
+                          services.ratingServices,
+                        ),
+                      )
+                    : undefined),
+              })
+          : undefined
       }
     />
   );

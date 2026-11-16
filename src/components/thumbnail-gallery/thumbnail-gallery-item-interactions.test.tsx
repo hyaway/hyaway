@@ -20,6 +20,7 @@ import {
 import type * as Router from "@tanstack/react-router";
 import type { QuickActionButton } from "@/lib/quick-actions";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 
 const mocks = vi.hoisted(() => ({
   buttons: [] as Array<QuickActionButton>,
@@ -27,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   secondary: vi.fn(),
   archive: vi.fn(),
   navigate: vi.fn(),
+  setRating: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", async (original) => ({
@@ -59,6 +61,10 @@ vi.mock("@/stores/quick-actions-store", () => ({
   useQuickActionButtons: () => mocks.buttons,
 }));
 vi.mock("./thumbnail-action-executor", () => ({
+  useThumbnailRatingActions: () => ({
+    setRating: mocks.setRating,
+    isPending: () => false,
+  }),
   useThumbnailItemActions: () => ({
     getCommand: () => ({
       id: "archive",
@@ -67,6 +73,33 @@ vi.mock("./thumbnail-action-executor", () => ({
       onClick: mocks.archive,
     }),
   }),
+}));
+vi.mock("@/integrations/hydrus-api/queries/use-rating-services", () => ({
+  useEditableRatingServices: () => ({
+    ratingServices: [
+      [
+        "likes",
+        {
+          name: "Favourites",
+          type: ServiceType.RATING_LIKE,
+          type_pretty: "like/dislike",
+          star_shape: "heart",
+        },
+      ],
+    ],
+    readOnlyServiceKeys: new Set<string>(),
+    isLoading: false,
+    isError: false,
+  }),
+}));
+vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
+  usePermissions: () => ({
+    hasPermission: () => true,
+    isPending: false,
+  }),
+}));
+vi.mock("@/integrations/hydrus-api/queries/service-rating-svg", () => ({
+  useServiceRatingSvgQuery: () => ({ data: undefined, isLoading: false }),
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 
@@ -102,6 +135,7 @@ function TestTile({
         mime: "image/png",
         ext: "png",
         filetype_human: "PNG",
+        ratings: { likes: false },
       }}
       fileLink={{
         to: "/review/results/$direction/$fileId",
@@ -428,6 +462,96 @@ test("explains an empty quick-actions menu", async () => {
     ).getAttribute("aria-disabled"),
   ).toBe("true");
 });
+
+test.each(["primary", "secondary", "button"] as const)(
+  "opens service-only rating controls from %s without applying a rating",
+  async (source) => {
+    const action = { type: "ratingMenu", serviceKey: "likes" } as const;
+    if (source === "primary") mocks.primary.mockReturnValue(action);
+    if (source === "secondary") mocks.secondary.mockReturnValue(action);
+    if (source === "button") mocks.buttons = [{ id: "rate", action }];
+    render(<TestTile surface="gallery" />);
+    const trigger = screen.getByRole("button", {
+      name: source === "button" ? "Pick rating for File 42" : "File 42",
+    });
+    act(() => trigger.focus());
+    if (source === "secondary") fireEvent.contextMenu(trigger);
+    else fireEvent.click(trigger);
+
+    const like = await screen.findByRole("menuitem", { name: "Like" });
+    expect(screen.queryByRole("menuitem", { name: "Favourites" })).toBeNull();
+    expect(mocks.setRating).not.toHaveBeenCalled();
+    expect(mocks.archive).not.toHaveBeenCalled();
+    act(() => like.focus());
+    fireEvent.keyDown(like, { key: "ArrowRight" });
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("menuitem", { name: "Remove dislike" }),
+      ),
+    );
+    fireEvent.keyDown(
+      screen.getByRole("menuitem", { name: "Remove dislike" }),
+      { key: "ArrowLeft" },
+    );
+    await waitFor(() => expect(document.activeElement).toBe(like));
+    fireEvent.keyDown(like, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    expect(mocks.setRating).not.toHaveBeenCalled();
+  },
+);
+
+test.each([
+  "combined",
+  "overflow",
+  "context",
+  "quickActions",
+  "filmstrip",
+] as const)(
+  "chooses a rating for its configured service from the %s menu",
+  async (source) => {
+    mocks.buttons = [
+      { id: "rate", action: { type: "ratingMenu", serviceKey: "likes" } },
+    ];
+    if (source === "combined") {
+      const actions = renderHook(useGallerySettingsActions).result.current;
+      act(() => actions.setQuickActionsDisplayMode("button-combined"));
+    } else if (source === "overflow") {
+      mocks.buttons.push({ id: "open", action: { type: "open" } });
+    } else if (source === "context") {
+      mocks.secondary.mockReturnValue({ type: "contextMenu" });
+    } else if (source === "quickActions") {
+      mocks.primary.mockReturnValue({ type: "quickActions" });
+    }
+    render(
+      <TestTile
+        surface={source === "filmstrip" ? "filmstrip" : "gallery"}
+        width={source === "overflow" ? 44 : 200}
+      />,
+    );
+    if (source === "context") {
+      fireEvent.contextMenu(screen.getByRole("button", { name: "File 42" }));
+    } else {
+      fireEvent.click(
+        screen.getByRole("button", {
+          name:
+            source === "quickActions" ? "File 42" : "More actions for File 42",
+        }),
+      );
+    }
+    const service = await screen.findByRole("menuitem", { name: "Favourites" });
+    act(() => service.focus());
+    fireEvent.keyDown(service, { key: "ArrowRight" });
+    const like = await screen.findByRole("menuitem", { name: "Like" });
+    expect(mocks.setRating).not.toHaveBeenCalled();
+    fireEvent.click(like);
+    expect(mocks.setRating).toHaveBeenCalledExactlyOnceWith(
+      { type: "set", serviceKey: "likes", value: true },
+      42,
+    );
+    expect(mocks.archive).not.toHaveBeenCalled();
+  },
+);
 
 test.each(["contextMenu", "quickActions"] as const)(
   "keeps horizontal navigation inside the root %s menu",

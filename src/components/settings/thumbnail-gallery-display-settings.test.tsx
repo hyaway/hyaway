@@ -378,7 +378,8 @@ test("groups picker choices and hides groups without quick actions", async () =>
     openGroup,
   ]);
   expect(screen.queryByRole("group", { name: "Review" })).toBeNull();
-  expect(screen.getAllByRole("option")).toHaveLength(14);
+  expect(screen.getAllByRole("option")).toHaveLength(15);
+  expect(screen.getByRole("option", { name: "Pick rating" })).toBeTruthy();
 
   fireEvent.click(primary);
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
@@ -409,18 +410,21 @@ test("groups picker choices and hides groups without quick actions", async () =>
     screen.getByRole("group", { name: "File management" }),
     screen.getByRole("group", { name: "Open & download" }),
   ]);
-  expect(screen.getAllByRole("option")).toHaveLength(11);
+  expect(screen.getAllByRole("option")).toHaveLength(12);
 });
 
-test("opens the parameter editor for the selected action", async () => {
+test.each([
+  ["Quick rate", "rating"],
+  ["Pick rating", "ratingMenu"],
+])("opens the parameter editor for %s", async (name, type) => {
   render(<ThumbnailGalleryDisplaySettings />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   fireEvent.click(screen.getByRole("combobox", { name: "Primary action" }));
-  const option = await screen.findByRole("option", { name: "Quick rate" });
+  const option = await screen.findByRole("option", { name });
   fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
   fireEvent.click(option);
   expect(await screen.findByText("Rating configuration")).toBeTruthy();
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
-    type: "rating",
+    type,
   });
 });

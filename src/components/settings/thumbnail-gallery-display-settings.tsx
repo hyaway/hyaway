@@ -574,7 +574,8 @@ export function ThumbnailGalleryDisplaySettings({
                   unassignedIcon={binding.secondary ? IconBrowser : undefined}
                   onChange={binding.onChange}
                 />
-                {binding.action.type === "rating" ? (
+                {binding.action.type === "rating" ||
+                binding.action.type === "ratingMenu" ? (
                   <RatingEditor
                     action={binding.action}
                     onChange={binding.onChange}

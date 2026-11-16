@@ -261,6 +261,18 @@ as empty. Tag caches update only after success, and mutation error feedback
 survives menu/runtime closure. Gallery actions never fetch individual detail
 metadata.
 
+**Pick rating** configures one rating service without a preset
+value. Thumbnail buttons and primary/secondary click bindings open that service's
+controls directly; combined, overflow, and context menus show its service submenu.
+Opening or navigating the controls never changes a rating. Selecting a value
+uses the existing rating mutation and permission/read-only guards. Missing or
+unavailable service selections display an explanation rather than another service.
+The existing **Quick rate** action still applies its configured value immediately.
+Its icon and **Quick tag** use bolt variants to distinguish these immediate actions.
+Direct rating popups fit their controls without a minimum menu width.
+Thumbnail action popups prefer above their trigger, flipping below when needed
+instead of opening alongside it.
+
 Hover zoom remains independently configurable while thumbnail controls are shown.
 The interaction layer stays outside the visual, so its buttons neither move nor
 enlarge with the thumbnail. Thumbnail gallery settings, under **Thumbnails**
