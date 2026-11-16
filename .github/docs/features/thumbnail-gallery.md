@@ -282,8 +282,13 @@ controls directly; combined, overflow, and context menus show its service submen
 Opening or navigating the controls never changes a rating. Selecting a value
 uses the existing rating mutation and permission/read-only guards. Missing or
 unavailable service selections display an explanation rather than another service.
-Its context-menu parent reads `Rate in Quality` rather than only the
+Its context-menu parent reads `Pick Quality rating` rather than only the
 service name. The all-services Ratings menu keeps its service-name labels.
+Pick rating buttons and submenu parents show a neutral outline of the selected
+service's shape, or its custom SVG in the inherited text color. Inc/dec services
+keep their colored, filled square with the service's outline color, matching
+Quick rate. Button tooltips use the same
+`Pick Quality rating` wording.
 **Quick rate** toggles its configured value immediately.
 Its action-picker icon and **Quick tag** use bolt variants to distinguish these immediate actions.
 Direct rating popups fit their controls without a minimum menu width.

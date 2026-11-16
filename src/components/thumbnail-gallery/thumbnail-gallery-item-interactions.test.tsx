@@ -66,6 +66,12 @@ vi.mock("./thumbnail-action-executor", () => ({
     isPending: () => false,
   }),
   useThumbnailItemActions: () => ({
+    getRatingService: () => ({
+      name: "Favourites",
+      type: ServiceType.RATING_LIKE,
+      type_pretty: "like/dislike",
+      star_shape: "heart",
+    }),
     getCommand: () => ({
       id: "archive",
       label: "Archive",
@@ -472,7 +478,8 @@ test.each(["primary", "secondary", "button"] as const)(
     if (source === "button") mocks.buttons = [{ id: "rate", action }];
     render(<TestTile surface="gallery" />);
     const trigger = screen.getByRole("button", {
-      name: source === "button" ? "Pick rating for File 42" : "File 42",
+      name:
+        source === "button" ? "Pick Favourites rating for File 42" : "File 42",
     });
     act(() => trigger.focus());
     if (source === "secondary") fireEvent.contextMenu(trigger);
@@ -539,7 +546,9 @@ test.each([
         }),
       );
     }
-    const service = await screen.findByRole("menuitem", { name: "Favourites" });
+    const service = await screen.findByRole("menuitem", {
+      name: "Pick Favourites rating",
+    });
     act(() => service.focus());
     fireEvent.keyDown(service, { key: "ArrowRight" });
     const like = await screen.findByRole("menuitem", { name: "Like" });

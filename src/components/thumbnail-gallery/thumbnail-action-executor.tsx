@@ -459,6 +459,7 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
       queueRemaining,
       setRating,
       isRatingPending,
+      getRatingService,
     }),
     [
       resolve,
@@ -468,6 +469,7 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
       queueRemaining,
       setRating,
       isRatingPending,
+      getRatingService,
     ],
   );
 }
@@ -527,6 +529,7 @@ export function useThumbnailItemActions(
       infoMode: executor.infoMode,
       reviewSource: executor.reviewSource,
       queueRemaining: executor.queueRemaining,
+      getRatingService: executor.getRatingService,
     }),
     [executor, item, hideReviewActions, pending],
   );

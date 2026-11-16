@@ -16,7 +16,10 @@ import {
 import { CrossedOutIcon } from "@/components/ratings/crossed-out-icon";
 import { useShapeIcons } from "@/components/ratings/use-shape-icons";
 import { Button } from "@/components/ui-primitives/button";
-import { isLikeRatingService } from "@/integrations/hydrus-api/models";
+import {
+  isIncDecRatingService,
+  isLikeRatingService,
+} from "@/integrations/hydrus-api/models";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
 import { useActiveTheme } from "@/stores/theme-store";
@@ -29,6 +32,31 @@ function getPresetColors(service: RatingServiceInfo, value: RatingValue) {
       ? getDislikeColors(service)
       : getLikeColors(service)
     : getNumericalFilledColors(service);
+}
+
+export function ThumbnailRatingServiceIcon({
+  serviceKey,
+  service,
+  className,
+}: {
+  serviceKey: string;
+  service: RatingServiceInfo;
+  className?: string;
+}) {
+  const counter = isIncDecRatingService(service);
+  const shapes = useShapeIcons(
+    serviceKey,
+    counter ? "incDecServiceIcon" : service.star_shape,
+  );
+  const Icon = counter ? shapes.filled : shapes.outline;
+  const colors = counter ? getIncDecPositiveColors(service) : undefined;
+
+  return (
+    <Icon
+      className={cn("size-6 shrink-0 opacity-100", className, shapes.className)}
+      style={colors ? { color: colors.brush, stroke: colors.pen } : undefined}
+    />
+  );
 }
 
 export function ThumbnailRatingActionButton({

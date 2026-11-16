@@ -8,12 +8,18 @@ import { IconHeartBolt } from "@tabler/icons-react";
 import {
   ThumbnailCommandIcon,
   ThumbnailRatingActionButton,
+  ThumbnailRatingServiceIcon,
 } from "./thumbnail-rating-action";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 
 vi.mock("@/integrations/hydrus-api/queries/service-rating-svg", () => ({
-  useServiceRatingSvgQuery: () => ({ data: undefined, isLoading: false }),
+  useServiceRatingSvgQuery: (_key: string, enabled: boolean) => ({
+    data: enabled
+      ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>'
+      : undefined,
+    isLoading: false,
+  }),
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 
@@ -25,6 +31,57 @@ const likes: RatingServiceInfo = {
   type_pretty: "like/dislike",
   star_shape: "heart",
 };
+
+test("Pick rating icons preserve a custom SVG's mask and size but inherit neutral color", () => {
+  const { container } = render(
+    <div style={{ color: "#ABCDEF" }}>
+      <ThumbnailRatingServiceIcon
+        serviceKey="custom"
+        service={{
+          ...likes,
+          star_shape: "svg",
+          colours: {
+            like: { brush: "#50C878", pen: "#123456" },
+            dislike: { brush: "#E5484D", pen: "#123456" },
+            mixed: { brush: "#BFBFBF", pen: "#123456" },
+            null: { brush: "#BFBFBF", pen: "#123456" },
+          },
+        }}
+        className="size-5"
+      />
+    </div>,
+  );
+  const icon = container.querySelector<HTMLElement>('[role="img"]');
+  if (!icon) throw new Error("Missing custom rating icon.");
+  expect(icon.style.mask).toContain("url(");
+  expect(icon.className).toContain("size-5");
+  expect(icon.className).not.toContain("opacity-40");
+  expect(getComputedStyle(icon).color).toBe("rgb(171, 205, 239)");
+});
+
+test("Pick counter rating icons keep their colored filled square and service outline", () => {
+  const { container } = render(
+    <ThumbnailRatingServiceIcon
+      serviceKey="count"
+      service={{
+        name: "Count",
+        type: ServiceType.RATING_INC_DEC,
+        type_pretty: "inc/dec",
+        star_shape: "incDecServiceIcon",
+        colours: {
+          like: { brush: "#50C878", pen: "#123456" },
+          mixed: { brush: "#888888", pen: "#888888" },
+        },
+      }}
+    />,
+  );
+  const icon = container.querySelector<SVGSVGElement>(
+    "svg.tabler-icon-square-filled",
+  );
+  if (!icon) throw new Error("Missing counter service icon.");
+  expect(getComputedStyle(icon).color).toBe("rgb(80, 200, 120)");
+  expect(icon.style.stroke).toBe("rgb(18, 52, 86)");
+});
 
 test.each([true, false])(
   "preset %s is filled and pressed only when its value is applied",
@@ -116,6 +173,7 @@ test.each([
     const icon = container.querySelector("svg");
     if (!icon) throw new Error("Missing counter service icon.");
     expect(getComputedStyle(icon).color).toBe("rgb(80, 200, 120)");
+    expect(icon.style.stroke).toBe("rgb(18, 52, 86)");
     expect(getComputedStyle(screen.getByText(suffix)).color).not.toBe(
       getComputedStyle(icon).color,
     );

@@ -435,6 +435,21 @@ test.each([
   },
 );
 
+test("Pick rating buttons use the configured service icon without selecting a rating", () => {
+  renderConfigured(
+    { type: "none" },
+    { type: "none" },
+    { type: "ratingMenu", serviceKey: "likes" },
+  );
+  const button = screen.getByRole("button", {
+    name: "Pick Favourites rating for File 42",
+  });
+  expect(button.querySelector(".tabler-icon-heart")).not.toBeNull();
+  expect(button.title).toBe("Pick Favourites rating");
+  expect(button.hasAttribute("aria-pressed")).toBe(false);
+  expect(mocks.setRating).not.toHaveBeenCalled();
+});
+
 test("primary, secondary and button commands execute through the same runtime", () => {
   renderConfigured(
     { type: "archive" },

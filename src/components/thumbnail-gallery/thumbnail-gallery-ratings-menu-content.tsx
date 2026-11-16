@@ -5,6 +5,7 @@ import { IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
 import { useThumbnailRatingActions } from "./thumbnail-action-executor";
+import { ThumbnailRatingServiceIcon } from "./thumbnail-rating-action";
 import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
 import type {
   RatingServiceInfo,
@@ -134,7 +135,7 @@ export function ThumbnailGalleryRatingsMenuContent({
         </div>
       </ContextMenuGroup>
     ) : (
-      <RatingServiceSubmenu {...props} label={`Rate in ${service.name}`} />
+      <RatingServiceSubmenu {...props} label={`Pick ${service.name} rating`} />
     );
   }
 
@@ -173,6 +174,10 @@ function RatingServiceSubmenu({
   return (
     <ContextMenuSub open={open} onOpenChange={setOpen} orientation="horizontal">
       <ContextMenuSubTrigger className="min-w-56 gap-3">
+        <ThumbnailRatingServiceIcon
+          serviceKey={props.serviceKey}
+          service={service}
+        />
         <span className="max-w-64 truncate">{label}</span>
       </ContextMenuSubTrigger>
       <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 min-w-0 backdrop-blur-sm">

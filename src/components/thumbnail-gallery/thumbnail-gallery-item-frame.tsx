@@ -10,6 +10,7 @@ import { getThumbnailActionLayout } from "./thumbnail-action-layout";
 import {
   ThumbnailCommandIcon,
   ThumbnailRatingActionButton,
+  ThumbnailRatingServiceIcon,
 } from "./thumbnail-rating-action";
 import type { ThumbnailItemActions } from "./thumbnail-action-executor";
 
@@ -429,15 +430,32 @@ function ThumbnailActionButton({
   } satisfies ComponentProps<typeof Button>;
 
   switch (action.type) {
-    case "ratingMenu":
+    case "ratingMenu": {
+      const service = commands?.getRatingService(action.serviceKey ?? "");
+      const pickerLabel = service ? `Pick ${service.name} rating` : label;
       return (
         <ContextMenuButtonTrigger
-          render={<Button {...buttonProps} />}
+          render={
+            <Button
+              {...buttonProps}
+              aria-label={`${pickerLabel} for ${fileLabel}`}
+              title={pickerLabel}
+            />
+          }
           data-rating-service-key={action.serviceKey ?? ""}
         >
-          <ActionIcon className="size-5" />
+          {service ? (
+            <ThumbnailRatingServiceIcon
+              serviceKey={action.serviceKey ?? ""}
+              service={service}
+              className="size-5"
+            />
+          ) : (
+            <ActionIcon className="size-5" />
+          )}
         </ContextMenuButtonTrigger>
       );
+    }
     case "open":
       return (
         <Button
