@@ -97,22 +97,28 @@ export interface TagActionSection {
   actions: Array<TagAction>;
 }
 
-function useNewSearchTagAction(tag: string): TagAction {
+function useOpenSearchTagAction(tag: string): TagAction {
   const navigate = useNavigate();
-  const { createSearchFromTag } = useSearchQueriesActions();
+  const { createOrReuseSearchFromTag } = useSearchQueriesActions();
   const { setDesktopOpen, setMobileOpen } = useSidebarStoreActions();
 
   const handleSearch = useCallback(() => {
-    const id = createSearchFromTag(tag);
+    const id = createOrReuseSearchFromTag(tag);
     setDesktopOpen("right", false);
     setMobileOpen("right", false);
     navigate({ to: "/search/$searchId", params: { searchId: id } });
-  }, [tag, navigate, createSearchFromTag, setDesktopOpen, setMobileOpen]);
+  }, [
+    tag,
+    navigate,
+    createOrReuseSearchFromTag,
+    setDesktopOpen,
+    setMobileOpen,
+  ]);
 
   return useMemo(
     () => ({
       id: "search",
-      label: "Open as new search",
+      label: "Search this tag",
       icon: IconSearch,
       onClick: handleSearch,
       closeOnClick: true,
@@ -249,11 +255,11 @@ export function useSearchTagActions(
 }
 
 export function useTagActionSections(tag: string): Array<TagActionSection> {
-  const newSearchAction = useNewSearchTagAction(tag);
+  const openSearchAction = useOpenSearchTagAction(tag);
 
   return useMemo(
-    () => [{ id: "new-search", actions: [newSearchAction] }],
-    [newSearchAction],
+    () => [{ id: "new-search", actions: [openSearchAction] }],
+    [openSearchAction],
   );
 }
 

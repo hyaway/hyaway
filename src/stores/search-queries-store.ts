@@ -54,6 +54,7 @@ function stripEmptyRules(query: RuleGroupType): RuleGroupType {
 function areSearchStatesEquivalent(
   staged: SearchQueryEntry["staged"],
   committed: SearchQueryEntry["committed"],
+  ignoreRuleOrder = false,
 ): boolean {
   if (!committed) return false;
   if (staged === committed) return true;
@@ -61,8 +62,12 @@ function areSearchStatesEquivalent(
   return (
     areSortConfigsEquivalent(staged.sort, committed.sort) &&
     staged.fileServiceKey === committed.fileServiceKey &&
-    serializeSearchQueryForComparison(stripEmptyRules(staged.query)) ===
-      serializeSearchQueryForComparison(committed.query)
+    serializeSearchQueryForComparison(stripEmptyRules(staged.query), {
+      ignoreRuleOrder,
+    }) ===
+      serializeSearchQueryForComparison(stripEmptyRules(committed.query), {
+        ignoreRuleOrder,
+      })
   );
 }
 
@@ -231,9 +236,10 @@ type SearchQueriesState = {
       toKey: string,
       displayName: string,
     ) => string;
-    /** Create a new search from a tag string, commit it, and return its ID. */
-    createSearchFromTag: (tag: string) => string;
-    createSearchFromTags: (
+    /** Reuse the latest matching search or create one using new-search defaults. */
+    createOrReuseSearchFromTag: (tag: string) => string;
+    /** Match the full query, sort, and file domain without modifying reused searches. */
+    createOrReuseSearchFromTags: (
       tags: Array<string>,
       combinator: "and" | "or",
     ) => string;
@@ -487,7 +493,7 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
           return targetKey;
         },
 
-        createSearchFromTags: (tags, combinator) => {
+        createOrReuseSearchFromTags: (tags, combinator) => {
           const uniqueTags = [...new Set(tags.filter((tag) => tag.trim()))];
           if (uniqueTags.length === 0)
             throw new Error("At least one tag is required to create a search.");
@@ -517,29 +523,39 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
               : base.query.rules.length > 0
                 ? [base.query]
                 : [];
+          const state: SearchState = {
+            ...base,
+            query: ensureSearchQueryIds({
+              combinator: "and",
+              rules: [
+                ...(groupTagsWithOr
+                  ? [{ combinator: "or", rules: tagRules }]
+                  : tagRules),
+                ...defaultRules,
+              ],
+            }),
+            fileServiceKey: base.fileServiceKey ?? null,
+          };
+          const match = Object.entries(get().entries)
+            .filter(([, entry]) =>
+              areSearchStatesEquivalent(entry.staged, state, true),
+            )
+            .sort((left, right) =>
+              compareSearchEntries(left, right, "modified-desc"),
+            )
+            .at(0);
+          if (match) return match[0];
           return get().actions.createSearchEntry(
             nextUniqueName(
               uniqueTags.join(combinator === "or" ? " OR " : " AND "),
             ),
-            {
-              ...base,
-              query: ensureSearchQueryIds({
-                combinator: "and",
-                rules: [
-                  ...(groupTagsWithOr
-                    ? [{ combinator: "or", rules: tagRules }]
-                    : tagRules),
-                  ...defaultRules,
-                ],
-              }),
-              fileServiceKey: base.fileServiceKey ?? null,
-            },
+            state,
             { commit: getSearchResultsInstantDefault() },
           );
         },
 
-        createSearchFromTag: (tag) =>
-          get().actions.createSearchFromTags([tag], "and"),
+        createOrReuseSearchFromTag: (tag) =>
+          get().actions.createOrReuseSearchFromTags([tag], "and"),
       },
     }),
     {

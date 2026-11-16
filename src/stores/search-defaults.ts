@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { generateID } from "@react-querybuilder/core";
+import { hashKey } from "@tanstack/react-query";
 import type { RuleGroupType, RuleType } from "react-querybuilder";
 import { HydrusFileSortType } from "@/integrations/hydrus-api/models";
 
@@ -244,20 +245,28 @@ export function ensureSearchQueryIds(query: RuleGroupType): RuleGroupType {
 
 export function serializeSearchQueryForComparison(
   query: RuleGroupType,
+  options?: { ignoreRuleOrder?: boolean },
 ): string {
-  const queryWithoutId: Record<string, unknown> = { ...query };
-  delete queryWithoutId.id;
-  queryWithoutId.rules = query.rules.map((ruleOrGroup) => {
-    if ("rules" in ruleOrGroup) {
-      return JSON.parse(serializeSearchQueryForComparison(ruleOrGroup));
+  const normalizeQuery = (group: RuleGroupType): Record<string, unknown> => {
+    const queryWithoutId: Record<string, unknown> = { ...group };
+    delete queryWithoutId.id;
+    const rules = group.rules.map((ruleOrGroup) => {
+      if ("rules" in ruleOrGroup) return normalizeQuery(ruleOrGroup);
+
+      const ruleWithoutId: Record<string, unknown> = { ...ruleOrGroup };
+      delete ruleWithoutId.id;
+      return ruleWithoutId;
+    });
+    if (options?.ignoreRuleOrder) {
+      rules.sort((left, right) =>
+        hashKey([left]).localeCompare(hashKey([right])),
+      );
     }
+    queryWithoutId.rules = rules;
+    return queryWithoutId;
+  };
 
-    const ruleWithoutId: Record<string, unknown> = { ...ruleOrGroup };
-    delete ruleWithoutId.id;
-    return ruleWithoutId;
-  });
-
-  return JSON.stringify(queryWithoutId);
+  return hashKey([normalizeQuery(query)]);
 }
 
 function emptyQuery(): RuleGroupType {

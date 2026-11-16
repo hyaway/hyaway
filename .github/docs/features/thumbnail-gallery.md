@@ -288,8 +288,10 @@ or when client options are unavailable. It creates a new app search from the cli
 file's current displayed tags in that namespace, using the all known tags
 service. Other namespaces, pending tags, and raw storage-only tags are excluded.
 The namespace group is ANDed with normal new-search defaults, preserving default
-groups, file domain, sort, and instant/manual search behavior. It never modifies
-the current search. A namespace with no matching tags reports that fact instead
+groups, file domain, sort, and instant/manual search behavior. The most recently
+modified saved search is opened instead of creating another when its current
+staged query, sort, and file domain match, ignoring rule IDs and rule order.
+Reusing a search does not alter it. A namespace with no matching tags reports that fact instead
 of creating an unrestricted search.
 
 Both discovery actions require permission to search for and fetch files and are

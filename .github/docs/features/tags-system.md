@@ -156,13 +156,20 @@ empty, error, and retry states.
 
 The shared thumbnail executor's namespace-search action selects current display
 tags from the all known tags service, excluding pending and storage-only tags.
-`createSearchFromTags` creates a deduplicated AND/OR group combined with the
+`createOrReuseSearchFromTags` builds a deduplicated AND/OR group combined with the
 normal new-search defaults; the current query and file tag mappings are untouched.
-`createSearchFromTag` delegates to this same builder. AND predicates stay at the
+`createOrReuseSearchFromTag` delegates to this same builder. AND predicates stay at the
 root, OR groups nest only one level, and `ensureSearchQueryIds` supplies the IDs
 required by the query builder.
 An OR group is created only for multiple distinct tags; a single tag stays a
 plain root predicate.
+Before creating an entry, both tag-search builders reuse the most recently
+modified saved search whose staged query (including defaults), sort, and file
+domain match. Rule IDs, rule order, and display names do not affect matching.
+Query comparisons share ID-free stable serialization. Unsaved-change detection
+preserves rule order; search reuse additionally ignores it.
+Reused searches keep their draft, committed state, name, pin, and timestamps.
+Tag menus label this action **Search this tag**, since it may reuse an existing entry.
 No matching tags means no new search. Discovery actions require search/fetch
 permission, not permission to edit file tags.
 

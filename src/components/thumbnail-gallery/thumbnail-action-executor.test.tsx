@@ -243,7 +243,7 @@ test.each(["and", "or"] as const)(
     expect(mocks.getMetadata).not.toHaveBeenCalled();
     fireEvent.click(
       screen.getByRole("button", {
-        name: `Search ${combinator === "and" ? "all" : "any"} creator: tags`,
+        name: `Search ${combinator === "and" ? "all" : "any"} matching creator`,
       }),
     );
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledOnce());
@@ -262,6 +262,16 @@ test.each(["and", "or"] as const)(
     ]);
     expect(mocks.getMetadata).not.toHaveBeenCalled();
     expect(mocks.updateFileTags).not.toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `Search ${combinator === "and" ? "all" : "any"} matching creator`,
+      }),
+    );
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(2));
+    expect(mocks.navigate).toHaveBeenLastCalledWith({
+      to: "/search/$searchId",
+      params: { searchId },
+    });
   },
 );
 

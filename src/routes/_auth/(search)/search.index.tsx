@@ -76,7 +76,8 @@ function SearchIndex() {
     [pinnedSearchKeys, otherSearchKeys],
   );
   const navigate = useNavigate();
-  const { createSearchEntry, createSearchFromTag } = useSearchQueriesActions();
+  const { createSearchEntry, createOrReuseSearchFromTag } =
+    useSearchQueriesActions();
   const savedSearchSort = useSavedSearchSort();
   const { setSavedSearchSort } = useSearchSettingsActions();
 
@@ -93,10 +94,10 @@ function SearchIndex() {
         handleAddNew();
         return;
       }
-      const searchId = createSearchFromTag(trimmed);
+      const searchId = createOrReuseSearchFromTag(trimmed);
       navigate({ to: "/search/$searchId", params: { searchId } });
     },
-    [createSearchFromTag, navigate, handleAddNew],
+    [createOrReuseSearchFromTag, navigate, handleAddNew],
   );
 
   return (

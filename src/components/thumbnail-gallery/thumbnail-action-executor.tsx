@@ -219,7 +219,7 @@ function useThumbnailActionExecutor(
 ) {
   const client = useQueryClient();
   const navigate = useNavigate();
-  const { createSearchFromTags } = useSearchQueriesActions();
+  const { createOrReuseSearchFromTags } = useSearchQueriesActions();
   const tagSearchPending = useRef(new Set<number>());
   const { readMetadata, infoMode, reviewSource, reviewFileIds } =
     useThumbnailGalleryItemContext();
@@ -347,7 +347,7 @@ function useThumbnailActionExecutor(
                 toast.warning(`No ${namespace} tags for this file.`);
                 return;
               }
-              const searchId = createSearchFromTags(
+              const searchId = createOrReuseSearchFromTags(
                 tags,
                 action.combinator ?? "or",
               );
@@ -364,7 +364,7 @@ function useThumbnailActionExecutor(
               void search();
             },
             reason,
-            `Search ${action.combinator === "and" ? "all" : "any"} ${namespace || "namespace"}: tags`,
+            `Search ${action.combinator === "and" ? "all" : "any"} matching ${namespace || "namespace"}`,
           );
         }
         case "archive":
@@ -548,7 +548,7 @@ function useThumbnailActionExecutor(
       hasPermission,
       isFetched,
       navigate,
-      createSearchFromTags,
+      createOrReuseSearchFromTags,
       management,
       opening,
       queueRemaining,
