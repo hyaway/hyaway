@@ -32,7 +32,11 @@ import type {
   ThumbnailSimpleCommandType,
   ThumbnailUtilityCommandType,
 } from "@/stores/thumbnail-interaction-settings-store";
-import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
+import {
+  CanvasType,
+  Permission,
+  isNumericalRatingService,
+} from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { hideFileIdsInViewCaches } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import {
@@ -370,18 +374,27 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
             (item.ratings === undefined ? undefined : null);
           const selected =
             operation.type === "set" && value === operation.value;
-          const label =
-            operation.type === "adjust"
-              ? operation.delta === 1
-                ? "Increment (+)"
-                : "Decrement (-)"
-              : selected
-                ? "Clear rating"
-                : operation.value === true
-                  ? "Like"
-                  : operation.value === false
-                    ? "Dislike"
-                    : `Set rating to ${operation.value}`;
+          const service = getRatingService(operation.serviceKey);
+          const serviceName =
+            getRatingServiceName(operation.serviceKey) ?? operation.serviceKey;
+          let label: string;
+          if (operation.type === "adjust") {
+            label = `${operation.delta === 1 ? "Increase" : "Decrease"} ${serviceName} by 1`;
+          } else if (operation.value === true) {
+            label = `${selected ? "Remove from" : "Add to"} ${serviceName}`;
+          } else if (operation.value === false) {
+            label = selected
+              ? `Clear dislike in ${serviceName}`
+              : `Dislike in ${serviceName}`;
+          } else if (selected) {
+            label = `Clear rating for ${serviceName}`;
+          } else {
+            const ratingValue =
+              service && isNumericalRatingService(service)
+                ? `${operation.value}/${service.max_stars}`
+                : String(operation.value);
+            label = `Set ${serviceName} to ${ratingValue}`;
+          }
           const result = command(
             action.type,
             () => toggleRating(operation, fileId),
@@ -389,9 +402,8 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
               (operation.type === "set" && item.ratings === undefined
                 ? "Load the current rating before toggling it."
                 : undefined),
-            `${label} · ${getRatingServiceName(operation.serviceKey) ?? operation.serviceKey}`,
+            label,
           );
-          const service = getRatingService(operation.serviceKey);
           return service
             ? { ...result, rating: { operation, service, value } }
             : result;
@@ -403,7 +415,7 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
             action.type,
             () => updateTag(operation, fileId),
             getTagError(operation, fileId),
-            `${operation.type === "add" ? "Add" : "Remove"} tag: ${operation.tag} · ${getTagServiceName(operation.serviceKey) ?? operation.serviceKey}`,
+            `${operation.type === "add" ? "Add" : "Remove"} "${operation.tag}" ${operation.type === "add" ? "to" : "from"} ${getTagServiceName(operation.serviceKey) ?? operation.serviceKey}`,
           );
           return {
             ...result,

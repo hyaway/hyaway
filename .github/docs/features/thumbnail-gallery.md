@@ -247,6 +247,10 @@ rating/tag command already requires them.
 the Ratings controls popup. Each binding stores one `operation`: ratings select
 a service and preset value (Like, Dislike, or numerical value), or a
 counter adjustment; tags select a local domain and an Add/Remove storage tag.
+Quick-tag labels read `Add "tag" to My tags` or `Remove "tag" from My tags`,
+using the configured domain's actual name.
+Rating labels describe the change directly, such as `Add to Favourites`,
+`Remove from Favourites`, `Set Quality to 3/5`, and `Increase Count by 1`.
 The same configuration works for click bindings and quick actions. Labels
 include the operation and selected service/domain.
 Preset ratings toggle between their configured value and unrated; Clear is not
@@ -278,6 +282,8 @@ controls directly; combined, overflow, and context menus show its service submen
 Opening or navigating the controls never changes a rating. Selecting a value
 uses the existing rating mutation and permission/read-only guards. Missing or
 unavailable service selections display an explanation rather than another service.
+Its context-menu parent reads `Rate in Quality` rather than only the
+service name. The all-services Ratings menu keeps its service-name labels.
 **Quick rate** toggles its configured value immediately.
 Its action-picker icon and **Quick tag** use bolt variants to distinguish these immediate actions.
 Direct rating popups fit their controls without a minimum menu width.

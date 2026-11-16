@@ -134,7 +134,7 @@ export function ThumbnailGalleryRatingsMenuContent({
         </div>
       </ContextMenuGroup>
     ) : (
-      <RatingServiceSubmenu {...props} />
+      <RatingServiceSubmenu {...props} label={`Rate in ${service.name}`} />
     );
   }
 
@@ -150,6 +150,7 @@ export function ThumbnailGalleryRatingsMenuContent({
       item={item}
       serviceKey={key}
       service={service}
+      label={service.name}
       value={ratings[key] ?? null}
     />
   ));
@@ -162,14 +163,17 @@ interface RatingServiceMenuProps {
   value: RatingValue;
 }
 
-function RatingServiceSubmenu(props: RatingServiceMenuProps) {
+function RatingServiceSubmenu({
+  label,
+  ...props
+}: RatingServiceMenuProps & { label: string }) {
   const [open, setOpen] = useState(false);
   const { service } = props;
 
   return (
     <ContextMenuSub open={open} onOpenChange={setOpen} orientation="horizontal">
       <ContextMenuSubTrigger className="min-w-56 gap-3">
-        <span className="max-w-64 truncate">{service.name}</span>
+        <span className="max-w-64 truncate">{label}</span>
       </ContextMenuSubTrigger>
       <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 min-w-0 backdrop-blur-sm">
         {open && (

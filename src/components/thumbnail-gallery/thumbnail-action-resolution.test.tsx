@@ -429,7 +429,7 @@ test.each([
       },
     );
     const button = screen.getByRole("button", {
-      name: `${label} tag: reviewed · My tags for File 42`,
+      name: `${label} "reviewed" ${type === "add" ? "to" : "from"} My tags for File 42`,
     });
     expect(button.querySelector(`.tabler-icon-${icon}`)).not.toBeNull();
   },
@@ -531,7 +531,7 @@ test("grouped quick actions preserve links, configured ratings, and disabled rea
   );
 
   expect(
-    screen.queryByRole("menuitem", { name: "Like · Favourites" }),
+    screen.queryByRole("menuitem", { name: "Add to Favourites" }),
   ).toBeNull();
   fireEvent.click(
     await screen.findByRole("menuitem", { name: "Quick actions" }),
@@ -547,7 +547,7 @@ test("grouped quick actions preserve links, configured ratings, and disabled rea
   fireEvent.click(incomplete);
   expect(mocks.setRating).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole("menuitem", { name: "Like · Favourites" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Add to Favourites" }));
   expect(mocks.setRating).toHaveBeenCalledExactlyOnceWith(
     { type: "set", serviceKey: "likes", value: true },
     42,
@@ -619,7 +619,7 @@ test.each(["primary", "secondary", "button", "overflow"] as const)(
       else if (trigger === "button")
         fireEvent.click(
           screen.getByRole("button", {
-            name: /Like · Favourites for File 42|Remove tag: reviewed · My tags for File 42/,
+            name: /Add to Favourites for File 42|Remove "reviewed" from My tags for File 42/,
           }),
         );
       else {
@@ -628,7 +628,7 @@ test.each(["primary", "secondary", "button", "overflow"] as const)(
         );
         fireEvent.click(
           await screen.findByRole("menuitem", {
-            name: /Like · Favourites|Remove tag: reviewed · My tags/,
+            name: /Add to Favourites|Remove "reviewed" from My tags/,
           }),
         );
       }
@@ -700,7 +700,9 @@ test("different rating buttons retain independent values in one shared family", 
     </ThumbnailActionsProvider>,
   );
   fireEvent.click(
-    screen.getByRole("button", { name: "Dislike · Favourites for File 42" }),
+    screen.getByRole("button", {
+      name: "Dislike in Favourites for File 42",
+    }),
   );
   expect(mocks.setRating).toHaveBeenCalledExactlyOnceWith(
     { type: "set", serviceKey: "likes", value: false },

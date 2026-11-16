@@ -353,6 +353,97 @@ test("rating controls load services on demand and can edit through the shared ex
   expect(mocks.services).toHaveBeenCalledOnce();
 });
 
+test.each([
+  [
+    { type: "set", serviceKey: "likes", value: true },
+    null,
+    "Add to Favourites",
+  ],
+  [
+    { type: "set", serviceKey: "likes", value: true },
+    true,
+    "Remove from Favourites",
+  ],
+  [
+    { type: "set", serviceKey: "likes", value: false },
+    null,
+    "Dislike in Favourites",
+  ],
+  [
+    { type: "set", serviceKey: "likes", value: false },
+    false,
+    "Clear dislike in Favourites",
+  ],
+  [{ type: "set", serviceKey: "stars", value: 3 }, null, "Set Quality to 3/5"],
+  [{ type: "set", serviceKey: "stars", value: 0 }, null, "Set Quality to 0/5"],
+  [
+    { type: "set", serviceKey: "stars", value: 3 },
+    3,
+    "Clear rating for Quality",
+  ],
+  [
+    { type: "adjust", serviceKey: "counter", delta: 1 },
+    3,
+    "Increase Count by 1",
+  ],
+  [
+    { type: "adjust", serviceKey: "counter", delta: -1 },
+    3,
+    "Decrease Count by 1",
+  ],
+] as const)(
+  "describes rating operation %j at %s as %s",
+  async (operation, currentValue, label) => {
+    mocks.services.mockResolvedValue({
+      services: {
+        likes: {
+          name: "Favourites",
+          type: ServiceType.RATING_LIKE,
+          type_pretty: "like/dislike",
+          star_shape: "heart",
+        },
+        stars: {
+          name: "Quality",
+          type: ServiceType.RATING_NUMERICAL,
+          type_pretty: "numerical",
+          star_shape: "fat star",
+          min_stars: 0,
+          max_stars: 5,
+        },
+        counter: {
+          name: "Count",
+          type: ServiceType.RATING_INC_DEC,
+          type_pretty: "inc/dec",
+          star_shape: "incDecServiceIcon",
+        },
+      },
+    });
+    const preset = { type: "rating", operation } as const;
+    const settings = renderHook(useQuickActions);
+    act(() => settings.result.current.addButton(preset));
+    settings.unmount();
+    const item = {
+      ...items[0],
+      ratings: { [operation.serviceKey]: currentValue },
+    };
+    const { result } = renderHook(
+      () => useThumbnailItemActions(item).getCommand(preset),
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={client}>
+            <ThumbnailGalleryItemContextRoot readMetadata={readMetadata}>
+              <ThumbnailActionsProvider surface="gallery">
+                {children}
+              </ThumbnailActionsProvider>
+            </ThumbnailGalleryItemContextRoot>
+          </QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.label).toBe(label));
+  },
+);
+
 test("quick-rating commands toggle the live cached value and provide their service/status", async () => {
   mocks.services.mockResolvedValue({
     services: {
@@ -386,7 +477,7 @@ test("quick-rating commands toggle the live cached value and provide their servi
     },
   );
   await waitFor(() => expect(result.current.disabled).toBe(false));
-  expect(result.current.label).toBe("Clear rating · Favourites");
+  expect(result.current.label).toBe("Clear dislike in Favourites");
   expect(result.current.rating).toMatchObject({
     operation: preset.operation,
     value: false,

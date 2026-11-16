@@ -226,6 +226,21 @@ async function openService(name: string) {
   return within(await screen.findByRole("group", { name: new RegExp(name) }));
 }
 
+test.each([
+  ["likes", "Favourites"],
+  ["stars", "Quality"],
+  ["counter", "Score"],
+])("labels the configured %s submenu as a rating action", async (key, name) => {
+  renderContent(false, key);
+  const parent = screen.getByRole("menuitem", {
+    name: `Rate in ${name}`,
+  });
+  expect(screen.getAllByRole("menuitem")).toHaveLength(1);
+  fireEvent.click(parent);
+  expect(await screen.findByRole("group", { name })).toBeTruthy();
+  expect(mocks.mutate).not.toHaveBeenCalled();
+});
+
 test("opens only the configured service controls without changing its rating", async () => {
   renderContent(false, "likes", true);
   const like = await screen.findByRole("menuitem", { name: "Like" });
