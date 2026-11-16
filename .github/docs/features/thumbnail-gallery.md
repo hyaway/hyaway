@@ -283,7 +283,9 @@ individual detail metadata.
 **Show file tags** opens one scrollable file-tag sheet per gallery or filmstrip,
 without opening the file. It reuses the tag sidebar's filtering, sorting,
 keyboard navigation, and full tag actions. It always shows all namespaces and
-needs no configuration. The source thumbnail keeps the same highlight as an open
+needs no configuration. The sheet header pairs a small thumbnail with compact file
+type, size, dimensions, and duration information when available.
+The source thumbnail keeps the same highlight as an open
 context menu until the sheet closes or switches to another file.
 
 **Search by namespace** configures a namespace (initially `creator`) and

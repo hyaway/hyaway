@@ -16,6 +16,13 @@ vi.mock("@/integrations/hydrus-api/api-client", () => ({
 vi.mock("@/integrations/hydrus-api/hydrus-config-store", () => ({
   useIsApiConfigured: () => true,
 }));
+vi.mock("@/hooks/use-url-with-api-key", () => ({
+  useThumbnailUrl: (fileId: number) => ({
+    url: `https://hydrus.test/thumbnail?file_id=${fileId}`,
+    onLoad: vi.fn(),
+    onError: vi.fn(),
+  }),
+}));
 vi.mock("@/integrations/hydrus-api/queries/services", () => ({
   useAllKnownTagsServiceQuery: () => ({
     data: "all",
@@ -73,11 +80,43 @@ function renderSheet() {
 
 test("opens all of the file's current displayed tags", async () => {
   renderSheet();
+  const thumbnail = screen.getByRole("img", {
+    name: "Thumbnail for file ID 42",
+  });
+  expect(thumbnail.getAttribute("src")).toBe(
+    "https://hydrus.test/thumbnail?file_id=42",
+  );
+  expect(
+    thumbnail.nextElementSibling?.contains(screen.getByText("File 42")),
+  ).toBe(true);
   expect(await screen.findByText("creator:alice")).toBeTruthy();
   expect(screen.getByText("series:example")).toBeTruthy();
   expect(screen.queryByText("creator:pending")).toBeNull();
   expect(screen.queryByText("creator:storage-only")).toBeNull();
   expect(mocks.metadata).toHaveBeenCalledExactlyOnceWith([42]);
+});
+
+test("shows compact file information beside the thumbnail", async () => {
+  mocks.metadata.mockResolvedValue({
+    metadata: [
+      {
+        file_id: 42,
+        filetype_human: "MP4",
+        size: 1048576,
+        width: 1920,
+        height: 1080,
+        duration: 65000,
+        tags,
+      },
+    ],
+  });
+  renderSheet();
+  const summary = await screen.findByText("MP4 / 1 MB");
+  expect(summary.parentElement?.previousElementSibling).toBe(
+    screen.getByRole("img", { name: "Thumbnail for file ID 42" }),
+  );
+  expect(screen.getByText("1920 x 1080 / 1 min 5 sec")).toBeTruthy();
+  expect(screen.queryByText("File 42")).toBeNull();
 });
 
 test("reports a load failure and retries from the panel", async () => {

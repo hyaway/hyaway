@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { TagsSidebar } from "./tags-sidebar";
 import { FileTagsSidebarSortControls } from "./file-tags-sidebar-sort-controls";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import { ThumbnailImage } from "@/components/thumbnail-gallery/thumbnail-gallery-item-image";
 import {
   Sheet,
   SheetContent,
@@ -19,6 +20,7 @@ import { singleFileMetadataOptions } from "@/integrations/hydrus-api/queries/fil
 import { useIsApiConfigured } from "@/integrations/hydrus-api/hydrus-config-store";
 import { createTagItems } from "@/lib/tag-sidebar-items";
 import { sortTagItems } from "@/lib/tag-sidebar-sort";
+import { formatBytes, formatDuration } from "@/lib/format-utils";
 
 export function FileTagsSheet({
   fileId,
@@ -37,6 +39,20 @@ export function FileTagsSheet({
   });
   const services = useAllKnownTagsServiceQuery();
   const sortMode = useFileTagsDisplaySortMode();
+  const fileSummary = [
+    metadata.data?.filetype_human,
+    formatBytes(metadata.data?.size),
+  ]
+    .filter(Boolean)
+    .join(" / ");
+  const contentSummary = [
+    metadata.data?.width && metadata.data.height
+      ? `${metadata.data.width} x ${metadata.data.height}`
+      : undefined,
+    formatDuration(metadata.data?.duration),
+  ]
+    .filter(Boolean)
+    .join(" / ");
   const tags = useMemo(
     () =>
       sortTagItems(
@@ -67,8 +83,20 @@ export function FileTagsSheet({
     >
       <SheetContent className="bg-sidebar text-sidebar-foreground w-full gap-0 p-0 sm:max-w-md md:pl-1">
         <SheetTitle className="sr-only">File tags</SheetTitle>
-        <SheetDescription className="text-muted-foreground px-2 pt-6 pr-12 text-xs">
-          File {fileId}
+        <SheetDescription className="text-muted-foreground flex items-center gap-2 px-2 pt-6 pr-12 text-xs">
+          <ThumbnailImage
+            fileId={fileId}
+            className="h-auto max-h-10 w-auto max-w-10 shrink-0 rounded-sm object-contain md:max-h-16 md:max-w-16"
+            width={metadata.data?.thumbnail_width ?? undefined}
+            height={metadata.data?.thumbnail_height ?? undefined}
+            loading="eager"
+          />
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="text-sidebar-foreground">
+              {fileSummary || `File ${fileId}`}
+            </span>
+            {contentSummary && <span>{contentSummary}</span>}
+          </span>
         </SheetDescription>
         {loading ? (
           <p role="status" className="text-muted-foreground p-2">
