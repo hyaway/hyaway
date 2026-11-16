@@ -8,6 +8,27 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-16
+
+### Added
+
+- **Show file tags** — Browse a thumbnail's tags without opening the file, with filtering, sorting, and tag actions in a sidebar. The source file stays highlighted, and a small preview with file details helps identify it
+- **Search by namespace** — Search any or all matching tags from a thumbnail, with a searchable, color-coded namespace picker and support for custom namespaces
+- Views and viewtime search filters can target any combination of the media viewer, preview, and Client API
+
+### Changed
+
+- Tag searches reuse the most recently modified matching search, including its filters, sort order, and file domain, instead of creating duplicates; searches with different draft edits remain separate
+- Quick-action settings group choices by category and separate configured actions more clearly
+- Pick rating actions show the selected service's icon, making different rating services easier to distinguish
+
+### Fixed
+
+- Thumbnail action buttons no longer briefly dim or lose keyboard focus during pending operations; repeat activation remains blocked
+- Searching a single namespace tag no longer creates an unnecessary OR group
+
+---
+
 ## 2026-11-15
 
 ### Added
