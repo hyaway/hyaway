@@ -42,25 +42,28 @@ test("adds interaction defaults without changing existing thumbnail preferences"
     false,
   );
   expect(renderHook(store.useGalleryRenderQuality).result.current).toBe(72);
-  expect(renderHook(store.useGalleryCombineQuickActions).result.current).toBe(
-    false,
-  );
 });
 
-test("restores combined quick actions and resets to separate buttons without a migration", async () => {
+test("hydrates the display mode independently and resets it to overlay", async () => {
   localStorage.setItem(
     key,
     JSON.stringify({
       version: 1,
-      state: { combineQuickActions: true },
+      state: {
+        quickActionsDisplayMode: "footer-strip-combined",
+        showFooter: false,
+      },
     }),
   );
   const store = await import("./gallery-settings-store");
-  const combined = renderHook(store.useGalleryCombineQuickActions);
+  const mode = renderHook(store.useGalleryQuickActionsDisplayMode);
   const actions = renderHook(store.useGallerySettingsActions).result.current;
-  expect(combined.result.current).toBe(true);
+  expect(mode.result.current).toBe("footer-strip-combined");
+  act(() => actions.setQuickActionsDisplayMode("footer-below"));
+  expect(mode.result.current).toBe("footer-below");
+  expect(renderHook(store.useGalleryShowFooter).result.current).toBe(false);
   act(() => actions.reset());
-  expect(combined.result.current).toBe(false);
+  expect(mode.result.current).toBe("footer-overlay");
 });
 
 test("keeps interaction preferences independent of gallery persistence and reset", async () => {

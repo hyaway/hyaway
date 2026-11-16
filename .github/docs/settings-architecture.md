@@ -51,8 +51,8 @@ The shared **Quick actions** settings card edits the ordered, removable button
 actions. In the gallery settings sidebar, **Quick actions** is a standalone
 section alongside **Thumbnail gallery** and **Ratings**, using the same editor.
 **Interaction** is the last thumbnail accordion section; it contains the
-primary and secondary click-behavior selectors, not the shared action list or
-its **Combine quick actions** toggle. The toggle is in **Quick actions** settings. Each
+primary and secondary click-behavior selectors, not the shared action list.
+Grouping is chosen through the thumbnail display variant. Each
 quick action appears as a thumbnail button and at the top of the context menu.
 One or two actions appear directly; more than two are grouped together in a
 **Quick actions** submenu.
@@ -85,18 +85,31 @@ rating service does not implicitly select Clear.
 Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason.
 
-The quick-action list is unlimited. **Combine quick actions** is disabled by default and
-persisted as `combineQuickActions` in the gallery settings store, separately from
-action profiles. Turning it on groups all assigned actions
-behind one bolt button, regardless of tile width; no actions means no button.
-Expanded gallery actions fit one row using the actual
-tile width, with a three-dot overflow menu for actions that do not fit. Gallery
-tiles below 52 px cannot show a button row; minimum columns may force this
-shrinkage.
+The quick-action list is unlimited. Appearance and grouping use one display
+variant, independently of action profiles; there is no separate combining toggle.
+The thumbnail-specific **Quick actions display** selector lives under
+**Thumbnail gallery > Thumbnails**, alongside **Show footer strip**, not under
+**Interaction** or in the shared action-list settings.
+It is persisted as `quickActionsDisplayMode` in the gallery store:
+**Footer**, **Footer (combined)**, **Overlay** (default), **Overlay (combined)**,
+**Footer strip (combined)**, **Button (combined)**, and **Hidden**.
+Footer and Overlay use full-width, icon-only segments above file info.
+Their combined variants put every assigned action behind one full-width bolt
+menu, including a lone action. Both Footer variants reserve 44 px in masonry
+when controls can render. Footer strip makes the existing 24 px file-info strip
+the combined-menu target, preserving metadata and adding no height. No actions
+leave it non-interactive; hiding **Show footer strip** hides that target too.
+Button uses one floating bolt menu without adding height. Hidden suppresses
+quick-action controls and their reserved height, not metadata or click bindings.
+Visible controls use image-only hover zoom to keep the controls and file info stationary.
+Expanded rows fit the actual tile width and cap at five slots including
+overflow: five actions if all fit, otherwise at most four plus the three-dot
+menu. Narrower rows overflow sooner. Footer slots need 44 px each.
+Minimum columns may force tiles below this width, hiding expanded controls.
 Review filmstrips ignore the primary and secondary settings: click opens the
 contextual file and right-click opens its normal context menu. When any quick
-actions are assigned, filmstrips always put all of them behind one bolt More
-actions button, independently of gallery expansion.
+actions are assigned, filmstrips explicitly use **Button (combined)**,
+independently of the configured gallery display mode.
 
 `quick-actions-store.ts` persists a profile-backed shared list of
 `{ id, action }` buttons at `hyaway-quick-actions`.

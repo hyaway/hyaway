@@ -14,12 +14,13 @@ import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-st
 import type { QuickActionButton } from "@/lib/quick-actions";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import type { GalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
 import {
   useThumbnailPrimaryAction,
   useThumbnailSecondaryAction,
 } from "@/stores/thumbnail-interaction-settings-store";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
-import { useGalleryCombineQuickActions } from "@/stores/gallery-settings-store";
+import { useGalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
 
 interface ThumbnailGalleryItemInteractionsProps {
   item: ThumbnailItemActionData;
@@ -45,14 +46,14 @@ export function ThumbnailGalleryItemInteractions({
   const primaryAction = useThumbnailPrimaryAction();
   const secondaryAction = useThumbnailSecondaryAction();
   const buttons = useQuickActionButtons();
-  const combineQuickActions = useGalleryCombineQuickActions();
+  const displayMode = useGalleryQuickActionsDisplayMode();
   return (
     <ThumbnailItemInteractions
       {...props}
       primaryAction={primaryAction}
       secondaryAction={secondaryAction}
       buttons={buttons}
-      buttonDisplay={combineQuickActions ? "menu" : "responsive"}
+      displayMode={displayMode}
     />
   );
 }
@@ -68,7 +69,7 @@ export function ThumbnailFilmstripItemInteractions(
       primaryAction={{ type: "open" }}
       secondaryAction={{ type: "contextMenu" }}
       buttons={buttons}
-      buttonDisplay="menu"
+      displayMode="button-combined"
     />
   );
 }
@@ -92,15 +93,20 @@ function ThumbnailItemInteractions({
   primaryAction,
   secondaryAction,
   buttons,
-  buttonDisplay,
+  displayMode,
 }: ThumbnailGalleryItemInteractionsProps & {
   primaryAction: ThumbnailAction;
   secondaryAction: ThumbnailAction;
   buttons: Array<QuickActionButton>;
-  buttonDisplay?: "responsive" | "menu";
+  displayMode: GalleryQuickActionsDisplayMode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const commands = useThumbnailItemActions(item, hideReviewActions);
+  const displayedButtons =
+    displayMode === "hidden" ||
+    (displayMode === "footer-strip-combined" && !showFooter)
+      ? []
+      : buttons;
   const actions = [
     primaryAction,
     secondaryAction,
@@ -127,9 +133,15 @@ function ThumbnailItemInteractions({
         className={className}
         primaryAction={primaryAction}
         commands={commands}
-        buttons={buttons}
-        buttonDisplay={buttonDisplay}
-        buttonsClassName={showFooter ? "bottom-6" : undefined}
+        buttons={displayedButtons}
+        displayMode={displayMode}
+        buttonsClassName={
+          showFooter && displayMode !== "footer-strip-combined"
+            ? displayMode === "button-combined"
+              ? "bottom-7"
+              : "bottom-6"
+            : undefined
+        }
         secondaryAction={secondaryAction}
         contextMenu={
           hasContextMenu
@@ -147,7 +159,9 @@ function ThumbnailItemInteractions({
         onMenuOpenChange={setMenuState}
       />
       <ThumbnailGalleryItemVisual
-        hoverZoom={hoverZoom}
+        hoverZoom={
+          hoverZoom && displayedButtons.length > 0 ? "image" : hoverZoom
+        }
         menuOpen={menuOpen}
         className={visualClassName}
       >

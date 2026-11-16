@@ -36,11 +36,19 @@ export const MAX_GALLERY_OPTIMIZE_SIZE_THRESHOLD_MB =
 
 export type GalleryBaseWidthMode = "service" | "custom";
 export type GalleryImageLoadMode = "thumbnail" | "original" | "optimized";
+export type GalleryQuickActionsDisplayMode =
+  | "footer-below"
+  | "footer-below-combined"
+  | "footer-overlay"
+  | "footer-overlay-combined"
+  | "footer-strip-combined"
+  | "button-combined"
+  | "hidden";
 type GallerySettingsState = {
   minLanes: number;
   maxLanes: number;
   expandImages: boolean;
-  combineQuickActions: boolean;
+  quickActionsDisplayMode: GalleryQuickActionsDisplayMode;
   imageLoadMode: GalleryImageLoadMode;
   renderQuality: number;
   optimizeSizeThresholdMB: number;
@@ -60,7 +68,7 @@ type GallerySettingsState = {
   actions: {
     setLanesRange: (min: number, max: number) => void;
     setExpandImages: (expand: boolean) => void;
-    setCombineQuickActions: (combine: boolean) => void;
+    setQuickActionsDisplayMode: (mode: GalleryQuickActionsDisplayMode) => void;
     setImageLoadMode: (mode: GalleryImageLoadMode) => void;
     setRenderQuality: (quality: number) => void;
     setOptimizeSizeThresholdMB: (sizeMB: number) => void;
@@ -91,7 +99,7 @@ const useGallerySettingsStore = create<GallerySettingsState>()(
       minLanes: MIN_GALLERY_LANES,
       maxLanes: MAX_GALLERY_LANES,
       expandImages: true,
-      combineQuickActions: false,
+      quickActionsDisplayMode: "footer-overlay",
       imageLoadMode: "thumbnail",
       renderQuality: DEFAULT_GALLERY_RENDER_QUALITY,
       optimizeSizeThresholdMB: DEFAULT_GALLERY_OPTIMIZE_SIZE_THRESHOLD_MB,
@@ -112,8 +120,8 @@ const useGallerySettingsStore = create<GallerySettingsState>()(
         setLanesRange: (minLanes: number, maxLanes: number) =>
           set({ minLanes, maxLanes }),
         setExpandImages: (expandImages: boolean) => set({ expandImages }),
-        setCombineQuickActions: (combineQuickActions: boolean) =>
-          set({ combineQuickActions }),
+        setQuickActionsDisplayMode: (quickActionsDisplayMode) =>
+          set({ quickActionsDisplayMode }),
         setImageLoadMode: (imageLoadMode: GalleryImageLoadMode) =>
           set({ imageLoadMode }),
         setRenderQuality: (renderQuality: number) =>
@@ -184,8 +192,8 @@ export const useGalleryMaxLanes = () =>
 export const useGalleryExpandImages = () =>
   useGallerySettingsStore((state) => state.expandImages);
 
-export const useGalleryCombineQuickActions = () =>
-  useGallerySettingsStore((state) => state.combineQuickActions);
+export const useGalleryQuickActionsDisplayMode = () =>
+  useGallerySettingsStore((state) => state.quickActionsDisplayMode);
 
 export const useGalleryImageLoadMode = () =>
   useGallerySettingsStore((state) => state.imageLoadMode);

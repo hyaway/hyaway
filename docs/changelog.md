@@ -8,6 +8,16 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-15
+
+### Added
+
+- **Thumbnail quick actions** — Choose actions for gallery thumbnails and their context menus, including archive, trash, download, quick rating, and quick tagging
+- Customize quick-action placement with overlay, footer, footer-strip, and floating-button layouts, combined menus, or hidden controls; Overlay is the default
+- Customize primary and secondary thumbnail clicks independently of quick actions
+
+---
+
 ## 2026-11-10
 
 ### Changed

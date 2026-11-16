@@ -200,8 +200,8 @@ assignment. No action on primary performs no activation.
 Review result filmstrips always open their contextual file on click and the
 normal application context menu on right-click. They ignore the configured
 primary and secondary actions and put all assigned custom buttons behind one
-bolt More actions button, regardless of tile width or the gallery expansion
-setting. With no assigned buttons, that
+bolt More actions button using **Button (combined)**, regardless of tile width
+or the gallery display setting. With no assigned buttons, that
 button is absent. Open-file actions remain real contextual links. Right-click
 and long-press retain the pointer anchor. When primary activation opens the
 menu, **Open > Open file** preserves the source's contextual viewer link rather
@@ -255,35 +255,78 @@ survives menu/runtime closure. Gallery actions never fetch individual detail
 metadata.
 
 Hover zoom remains independently configurable while thumbnail controls are shown.
-The interaction layer stays outside the scaled visual, so its buttons neither
-move nor enlarge with the thumbnail. The buttons stay in one row above the
-footer strip when present, over a compact translucent background. A single
-button sits at the right edge; rows with multiple buttons are centered, with
-extra background padding. The interaction targets remain 44 px. Icons stay
-fully opaque; only the hovered button gets a background highlight matching its
-width within the bar, and keyboard focus uses the standard focus ring. These
-button states do not animate, avoiding flashing and apparent movement. Hover
-zoom remains guarded by
-`pointer-hover`, so touch press never enlarges a tile.
+The interaction layer stays outside the visual, so its buttons neither move nor
+enlarge with the thumbnail. Thumbnail gallery settings, under **Thumbnails**
+(alongside **Show footer strip**),
+offers seven **Quick actions display** modes:
 
-The **Combine quick actions** setting is disabled by default in Quick actions settings.
-Turning it on puts every assigned action behind one bolt button, even on narrow
-tiles. With no assigned actions, there is no button. This display preference
+- **Footer**: full-width, square action segments between the
+  image and file-info strip. A 44 px spacer reserves their height in the content
+  and masonry estimates only when controls are present.
+- **Footer (combined)**: the same reserved footer row, with all assigned actions
+  behind one full-width bolt menu, even when only one action is assigned.
+- **Overlay** (default): the same segmented row over the bottom of the image,
+  above file info, without additional item height.
+- **Overlay (combined)**: the same on-image row with one full-width bolt menu.
+- **Footer strip (combined)**: the existing 24 px file-info strip becomes the full-width action
+  target, keeping its metadata visible with space reserved for one icon on the right.
+  All assigned actions open in a combined menu, including a single action.
+  The bolt fills on strip hover, keyboard focus, or
+  while the combined menu is open. With no actions, the strip
+  remains non-interactive. Hiding **Show footer strip** also hides this target.
+- **Button (combined)**: one floating 44 px bolt button inset from the image's
+  bottom-right corner, above file info when shown. It always opens a combined
+  menu and adds no item height. Review filmstrips explicitly use this variant.
+- **Hidden**: no quick-action controls or reserved action height. Metadata,
+  primary clicks, and right-click behavior remain unchanged.
+
+Footer and Overlay also work with the file-info strip hidden. Their controls
+are icon-only and use at least 44 px targets. All modes retain
+accessible names and hover titles. Button states
+do not animate. On-image backgrounds are faint (15% opacity) at rest, strengthening
+on hover, keyboard focus, or an open overflow menu; icons remain fully opaque.
+Quick-action controls and their overflow popups have no decorative borders,
+dividers, rings, or shadows. Button backgrounds paint to their outer edge;
+keyboard-focus indicators are retained. Focused actions get a solid 3 px
+inset ring (black in light theme, white in dark) so all four sides stay visible
+without clipping. The whole-card
+focus ring is reserved for its primary target, not quick-action focus.
+Visible quick-action modes use
+image-only hover zoom so their controls and file info stay stationary
+instead of the image surface growing wider than the footer.
+The below-image footer keeps its solid surface. Hover zoom remains guarded by `pointer-hover`, so touch press
+never enlarges a tile.
+
+Thumbnail translations and heights snap to the physical pixel grid. Fractional
+lane offsets, virtual-row offsets, and aspect-ratio-derived heights otherwise
+anti-alias the hover background against the image, producing a bright one-pixel
+rim, especially over light images. Missing or invalid device pixel ratios fall
+back to 1.
+
+Grouping is part of the selected display variant; there is no separate combining
+toggle. Combined variants put every assigned action behind one bolt menu, even
+on narrow tiles. With no assigned actions, there is no button. The display preference
 belongs to the gallery store, independently of the action profiles. Multi-file
 review actions are excluded from configurable thumbnail actions and remain
 available in the context menu. The settings pickers group choices by purpose
 and omit empty groups.
 
-There is no configured-button limit or arbitrary visible-button cap. Expanded capacity
-uses the tile's already-calculated, unscaled width: 44 px targets, 4 px gaps, and
-4 px edge insets. One through four slots therefore fit at 52, 100, 148, and 196 px;
-wider tiles can fit more. If all assigned buttons fit, all are shown. Otherwise,
-the final slot becomes an ellipsis overflow trigger and the remaining actions
-appear in their configured order in its menu. With one slot, all actions go into
-overflow; below 52 px, the row is hidden.
+The configured action list remains unlimited. Expanded rows have at most **five
+slots total**, including overflow: up to five actions if all fit, otherwise up to
+four actions plus an ellipsis trigger. Narrower rows overflow sooner. Full-width
+footers fit one slot per 44 px.
+The remaining actions appear in configured order in the menu. With one slot,
+all actions go into overflow when more than one is assigned; if no slot fits,
+the expanded row is hidden.
+
+The frame uses private `cva` variants for row and control styling, keyed by the
+gallery's display modes. The layout helper owns responsive 44 px slots, combined
+menus, and Hidden behavior. The frame receives one display mode rather than
+separate appearance and grouping inputs.
 
 Responsive overflow uses three dots; grouped actions and filmstrips use a bolt
-that fills only while its menu is open.
+that fills only while its menu is open, except Footer strip mode's additional
+hover and keyboard-focus feedback.
 Open-file overflow items preserve real contextual
 links. The overflow popup does not execute the thumbnail's secondary action on
 right-click. If resizing removes the overflow trigger, its popup closes, tile

@@ -15,7 +15,10 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ThumbnailGalleryDisplaySettings } from "./thumbnail-gallery-display-settings";
 import { QuickActionsSettings } from "./quick-actions-settings";
-import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
+import {
+  useGalleryQuickActionsDisplayMode,
+  useGallerySettingsActions,
+} from "@/stores/gallery-settings-store";
 import {
   useThumbnailInteractionSettingsActions,
   useThumbnailPrimaryAction,
@@ -66,26 +69,53 @@ function Settings({
   );
 }
 
-test("edits quick-action combining in quick actions settings, not thumbnail settings", () => {
-  render(<ThumbnailGalleryDisplaySettings idPrefix="page-" />);
-  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+test("offers and persists thumbnail display modes independently of shared quick actions settings", async () => {
+  render(<QuickActionsSettings idPrefix="quick-" />);
   expect(
     screen.queryByRole("switch", { name: "Combine quick actions" }),
   ).toBeNull();
-  render(<QuickActionsSettings idPrefix="quick-" />);
-  const combine = screen.getByRole("switch", {
-    name: "Combine quick actions",
-  });
   expect(
-    screen.getByText("Group all quick actions into one button"),
+    screen.queryByRole("combobox", { name: "Quick actions display" }),
+  ).toBeNull();
+  render(<ThumbnailGalleryDisplaySettings idPrefix="thumbnail-" />);
+  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  expect(
+    screen.queryByRole("combobox", { name: "Quick actions display" }),
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Thumbnails" }));
+  expect(
+    screen.getByRole("switch", { name: "Show footer strip" }),
   ).toBeTruthy();
-  expect(combine.getAttribute("aria-checked")).toBe("false");
-  fireEvent.click(combine);
-  expect(combine.getAttribute("aria-checked")).toBe("true");
-  expect(
-    JSON.parse(localStorage.getItem("hyaway-gallery-settings") ?? "{}").state
-      .combineQuickActions,
-  ).toBe(true);
+  const display = screen.getByRole("combobox", {
+    name: "Quick actions display",
+  });
+  expect(display.textContent).toContain("Overlay");
+  expect(renderHook(useGalleryQuickActionsDisplayMode).result.current).toBe(
+    "footer-overlay",
+  );
+  for (const [label, mode] of [
+    ["Footer (combined)", "footer-below-combined"],
+    ["Overlay", "footer-overlay"],
+    ["Overlay (combined)", "footer-overlay-combined"],
+    ["Footer strip (combined)", "footer-strip-combined"],
+    ["Button (combined)", "button-combined"],
+    ["Hidden", "hidden"],
+    ["Footer", "footer-below"],
+  ]) {
+    fireEvent.click(display);
+    const option = await screen.findByRole("option", { name: label });
+    expect(screen.getAllByRole("option")).toHaveLength(7);
+    fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+    fireEvent.click(option);
+    expect(renderHook(useGalleryQuickActionsDisplayMode).result.current).toBe(
+      mode,
+    );
+    expect(
+      JSON.parse(localStorage.getItem("hyaway-gallery-settings") ?? "{}").state
+        .quickActionsDisplayMode,
+    ).toBe(mode);
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  }
 });
 
 test("keeps click behavior separate from ordered quick actions", async () => {

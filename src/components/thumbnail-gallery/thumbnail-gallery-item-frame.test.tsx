@@ -208,14 +208,16 @@ function renderInteractiveItem({
   buttons = [],
   secondaryAction = { type: "contextMenu" },
   tabIndex = 0,
-  buttonDisplay = "responsive",
+  displayMode = "footer-below",
 }: {
   width?: number;
   primaryAction?: ThumbnailAction;
   buttons?: Array<QuickActionButton>;
   secondaryAction?: ThumbnailAction;
   tabIndex?: number;
-  buttonDisplay?: "responsive" | "menu";
+  displayMode?: React.ComponentProps<
+    typeof ThumbnailGalleryItemPrimaryAction
+  >["displayMode"];
 } = {}) {
   const renderMenu = vi.fn((anchor: Element | undefined) => (
     <ContextMenuContent anchor={anchor}>
@@ -255,7 +257,7 @@ function renderInteractiveItem({
         primaryAction={primaryAction}
         commands={commands}
         buttons={buttons}
-        buttonDisplay={buttonDisplay}
+        displayMode={displayMode}
         secondaryAction={secondaryAction}
         setFocusTarget={setFocusTarget}
         contextMenu={renderMenu}
@@ -293,22 +295,14 @@ test("places custom action buttons outside the real link", () => {
   expect(link.contains(action)).toBe(false);
   expect(link.getAttribute("href")).toBe("/file/42");
   expect(action.closest('[data-slot="context-menu-trigger"]')).toBeNull();
-  expect(action.parentElement?.classList.contains("right-0")).toBe(true);
-  expect(action.parentElement?.classList.contains("bottom-0")).toBe(true);
-  expect(action.parentElement?.classList.contains("left-1/2")).toBe(false);
-  expect(action.parentElement?.className).toContain("before:inset-x-2");
-  expect(action.parentElement?.className).toContain("before:inset-y-2");
-  expect(action.parentElement?.className).toContain("before:bg-card/30");
+  expect(action.parentElement?.getAttribute("data-appearance")).toBe(
+    "footer-below",
+  );
   expect(action.classList.contains("opacity-50")).toBe(false);
   expect(action.className).not.toContain("hover:opacity-100");
-  expect(action.className).toContain("size-11");
-  expect(action.className).toContain("bg-clip-content");
-  expect(action.className).toContain("px-2");
-  expect(action.className).toContain("items-center");
-  expect(action.className).toContain("justify-center");
-  expect(action.className).toContain("transition-none");
-  expect(action.className).toContain("hover:bg-muted");
-  expect(action.className).toContain("focus-visible:ring-[3px]");
+  expect(action.className).toContain("focus-visible:inset-ring-3");
+  expect(action.className).toContain("focus-visible:inset-ring-black");
+  expect(action.className).toContain("dark:focus-visible:inset-ring-white");
   expect(renderMenu).toHaveBeenCalledWith(undefined);
 });
 
@@ -351,12 +345,9 @@ test("renders multiple independent buttons with contextual links and roving tab 
   const archive = screen.getByRole("button", {
     name: "Archive / Unarchive for File 42",
   });
-  expect(archive.className).toContain("px-0");
-  expect(archive.parentElement?.className).toContain("before:inset-x-0");
-  expect(archive.parentElement?.classList.contains("right-auto")).toBe(true);
-  expect(archive.parentElement?.classList.contains("left-1/2")).toBe(true);
-  expect(archive.parentElement?.classList.contains("-translate-x-1/2")).toBe(
-    true,
+  expect(archive.parentElement).toBe(open.parentElement);
+  expect(archive.parentElement?.getAttribute("data-appearance")).toBe(
+    "footer-below",
   );
   expect(open.getAttribute("href")).toBe("/file/42");
   expect(open.getAttribute("tabindex")).toBe("-1");
@@ -397,9 +388,6 @@ test("reserves the last slot for overflow actions", async () => {
     name: "More actions for File 42",
   });
   expect(direct.parentElement?.className).not.toContain("flex-wrap");
-  expect(direct.parentElement?.className).toContain("before:inset-x-0");
-  expect(direct.parentElement?.classList.contains("left-1/2")).toBe(true);
-  expect(direct.className).toContain("size-11");
   expect(
     overflow.querySelector("svg")?.classList.contains("tabler-icon-dots"),
   ).toBe(true);
@@ -425,9 +413,41 @@ test("reserves the last slot for overflow actions", async () => {
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 });
 
+test.each([
+  { width: 88, count: 3, visible: 1 },
+  { width: 1000, count: 6, visible: 4 },
+])(
+  "fits footer segments and keeps overflow within five slots at $width px",
+  async ({ width, count, visible }) => {
+    renderInteractiveItem({
+      width,
+      displayMode: "footer-below",
+      buttons: Array.from({ length: count }, (_, index) => ({
+        id: String(index),
+        action: { type: "open" },
+      })),
+    });
+    const direct = screen.getAllByRole("link", {
+      name: "Open file for File 42",
+    });
+    expect(direct).toHaveLength(visible);
+    expect(direct[0].parentElement?.getAttribute("data-appearance")).toBe(
+      "footer-below",
+    );
+    const overflow = screen.getByRole("button", {
+      name: "More actions for File 42",
+    });
+    expect(direct[0].parentElement).toBe(overflow.parentElement);
+    fireEvent.click(overflow);
+    expect(
+      await screen.findAllByRole("menuitem", { name: "Open file" }),
+    ).toHaveLength(count - visible);
+  },
+);
+
 test("shows only overflow when one slot fits and supports keyboard opening", async () => {
   renderInteractiveItem({
-    width: 52,
+    width: 44,
     secondaryAction: { type: "none" },
     buttons: Array.from({ length: 6 }, (_, index) => ({
       id: String(index),
@@ -440,15 +460,12 @@ test("shows only overflow when one slot fits and supports keyboard opening", asy
   const overflow = screen.getByRole("button", {
     name: "More actions for File 42",
   });
-  expect(overflow.parentElement?.className).toContain("before:inset-x-2");
-  expect(overflow.className).toContain("px-2");
   overflow.focus();
   fireEvent.keyDown(overflow, { key: "ArrowDown" });
   expect(
     await screen.findAllByRole("menuitem", { name: "Open file" }),
   ).toHaveLength(6);
   expect(overflow.getAttribute("aria-expanded")).toBe("true");
-  expect(overflow.className).toContain("px-2");
 });
 
 test("recalculates the single row as the unscaled tile width changes", () => {
@@ -473,7 +490,7 @@ test("recalculates the single row as the unscaled tile width changes", () => {
     screen.queryByRole("button", { name: "More actions for File 42" }),
   ).toBeNull();
 
-  rerender(<ThumbnailGalleryItemPrimaryAction {...props} width={52} />);
+  rerender(<ThumbnailGalleryItemPrimaryAction {...props} width={44} />);
   expect(
     screen.getByRole("button", { name: "More actions for File 42" }),
   ).toBeTruthy();
@@ -481,7 +498,7 @@ test("recalculates the single row as the unscaled tile width changes", () => {
     screen.queryByRole("link", { name: "Open file for File 42" }),
   ).toBeNull();
 
-  rerender(<ThumbnailGalleryItemPrimaryAction {...props} width={51} />);
+  rerender(<ThumbnailGalleryItemPrimaryAction {...props} width={43} />);
   expect(
     screen.queryByRole("button", { name: "More actions for File 42" }),
   ).toBeNull();
@@ -496,7 +513,7 @@ test("releases menu presentation when resizing removes the overflow trigger", as
       itemIndex: 7,
       tabIndex: 0,
       "aria-label": "File 42",
-      width: 52,
+      width: 44,
       secondaryAction: { type: "none" },
       buttons: [
         { id: "one", action: { type: "open" } },
@@ -522,7 +539,7 @@ test("releases menu presentation when resizing removes the overflow trigger", as
 
 test("right-clicking an overflow item does not execute the thumbnail's secondary action", async () => {
   renderInteractiveItem({
-    width: 52,
+    width: 44,
     secondaryAction: { type: "open" },
     buttons: [
       { id: "one", action: { type: "open" } },
@@ -577,7 +594,7 @@ test("an unassigned primary action does not navigate but retains secondary activ
 test("menu-only buttons show every configured action in one overflow", async () => {
   renderInteractiveItem({
     width: 200,
-    buttonDisplay: "menu",
+    displayMode: "footer-below-combined",
     buttons: [
       { id: "open", action: { type: "open" } },
       { id: "archive", action: { type: "archive" } },

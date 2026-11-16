@@ -6,6 +6,7 @@ import { linkOptions } from "@tanstack/react-router";
 
 import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemInteractions } from "./thumbnail-gallery-item-interactions";
+import { getThumbnailActionFooterHeight } from "./thumbnail-action-layout";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { isStaticImage } from "@/lib/mime-utils";
@@ -14,9 +15,11 @@ import {
   useGalleryEnableHoverZoom,
   useGalleryImageLoadMode,
   useGalleryOptimizeSizeThresholdMB,
+  useGalleryQuickActionsDisplayMode,
   useGalleryRenderQuality,
   useGalleryShowFooter,
 } from "@/stores/gallery-settings-store";
+import { useQuickActionButtons } from "@/stores/quick-actions-store";
 
 export {
   ThumbnailImage,
@@ -81,7 +84,14 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   const renderQuality = useGalleryRenderQuality();
   const optimizeSizeThresholdMB = useGalleryOptimizeSizeThresholdMB();
   const showFooter = useGalleryShowFooter();
+  const quickActionButtons = useQuickActionButtons();
+  const quickActionsDisplayMode = useGalleryQuickActionsDisplayMode();
   const fileLink = getFileLink(item.file_id);
+  const pixelRatio =
+    Number.isFinite(window.devicePixelRatio) && window.devicePixelRatio > 0
+      ? window.devicePixelRatio
+      : 1;
+  const pixelStep = `${1 / pixelRatio}px`;
 
   // Track lane changes to scale animation duration by distance
   const prevLaneRef = useRef(virtualRow.lane);
@@ -175,8 +185,8 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
     <li
       style={{
         width: `${width}px`,
-        height: `${height}px`,
-        transform: `translate(${(virtualRow.lane * 100) / lanes}cqw, ${virtualRow.start - scrollMargin}px)`,
+        height: `round(nearest, ${height}px, ${pixelStep})`,
+        transform: `translate(round(nearest, ${(virtualRow.lane * 100) / lanes}cqw, ${pixelStep}), calc(round(nearest, ${virtualRow.start}px, ${pixelStep}) - ${scrollMargin}px))`,
         containIntrinsicSize: `${width}px ${height}px`,
         [`--thumbnail-hover-scale`]: `${scale}`,
         [`--thumbnail-hover-reverse-scale`]: `${1 / scale}`,
@@ -217,6 +227,15 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
           renderQuality={renderQuality}
           optimizeSizeThresholdMB={optimizeSizeThresholdMB}
           showFooter={showFooter}
+          reserveActionIcon={
+            quickActionsDisplayMode === "footer-strip-combined" &&
+            quickActionButtons.length > 0
+          }
+          actionsFooterHeight={getThumbnailActionFooterHeight(
+            quickActionButtons,
+            width,
+            quickActionsDisplayMode,
+          )}
         />
       </ThumbnailGalleryItemInteractions>
     </li>

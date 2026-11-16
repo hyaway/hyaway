@@ -6,6 +6,16 @@
 
 This document covers CSS patterns for animations, transitions, and using CSS custom properties to avoid unnecessary React re-renders.
 
+## Pixel-Snapped Thumbnail Positioning
+
+Thumbnail gallery translations and heights use CSS `round(nearest, value, step)`
+with a `1 / window.devicePixelRatio` pixel step (falling back to DPR 1 when
+missing, non-finite, or non-positive). This keeps container-relative lane
+positions responsive while avoiding fractional compositing offsets and bottom
+edges that produce bright seams around translucent hover backgrounds.
+Round the absolute virtual-row start before subtracting the gallery scroll margin,
+so a gallery top offset also stays aligned at fractional DPR.
+
 ## CSS Variables for Settings
 
 ### The Problem

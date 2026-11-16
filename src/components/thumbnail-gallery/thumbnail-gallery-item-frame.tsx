@@ -4,12 +4,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { IconBolt, IconBoltFilled, IconDots } from "@tabler/icons-react";
+import { cva } from "class-variance-authority";
 import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
 import type { ThumbnailItemActions } from "./thumbnail-action-executor";
 
 import type { ComponentProps, ReactNode } from "react";
 import type { LinkOptions } from "@tanstack/react-router";
+import type { VariantProps } from "class-variance-authority";
 import type {
   ThumbnailAction,
   ThumbnailCommandAction,
@@ -33,8 +35,52 @@ import { cn } from "@/lib/utils";
 const DEFAULT_PRIMARY_ACTION: ThumbnailAction = { type: "open" };
 const DEFAULT_SECONDARY_ACTION: ThumbnailAction = { type: "contextMenu" };
 const EMPTY_BUTTONS: Array<QuickActionButton> = [];
-const THUMBNAIL_ACTION_BUTTON_CLASS =
-  "pointer-events-auto bg-clip-content py-2 transition-none";
+
+const quickActionRowVariants = cva("absolute flex", {
+  variants: {
+    displayMode: {
+      "button-combined": "right-1 bottom-1 h-11",
+      "footer-below": "text-card-foreground bg-card/95 inset-x-0 bottom-0 h-11",
+      "footer-below-combined":
+        "text-card-foreground bg-card/95 inset-x-0 bottom-0 h-11",
+      "footer-overlay":
+        "text-card-foreground bg-card/15 inset-x-0 bottom-0 h-11",
+      "footer-overlay-combined":
+        "text-card-foreground bg-card/15 inset-x-0 bottom-0 h-11",
+      "footer-strip-combined": "text-card-foreground inset-x-0 bottom-0 h-6",
+      hidden: null,
+    },
+  },
+});
+
+const quickActionButtonVariants = cva(
+  "pointer-events-auto rounded-none border-0 bg-clip-border p-0 shadow-none transition-none focus-visible:z-10 focus-visible:ring-0 focus-visible:inset-ring-3 focus-visible:inset-ring-black dark:focus-visible:inset-ring-white",
+  {
+    variants: {
+      displayMode: {
+        "button-combined": "bg-card/15 text-card-foreground size-11 min-w-11",
+        "footer-below": "h-11 w-auto min-w-11 flex-1",
+        "footer-below-combined": "h-11 w-auto min-w-11 flex-1",
+        "footer-overlay": "h-11 w-auto min-w-11 flex-1",
+        "footer-overlay-combined": "h-11 w-auto min-w-11 flex-1",
+        "footer-strip-combined":
+          "group/quick-actions hover:bg-foreground/10 dark:hover:bg-foreground/10 focus-visible:bg-foreground/10 aria-expanded:bg-foreground/10 h-6 w-auto min-w-0 flex-1 justify-end bg-transparent pr-1 [&>svg]:size-4",
+        hidden: null,
+      },
+    },
+    compoundVariants: [
+      {
+        displayMode: [
+          "button-combined",
+          "footer-overlay",
+          "footer-overlay-combined",
+        ],
+        className:
+          "hover:bg-card/80 dark:hover:bg-card/80 focus-visible:bg-card/80 aria-expanded:bg-card/80",
+      },
+    ],
+  },
+);
 
 interface ThumbnailGalleryItemFrameProps extends ComponentProps<"div"> {
   menuOpen?: boolean;
@@ -67,7 +113,9 @@ interface ThumbnailGalleryItemPrimaryActionProps {
   primaryAction?: ThumbnailAction;
   commands?: ThumbnailItemActions;
   buttons?: Array<QuickActionButton>;
-  buttonDisplay?: "responsive" | "menu";
+  displayMode?: NonNullable<
+    VariantProps<typeof quickActionRowVariants>["displayMode"]
+  >;
   buttonsClassName?: string;
   secondaryAction?: ThumbnailAction;
   onMenuOpenChange?: (open: boolean) => void;
@@ -85,7 +133,7 @@ export function ThumbnailGalleryItemPrimaryAction({
   primaryAction = DEFAULT_PRIMARY_ACTION,
   commands,
   buttons = EMPTY_BUTTONS,
-  buttonDisplay = "responsive",
+  displayMode = "footer-overlay",
   buttonsClassName,
   secondaryAction = DEFAULT_SECONDARY_ACTION,
   onMenuOpenChange,
@@ -95,13 +143,16 @@ export function ThumbnailGalleryItemPrimaryAction({
   const primaryRef = useRef<HTMLElement | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<Element>();
   const [overflowOpen, setOverflowOpen] = useState(false);
-  const { visibleButtons, overflowButtons, showOverflow } =
-    getThumbnailActionLayout(buttons, width, buttonDisplay);
-  const hasMultipleButtons = visibleButtons.length + (showOverflow ? 1 : 0) > 1;
-  const actionButtonClassName = cn(
-    THUMBNAIL_ACTION_BUTTON_CLASS,
-    hasMultipleButtons ? "px-0" : "px-2",
-  );
+  const isStrip = displayMode === "footer-strip-combined";
+  const { visibleButtons, overflowButtons, showOverflow, isCombined } =
+    getThumbnailActionLayout(buttons, width, displayMode);
+  const actionButtonClassName = quickActionButtonVariants({ displayMode });
+  const stripIcon = isStrip ? (
+    <>
+      <IconBolt className="pointer-hover:group-hover/quick-actions:hidden size-5 group-focus-visible/quick-actions:hidden group-aria-expanded/quick-actions:hidden" />
+      <IconBoltFilled className="pointer-hover:group-hover/quick-actions:block hidden size-5 group-focus-visible/quick-actions:block group-aria-expanded/quick-actions:block" />
+    </>
+  ) : undefined;
   // Removing an open trigger on resize does not emit a menu close event.
   useEffect(() => {
     if (overflowOpen && !showOverflow) {
@@ -120,6 +171,7 @@ export function ThumbnailGalleryItemPrimaryAction({
 
   const primaryProps = {
     ref: setPrimaryRef,
+    "data-slot": "thumbnail-primary-action",
     className: cn("absolute inset-0 z-10 outline-hidden", className),
     tabIndex,
     "aria-label": ariaLabel,
@@ -173,10 +225,10 @@ export function ThumbnailGalleryItemPrimaryAction({
       {(visibleButtons.length > 0 || showOverflow) && (
         <ThumbnailGalleryItemInteractionLayer>
           <div
+            data-slot="thumbnail-quick-actions"
+            data-appearance={displayMode}
             className={cn(
-              "before:bg-card/30 absolute right-0 bottom-0 isolate flex gap-1 before:pointer-events-none before:absolute before:inset-x-2 before:inset-y-2 before:-z-10 before:rounded-4xl",
-              hasMultipleButtons &&
-                "right-auto left-1/2 -translate-x-1/2 before:inset-x-0",
+              quickActionRowVariants({ displayMode }),
               buttonsClassName,
             )}
           >
@@ -213,24 +265,26 @@ export function ThumbnailGalleryItemPrimaryAction({
                     />
                   }
                   aria-label={`More actions for ${ariaLabel}`}
+                  title={isStrip ? "Quick actions" : undefined}
                   tabIndex={tabIndex}
                   onFocus={() => onFocus?.(itemIndex)}
                 >
-                  {buttonDisplay === "menu" ? (
-                    <>
-                      <IconBolt className="size-5 group-aria-expanded/quick-actions:hidden" />
-                      <IconBoltFilled className="hidden size-5 group-aria-expanded/quick-actions:block" />
-                    </>
-                  ) : (
-                    <IconDots className="size-5" />
-                  )}
+                  {stripIcon ??
+                    (isCombined ? (
+                      <>
+                        <IconBolt className="size-5 group-aria-expanded/quick-actions:hidden" />
+                        <IconBoltFilled className="hidden size-5 group-aria-expanded/quick-actions:block" />
+                      </>
+                    ) : (
+                      <IconDots className="size-5" />
+                    ))}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
                   side="top"
                   showBackdrop={false}
                   onContextMenu={(event) => event.stopPropagation()}
-                  className="bg-popover/95 supports-backdrop-filter:bg-popover/75 w-auto backdrop-blur-sm"
+                  className="bg-popover/95 supports-backdrop-filter:bg-popover/75 w-auto border-0 bg-clip-border shadow-none ring-0 backdrop-blur-sm"
                 >
                   {overflowButtons.map(({ id, action }) => (
                     <ThumbnailOverflowAction
@@ -327,6 +381,7 @@ function ThumbnailActionButton({
     size: "icon",
     className,
     "aria-label": `${label} for ${fileLabel}`,
+    title: label,
     tabIndex,
     onFocus,
   } satisfies ComponentProps<typeof Button>;
@@ -436,8 +491,7 @@ export function ThumbnailGalleryItemVisual({
           "pointer-hover:group-hover:scale-(--thumbnail-hover-scale) pointer-hover:group-hover:shadow origin-center transition-[scale] duration-(--gallery-hover-zoom-duration) ease-in-out",
         hoverZoom === "image" &&
           "pointer-hover:group-hover:[&_img]:scale-105 [&_img]:transition-transform [&_img]:duration-(--gallery-hover-zoom-duration) [&_img]:ease-out",
-        "group-has-focus-visible:ring-3 group-has-focus-visible:ring-black group-has-focus-visible:ring-offset-3 group-has-focus-visible:ring-offset-white dark:group-has-focus-visible:ring-white dark:group-has-focus-visible:ring-offset-black",
-        "group-has-[[data-keyboard-focus-visible]:focus-within]:ring-3 group-has-[[data-keyboard-focus-visible]:focus-within]:ring-black group-has-[[data-keyboard-focus-visible]:focus-within]:ring-offset-3 group-has-[[data-keyboard-focus-visible]:focus-within]:ring-offset-white dark:group-has-[[data-keyboard-focus-visible]:focus-within]:ring-white dark:group-has-[[data-keyboard-focus-visible]:focus-within]:ring-offset-black",
+        "group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-black group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-white dark:group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-white dark:group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-black",
         menuOpen &&
           hoverZoom === "surface" &&
           "pointer-hover:scale-(--thumbnail-hover-scale)",

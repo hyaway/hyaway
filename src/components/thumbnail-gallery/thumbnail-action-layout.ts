@@ -2,37 +2,56 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { QuickActionButton } from "@/lib/quick-actions";
+import type { GalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
 
-const BUTTON_SIZE = 44;
-const BUTTON_GAP = 4;
-const ROW_INSET = 4;
-export const MIN_THUMBNAIL_ACTION_WIDTH = BUTTON_SIZE + ROW_INSET * 2;
+export const THUMBNAIL_ACTION_FOOTER_HEIGHT = 44;
+const BUTTON_SIZE = THUMBNAIL_ACTION_FOOTER_HEIGHT;
+const MAX_SLOTS = 5;
+
+export function getThumbnailActionFooterHeight(
+  buttons: Array<QuickActionButton>,
+  width: number,
+  mode: GalleryQuickActionsDisplayMode,
+) {
+  return buttons.length > 0 &&
+    (mode === "footer-below-combined" ||
+      (mode === "footer-below" && width >= BUTTON_SIZE))
+    ? THUMBNAIL_ACTION_FOOTER_HEIGHT
+    : 0;
+}
 
 export function getThumbnailActionLayout(
   buttons: Array<QuickActionButton>,
   width: number,
-  display: "responsive" | "menu" = "responsive",
+  mode: GalleryQuickActionsDisplayMode = "footer-overlay",
 ) {
-  const assigned = buttons;
-  if (display === "menu") {
+  if (mode === "hidden") {
     return {
       visibleButtons: [],
-      overflowButtons: assigned,
-      showOverflow: assigned.length > 0,
+      overflowButtons: [],
+      showOverflow: false,
+      isCombined: false,
     };
   }
-  const slots = Math.max(
-    0,
-    Math.floor(
-      (width - ROW_INSET * 2 + BUTTON_GAP) / (BUTTON_SIZE + BUTTON_GAP),
-    ),
+  if (mode !== "footer-below" && mode !== "footer-overlay") {
+    return {
+      visibleButtons: [],
+      overflowButtons: buttons,
+      showOverflow: buttons.length > 0,
+      isCombined: true,
+    };
+  }
+  const slots = Math.min(
+    MAX_SLOTS,
+    Math.max(0, Math.floor(width / BUTTON_SIZE)),
   );
-  const needsOverflow = assigned.length > slots;
-  const visibleCount = needsOverflow ? Math.max(0, slots - 1) : assigned.length;
+  const needsOverflow = buttons.length > slots;
+  const visibleCount = needsOverflow ? Math.max(0, slots - 1) : buttons.length;
 
   return {
-    visibleButtons: assigned.slice(0, visibleCount),
-    overflowButtons: assigned.slice(visibleCount),
+    visibleButtons: buttons.slice(0, visibleCount),
+    overflowButtons: buttons.slice(visibleCount),
     showOverflow: needsOverflow && slots > 0,
+    isCombined: false,
   };
 }

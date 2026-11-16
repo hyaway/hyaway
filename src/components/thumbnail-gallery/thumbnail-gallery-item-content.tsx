@@ -17,6 +17,8 @@ interface ThumbnailGalleryItemContentProps {
   renderQuality?: number;
   optimizeSizeThresholdMB?: number;
   showFooter?: boolean;
+  reserveActionIcon?: boolean;
+  actionsFooterHeight?: number;
   /** Image loading strategy passed to thumbnail. Defaults to "lazy". */
   imageLoading?: "lazy" | "eager";
 }
@@ -27,6 +29,8 @@ export function ThumbnailGalleryItemContent({
   renderQuality,
   optimizeSizeThresholdMB,
   showFooter = true,
+  reserveActionIcon = false,
+  actionsFooterHeight = 0,
   imageLoading,
 }: ThumbnailGalleryItemContentProps) {
   const isPermanentlyDeleted = item.is_deleted && !item.is_trashed;
@@ -76,7 +80,15 @@ export function ThumbnailGalleryItemContent({
         )}
         <ThumbnailRatingsOverlay item={item} />
       </div>
-      {showFooter && <ThumbnailGalleryItemFooter item={item} />}
+      {actionsFooterHeight > 0 && (
+        <div className="shrink-0" style={{ height: actionsFooterHeight }} />
+      )}
+      {showFooter && (
+        <ThumbnailGalleryItemFooter
+          item={item}
+          reserveActionIcon={reserveActionIcon}
+        />
+      )}
     </div>
   );
 }

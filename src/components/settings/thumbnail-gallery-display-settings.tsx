@@ -15,7 +15,10 @@ import {
 } from "./file-action-configuration-editor";
 import { FileActionPicker } from "./file-action-picker";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
-import type { GalleryImageLoadMode } from "@/stores/gallery-settings-store";
+import type {
+  GalleryImageLoadMode,
+  GalleryQuickActionsDisplayMode,
+} from "@/stores/gallery-settings-store";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { TagsSortMode } from "@/stores/tags-settings-store";
 import {
@@ -45,6 +48,7 @@ import {
   useGalleryMaxLanes,
   useGalleryMinLanes,
   useGalleryOptimizeSizeThresholdMB,
+  useGalleryQuickActionsDisplayMode,
   useGalleryReflowDuration,
   useGalleryRenderQuality,
   useGallerySettingsActions,
@@ -70,6 +74,12 @@ import { Accordion } from "@/components/ui-primitives/accordion";
 import { Label } from "@/components/ui-primitives/label";
 import { Switch } from "@/components/ui-primitives/switch";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui-primitives/select";
+import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
@@ -94,6 +104,19 @@ function useWindowWidth() {
 }
 
 export const THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE = "Thumbnail gallery";
+
+const QUICK_ACTIONS_DISPLAY_LABELS: Record<
+  GalleryQuickActionsDisplayMode,
+  string
+> = {
+  "footer-below": "Footer",
+  "footer-below-combined": "Footer (combined)",
+  "footer-overlay": "Overlay",
+  "footer-overlay-combined": "Overlay (combined)",
+  "footer-strip-combined": "Footer strip (combined)",
+  "button-combined": "Button (combined)",
+  hidden: "Hidden",
+};
 
 export interface ThumbnailGalleryDisplaySettingsProps {
   idPrefix?: string;
@@ -126,6 +149,7 @@ export function ThumbnailGalleryDisplaySettings({
   const galleryEntryDuration = useGalleryEntryDuration();
   const galleryHoverZoomDuration = useGalleryHoverZoomDuration();
   const galleryShowFooter = useGalleryShowFooter();
+  const quickActionsDisplayMode = useGalleryQuickActionsDisplayMode();
   const galleryImageBackground = useGalleryImageBackground();
   const galleryLinkImageBackground = useGalleryLinkImageBackground();
   const galleryImageLoadMode = useGalleryImageLoadMode();
@@ -147,6 +171,7 @@ export function ThumbnailGalleryDisplaySettings({
 
   const {
     setLanesRange,
+    setQuickActionsDisplayMode,
     setExpandImages,
     setShowScrollBadge,
     setEnableHoverZoom,
@@ -364,6 +389,35 @@ export function ThumbnailGalleryDisplaySettings({
           checked={galleryShowFooter}
           onCheckedChange={setShowFooter}
         />
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${idPrefix}quick-actions-display`}>
+            Quick actions display
+          </Label>
+          <Select<GalleryQuickActionsDisplayMode>
+            value={quickActionsDisplayMode}
+            onValueChange={(value) => {
+              if (value) setQuickActionsDisplayMode(value);
+            }}
+          >
+            <SelectTrigger
+              id={`${idPrefix}quick-actions-display`}
+              className="w-full"
+            >
+              <span>
+                {QUICK_ACTIONS_DISPLAY_LABELS[quickActionsDisplayMode]}
+              </span>
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {Object.entries(QUICK_ACTIONS_DISPLAY_LABELS).map(
+                ([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ),
+              )}
+            </SelectContent>
+          </Select>
+        </div>
       </AccordionSection>
 
       <AccordionSection value="image-loading" title="Thumbnail image loading">
@@ -435,9 +489,6 @@ export function ThumbnailGalleryDisplaySettings({
                 }}
                 commitOnRelease
               />
-              <p className="text-muted-foreground text-xs">
-                Images with decoded bitmaps over 32 MiB are also optimized.
-              </p>
             </>
           )}
         </div>

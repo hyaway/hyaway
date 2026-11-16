@@ -7,7 +7,12 @@ import { RightSidebarPortal } from "../app-shell/right-sidebar-portal";
 import { TagsSidebarSkeleton } from "@/components/tag/tags-sidebar-skeleton";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { formatDuration } from "@/lib/format-utils";
-import { DEFAULT_THUMBNAIL_SIZE } from "@/stores/gallery-settings-store";
+import {
+  DEFAULT_THUMBNAIL_SIZE,
+  useGalleryQuickActionsDisplayMode,
+  useGalleryShowFooter,
+} from "@/stores/gallery-settings-store";
+import { useQuickActionButtons } from "@/stores/quick-actions-store";
 
 /**
  * Skeleton component for the thumbnail gallery while loading.
@@ -18,6 +23,9 @@ export function ThumbnailGallerySkeleton({
 }: {
   itemCount?: number;
 }) {
+  const showFooter = useGalleryShowFooter();
+  const quickActionButtons = useQuickActionButtons();
+  const displayMode = useGalleryQuickActionsDisplayMode();
   // Generate random but stable heights for skeleton items
   const heights = useMemo(
     () =>
@@ -63,11 +71,18 @@ export function ThumbnailGallerySkeleton({
           }}
         >
           {heights.map((height, i) => (
-            <Skeleton
+            <div
               key={i}
-              className="mb-2 w-full break-inside-avoid"
-              style={{ height: `${height}px` }}
-            />
+              className="mb-2 flex w-full break-inside-avoid flex-col"
+            >
+              <Skeleton style={{ height }} />
+              {(displayMode === "footer-below" ||
+                displayMode === "footer-below-combined") &&
+                quickActionButtons.length > 0 && (
+                  <Skeleton className="h-11 rounded-none" />
+                )}
+              {showFooter && <Skeleton className="h-6 rounded-none" />}
+            </div>
           ))}
         </div>
         <RightSidebarPortal>

@@ -3,7 +3,6 @@
 
 import { IconPlus, IconX } from "@tabler/icons-react";
 import { FileActionPicker } from "./file-action-picker";
-import { SwitchField } from "./setting-fields";
 import {
   FileRatingActionEditor,
   FileTagActionEditor,
@@ -14,28 +13,15 @@ import {
   useQuickActionButtons,
   useQuickActions,
 } from "@/stores/quick-actions-store";
-import {
-  useGalleryCombineQuickActions,
-  useGallerySettingsActions,
-} from "@/stores/gallery-settings-store";
 
 export const QUICK_ACTIONS_SETTINGS_TITLE = "Quick actions";
 
 export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
   const buttons = useQuickActionButtons();
   const { addButton, setButtonAction, removeButton } = useQuickActions();
-  const combineQuickActions = useGalleryCombineQuickActions();
-  const { setCombineQuickActions } = useGallerySettingsActions();
 
   return (
     <div className="flex flex-col gap-3">
-      <SwitchField
-        id={`${idPrefix}combine-quick-actions-switch`}
-        label="Combine quick actions"
-        description="Group all quick actions into one button"
-        checked={combineQuickActions}
-        onCheckedChange={setCombineQuickActions}
-      />
       {buttons.map((button, index) => {
         const id = `${idPrefix}quick-action-${button.id}`;
         return (

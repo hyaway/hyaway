@@ -23,10 +23,12 @@ import {
 
 interface ThumbnailGalleryItemFooterProps {
   item: FileMetadata;
+  reserveActionIcon?: boolean;
 }
 
 export function ThumbnailGalleryItemFooter({
   item,
+  reserveActionIcon = false,
 }: ThumbnailGalleryItemFooterProps) {
   const { infoMode, localHistoryEntries } = useThumbnailGalleryItemContext();
   const infoContent = getInfoContent(item, infoMode, localHistoryEntries);
@@ -70,6 +72,9 @@ export function ThumbnailGalleryItemFooter({
           className="text-destructive size-2 @[60px]:size-3 @[150px]:size-4"
           aria-label="Permanently deleted"
         />
+      )}
+      {reserveActionIcon && (
+        <span aria-hidden="true" className="w-6 shrink-0" />
       )}
     </div>
   );

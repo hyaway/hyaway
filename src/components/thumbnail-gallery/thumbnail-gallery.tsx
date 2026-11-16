@@ -20,6 +20,7 @@ import {
 } from "./thumbnail-gallery-load-more";
 import { ThumbnailGallerySkeleton } from "./thumbnail-gallery-skeleton";
 import { ThumbnailActionsProvider } from "./thumbnail-action-executor";
+import { getThumbnailActionFooterHeight } from "./thumbnail-action-layout";
 import type { FileLinkBuilder } from "./thumbnail-gallery-item";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ThumbnailGalleryView } from "./use-thumbnail-gallery-view";
@@ -45,11 +46,13 @@ import {
   useGalleryHoverZoomDuration,
   useGalleryImageBackground,
   useGalleryLinkImageBackground,
+  useGalleryQuickActionsDisplayMode,
   useGalleryReflowDuration,
   useGalleryShowFooter,
   useGalleryShowScrollBadge,
   useGalleryVerticalGap,
 } from "@/stores/gallery-settings-store";
+import { useQuickActionButtons } from "@/stores/quick-actions-store";
 import { useImageBackground as useFileViewerImageBackground } from "@/stores/file-viewer-settings-store";
 import { useSidebarIsTransitioning } from "@/stores/sidebar-store";
 
@@ -175,6 +178,13 @@ function PureThumbnailGallery({
     renderedItems.length,
     { horizontalGap: deferredHorizontalGap },
   );
+  const quickActionButtons = useQuickActionButtons();
+  const quickActionsDisplayMode = useGalleryQuickActionsDisplayMode();
+  const actionsFooterHeight = getThumbnailActionFooterHeight(
+    quickActionButtons,
+    width,
+    quickActionsDisplayMode,
+  );
 
   // Use lanes: 1 for virtualizer when measuring to avoid hook order issues
   const effectiveLanes = lanes || 1;
@@ -184,7 +194,7 @@ function PureThumbnailGallery({
   // Both affect height calculation: lanes determines column count, width is used in aspect ratio calc
   const heightCache = useMemo(
     () => new Map<number, number>(),
-    [effectiveLanes, width, showFooter],
+    [effectiveLanes, width, showFooter, actionsFooterHeight],
   );
 
   const getItemHeight = (item: FileMetadata) => {
@@ -192,7 +202,8 @@ function PureThumbnailGallery({
     if (cached !== undefined) return cached;
     const aspectRatio = Math.max(Math.min(item.height / item.width, 2), 0.33);
     const footerHeight = showFooter ? ITEM_FOOTER_HEIGHT : 0;
-    const height = Math.max(aspectRatio * width, 64) + footerHeight;
+    const height =
+      Math.max(aspectRatio * width, 64) + footerHeight + actionsFooterHeight;
     heightCache.set(item.file_id, height);
     return height;
   };
@@ -303,6 +314,7 @@ function PureThumbnailGallery({
     lanes,
     deferredVerticalGap,
     showFooter,
+    actionsFooterHeight,
     rowVirtualizer,
   ]);
 

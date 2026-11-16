@@ -98,9 +98,14 @@ beforeEach(() => {
     quick.reset();
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
-function renderItem() {
+function renderItem(
+  props: Partial<React.ComponentProps<typeof ThumbnailGalleryItem>> = {},
+) {
   render(
     <ThumbnailGalleryItem
       item={item}
@@ -110,49 +115,86 @@ function renderItem() {
       width={200}
       height={150}
       scrollMargin={0}
+      {...props}
     />,
   );
 }
 
-test("keeps hover zoom with stationary controls positioned above the footer", () => {
-  const actions = renderHook(useGallerySettingsActions).result.current;
-  const interactions = renderHook(useQuickActions).result.current;
-  renderItem();
+test.each([
+  [undefined, 1, 287],
+  [0, 1, 287],
+  [NaN, 1, 287],
+  [Infinity, 1, 287],
+  [-1, 1, 287],
+  [1.25, 0.8, 287.2],
+  [2, 0.5, 287.5],
+])(
+  "snaps both offsets and height with DPR %s",
+  (ratio, step, snappedHeight) => {
+    vi.stubGlobal("devicePixelRatio", ratio);
+    renderItem({
+      virtualRow: { lane: 1, index: 4, start: 312.37 },
+      scrollMargin: 10,
+      height: 287.3,
+    });
+    const tile = screen.getByRole("listitem");
+    // jsdom simplifies CSS round() to calc().
+    expect(tile.style.height).toBe(`calc(${snappedHeight}px)`);
+    expect(tile.style.transform).toBe(
+      `translate(round(nearest, ${100 / 3}cqw, ${step}px), calc(round(nearest, 312.37px, ${step}px) - 10px))`,
+    );
+  },
+);
 
-  expect(screen.getByRole("link", { name: "File 42, image" })).toBeTruthy();
-  expect(screen.queryByRole("button")).toBeNull();
-  expect(
-    screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
-  ).toBe("surface");
+test.each(["footer-below", "footer-overlay"] as const)(
+  "keeps %s controls full-width and stationary with image-only hover zoom",
+  (mode) => {
+    const actions = renderHook(useGallerySettingsActions).result.current;
+    const interactions = renderHook(useQuickActions).result.current;
+    act(() => actions.setQuickActionsDisplayMode(mode));
+    renderItem();
 
-  act(() => interactions.addButton({ type: "archive" }));
-  expect(
-    screen.getByRole("button", {
+    expect(screen.getByRole("link", { name: "File 42, image" })).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(
+      screen
+        .getByTestId("pixels")
+        .parentElement?.getAttribute("data-hover-zoom"),
+    ).toBe("surface");
+
+    act(() => interactions.addButton({ type: "archive" }));
+    expect(
+      screen.getByRole("button", {
+        name: "Archive / Unarchive for File 42, image",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByTestId("pixels")
+        .parentElement?.getAttribute("data-hover-zoom"),
+    ).toBe("image");
+    const more = screen.getByRole("button", {
       name: "Archive / Unarchive for File 42, image",
-    }),
-  ).toBeTruthy();
-  expect(
-    screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
-  ).toBe("surface");
-  const more = screen.getByRole("button", {
-    name: "Archive / Unarchive for File 42, image",
-  });
-  expect(more.parentElement?.classList.contains("bottom-6")).toBe(true);
-  expect(more.parentElement?.classList.contains("right-0")).toBe(true);
-  expect(screen.getByTestId("pixels").parentElement?.contains(more)).toBe(
-    false,
-  );
+    });
+    expect(more.parentElement?.classList.contains("bottom-6")).toBe(true);
+    expect(more.parentElement?.getAttribute("data-appearance")).toBe(mode);
+    expect(screen.getByTestId("pixels").parentElement?.contains(more)).toBe(
+      false,
+    );
 
-  act(() => actions.setShowFooter(false));
-  expect(more.parentElement?.classList.contains("bottom-0")).toBe(true);
-  expect(more.parentElement?.classList.contains("bottom-6")).toBe(false);
+    act(() => actions.setShowFooter(false));
+    expect(more.parentElement?.classList.contains("bottom-0")).toBe(true);
+    expect(more.parentElement?.classList.contains("bottom-6")).toBe(false);
 
-  const buttons = renderHook(useQuickActionButtons).result.current;
-  act(() => interactions.removeButton(buttons[0].id));
-  expect(
-    screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
-  ).toBe("surface");
-});
+    const buttons = renderHook(useQuickActionButtons).result.current;
+    act(() => interactions.removeButton(buttons[0].id));
+    expect(
+      screen
+        .getByTestId("pixels")
+        .parentElement?.getAttribute("data-hover-zoom"),
+    ).toBe("surface");
+  },
+);
 
 test("opens actions from the thumbnail without relying on right-click", async () => {
   const actions = renderHook(useThumbnailInteractionSettingsActions).result

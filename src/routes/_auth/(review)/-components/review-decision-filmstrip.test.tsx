@@ -95,7 +95,7 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
     primaryAction,
     secondaryAction,
     buttons,
-    buttonDisplay,
+    displayMode,
     contextMenu,
   }: ComponentProps<typeof ThumbnailGalleryItemPrimaryAction>) => (
     <a
@@ -106,7 +106,7 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
       data-primary-action={primaryAction?.type}
       data-secondary-action={secondaryAction?.type}
       data-button-actions={JSON.stringify(buttons)}
-      data-button-display={buttonDisplay}
+      data-display-mode={displayMode}
       data-has-menu={Boolean(contextMenu)}
     >
       File
@@ -188,7 +188,7 @@ test("keeps fixed filmstrip actions and puts configured buttons in one menu", ()
   const primary = screen.getByTestId("file-link");
   expect(primary.getAttribute("data-primary-action")).toBe("open");
   expect(primary.getAttribute("data-secondary-action")).toBe("contextMenu");
-  expect(primary.getAttribute("data-button-display")).toBe("menu");
+  expect(primary.getAttribute("data-display-mode")).toBe("button-combined");
   expect(
     JSON.parse(primary.getAttribute("data-button-actions") ?? "[]"),
   ).toEqual(preferences.buttons);

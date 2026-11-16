@@ -96,9 +96,11 @@ afterEach(() => {
 function TestTile({
   width = 200,
   surface = "filmstrip",
+  showFooter = true,
 }: {
   width?: number;
   surface?: "gallery" | "filmstrip";
+  showFooter?: boolean;
 }) {
   const Interactions =
     surface === "gallery"
@@ -120,6 +122,7 @@ function TestTile({
       itemIndex={0}
       tabIndex={0}
       aria-label="File 42"
+      showFooter={showFooter}
     >
       Thumbnail
     </Interactions>
@@ -143,11 +146,11 @@ test("keeps fixed filmstrip click and right-click with no assigned buttons", asy
   expect(mocks.secondary).not.toHaveBeenCalled();
 });
 
-test.each([true, false])(
-  "filmstrip always groups actions behind bolt when combining gallery actions is %s",
-  async (combine) => {
+test.each(["footer-below", "footer-strip-combined", "hidden"] as const)(
+  "filmstrip always uses Button (combined) when the gallery mode is %s",
+  async (mode) => {
     const actions = renderHook(useGallerySettingsActions).result.current;
-    act(() => actions.setCombineQuickActions(combine));
+    act(() => actions.setQuickActionsDisplayMode(mode));
     mocks.buttons = [
       { id: "open", action: { type: "open" } },
       { id: "archive", action: { type: "archive" } },
@@ -163,6 +166,9 @@ test.each([true, false])(
     const trigger = screen.getByRole("button", {
       name: "More actions for File 42",
     });
+    expect(trigger.parentElement?.getAttribute("data-appearance")).toBe(
+      "button-combined",
+    );
     expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
     fireEvent.click(trigger);
     expect(
@@ -175,54 +181,61 @@ test.each([true, false])(
   },
 );
 
-test("combining gallery actions switches between individual actions and one bolt menu", async () => {
-  const actions = renderHook(useGallerySettingsActions).result.current;
-  mocks.primary.mockReturnValue({ type: "open" });
-  mocks.buttons = [
-    { id: "open", action: { type: "open" } },
-    { id: "archive", action: { type: "archive" } },
-  ];
-  render(<TestTile surface="gallery" />);
-  expect(
-    screen.getByRole("link", { name: "Open file for File 42" }),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Archive for File 42" }),
-  ).toBeTruthy();
+test.each([
+  ["footer-below", "footer-below-combined"],
+  ["footer-overlay", "footer-overlay-combined"],
+] as const)(
+  "%s switches between split actions and its combined variant",
+  async (split, combined) => {
+    const actions = renderHook(useGallerySettingsActions).result.current;
+    act(() => actions.setQuickActionsDisplayMode(split));
+    mocks.primary.mockReturnValue({ type: "open" });
+    mocks.buttons = [
+      { id: "open", action: { type: "open" } },
+      { id: "archive", action: { type: "archive" } },
+    ];
+    render(<TestTile surface="gallery" />);
+    expect(
+      screen.getByRole("link", { name: "Open file for File 42" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Archive for File 42" }),
+    ).toBeTruthy();
 
-  act(() => actions.setCombineQuickActions(true));
-  expect(
-    screen.queryByRole("link", { name: "Open file for File 42" }),
-  ).toBeNull();
-  expect(
-    screen.queryByRole("button", { name: "Archive for File 42" }),
-  ).toBeNull();
-  const trigger = screen.getByRole("button", {
-    name: "More actions for File 42",
-  });
-  expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
-  fireEvent.click(trigger);
-  const open = await screen.findByRole("menuitem", { name: "Open file" });
-  expect(open.getAttribute("href")).toBe("/review/results/right/42");
-  expect(
-    screen.getAllByRole("menuitem").map((item) => item.textContent),
-  ).toEqual(["Open file", "Archive"]);
+    act(() => actions.setQuickActionsDisplayMode(combined));
+    expect(
+      screen.queryByRole("link", { name: "Open file for File 42" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Archive for File 42" }),
+    ).toBeNull();
+    const trigger = screen.getByRole("button", {
+      name: "More actions for File 42",
+    });
+    expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
+    fireEvent.click(trigger);
+    const open = await screen.findByRole("menuitem", { name: "Open file" });
+    expect(open.getAttribute("href")).toBe("/review/results/right/42");
+    expect(
+      screen.getAllByRole("menuitem").map((item) => item.textContent),
+    ).toEqual(["Open file", "Archive"]);
 
-  act(() => actions.setCombineQuickActions(false));
-  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  expect(
-    screen.getByRole("link", { name: "Open file for File 42" }),
-  ).toBeTruthy();
-  expect(
-    screen.queryByRole("button", { name: "More actions for File 42" }),
-  ).toBeNull();
-});
+    act(() => actions.setQuickActionsDisplayMode(split));
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(
+      screen.getByRole("link", { name: "Open file for File 42" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "More actions for File 42" }),
+    ).toBeNull();
+  },
+);
 
 test.each([0, 1])(
-  "collapsed gallery shows a bolt button only with assigned actions (%s)",
+  "combined footer shows a bolt button only with assigned actions (%s)",
   async (count) => {
     const actions = renderHook(useGallerySettingsActions).result.current;
-    act(() => actions.setCombineQuickActions(true));
+    act(() => actions.setQuickActionsDisplayMode("footer-below-combined"));
     mocks.buttons = count
       ? [{ id: "archive", action: { type: "archive" } }]
       : [];
@@ -251,3 +264,102 @@ test.each([0, 1])(
     }
   },
 );
+
+test.each(["footer-strip-combined", "button-combined"] as const)(
+  "%s always combines actions, including a lone action",
+  async (mode) => {
+    const actions = renderHook(useGallerySettingsActions).result.current;
+    act(() => actions.setQuickActionsDisplayMode(mode));
+    const empty = render(<TestTile surface="gallery" width={24} />);
+    expect(
+      screen.queryByRole("button", { name: "More actions for File 42" }),
+    ).toBeNull();
+    empty.unmount();
+
+    mocks.buttons = [{ id: "archive", action: { type: "archive" } }];
+    const single = render(<TestTile surface="gallery" width={24} />);
+    expect(
+      screen.queryByRole("button", { name: "Archive for File 42" }),
+    ).toBeNull();
+    const singleTrigger = screen.getByRole("button", {
+      name: "More actions for File 42",
+    });
+    expect(singleTrigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
+    fireEvent.click(singleTrigger);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+    expect(mocks.archive).toHaveBeenCalledOnce();
+    single.unmount();
+
+    mocks.buttons = [
+      ...mocks.buttons,
+      { id: "open", action: { type: "open" } },
+    ];
+    render(<TestTile surface="gallery" width={24} />);
+    expect(
+      screen.queryByRole("button", { name: "Archive for File 42" }),
+    ).toBeNull();
+    const trigger = screen.getByRole("button", {
+      name: "More actions for File 42",
+    });
+    expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
+    fireEvent.click(trigger);
+    expect(
+      (await screen.findByRole("menuitem", { name: "Open file" })).getAttribute(
+        "href",
+      ),
+    ).toBe("/review/results/right/42");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    expect(mocks.archive).toHaveBeenCalledTimes(2);
+  },
+);
+
+test("strip only exposes its combined menu while the file-info strip is shown", async () => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  act(() => actions.setQuickActionsDisplayMode("footer-strip-combined"));
+  mocks.buttons = [{ id: "open", action: { type: "open" } }];
+  const { rerender } = render(
+    <TestTile surface="gallery" showFooter={false} />,
+  );
+  expect(
+    screen.queryByRole("button", { name: "More actions for File 42" }),
+  ).toBeNull();
+  rerender(<TestTile surface="gallery" />);
+  const trigger = screen.getByRole("button", {
+    name: "More actions for File 42",
+  });
+  expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
+  fireEvent.click(trigger);
+  expect(
+    (await screen.findByRole("menuitem", { name: "Open file" })).getAttribute(
+      "href",
+    ),
+  ).toBe("/review/results/right/42");
+});
+
+test("hidden closes quick actions while preserving the primary and right-click actions", async () => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  act(() => actions.setQuickActionsDisplayMode("button-combined"));
+  mocks.primary.mockReturnValue({ type: "open" });
+  mocks.secondary.mockReturnValue({ type: "contextMenu" });
+  mocks.buttons = [{ id: "archive", action: { type: "archive" } }];
+  render(<TestTile surface="gallery" />);
+  fireEvent.click(
+    screen.getByRole("button", { name: "More actions for File 42" }),
+  );
+  await screen.findByRole("menuitem", { name: "Archive" });
+
+  act(() => actions.setQuickActionsDisplayMode("hidden"));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(
+    screen.queryByRole("button", { name: "More actions for File 42" }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Archive for File 42" }),
+  ).toBeNull();
+  const primary = screen.getByRole("link", { name: "File 42" });
+  expect(primary.getAttribute("href")).toBe("/review/results/right/42");
+  fireEvent.contextMenu(primary);
+  expect(
+    await screen.findByRole("menuitem", { name: "Normal file menu" }),
+  ).toBeTruthy();
+});
