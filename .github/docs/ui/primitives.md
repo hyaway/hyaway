@@ -92,6 +92,10 @@ Components use Tailwind CSS and CSS variables for theming. Override styles via:
 - `className` prop for one-off changes
 - CSS variables in `src/styles.css` for global theme changes
 
+Context and dropdown menus use the theme's primary color at 35% opacity for
+dark-mode menu highlights, with primary foreground text.
+Light-mode accents and destructive item colors remain unchanged.
+
 ## Adding New Primitives
 
 Use the shadcn CLI to add components:
