@@ -290,12 +290,14 @@ Footer and Overlay also work with the file-info strip hidden. Their controls
 are icon-only and use at least 44 px targets. All modes retain
 accessible names and hover titles. Button states
 do not animate. Overlay and Button use dark backgrounds at 15% opacity with light
-icons at rest in either theme. On hover, keyboard focus, or an open overflow menu,
-each button uses menu-style accent colors: the light theme's accent at 80%
-opacity or the dark theme's primary color at 50% opacity. Backgrounds paint once
-per button, without an additional dark row or card backing, so the image shows
-through. Highlighted icons use 80% foreground opacity in light mode and remain
-fully opaque in dark mode. All combined variants use a
+icons at rest in either theme. Footer, Overlay, and Button controls
+use menu-style accent colors on hover, keyboard focus, or
+an open overflow menu: the light theme's accent at 80% opacity or the dark theme's
+primary color at 50% opacity. On-image backgrounds paint once per button, without
+an additional dark row or card backing, so the image shows through.
+Highlighted icons use 80% foreground opacity in light mode and remain
+fully opaque in dark mode. Footer strip keeps its subtle neutral highlight.
+All combined variants use a
 filled bolt on hover, keyboard focus, or while their menu is open.
 Quick-action controls and their overflow popups have no decorative borders,
 dividers, rings, or shadows. Button backgrounds paint to their outer edge;

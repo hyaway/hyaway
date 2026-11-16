@@ -70,11 +70,21 @@ const quickActionButtonVariants = cva(
       {
         displayMode: [
           "button-combined",
+          "footer-below",
+          "footer-below-combined",
           "footer-overlay",
           "footer-overlay-combined",
         ],
         className:
-          "hover:bg-accent/80 hover:text-accent-foreground/80 dark:hover:bg-accent/50 dark:hover:text-accent-foreground focus-visible:bg-accent/80 focus-visible:text-accent-foreground/80 dark:focus-visible:bg-accent/50 dark:focus-visible:text-accent-foreground aria-expanded:bg-accent/80 aria-expanded:text-accent-foreground/80 dark:aria-expanded:bg-accent/50 dark:aria-expanded:text-accent-foreground bg-neutral-900/15 text-neutral-50 dark:[--accent-foreground:var(--primary-foreground)] dark:[--accent:var(--primary)]",
+          "hover:bg-accent/80 hover:text-accent-foreground/80 dark:hover:bg-accent/50 dark:hover:text-accent-foreground focus-visible:bg-accent/80 focus-visible:text-accent-foreground/80 dark:focus-visible:bg-accent/50 dark:focus-visible:text-accent-foreground aria-expanded:bg-accent/80 aria-expanded:text-accent-foreground/80 dark:aria-expanded:bg-accent/50 dark:aria-expanded:text-accent-foreground dark:[--accent-foreground:var(--primary-foreground)] dark:[--accent:var(--primary)]",
+      },
+      {
+        displayMode: [
+          "button-combined",
+          "footer-overlay",
+          "footer-overlay-combined",
+        ],
+        className: "bg-neutral-900/15 text-neutral-50",
       },
     ],
   },
