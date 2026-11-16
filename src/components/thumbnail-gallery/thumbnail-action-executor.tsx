@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { IconTagMinus, IconTagPlus } from "@tabler/icons-react";
 import { toast } from "sonner";
 import {
   THUMBNAIL_ACTION_DEFINITIONS,
@@ -398,12 +399,16 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
         case "tag": {
           const operation = getConfiguredTagOperation(action.operation);
           if ("error" in operation) return unavailable(operation.error);
-          return command(
+          const result = command(
             action.type,
             () => updateTag(operation, fileId),
             getTagError(operation, fileId),
             `${operation.type === "add" ? "Add" : "Remove"} tag: ${operation.tag} · ${getTagServiceName(operation.serviceKey) ?? operation.serviceKey}`,
           );
+          return {
+            ...result,
+            icon: operation.type === "add" ? IconTagPlus : IconTagMinus,
+          };
         }
         default:
           action satisfies never;

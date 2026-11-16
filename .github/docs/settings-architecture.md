@@ -94,6 +94,7 @@ numerical services require an explicit value. Switching services applies the
 same defaults. Existing configured values are preserved.
 Quick tag defaults to Add and the "my tags" domain (case-insensitive), falling
 back to the first local tag domain; it does not offer an empty domain.
+Thumbnail buttons and action menus use tag-plus/tag-minus icons for Add/Remove tag.
 Quick rate offers preset values but no separate Clear action, including in
 high-star-count dropdowns. Tapping the applied preset again clears it; counter
 adjustments remain repeatable. Review's shared editor still offers Clear.

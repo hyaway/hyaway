@@ -2,7 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useMemo } from "react";
-import { IconMinus, IconPlus, IconTag, IconTrash } from "@tabler/icons-react";
+import {
+  IconTag,
+  IconTagMinus,
+  IconTagPlus,
+  IconTrash,
+} from "@tabler/icons-react";
 import { toast } from "sonner";
 import { SwipeActionWarning } from "./swipe-action-warning";
 import type { LocalTagServiceInfo } from "@/integrations/hydrus-api/models";
@@ -169,7 +174,7 @@ export function TagActionEditor({
           size="sm"
         >
           <ToggleGroupItem value="add" aria-label="Add tag" disabled={disabled}>
-            <IconPlus className="size-4" />
+            <IconTagPlus className="size-4" />
             <span>Add</span>
           </ToggleGroupItem>
           <ToggleGroupItem
@@ -177,7 +182,7 @@ export function TagActionEditor({
             aria-label="Remove tag"
             disabled={disabled}
           >
-            <IconMinus className="size-4" />
+            <IconTagMinus className="size-4" />
             <span>Remove</span>
           </ToggleGroupItem>
         </ToggleGroup>
@@ -496,7 +501,7 @@ export function SwipeTagActionsEditor({
         }}
         disabled={!canAddTag}
       >
-        <IconPlus className="size-4" />
+        <IconTagPlus className="size-4" />
         Add tag
       </Button>
     </div>

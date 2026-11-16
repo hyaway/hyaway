@@ -414,6 +414,27 @@ function renderConfigured(
   );
 }
 
+test.each([
+  ["add", "Add", "tag-plus"],
+  ["remove", "Remove", "tag-minus"],
+] as const)(
+  "thumbnail tag buttons show the %s operation icon",
+  (type, label, icon) => {
+    renderConfigured(
+      { type: "none" },
+      { type: "none" },
+      {
+        type: "tag",
+        operation: { type, serviceKey: "tags", tag: "reviewed" },
+      },
+    );
+    const button = screen.getByRole("button", {
+      name: `${label} tag: reviewed · My tags for File 42`,
+    });
+    expect(button.querySelector(`.tabler-icon-${icon}`)).not.toBeNull();
+  },
+);
+
 test("primary, secondary and button commands execute through the same runtime", () => {
   renderConfigured(
     { type: "archive" },
