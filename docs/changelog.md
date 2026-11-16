@@ -19,6 +19,7 @@ All notable changes to hyAway are documented here.
 ### Fixed
 
 - Arrow keys stay within thumbnail menus instead of moving focus to another thumbnail
+- Rating controls use Left/Right arrow keys to match their horizontal layout, without a separate Tab sequence
 
 ---
 

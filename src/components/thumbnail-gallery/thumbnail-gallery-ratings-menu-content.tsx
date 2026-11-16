@@ -37,7 +37,9 @@ import {
 
 const menuButton = (
   <ContextMenuPrimitive.Item
-    render={<button />}
+    render={(props, state) => (
+      <button {...props} tabIndex={state.highlighted ? 0 : -1} />
+    )}
     nativeButton
     closeOnClick={false}
   />
@@ -119,7 +121,7 @@ function RatingServiceSubmenu(props: RatingServiceMenuProps) {
   const { service } = props;
 
   return (
-    <ContextMenuSub open={open} onOpenChange={setOpen}>
+    <ContextMenuSub open={open} onOpenChange={setOpen} orientation="horizontal">
       <ContextMenuSubTrigger className="min-w-56 gap-3">
         <span className="max-w-64 truncate">{service.name}</span>
       </ContextMenuSubTrigger>

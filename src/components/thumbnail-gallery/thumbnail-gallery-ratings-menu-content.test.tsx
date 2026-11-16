@@ -409,20 +409,41 @@ test("offers retry when rating services fail to load", () => {
   expect(screen.queryByRole("group", { name: /Favourites/ })).toBeNull();
 });
 
-test("keeps the visual rating controls in the menu's keyboard navigation", async () => {
-  renderContent();
-
-  const likes = await openService("Favourites");
-  const like = likes.getByRole("menuitem", { name: "Like" });
-  like.focus();
-  fireEvent.keyDown(like, { key: "ArrowDown" });
-
-  await waitFor(() => {
-    expect(screen.getByRole("menuitem", { name: "Remove dislike" })).toBe(
-      document.activeElement,
-    );
-  });
-});
+test.each([
+  ["Favourites", "Like", "Remove dislike"],
+  ["Quality", "Set rating to 0 of 5", "Set rating to 1 of 5"],
+  ["Score", "Decrease", "Increase"],
+])(
+  "navigates %s controls horizontally without leaving the submenu",
+  async (service, firstLabel, secondLabel) => {
+    renderContent();
+    const controls = await openService(service);
+    const first = controls.getByRole("menuitem", { name: firstLabel });
+    const second = controls.getByRole("menuitem", { name: secondLabel });
+    act(() => first.focus());
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    await waitFor(() => expect(document.activeElement).toBe(second));
+    expect(first.tabIndex).toBe(-1);
+    expect(second.tabIndex).toBe(0);
+    expect(
+      controls
+        .getAllByRole("menuitem")
+        .filter((control) => control.tabIndex === 0),
+    ).toEqual([second]);
+    fireEvent.keyDown(second, { key: "ArrowLeft" });
+    await waitFor(() => expect(document.activeElement).toBe(first));
+    expect(first.tabIndex).toBe(0);
+    expect(second.tabIndex).toBe(-1);
+    expect(mocks.mutate).not.toHaveBeenCalled();
+    fireEvent.keyDown(first, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("group", { name: service })).toBeNull();
+      expect(document.activeElement).toBe(
+        screen.getByRole("menuitem", { name: new RegExp(service) }),
+      );
+    });
+  },
+);
 
 test("uses the compact dropdown for large numerical scales without closing Ratings", async () => {
   mocks.services.mockReturnValue({
@@ -467,7 +488,7 @@ test("mounts controls only for the invoked service", async () => {
   ).toBeNull();
 
   fireEvent.keyDown(likes.getByRole("menuitem", { name: "Like" }), {
-    key: "ArrowLeft",
+    key: "Escape",
   });
   await waitFor(() => {
     expect(screen.queryByRole("group", { name: /Favourites/ })).toBeNull();

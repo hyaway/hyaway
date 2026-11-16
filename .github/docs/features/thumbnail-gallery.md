@@ -218,7 +218,10 @@ on their count), then Review, page-specific utilities (such as clearing API
 views/viewtime), and standard actions. Standard actions retain their previous
 order: Open, Trash/Archive, Ratings, then scratchpad and Hide from view together
 in the final section. The interactive Ratings panel remains in the menu,
-separate from configurable operations. The executor delegates to shared
+separate from configurable operations. Its controls use Left/Right arrow keys
+to match their horizontal layout, with Escape returning to the service list.
+Only the highlighted control is in the Tab order, rather than a separate
+sequence of tabbable buttons. The executor delegates to shared
 file-action hooks, preserves source-scoped hiding and review ordering, and
 clears one viewing statistic without changing the other. Missing statistics or
 Edit file times permission disable the clear actions. Archive/Unarchive and
