@@ -93,18 +93,21 @@ test("offers and persists thumbnail display modes independently of shared quick 
   expect(renderHook(useGalleryQuickActionsDisplayMode).result.current).toBe(
     "footer-overlay",
   );
-  for (const [label, mode] of [
-    ["Footer (combined)", "footer-below-combined"],
+  const displayModes = [
     ["Overlay", "footer-overlay"],
     ["Overlay (combined)", "footer-overlay-combined"],
-    ["Footer strip (combined)", "footer-strip-combined"],
     ["Button (combined)", "button-combined"],
-    ["Hidden", "hidden"],
     ["Footer", "footer-below"],
-  ]) {
+    ["Footer (combined)", "footer-below-combined"],
+    ["Footer strip (combined)", "footer-strip-combined"],
+    ["Hidden", "hidden"],
+  ];
+  for (const [label, mode] of displayModes) {
     fireEvent.click(display);
     const option = await screen.findByRole("option", { name: label });
-    expect(screen.getAllByRole("option")).toHaveLength(7);
+    expect(
+      screen.getAllByRole("option").map((entry) => entry.textContent),
+    ).toEqual(displayModes.map(([entryLabel]) => entryLabel));
     fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
     fireEvent.click(option);
     expect(renderHook(useGalleryQuickActionsDisplayMode).result.current).toBe(

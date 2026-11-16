@@ -109,12 +109,12 @@ const QUICK_ACTIONS_DISPLAY_LABELS: Record<
   GalleryQuickActionsDisplayMode,
   string
 > = {
-  "footer-below": "Footer",
-  "footer-below-combined": "Footer (combined)",
   "footer-overlay": "Overlay",
   "footer-overlay-combined": "Overlay (combined)",
-  "footer-strip-combined": "Footer strip (combined)",
   "button-combined": "Button (combined)",
+  "footer-below": "Footer",
+  "footer-below-combined": "Footer (combined)",
+  "footer-strip-combined": "Footer strip (combined)",
   hidden: "Hidden",
 };
 

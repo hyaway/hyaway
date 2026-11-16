@@ -267,22 +267,22 @@ enlarge with the thumbnail. Thumbnail gallery settings, under **Thumbnails**
 (alongside **Show footer strip**),
 offers seven **Quick actions display** modes:
 
+- **Overlay** (default): full-width, square action segments over the bottom of the
+  image, above file info, without additional item height.
+- **Overlay (combined)**: the same on-image row with one full-width bolt menu.
+- **Button (combined)**: one floating 44 px bolt button inset from the image's
+  bottom-right corner, above file info when shown. It always opens a combined
+  menu and adds no item height. Review filmstrips explicitly use this variant.
 - **Footer**: full-width, square action segments between the
   image and file-info strip. A 44 px spacer reserves their height in the content
   and masonry estimates only when controls are present.
 - **Footer (combined)**: the same reserved footer row, with all assigned actions
   behind one full-width bolt menu, even when only one action is assigned.
-- **Overlay** (default): the same segmented row over the bottom of the image,
-  above file info, without additional item height.
-- **Overlay (combined)**: the same on-image row with one full-width bolt menu.
 - **Footer strip (combined)**: the existing 24 px file-info strip becomes the full-width action
   target, keeping its metadata visible with space reserved for one icon on the right.
   All assigned actions open in a combined menu, including a single action.
   With no actions, the strip
   remains non-interactive. Hiding **Show footer strip** also hides this target.
-- **Button (combined)**: one floating 44 px bolt button inset from the image's
-  bottom-right corner, above file info when shown. It always opens a combined
-  menu and adds no item height. Review filmstrips explicitly use this variant.
 - **Hidden**: no quick-action controls or reserved action height. Metadata,
   primary clicks, and right-click behavior remain unchanged.
 
