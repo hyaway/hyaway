@@ -115,7 +115,7 @@ function RatingServiceMenuItem({
   disabledReason,
 }: RatingServiceMenuItemProps) {
   return (
-    <DropdownMenuRadioItem value={serviceKey} disabled={disabled}>
+    <DropdownMenuRadioItem value={serviceKey} disabled={disabled} closeOnClick>
       <RatingServiceIcon
         serviceKey={serviceKey}
         service={service}
@@ -503,7 +503,9 @@ export function RatingActionEditor({
                 value={selectedServiceKey}
                 onValueChange={onServiceChange}
               >
-                <DropdownMenuRadioItem value="">None</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="" closeOnClick>
+                  None
+                </DropdownMenuRadioItem>
                 <DropdownMenuSeparator />
                 {ratingServices.map(([key, service]) => {
                   const isUsedElsewhere =

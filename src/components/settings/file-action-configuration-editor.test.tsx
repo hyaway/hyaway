@@ -165,12 +165,22 @@ test("selects a rating service without implicitly creating Clear, then configure
     type: "rating",
     operation: { type: "set", serviceKey: "likes" },
   });
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Like" }));
   expect(saved()).toEqual({
     type: "rating",
     operation: { type: "set", serviceKey: "likes", value: true },
   });
+  fireEvent.click(screen.getByRole("button", { name: "Favourites" }));
+  fireEvent.click(
+    await screen.findByRole("menuitemradio", { name: "Favourites" }),
+  );
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Favourites" }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "None" }));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(saved()).toEqual({ type: "rating" });
 });
 
 test.each([
@@ -186,6 +196,7 @@ test.each([
     );
     fireEvent.click(await screen.findByRole("menuitemradio", { name }));
     expect(saved()).toEqual({ type: "ratingMenu", serviceKey });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(screen.queryByText("Set to:")).toBeNull();
     expect(screen.queryByText("Change by:")).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
