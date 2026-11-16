@@ -87,7 +87,13 @@ cleaning succeeds; a failed validation cannot leave an executable raw tag.
 Single-operation editors reuse Review's service/value controls and storage-tag
 autocomplete/cleaning without Review bindings, bundles, or history semantics.
 Click bindings and optional quick actions share these editors. Selecting a
-rating service does not implicitly select Clear.
+rating service does not implicitly select Clear. Quick rate and Pick rating
+default to the first editable rating service and do not offer an empty service.
+Quick rate defaults to Like for favourites and Increment (+) for counters;
+numerical services require an explicit value. Switching services applies the
+same defaults. Existing configured values are preserved.
+Quick tag defaults to Add and the "my tags" domain (case-insensitive), falling
+back to the first local tag domain; it does not offer an empty domain.
 Quick rate offers preset values but no separate Clear action, including in
 high-star-count dropdowns. Tapping the applied preset again clears it; counter
 adjustments remain repeatable. Review's shared editor still offers Clear.

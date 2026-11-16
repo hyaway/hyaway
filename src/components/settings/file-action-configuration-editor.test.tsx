@@ -27,6 +27,11 @@ const mocks = vi.hoisted(() => ({
   clean: vi.fn(),
   readOnly: new Set<string>(),
   starLimit: 5,
+  servicesAvailable: true,
+  tagDomains: [
+    ["other", "Other tags"],
+    ["tags", "My tags"],
+  ] as Array<[string, string]>,
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
@@ -44,41 +49,49 @@ vi.mock("@/integrations/hydrus-api/queries/services", async (original) => {
   return {
     ...actual,
     useGetServicesQuery: () => ({
-      data: {
-        services: {
-          likes: {
-            name: "Favourites",
-            type: ServiceType.RATING_LIKE,
-            type_pretty: "like",
-            star_shape: "heart",
-          },
-          stars: {
-            name: "Quality",
-            type: ServiceType.RATING_NUMERICAL,
-            type_pretty: "numerical",
-            star_shape: "fat star",
-            min_stars: 0,
-            max_stars: mocks.starLimit,
-          },
-          counter: {
-            name: "Count",
-            type: ServiceType.RATING_INC_DEC,
-            type_pretty: "counter",
-            star_shape: "incDecServiceIcon",
-          },
-          tags: {
-            name: "My tags",
-            type: ServiceType.LOCAL_TAG_DOMAIN,
-            type_pretty: "tags",
-          },
-        },
-      },
+      data: mocks.servicesAvailable
+        ? {
+            services: {
+              likes: {
+                name: "Favourites",
+                type: ServiceType.RATING_LIKE,
+                type_pretty: "like",
+                star_shape: "heart",
+              },
+              stars: {
+                name: "Quality",
+                type: ServiceType.RATING_NUMERICAL,
+                type_pretty: "numerical",
+                star_shape: "fat star",
+                min_stars: 0,
+                max_stars: mocks.starLimit,
+              },
+              counter: {
+                name: "Count",
+                type: ServiceType.RATING_INC_DEC,
+                type_pretty: "counter",
+                star_shape: "incDecServiceIcon",
+              },
+              tags: {
+                name: "My tags",
+                type: ServiceType.LOCAL_TAG_DOMAIN,
+                type_pretty: "tags",
+              },
+            },
+          }
+        : undefined,
       isLoading: false,
       isError: false,
     }),
     useLocalTagServices: () => ({
-      localTagServices: [["tags", { name: "My tags" }]],
-      localTagServicesByKey: new Map([["tags", { name: "My tags" }]]),
+      localTagServices: mocks.servicesAvailable
+        ? mocks.tagDomains.map(([key, name]) => [key, { name }])
+        : [],
+      localTagServicesByKey: new Map(
+        mocks.servicesAvailable
+          ? mocks.tagDomains.map(([key, name]) => [key, { name }])
+          : [],
+      ),
       isError: false,
     }),
   };
@@ -116,6 +129,11 @@ vi.mock("@/components/tag/tag-badge", () => ({
 
 beforeEach(() => {
   mocks.starLimit = 5;
+  mocks.servicesAvailable = true;
+  mocks.tagDomains = [
+    ["other", "Other tags"],
+    ["tags", "My tags"],
+  ];
   mocks.readOnly.clear();
   mocks.clean.mockResolvedValue({ tags: ["reviewed"] });
 });
@@ -137,8 +155,12 @@ function RatingHarness({
     </>
   );
 }
-function TagHarness() {
-  const [action, setAction] = useState<QuickTagAction>({ type: "tag" });
+function TagHarness({
+  initial = { type: "tag" },
+}: {
+  initial?: QuickTagAction;
+}) {
+  const [action, setAction] = useState<QuickTagAction>(initial);
   return (
     <>
       <FileTagActionEditor action={action} onChange={setAction} />
@@ -150,36 +172,86 @@ function saved() {
   return JSON.parse(screen.getByRole("status").textContent);
 }
 
-test("selects a rating service without implicitly creating Clear, then configures Like", async () => {
+test("defaults to Like and closes the service menu on selection and reselection without an empty choice", async () => {
   render(<RatingHarness />);
   expect(
     screen.queryByRole("button", { name: "Remove rating action" }),
   ).toBeNull();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Select rating service..." }),
-  );
-  fireEvent.click(
-    await screen.findByRole("menuitemradio", { name: "Favourites" }),
-  );
-  expect(saved()).toEqual({
-    type: "rating",
-    operation: { type: "set", serviceKey: "likes" },
-  });
-  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Like" }));
   expect(saved()).toEqual({
     type: "rating",
     operation: { type: "set", serviceKey: "likes", value: true },
   });
+  expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Favourites" }));
+  expect(await screen.findByRole("menu")).toBeTruthy();
+  expect(screen.queryByRole("menuitemradio", { name: "None" })).toBeNull();
   fireEvent.click(
     await screen.findByRole("menuitemradio", { name: "Favourites" }),
   );
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   fireEvent.click(screen.getByRole("button", { name: "Favourites" }));
-  fireEvent.click(await screen.findByRole("menuitemradio", { name: "None" }));
+  fireEvent.click(
+    await screen.findByRole("menuitemradio", { name: "Quality" }),
+  );
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(saved().operation).toEqual({ type: "set", serviceKey: "stars" });
+  fireEvent.click(screen.getByRole("button", { name: "Quality" }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Count" }));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(saved().operation).toEqual({
+    type: "adjust",
+    serviceKey: "counter",
+    delta: 1,
+  });
+});
+
+test.each([
+  ["likes", { type: "set", serviceKey: "likes", value: true }],
+  ["stars", { type: "set", serviceKey: "stars" }],
+  ["counter", { type: "adjust", serviceKey: "counter", delta: 1 }],
+] as const)(
+  "initializes the first editable service %s with its defaults",
+  (key, operation) => {
+    for (const serviceKey of ["likes", "stars", "counter"]) {
+      if (serviceKey === key) break;
+      mocks.readOnly.add(serviceKey);
+    }
+    render(<RatingHarness />);
+    expect(saved()).toEqual({ type: "rating", operation });
+  },
+);
+
+test("initializes rating defaults after services load without replacing an explicit numerical value", () => {
+  mocks.servicesAvailable = false;
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <FileRatingActionEditor action={{ type: "rating" }} onChange={onChange} />,
+  );
+  expect(onChange).not.toHaveBeenCalled();
+  mocks.servicesAvailable = true;
+  rerender(
+    <FileRatingActionEditor action={{ type: "rating" }} onChange={onChange} />,
+  );
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({
+    type: "rating",
+    operation: { type: "set", serviceKey: "likes", value: true },
+  });
+  onChange.mockClear();
+  rerender(
+    <FileRatingActionEditor
+      action={{
+        type: "rating",
+        operation: { type: "set", serviceKey: "stars", value: 0 },
+      }}
+      onChange={onChange}
+    />,
+  );
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test("does not default to a read-only rating service when none are editable", () => {
+  for (const key of ["likes", "stars", "counter"]) mocks.readOnly.add(key);
+  render(<RatingHarness />);
   expect(saved()).toEqual({ type: "rating" });
 });
 
@@ -191,9 +263,8 @@ test.each([
   "configures %s for choosing a rating later without a preset value",
   async (serviceKey, name) => {
     render(<RatingHarness initial={{ type: "ratingMenu" }} />);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Select rating service..." }),
-    );
+    expect(saved()).toEqual({ type: "ratingMenu", serviceKey: "likes" });
+    fireEvent.click(screen.getByRole("button", { name: "Favourites" }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name }));
     expect(saved()).toEqual({ type: "ratingMenu", serviceKey });
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
@@ -260,11 +331,10 @@ test("high-star quick-rating dropdowns offer values and zero, but no Clear actio
 
 test("tag configuration uses a chosen local domain and cleans the committed storage tag", async () => {
   render(<TagHarness />);
-  fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
-  fireEvent.click(screen.getByRole("button", { name: "Select tag domain..." }));
-  fireEvent.click(
-    await screen.findByRole("menuitemradio", { name: "My tags" }),
-  );
+  expect(saved()).toEqual({
+    type: "tag",
+    operation: { type: "add", serviceKey: "tags" },
+  });
   const input = screen.getByRole("textbox", { name: "Tag action tag" });
   fireEvent.change(input, { target: { value: " Reviewed " } });
   expect(saved().operation.tag).toBeUndefined();
@@ -281,15 +351,67 @@ test("tag configuration uses a chosen local domain and cleans the committed stor
 test("failed tag cleaning keeps the text editable without creating an executable operation", async () => {
   mocks.clean.mockRejectedValueOnce(new Error("Cleaning failed"));
   render(<TagHarness />);
-  fireEvent.click(screen.getByRole("button", { name: "Add tag" }));
-  fireEvent.click(screen.getByRole("button", { name: "Select tag domain..." }));
-  fireEvent.click(
-    await screen.findByRole("menuitemradio", { name: "My tags" }),
-  );
   const input = screen.getByRole("textbox", { name: "Tag action tag" });
   fireEvent.change(input, { target: { value: "Reviewed" } });
   fireEvent.keyDown(input, { key: "Enter" });
   expect(await screen.findByText("Cleaning failed")).toBeTruthy();
   expect(input.getAttribute("value")).toBe("Reviewed");
   expect(saved().operation.tag).toBeUndefined();
+});
+
+test.each([
+  [
+    [
+      ["other", "Other tags"],
+      ["tags", " MY TAGS "],
+    ],
+    "tags",
+    " MY TAGS ",
+  ],
+  [[["other", "Other tags"]], "other", "Other tags"],
+] as const)(
+  "defaults tags to Add and the preferred domain in %j",
+  async (domains, key, name) => {
+    mocks.tagDomains = domains.map(([domainKey, domainName]) => [
+      domainKey,
+      domainName,
+    ]);
+    render(<TagHarness />);
+    expect(saved()).toEqual({
+      type: "tag",
+      operation: { type: "add", serviceKey: key },
+    });
+    expect(
+      screen
+        .getByRole("button", { name: "Add tag" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: name.trim() }));
+    expect(await screen.findByRole("menu")).toBeTruthy();
+    expect(screen.queryByRole("menuitemradio", { name: "None" })).toBeNull();
+  },
+);
+
+test("initializes tag defaults after domains load and preserves configured remove actions", () => {
+  mocks.servicesAvailable = false;
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <FileTagActionEditor action={{ type: "tag" }} onChange={onChange} />,
+  );
+  expect(onChange).not.toHaveBeenCalled();
+  mocks.servicesAvailable = true;
+  rerender(
+    <FileTagActionEditor action={{ type: "tag" }} onChange={onChange} />,
+  );
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({
+    type: "tag",
+    operation: { type: "add", serviceKey: "tags" },
+  });
+  onChange.mockClear();
+  const initial: QuickTagAction = {
+    type: "tag",
+    operation: { type: "remove", serviceKey: "other", tag: "reviewed" },
+  };
+  rerender(<FileTagActionEditor action={initial} onChange={onChange} />);
+  expect(onChange).not.toHaveBeenCalled();
 });

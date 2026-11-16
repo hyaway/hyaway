@@ -1,12 +1,15 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   RatingActionEditor,
   getEmptyRatingAction,
 } from "./swipe-bindings/swipe-rating-actions-editor";
-import { TagActionEditor } from "./swipe-bindings/swipe-tag-actions-editor";
+import {
+  TagActionEditor,
+  getDefaultLocalTagServiceKey,
+} from "./swipe-bindings/swipe-tag-actions-editor";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import type { LooseRatingSwipeAction } from "@/stores/review-settings-store";
 import type { RatingOperationDraft } from "@/lib/file-rating-operations";
@@ -76,6 +79,20 @@ function fromRatingDraft(
   }
 }
 
+function getDefaultRatingOperation(
+  serviceKey: string,
+  ratingServices: Array<[string, RatingServiceInfo]>,
+) {
+  const draft = getEmptyRatingAction(serviceKey, ratingServices);
+  if (draft.type === "setLike") {
+    return fromRatingDraft({ ...draft, value: true });
+  }
+  if (draft.type === "incDecDelta") {
+    return fromRatingDraft({ ...draft, delta: 1 });
+  }
+  return fromRatingDraft(draft);
+}
+
 export function FileRatingActionEditor({
   action,
   onChange,
@@ -91,6 +108,32 @@ export function FileRatingActionEditor({
     (action.type === "ratingMenu"
       ? action.serviceKey
       : action.operation?.serviceKey) ?? "";
+  const defaultServiceKey = services.ratingServices.find(
+    ([key]) => !readOnly.has(key),
+  )?.[0];
+  useEffect(() => {
+    if (selectedKey || !canEdit || services.isError || !defaultServiceKey)
+      return;
+    onChange(
+      action.type === "ratingMenu"
+        ? { type: "ratingMenu", serviceKey: defaultServiceKey }
+        : {
+            type: "rating",
+            operation: getDefaultRatingOperation(
+              defaultServiceKey,
+              services.ratingServices,
+            ),
+          },
+    );
+  }, [
+    action.type,
+    canEdit,
+    defaultServiceKey,
+    onChange,
+    selectedKey,
+    services.isError,
+    services.ratingServices,
+  ]);
   const service = services.ratingServicesByKey.get(selectedKey);
   const operation =
     action.type === "rating"
@@ -121,6 +164,7 @@ export function FileRatingActionEditor({
     <RatingActionEditor
       selectedServiceKey={selectedKey}
       allowClear={false}
+      allowNoService={false}
       ratingAction={
         action.type === "rating"
           ? toRatingDraft(action.operation, service)
@@ -137,8 +181,9 @@ export function FileRatingActionEditor({
             ? { type: "ratingMenu", serviceKey: serviceKey || undefined }
             : {
                 type: "rating",
-                operation: fromRatingDraft(
-                  getEmptyRatingAction(serviceKey, services.ratingServices),
+                operation: getDefaultRatingOperation(
+                  serviceKey,
+                  services.ratingServices,
                 ),
               },
         )
@@ -175,6 +220,32 @@ export function FileTagActionEditor({
   const services = useLocalTagServices();
   const { hasPermission, isFetched } = usePermissions();
   const canEdit = isFetched && hasPermission(Permission.EDIT_FILE_TAGS);
+  const defaultServiceKey = getDefaultLocalTagServiceKey(
+    services.localTagServices,
+  );
+  useEffect(() => {
+    if (
+      !canEdit ||
+      services.isError ||
+      !defaultServiceKey ||
+      (action.operation?.type && action.operation.serviceKey)
+    )
+      return;
+    onChange({
+      type: "tag",
+      operation: {
+        ...action.operation,
+        type: action.operation?.type ?? "add",
+        serviceKey: action.operation?.serviceKey || defaultServiceKey,
+      },
+    });
+  }, [
+    action.operation,
+    canEdit,
+    defaultServiceKey,
+    onChange,
+    services.isError,
+  ]);
   const [storedOperation, setStoredOperation] = useState(action.operation);
   const [draft, setDraft] = useState<
     NonNullable<QuickTagAction["operation"]> & {
@@ -203,6 +274,7 @@ export function FileTagActionEditor({
             : (draft.validationMessage ?? validate(draft)),
       }}
       localTagServices={services.localTagServices}
+      allowNoService={false}
       disabled={!canEdit}
       validateDraft={validate}
       onDraftChange={(nextDraft) => {

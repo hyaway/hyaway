@@ -420,6 +420,7 @@ interface RatingActionEditorProps {
   onRatingActionChange?: (action: LooseRatingSwipeAction | undefined) => void;
   onRemove?: () => void;
   allowClear?: boolean;
+  allowNoService?: boolean;
 }
 
 export function getEmptyRatingAction(
@@ -456,6 +457,7 @@ export function RatingActionEditor({
   onRatingActionChange,
   onRemove,
   allowClear = true,
+  allowNoService = true,
 }: RatingActionEditorProps) {
   const selectedService = ratingServices.find(
     ([key]) => key === selectedServiceKey,
@@ -503,10 +505,14 @@ export function RatingActionEditor({
                 value={selectedServiceKey}
                 onValueChange={onServiceChange}
               >
-                <DropdownMenuRadioItem value="" closeOnClick>
-                  None
-                </DropdownMenuRadioItem>
-                <DropdownMenuSeparator />
+                {allowNoService && (
+                  <>
+                    <DropdownMenuRadioItem value="" closeOnClick>
+                      None
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 {ratingServices.map(([key, service]) => {
                   const isUsedElsewhere =
                     key !== selectedServiceKey && usedServiceKeys.has(key);

@@ -57,7 +57,7 @@ function toCommitableTagAction(
   };
 }
 
-function getDefaultLocalTagServiceKey(
+export function getDefaultLocalTagServiceKey(
   localTagServices: Array<[string, LocalTagServiceInfo]>,
 ) {
   return (
@@ -77,6 +77,7 @@ interface TagActionEditorProps {
     draft: TagActionDraft,
   ) => string | undefined | Promise<string | undefined>;
   onRemove?: () => void;
+  allowNoService?: boolean;
 }
 
 export function TagActionEditor({
@@ -87,6 +88,7 @@ export function TagActionEditor({
   onDraftChange,
   onCommit,
   onRemove,
+  allowNoService = true,
 }: TagActionEditorProps) {
   const cleanTagsMutation = useCleanTagsMutation();
   const selectedTagService = localTagServices.find(
@@ -210,10 +212,16 @@ export function TagActionEditor({
                   })
                 }
               >
-                <DropdownMenuRadioItem value="">None</DropdownMenuRadioItem>
-                <DropdownMenuSeparator />
+                {allowNoService && (
+                  <>
+                    <DropdownMenuRadioItem value="" closeOnClick>
+                      None
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
                 {localTagServices.map(([key, service]) => (
-                  <DropdownMenuRadioItem key={key} value={key}>
+                  <DropdownMenuRadioItem key={key} value={key} closeOnClick>
                     <IconTag className="text-muted-foreground size-4 shrink-0" />
                     <span className="min-w-0 flex-1 truncate">
                       {service.name}
