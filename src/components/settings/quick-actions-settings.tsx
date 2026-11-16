@@ -34,7 +34,11 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
                 action={button.action}
                 quickOnly
                 onChange={(action) => {
-                  if (action.type !== "none" && action.type !== "contextMenu")
+                  if (
+                    action.type !== "none" &&
+                    action.type !== "contextMenu" &&
+                    action.type !== "quickActions"
+                  )
                     setButtonAction(button.id, action);
                 }}
               />

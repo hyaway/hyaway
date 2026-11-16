@@ -179,10 +179,14 @@ more than two are grouped together in a **Quick actions** submenu. They include
 Open file, opening the file
 page in a new tab, download, original/thumbnail opening, Archive/Unarchive,
 Trash/Undelete, scratchpad, Hide from view, and
-configured rating/tag operations. Open context menu, the interactive Ratings
-panel, and API view/viewtime clearing are not quick actions. Only primary and
-secondary click bindings can open the context menu; their choices include
-command actions and no action. Defaults are Open file for primary, Open context
+configured rating/tag operations. Open context menu, Open quick actions, the
+interactive Ratings panel, and API view/viewtime clearing are not quick actions.
+Primary and secondary click bindings can open the full context menu or only
+the configured quick actions; their choices also include command actions and
+no action. The quick-actions-only menu uses the same context-menu triggers and
+items, keeps all assigned actions in one list, and remains available when
+thumbnail controls are hidden. An empty list shows **No quick actions configured**.
+Defaults are Open file for primary, Open context
 menu for secondary, and no added quick actions. New preferences start on one
 **Default** click-binding profile; profile selection and management UI are
 intentionally not exposed yet. Binding edits target the active profile. The

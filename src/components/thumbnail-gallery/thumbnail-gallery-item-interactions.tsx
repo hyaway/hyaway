@@ -113,7 +113,7 @@ function ThumbnailItemInteractions({
     ...buttons.map(({ action }) => action),
   ];
   const hasContextMenu = actions.some(
-    (action) => action.type === "contextMenu",
+    (action) => action.type === "contextMenu" || action.type === "quickActions",
   );
   const setMenuState = (open: boolean) => {
     setMenuOpen(open);
@@ -145,13 +145,14 @@ function ThumbnailItemInteractions({
         secondaryAction={secondaryAction}
         contextMenu={
           hasContextMenu
-            ? (anchor) => (
+            ? (anchor, quickActionsOnly) => (
                 <ThumbnailGalleryItemContextMenu
                   item={item}
                   hideReviewActions={hideReviewActions}
                   anchor={anchor}
                   fileLink={fileLink}
                   showOpenFile={primaryAction.type !== "open"}
+                  quickActionsOnly={quickActionsOnly}
                 />
               )
             : undefined

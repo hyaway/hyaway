@@ -35,6 +35,7 @@ interface ThumbnailGalleryItemContextMenuProps {
   anchor?: Element;
   fileLink?: LinkOptions;
   showOpenFile?: boolean;
+  quickActionsOnly?: boolean;
 }
 
 export function ThumbnailGalleryItemContextMenu({
@@ -43,6 +44,7 @@ export function ThumbnailGalleryItemContextMenu({
   anchor,
   fileLink,
   showOpenFile,
+  quickActionsOnly,
 }: ThumbnailGalleryItemContextMenuProps) {
   return (
     <ContextMenuContent
@@ -54,6 +56,7 @@ export function ThumbnailGalleryItemContextMenu({
         hideReviewActions={hideReviewActions}
         fileLink={fileLink}
         showOpenFile={showOpenFile}
+        quickActionsOnly={quickActionsOnly}
       />
     </ContextMenuContent>
   );
@@ -103,6 +106,7 @@ function ThumbnailContextMenuBody({
   hideReviewActions = false,
   fileLink,
   showOpenFile = true,
+  quickActionsOnly = false,
 }: Omit<ThumbnailGalleryItemContextMenuProps, "anchor">) {
   const [ratingsOpen, setRatingsOpen] = useState(false);
   const { getCommand, queueRemaining, infoMode, reviewSource } =
@@ -121,6 +125,14 @@ function ThumbnailContextMenuBody({
         fileLink={fileLink}
       />
     ));
+
+  if (quickActionsOnly) {
+    return quickActions.length > 0 ? (
+      quickActions
+    ) : (
+      <ContextMenuItem disabled>No quick actions configured</ContextMenuItem>
+    );
+  }
 
   return (
     <>

@@ -26,7 +26,8 @@ export type ThumbnailCommandType =
   ThumbnailSimpleCommandType | "rating" | "tag";
 
 export type ThumbnailUnassignedAction = { type: "none" };
-export type ThumbnailPopupAction = { type: "contextMenu" };
+export type ThumbnailPopupAction =
+  { type: "contextMenu" } | { type: "quickActions" };
 export type ThumbnailCommandAction =
   { type: ThumbnailSimpleCommandType } | QuickRatingAction | QuickTagAction;
 

@@ -20,10 +20,6 @@ import {
 import type * as Router from "@tanstack/react-router";
 import type { QuickActionButton } from "@/lib/quick-actions";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-} from "@/components/ui-primitives/context-menu";
 
 const mocks = vi.hoisted(() => ({
   buttons: [] as Array<QuickActionButton>,
@@ -71,13 +67,6 @@ vi.mock("./thumbnail-action-executor", () => ({
       onClick: mocks.archive,
     }),
   }),
-}));
-vi.mock("./thumbnail-gallery-item-context-menu", () => ({
-  ThumbnailGalleryItemContextMenu: ({ anchor }: { anchor?: Element }) => (
-    <ContextMenuContent anchor={anchor}>
-      <ContextMenuItem>Normal file menu</ContextMenuItem>
-    </ContextMenuContent>
-  ),
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 
@@ -139,9 +128,7 @@ test("keeps fixed filmstrip click and right-click with no assigned buttons", asy
     screen.queryByRole("button", { name: "More actions for File 42" }),
   ).toBeNull();
   fireEvent.contextMenu(link);
-  expect(
-    await screen.findByRole("menuitem", { name: "Normal file menu" }),
-  ).toBeTruthy();
+  expect(await screen.findByRole("menuitem", { name: "Ratings" })).toBeTruthy();
   expect(mocks.primary).not.toHaveBeenCalled();
   expect(mocks.secondary).not.toHaveBeenCalled();
 });
@@ -359,7 +346,85 @@ test("hidden closes quick actions while preserving the primary and right-click a
   const primary = screen.getByRole("link", { name: "File 42" });
   expect(primary.getAttribute("href")).toBe("/review/results/right/42");
   fireEvent.contextMenu(primary);
+  expect(await screen.findByRole("menuitem", { name: "Ratings" })).toBeTruthy();
+});
+
+test.each(["primary", "secondary"] as const)(
+  "opens only quick actions through the %s binding while retaining the other context-menu binding",
+  async (binding) => {
+    mocks.primary.mockReturnValue({
+      type: binding === "primary" ? "quickActions" : "contextMenu",
+    });
+    mocks.secondary.mockReturnValue({
+      type: binding === "secondary" ? "quickActions" : "contextMenu",
+    });
+    mocks.buttons = [
+      { id: "open", action: { type: "open" } },
+      { id: "archive", action: { type: "archive" } },
+    ];
+    render(<TestTile surface="gallery" />);
+    const primary = screen.getByRole("button", { name: "File 42" });
+    if (binding === "primary") {
+      primary.focus();
+      fireEvent.click(primary, { detail: 0 });
+    } else {
+      fireEvent.contextMenu(primary);
+    }
+    const open = await screen.findByRole("menuitem", { name: "Open file" });
+    expect(open.getAttribute("href")).toBe("/review/results/right/42");
+    expect(screen.queryByRole("menuitem", { name: "Ratings" })).toBeNull();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+    expect(mocks.archive).toHaveBeenCalledOnce();
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    if (binding === "primary") {
+      fireEvent.contextMenu(primary);
+    } else {
+      fireEvent.click(primary);
+    }
+    expect(
+      await screen.findByRole("menuitem", { name: "Ratings" }),
+    ).toBeTruthy();
+  },
+);
+
+test.each(["hidden", "footer-strip-combined"] as const)(
+  "opens quick actions without a full context menu or visible controls in %s mode",
+  async (mode) => {
+    const actions = renderHook(useGallerySettingsActions).result.current;
+    act(() => actions.setQuickActionsDisplayMode(mode));
+    mocks.primary.mockReturnValue({ type: "quickActions" });
+    mocks.secondary.mockReturnValue({ type: "quickActions" });
+    mocks.buttons = [{ id: "open", action: { type: "open" } }];
+    render(<TestTile surface="gallery" showFooter={false} />);
+    expect(
+      screen.queryByRole("button", { name: "More actions for File 42" }),
+    ).toBeNull();
+    const primary = screen.getByRole("button", { name: "File 42" });
+    fireEvent.click(primary);
+    expect(
+      await screen.findByRole("menuitem", { name: "Open file" }),
+    ).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(primary));
+    fireEvent.contextMenu(primary);
+    expect(
+      await screen.findByRole("menuitem", { name: "Open file" }),
+    ).toBeTruthy();
+  },
+);
+
+test("explains an empty quick-actions menu", async () => {
+  mocks.primary.mockReturnValue({ type: "quickActions" });
+  mocks.secondary.mockReturnValue({ type: "none" });
+  render(<TestTile surface="gallery" />);
+  fireEvent.click(screen.getByRole("button", { name: "File 42" }));
   expect(
-    await screen.findByRole("menuitem", { name: "Normal file menu" }),
-  ).toBeTruthy();
+    (
+      await screen.findByRole("menuitem", {
+        name: "No quick actions configured",
+      })
+    ).getAttribute("aria-disabled"),
+  ).toBe("true");
 });

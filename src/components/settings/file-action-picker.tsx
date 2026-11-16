@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { IconCircleOff, IconList } from "@tabler/icons-react";
+import { IconBolt, IconCircleOff, IconList } from "@tabler/icons-react";
 import type { Icon } from "@tabler/icons-react";
 import type { QuickAction } from "@/lib/quick-actions";
 import {
@@ -19,16 +19,20 @@ import {
 } from "@/components/ui-primitives/select";
 
 type FileActionChoice =
-  QuickAction | { type: "none" } | { type: "contextMenu" };
+  | QuickAction
+  | { type: "none" }
+  | { type: "contextMenu" }
+  | { type: "quickActions" };
 
 const DEFINITIONS = {
   ...QUICK_ACTION_DEFINITIONS,
   none: { label: "No action", icon: IconCircleOff },
   contextMenu: { label: "Open context menu", icon: IconList },
+  quickActions: { label: "Open quick actions", icon: IconBolt },
 };
 
 const GROUPS = [
-  { label: "General", actions: ["none", "contextMenu"] },
+  { label: "General", actions: ["none", "contextMenu", "quickActions"] },
   { label: "Ratings & tags", actions: ["rating", "tag"] },
   {
     label: "File management",
@@ -77,6 +81,7 @@ export function FileActionPicker({
         if (
           value === "none" ||
           value === "contextMenu" ||
+          value === "quickActions" ||
           isQuickActionType(value)
         ) {
           onChange({ type: value });

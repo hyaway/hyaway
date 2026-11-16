@@ -118,6 +118,34 @@ test("offers and persists thumbnail display modes independently of shared quick 
   }
 });
 
+test("offers and persists quick-actions menus for both click bindings", async () => {
+  render(<Settings idPrefix="page-" />);
+  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  for (const [label, useBinding] of [
+    ["Primary action", useThumbnailPrimaryAction],
+    ["Secondary action (right-click)", useThumbnailSecondaryAction],
+  ] as const) {
+    fireEvent.click(screen.getByRole("combobox", { name: label }));
+    const option = await screen.findByRole("option", {
+      name: "Open quick actions",
+    });
+    fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+    fireEvent.click(option);
+    expect(renderHook(useBinding).result.current).toEqual({
+      type: "quickActions",
+    });
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  }
+  expect(
+    JSON.parse(
+      localStorage.getItem("hyaway-thumbnail-interaction-settings") ?? "{}",
+    ).state.profiles.default.bindings,
+  ).toEqual({
+    primary: { type: "quickActions" },
+    secondary: { type: "quickActions" },
+  });
+});
+
 test("keeps click behavior separate from ordered quick actions", async () => {
   render(<Settings idPrefix="page-" />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
@@ -172,6 +200,9 @@ test("keeps click behavior separate from ordered quick actions", async () => {
   expect(screen.queryByRole("option", { name: "No action" })).toBeNull();
   expect(
     screen.queryByRole("option", { name: "Open context menu" }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("option", { name: "Open quick actions" }),
   ).toBeNull();
   const openOption = await screen.findByRole("option", { name: "Open file" });
   fireEvent.pointerDown(openOption, { pointerType: "mouse", button: 0 });
@@ -344,7 +375,7 @@ test("groups picker choices and hides groups without quick actions", async () =>
     openGroup,
   ]);
   expect(screen.queryByRole("group", { name: "Review" })).toBeNull();
-  expect(screen.getAllByRole("option")).toHaveLength(13);
+  expect(screen.getAllByRole("option")).toHaveLength(14);
 
   fireEvent.click(primary);
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());

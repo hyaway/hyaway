@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+  IconBolt,
   IconCards,
   IconCircleOff,
   IconClockX,
@@ -19,6 +20,7 @@ export const THUMBNAIL_ACTION_DEFINITIONS = {
   none: { label: "No action", icon: IconCircleOff },
   ...QUICK_ACTION_DEFINITIONS,
   contextMenu: { label: "Open context menu", icon: IconList },
+  quickActions: { label: "Open quick actions", icon: IconBolt },
   newReview: { label: "New review from here", icon: IconCards },
   addToReview: { label: "Add to review from here", icon: IconCards },
 } satisfies Record<

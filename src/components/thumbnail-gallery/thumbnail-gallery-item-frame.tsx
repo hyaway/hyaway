@@ -109,7 +109,10 @@ interface ThumbnailGalleryItemPrimaryActionProps {
   onFocus?: (itemIndex: number) => void;
   "aria-label": string;
   className?: string;
-  contextMenu?: (anchor: Element | undefined) => ReactNode;
+  contextMenu?: (
+    anchor: Element | undefined,
+    quickActionsOnly: boolean,
+  ) => ReactNode;
   primaryAction?: ThumbnailAction;
   commands?: ThumbnailItemActions;
   buttons?: Array<QuickActionButton>;
@@ -141,7 +144,10 @@ export function ThumbnailGalleryItemPrimaryAction({
 }: ThumbnailGalleryItemPrimaryActionProps) {
   const navigate = useNavigate();
   const primaryRef = useRef<HTMLElement | null>(null);
-  const [menuAnchor, setMenuAnchor] = useState<Element>();
+  const [menu, setMenu] = useState<{
+    anchor?: Element;
+    quickActions: boolean;
+  }>({ quickActions: false });
   const [overflowOpen, setOverflowOpen] = useState(false);
   const isStrip = displayMode === "footer-strip-combined";
   const { visibleButtons, overflowButtons, showOverflow, isCombined } =
@@ -195,10 +201,13 @@ export function ThumbnailGalleryItemPrimaryAction({
       );
       break;
     case "contextMenu":
+    case "quickActions":
       primary = (
         <ContextMenuButtonTrigger
           {...primaryProps}
-          aria-description={THUMBNAIL_ACTION_DEFINITIONS.contextMenu.label}
+          aria-description={
+            THUMBNAIL_ACTION_DEFINITIONS[primaryAction.type].label
+          }
           className={cn(primaryProps.className, "border-0 bg-transparent p-0")}
         />
       );
@@ -321,6 +330,7 @@ export function ThumbnailGalleryItemPrimaryAction({
       );
       break;
     case "contextMenu":
+    case "quickActions":
       if (contextMenu)
         secondaryContent = <ContextMenuTrigger>{content}</ContextMenuTrigger>;
       break;
@@ -347,13 +357,20 @@ export function ThumbnailGalleryItemPrimaryAction({
     <ContextMenu
       onOpenChange={(open, details) => {
         if (open) {
-          setMenuAnchor(details.trigger);
+          const action =
+            details.trigger === primaryRef.current
+              ? primaryAction
+              : secondaryAction;
+          setMenu({
+            anchor: details.trigger,
+            quickActions: action.type === "quickActions",
+          });
         }
         onMenuOpenChange?.(open);
       }}
     >
       {secondaryContent}
-      {contextMenu(menuAnchor)}
+      {contextMenu(menu.anchor, menu.quickActions)}
     </ContextMenu>
   );
 }

@@ -56,8 +56,11 @@ Grouping is chosen through the thumbnail display variant. Each
 quick action appears as a thumbnail button and at the top of the context menu.
 One or two actions appear directly; more than two are grouped together in a
 **Quick actions** submenu.
-Quick actions cannot open the context menu; only the click-behavior selectors
-can. For secondary, No action is labeled **Browser context menu** and leaves
+Only the click-behavior selectors offer **Open context menu** and **Open quick
+actions**. The latter uses the existing context menu with only the configured
+quick-action items, even when thumbnail controls are hidden; neither popup
+choice can itself be added as a quick action.
+For secondary, No action is labeled **Browser context menu** and leaves
 native right-click behavior unchanged. The interactive Ratings panel and
 viewing-statistics clearing remain menu-only. The context menu orders quick
 actions, Review, page-specific utilities (API views/viewtime clearing), then
