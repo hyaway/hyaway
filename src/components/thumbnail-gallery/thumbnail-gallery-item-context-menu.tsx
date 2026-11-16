@@ -11,6 +11,7 @@ import {
   IconPhoto,
 } from "@tabler/icons-react";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
+import { ThumbnailCommandIcon } from "./thumbnail-rating-action";
 import { useThumbnailItemActions } from "./thumbnail-action-executor";
 import type {
   ThumbnailCommand,
@@ -100,7 +101,7 @@ function ActionItem({ action }: { action: ThumbnailCommand }) {
       aria-description={action.disabledReason}
       title={action.disabledReason}
     >
-      <action.icon />
+      <ThumbnailCommandIcon command={action} />
       {action.label}
       {action.external && <IconExternalLink className="ml-auto opacity-50" />}
     </ContextMenuItem>

@@ -19,6 +19,7 @@ All notable changes to hyAway are documented here.
 
 ### Changed
 
+- Quick rate toggles its preset on/off and shows its applied status; counter actions keep adjusting with service icons and small plus/minus indicators
 - Dark-mode context and dropdown menus use a subtle purple highlight to make hovered and focused items easier to distinguish
 
 ### Fixed

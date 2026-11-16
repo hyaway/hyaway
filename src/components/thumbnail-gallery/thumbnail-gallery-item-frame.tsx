@@ -7,6 +7,10 @@ import { IconBolt, IconBoltFilled, IconDots } from "@tabler/icons-react";
 import { cva } from "class-variance-authority";
 import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
+import {
+  ThumbnailCommandIcon,
+  ThumbnailRatingActionButton,
+} from "./thumbnail-rating-action";
 import type { ThumbnailItemActions } from "./thumbnail-action-executor";
 
 import type { ComponentProps, ReactNode } from "react";
@@ -447,22 +451,27 @@ function ThumbnailActionButton({
       );
     default: {
       const command = getThumbnailCommand(action, commands);
+      const props = {
+        ...buttonProps,
+        className: cn(
+          buttonProps.className,
+          command.variant === "destructive" &&
+            "text-destructive hover:bg-destructive/20 dark:hover:bg-destructive/30",
+        ),
+        "aria-label": `${command.label} for ${fileLabel}`,
+        "aria-description": command.disabledReason,
+        title: command.disabledReason ?? command.label,
+        disabled: command.disabled,
+        onClick: command.onClick,
+      };
+      if (command.rating) {
+        return (
+          <ThumbnailRatingActionButton {...props} rating={command.rating} />
+        );
+      }
       return (
-        <Button
-          {...buttonProps}
-          variant="ghost"
-          className={cn(
-            buttonProps.className,
-            command.variant === "destructive" &&
-              "text-destructive hover:bg-destructive/20 dark:hover:bg-destructive/30",
-          )}
-          aria-label={`${command.label} for ${fileLabel}`}
-          aria-description={command.disabledReason}
-          title={command.disabledReason ?? command.label}
-          disabled={command.disabled}
-          onClick={command.onClick}
-        >
-          <command.icon className="size-5" />
+        <Button {...props}>
+          <ThumbnailCommandIcon command={command} className="size-5" />
         </Button>
       );
     }
@@ -505,7 +514,7 @@ function ThumbnailOverflowAction({
           variant={command.variant}
           onClick={command.onClick}
         >
-          <command.icon />
+          <ThumbnailCommandIcon command={command} />
           {command.label}
         </DropdownMenuItem>
       );

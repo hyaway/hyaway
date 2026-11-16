@@ -27,7 +27,7 @@ import type {
 import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { QuickAction } from "@/lib/quick-actions";
-import { CanvasType } from "@/integrations/hydrus-api/models";
+import { CanvasType, ServiceType } from "@/integrations/hydrus-api/models";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 import { useQuickActions } from "@/stores/quick-actions-store";
 import {
@@ -93,10 +93,20 @@ vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/hooks/use-file-rating-actions", () => ({
   useFileRatingActions: () => ({
     setRating: mocks.setRating,
+    toggleRating: mocks.setRating,
+    getService: () => ({
+      name: "Favourites",
+      type: ServiceType.RATING_LIKE,
+      type_pretty: "like/dislike",
+      star_shape: "heart",
+    }),
     getError: () => mocks.presetError,
     isPendingNow: () => false,
     getServiceName: () => "Favourites",
   }),
+}));
+vi.mock("@/integrations/hydrus-api/queries/service-rating-svg", () => ({
+  useServiceRatingSvgQuery: () => ({ data: undefined, isLoading: false }),
 }));
 vi.mock("@/hooks/use-file-tag-actions", () => ({
   useFileTagActions: () => ({
@@ -172,6 +182,7 @@ const item = {
   mime: "image/png",
   ext: "png",
   filetype_human: "PNG",
+  ratings: { likes: null },
   file_viewing_statistics: [
     {
       canvas_type: CanvasType.CLIENT_API,

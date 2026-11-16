@@ -32,6 +32,7 @@ import {
 } from "@/components/ui-primitives/context-menu";
 
 const mocks = vi.hoisted(() => ({ navigate: vi.fn() }));
+vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),
   useNavigate: () => mocks.navigate,

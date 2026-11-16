@@ -26,6 +26,7 @@ import { ServiceType } from "@/integrations/hydrus-api/models";
 const mocks = vi.hoisted(() => ({
   clean: vi.fn(),
   readOnly: new Set<string>(),
+  starLimit: 5,
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
@@ -57,7 +58,7 @@ vi.mock("@/integrations/hydrus-api/queries/services", async (original) => {
             type_pretty: "numerical",
             star_shape: "fat star",
             min_stars: 0,
-            max_stars: 5,
+            max_stars: mocks.starLimit,
           },
           counter: {
             name: "Count",
@@ -114,6 +115,7 @@ vi.mock("@/components/tag/tag-badge", () => ({
 }));
 
 beforeEach(() => {
+  mocks.starLimit = 5;
   mocks.readOnly.clear();
   mocks.clean.mockResolvedValue({ tags: ["reviewed"] });
 });
@@ -163,6 +165,7 @@ test("selects a rating service without implicitly creating Clear, then configure
     type: "rating",
     operation: { type: "set", serviceKey: "likes" },
   });
+  expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Like" }));
   expect(saved()).toEqual({
     type: "rating",
@@ -191,7 +194,7 @@ test.each([
   },
 );
 
-test("numerical values and explicit Clear preserve zero and null", () => {
+test("numerical quick ratings preserve zero without offering a Clear action", () => {
   render(
     <RatingHarness
       initial={{
@@ -202,8 +205,9 @@ test("numerical values and explicit Clear preserve zero and null", () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Set rating to 0 of 5" }));
   expect(saved().operation.value).toBe(0);
-  fireEvent.click(screen.getByRole("button", { name: "Clear rating" }));
-  expect(saved().operation.value).toBeNull();
+  expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Clear rating (was 0)" }));
+  expect(saved().operation).toEqual({ type: "set", serviceKey: "stars" });
 });
 
 test("counter configuration stores a delta rather than a calculated rating", () => {
@@ -220,6 +224,27 @@ test("counter configuration stores a delta rather than a calculated rating", () 
     type: "rating",
     operation: { type: "adjust", serviceKey: "counter", delta: -1 },
   });
+});
+
+test("high-star quick-rating dropdowns offer values and zero, but no Clear action", async () => {
+  mocks.starLimit = 10;
+  render(
+    <RatingHarness
+      initial={{
+        type: "rating",
+        operation: { type: "set", serviceKey: "stars" },
+      }}
+    />,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: /of 10\. Click to change/ }),
+  );
+  const choices = await screen.findAllByRole("menuitemradio");
+  expect(choices.map((choice) => choice.textContent.trim())).toEqual(
+    Array.from({ length: 11 }, (_, i) => String(10 - i)),
+  );
+  fireEvent.click(screen.getByRole("menuitemradio", { name: "0" }));
+  expect(saved().operation.value).toBe(0);
 });
 
 test("tag configuration uses a chosen local domain and cleans the committed storage tag", async () => {

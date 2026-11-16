@@ -352,3 +352,59 @@ test("rating controls load services on demand and can edit through the shared ex
   );
   expect(mocks.services).toHaveBeenCalledOnce();
 });
+
+test("quick-rating commands toggle the live cached value and provide their service/status", async () => {
+  mocks.services.mockResolvedValue({
+    services: {
+      likes: {
+        name: "Favourites",
+        type: ServiceType.RATING_LIKE,
+        type_pretty: "like/dislike",
+        star_shape: "heart",
+      },
+    },
+  });
+  const preset = {
+    type: "rating",
+    operation: { type: "set", serviceKey: "likes", value: false },
+  } as const;
+  const settings = renderHook(useQuickActions);
+  act(() => settings.result.current.addButton(preset));
+  settings.unmount();
+  const { result } = renderHook(
+    () => useThumbnailItemActions(items[0]).getCommand(preset),
+    {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <ThumbnailGalleryItemContextRoot readMetadata={readMetadata}>
+            <ThumbnailActionsProvider surface="gallery">
+              {children}
+            </ThumbnailActionsProvider>
+          </ThumbnailGalleryItemContextRoot>
+        </QueryClientProvider>
+      ),
+    },
+  );
+  await waitFor(() => expect(result.current.disabled).toBe(false));
+  expect(result.current.label).toBe("Clear rating · Favourites");
+  expect(result.current.rating).toMatchObject({
+    operation: preset.operation,
+    value: false,
+    service: { name: "Favourites" },
+  });
+  const retained = result.current.onClick;
+  for (const [index, value] of [null, false, null].entries()) {
+    act(() => retained());
+    await waitFor(() =>
+      expect(mocks.setRating).toHaveBeenCalledTimes(index + 1),
+    );
+    await waitFor(() =>
+      expect(client.isMutating({ mutationKey: ["setRating"] })).toBe(0),
+    );
+    expect(mocks.setRating).toHaveBeenNthCalledWith(index + 1, {
+      file_id: 1,
+      rating_service_key: "likes",
+      rating: value,
+    });
+  }
+});

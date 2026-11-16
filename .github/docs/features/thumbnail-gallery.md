@@ -245,10 +245,21 @@ rating/tag command already requires them.
 
 **Quick rate** and **Quick tag** are parameterized commands, distinct from
 the Ratings controls popup. Each binding stores one `operation`: ratings select
-a service and explicit value (Like, Dislike, Clear, or numerical value), or a
+a service and preset value (Like, Dislike, or numerical value), or a
 counter adjustment; tags select a local domain and an Add/Remove storage tag.
 The same configuration works for click bindings and quick actions. Labels
 include the operation and selected service/domain.
+Preset ratings toggle between their configured value and unrated; Clear is not
+a separate quick-action configuration. Toggle execution reads the latest
+owning-gallery metadata, including when a previously rendered handler is reused.
+Counter adjustments continue incrementing/decrementing on every invocation.
+Interactive rating menus and Review keep their existing explicit-set behavior.
+Expanded rating buttons show the service shape, filled when that preset is
+applied; numerical buttons also show their preset value and keep inactive custom
+icons fully opaque. Counter buttons use the service-colored shape with a small, uncolored
+plus/minus suffix. Rating buttons use the service's theme-adjusted 20% color tint
+on hover/focus. Menu entries show just the service icon without a number/sign,
+with an explicit nonshrinking icon size so custom SVG shapes remain visible.
 
 The command resolver accepts the complete action object, so two buttons in the
 same family can retain different values or tags. Incomplete configurations stay
@@ -267,8 +278,8 @@ controls directly; combined, overflow, and context menus show its service submen
 Opening or navigating the controls never changes a rating. Selecting a value
 uses the existing rating mutation and permission/read-only guards. Missing or
 unavailable service selections display an explanation rather than another service.
-The existing **Quick rate** action still applies its configured value immediately.
-Its icon and **Quick tag** use bolt variants to distinguish these immediate actions.
+**Quick rate** toggles its configured value immediately.
+Its action-picker icon and **Quick tag** use bolt variants to distinguish these immediate actions.
 Direct rating popups fit their controls without a minimum menu width.
 Thumbnail action popups prefer above their trigger, flipping below when needed
 instead of opening alongside it.

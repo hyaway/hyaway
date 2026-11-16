@@ -30,6 +30,11 @@ vi.mock("@/integrations/hydrus-api/queries/services", () => ({
       services: {
         like: { type: ServiceType.RATING_LIKE },
         count: { type: ServiceType.RATING_INC_DEC },
+        stars: {
+          type: ServiceType.RATING_NUMERICAL,
+          min_stars: 0,
+          max_stars: 5,
+        },
       },
     },
   }),
@@ -65,6 +70,63 @@ async function settled() {
     expect(client.isMutating({ mutationKey: ["setRating"] })).toBe(0),
   );
 }
+test.each([
+  ["like", true],
+  ["like", false],
+  ["stars", 0],
+  ["stars", 3],
+] as const)(
+  "retained quick-rating toggles set and clear %s=%s from the latest cache",
+  async (serviceKey, value) => {
+    client.setQueryData(["getSingleFileMetadata", 42], {
+      file_id: 42,
+      ratings: { [serviceKey]: null },
+    });
+    const { result } = setup();
+    const toggle = result.current.toggleRating;
+    for (const [index, expected] of [value, null, value].entries()) {
+      act(() => toggle({ type: "set", serviceKey, value }, 42));
+      await settled();
+      expect(mocks.setRating).toHaveBeenNthCalledWith(index + 1, {
+        file_id: 42,
+        rating_service_key: serviceKey,
+        rating: expected,
+      });
+    }
+  },
+);
+
+test.each([1, -1] as const)(
+  "quick inc/dec keeps adjusting by %s instead of clearing",
+  async (delta) => {
+    const { result } = setup();
+    const toggle = result.current.toggleRating;
+    for (const [index, expected] of [3 + delta, 3 + delta * 2].entries()) {
+      act(() => toggle({ type: "adjust", serviceKey: "count", delta }, 42));
+      await settled();
+      expect(mocks.setRating).toHaveBeenNthCalledWith(index + 1, {
+        file_id: 42,
+        rating_service_key: "count",
+        rating: expected,
+      });
+    }
+  },
+);
+
+test("unknown current ratings cannot silently turn a toggle into an unconditional set", () => {
+  client.setQueryData(["getSingleFileMetadata", 42], { file_id: 42 });
+  const { result } = setup();
+  act(() =>
+    result.current.toggleRating(
+      { type: "set", serviceKey: "like", value: true },
+      42,
+    ),
+  );
+  expect(mocks.setRating).not.toHaveBeenCalled();
+  expect(mocks.error).toHaveBeenCalledWith(
+    "Load the current rating before toggling it.",
+  );
+});
 test("gallery count actions can use their own batch cache without a detail-page query", async () => {
   client.clear();
   const key = ["getFilesMetadata", [42], false];

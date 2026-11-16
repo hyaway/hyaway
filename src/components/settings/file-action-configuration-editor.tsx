@@ -46,18 +46,12 @@ function toRatingDraft(
     return {
       type: "setLike",
       serviceKey: operation.serviceKey,
-      value:
-        typeof operation.value === "boolean" || operation.value === null
-          ? operation.value
-          : undefined,
+      value: typeof operation.value === "boolean" ? operation.value : undefined,
     };
   return {
     type: "setNumerical",
     serviceKey: operation.serviceKey,
-    value:
-      typeof operation.value === "number" || operation.value === null
-        ? operation.value
-        : undefined,
+    value: typeof operation.value === "number" ? operation.value : undefined,
   };
 }
 
@@ -113,17 +107,20 @@ export function FileRatingActionEditor({
           : operation
             ? "error" in operation
               ? operation.error
-              : operation.type === "set" &&
-                  service &&
-                  !isValidRatingValue(service, operation.value)
-                ? "The requested rating is not valid for this service."
-                : undefined
+              : operation.type === "set" && operation.value === null
+                ? "Choose a rating value."
+                : operation.type === "set" &&
+                    service &&
+                    !isValidRatingValue(service, operation.value)
+                  ? "The requested rating is not valid for this service."
+                  : undefined
             : !selectedKey
               ? "Choose a rating service."
               : undefined;
   return (
     <RatingActionEditor
       selectedServiceKey={selectedKey}
+      allowClear={false}
       ratingAction={
         action.type === "rating"
           ? toRatingDraft(action.operation, service)

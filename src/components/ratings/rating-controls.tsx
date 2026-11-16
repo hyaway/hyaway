@@ -203,6 +203,7 @@ interface NumericalRatingControlProps extends RatingControlButtonProps {
   starShape: StarShape;
   onChange: (value: number | null) => void;
   disabled?: boolean;
+  allowClear?: boolean;
   /** Size variant: compact hides number labels and uses dropdown for high star counts */
   size?: RatingControlSize;
   /**
@@ -220,6 +221,7 @@ export function NumericalRatingControl({
   starShape,
   onChange,
   disabled,
+  allowClear = true,
   size = "default",
   filledColors = DEFAULT_NUMERICAL_FILLED,
   buttonRender,
@@ -246,6 +248,7 @@ export function NumericalRatingControl({
         shapeClassName={shapeClassName}
         filledColors={filledColors}
         buttonRender={buttonRender}
+        allowClear={allowClear}
       />
     );
   }
@@ -448,6 +451,7 @@ interface NumericalRatingDropdownProps extends RatingControlButtonProps {
   maxStars: number;
   onChange: (value: number | null) => void;
   disabled?: boolean;
+  allowClear: boolean;
   FilledIcon: React.ComponentType<{
     className?: string;
     style?: React.CSSProperties;
@@ -463,6 +467,7 @@ function NumericalRatingDropdown({
   maxStars,
   onChange,
   disabled,
+  allowClear,
   FilledIcon,
   OutlineIcon,
   shapeClassName,
@@ -547,10 +552,17 @@ function NumericalRatingDropdown({
               0
             </DropdownMenuRadioItem>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuRadioItem value="null" className="py-2">
-            <OutlineIcon className={cn("size-4 shrink-0", shapeClassName)} />—
-          </DropdownMenuRadioItem>
+          {allowClear && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuRadioItem value="null" className="py-2">
+                <OutlineIcon
+                  className={cn("size-4 shrink-0", shapeClassName)}
+                />
+                —
+              </DropdownMenuRadioItem>
+            </>
+          )}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

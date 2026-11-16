@@ -18,7 +18,12 @@ import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
 import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
 import type { ReactNode } from "react";
 import type { QueryClient } from "@tanstack/react-query";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type {
+  FileMetadata,
+  RatingServiceInfo,
+  RatingValue,
+} from "@/integrations/hydrus-api/models";
+import type { RatingOperation } from "@/lib/file-rating-operations";
 import type { FileAction } from "@/hooks/use-file-actions";
 import type {
   ThumbnailCommandAction,
@@ -65,6 +70,11 @@ export type ThumbnailItemActionData = Pick<
 
 export interface ThumbnailCommand extends FileAction {
   disabledReason?: string;
+  rating?: {
+    operation: RatingOperation;
+    service: RatingServiceInfo;
+    value: RatingValue | undefined;
+  };
 }
 
 function withAvailability(
@@ -198,7 +208,9 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
   const scratchpad = useFilePageActionFactory();
   const {
     setRating,
+    toggleRating,
     getError: getRatingError,
+    getService: getRatingService,
     getServiceName: getRatingServiceName,
     isPendingNow: isRatingPending,
   } = useFileRatingActions(
@@ -350,24 +362,38 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
         case "rating": {
           const operation = getConfiguredRatingOperation(action.operation);
           if ("error" in operation) return unavailable(operation.error);
+          if (operation.type === "set" && operation.value === null)
+            return unavailable("Choose a rating value.");
+          const value =
+            item.ratings?.[operation.serviceKey] ??
+            (item.ratings === undefined ? undefined : null);
+          const selected =
+            operation.type === "set" && value === operation.value;
           const label =
             operation.type === "adjust"
               ? operation.delta === 1
-                ? "Increment"
-                : "Decrement"
-              : operation.value === null
+                ? "Increment (+)"
+                : "Decrement (-)"
+              : selected
                 ? "Clear rating"
                 : operation.value === true
                   ? "Like"
                   : operation.value === false
                     ? "Dislike"
                     : `Set rating to ${operation.value}`;
-          return command(
+          const result = command(
             action.type,
-            () => setRating(operation, fileId),
-            getRatingError(operation, fileId),
+            () => toggleRating(operation, fileId),
+            getRatingError(operation, fileId) ??
+              (operation.type === "set" && item.ratings === undefined
+                ? "Load the current rating before toggling it."
+                : undefined),
             `${label} · ${getRatingServiceName(operation.serviceKey) ?? operation.serviceKey}`,
           );
+          const service = getRatingService(operation.serviceKey);
+          return service
+            ? { ...result, rating: { operation, service, value } }
+            : result;
         }
         case "tag": {
           const operation = getConfiguredTagOperation(action.operation);
@@ -391,6 +417,7 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
       clearViewtime,
       client,
       getRatingError,
+      getRatingService,
       getRatingServiceName,
       getTagError,
       getTagServiceName,
@@ -401,7 +428,7 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
       reviewFileIds,
       reviewSource,
       scratchpad,
-      setRating,
+      toggleRating,
       startReview,
       updateTag,
     ],

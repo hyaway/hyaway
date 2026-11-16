@@ -88,10 +88,13 @@ Single-operation editors reuse Review's service/value controls and storage-tag
 autocomplete/cleaning without Review bindings, bundles, or history semantics.
 Click bindings and optional quick actions share these editors. Selecting a
 rating service does not implicitly select Clear.
+Quick rate offers preset values but no separate Clear action, including in
+high-star-count dropdowns. Tapping the applied preset again clears it; counter
+adjustments remain repeatable. Review's shared editor still offers Clear.
 **Pick rating** instead saves only a `serviceKey`, reusing the
 same service selector without value controls. It is available for quick actions
 and click bindings, and opens that service's rating controls without changing
-the current rating. The original **Quick rate** keeps its preset-value behavior.
+the current rating. **Quick rate** instead toggles its configured preset.
 Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason.
 

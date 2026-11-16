@@ -114,11 +114,41 @@ export function useFileRatingActions(
     (key: string) => services?.services[key]?.name,
     [services],
   );
+  const getService = useCallback(
+    (key: string) => {
+      const service = services?.services[key];
+      return service && isRatingService(service) ? service : undefined;
+    },
+    [services],
+  );
+  const toggleRating = useCallback(
+    (operation: RatingOperation, fileId: number) => {
+      if (operation.type === "adjust") return setRating(operation, fileId);
+      const ratings = readMetadata(client, fileId)?.ratings;
+      if (ratings === undefined) {
+        toast.error("Load the current rating before toggling it.");
+        return;
+      }
+      return setRating(
+        {
+          ...operation,
+          value:
+            ratings[operation.serviceKey] === operation.value
+              ? null
+              : operation.value,
+        },
+        fileId,
+      );
+    },
+    [setRating, readMetadata, client],
+  );
   return {
     setRating,
+    toggleRating,
     isPending,
     isPendingNow,
     getError,
     getServiceName,
+    getService,
   };
 }

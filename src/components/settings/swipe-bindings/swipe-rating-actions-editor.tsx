@@ -136,6 +136,7 @@ interface RatingValuePickerProps {
   service: RatingServiceInfo;
   ratingAction: LooseRatingSwipeAction | undefined;
   onRatingActionChange: (action: LooseRatingSwipeAction | undefined) => void;
+  allowClear?: boolean;
 }
 
 function RatingValuePicker({
@@ -143,6 +144,7 @@ function RatingValuePicker({
   service,
   ratingAction,
   onRatingActionChange,
+  allowClear = true,
 }: RatingValuePickerProps) {
   if (isLikeRatingService(service)) {
     return (
@@ -151,6 +153,7 @@ function RatingValuePicker({
         service={service}
         ratingAction={ratingAction}
         onRatingActionChange={onRatingActionChange}
+        allowClear={allowClear}
       />
     );
   }
@@ -162,6 +165,7 @@ function RatingValuePicker({
         service={service}
         ratingAction={ratingAction}
         onRatingActionChange={onRatingActionChange}
+        allowClear={allowClear}
       />
     );
   }
@@ -184,11 +188,13 @@ function LikeRatingValuePicker({
   service,
   ratingAction,
   onRatingActionChange,
+  allowClear,
 }: {
   serviceKey: string;
   service: LikeRatingServiceInfo;
   ratingAction: LooseRatingSwipeAction | undefined;
   onRatingActionChange: (action: LooseRatingSwipeAction | undefined) => void;
+  allowClear: boolean;
 }) {
   const isConfigured =
     ratingAction?.type === "setLike" && ratingAction.serviceKey === serviceKey;
@@ -219,33 +225,35 @@ function LikeRatingValuePicker({
         likeColors={getLikeColors(service)}
         dislikeColors={getDislikeColors(service)}
       />
-      <Button
-        variant="ghost"
-        size="sm"
-        className="size-8 p-0"
-        aria-label={
-          isClearConfigured ? "Clear rating action selected" : "Clear rating"
-        }
-        aria-pressed={isClearConfigured}
-        onClick={() => {
-          if (isClearConfigured) {
-            onRatingActionChange(undefined);
-            return;
+      {allowClear && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="size-8 p-0"
+          aria-label={
+            isClearConfigured ? "Clear rating action selected" : "Clear rating"
           }
+          aria-pressed={isClearConfigured}
+          onClick={() => {
+            if (isClearConfigured) {
+              onRatingActionChange(undefined);
+              return;
+            }
 
-          onRatingActionChange({
-            type: "setLike",
-            serviceKey,
-            value: null,
-          });
-        }}
-      >
-        {isClearConfigured ? (
-          <IconEraser className="size-6" stroke={2.5} />
-        ) : (
-          <IconEraser className="size-6" />
-        )}
-      </Button>
+            onRatingActionChange({
+              type: "setLike",
+              serviceKey,
+              value: null,
+            });
+          }}
+        >
+          {isClearConfigured ? (
+            <IconEraser className="size-6" stroke={2.5} />
+          ) : (
+            <IconEraser className="size-6" />
+          )}
+        </Button>
+      )}
     </div>
   );
 }
@@ -255,11 +263,13 @@ function NumericalRatingValuePicker({
   service,
   ratingAction,
   onRatingActionChange,
+  allowClear,
 }: {
   serviceKey: string;
   service: NumericalRatingServiceInfo;
   ratingAction: LooseRatingSwipeAction | undefined;
   onRatingActionChange: (action: LooseRatingSwipeAction | undefined) => void;
+  allowClear: boolean;
 }) {
   const isConfigured =
     ratingAction?.type === "setNumerical" &&
@@ -291,34 +301,37 @@ function NumericalRatingValuePicker({
         onChange={handleChange}
         size="compact"
         filledColors={getNumericalFilledColors(service)}
+        allowClear={allowClear}
       />
-      <Button
-        variant="ghost"
-        size="sm"
-        className="size-8 p-0"
-        aria-label={
-          isClearConfigured ? "Clear rating action selected" : "Clear rating"
-        }
-        aria-pressed={isClearConfigured}
-        onClick={() => {
-          if (isClearConfigured) {
-            onRatingActionChange(undefined);
-            return;
+      {allowClear && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="size-8 p-0"
+          aria-label={
+            isClearConfigured ? "Clear rating action selected" : "Clear rating"
           }
+          aria-pressed={isClearConfigured}
+          onClick={() => {
+            if (isClearConfigured) {
+              onRatingActionChange(undefined);
+              return;
+            }
 
-          onRatingActionChange({
-            type: "setNumerical",
-            serviceKey,
-            value: null,
-          });
-        }}
-      >
-        {isClearConfigured ? (
-          <IconEraser className="size-6" stroke={2.5} />
-        ) : (
-          <IconEraser className="size-6" />
-        )}
-      </Button>
+            onRatingActionChange({
+              type: "setNumerical",
+              serviceKey,
+              value: null,
+            });
+          }}
+        >
+          {isClearConfigured ? (
+            <IconEraser className="size-6" stroke={2.5} />
+          ) : (
+            <IconEraser className="size-6" />
+          )}
+        </Button>
+      )}
     </div>
   );
 }
@@ -391,7 +404,7 @@ function getRatingActionLabel(
       return `${action.value} star${action.value !== 1 ? "s" : ""}`;
     case "incDecDelta":
       if (action.delta == null) return undefined;
-      return action.delta === 1 ? "Increment" : "Decrement";
+      return action.delta === 1 ? "Increment (+)" : "Decrement (-)";
   }
 }
 
@@ -406,6 +419,7 @@ interface RatingActionEditorProps {
   onServiceChange: (serviceKey: string) => void;
   onRatingActionChange?: (action: LooseRatingSwipeAction | undefined) => void;
   onRemove?: () => void;
+  allowClear?: boolean;
 }
 
 export function getEmptyRatingAction(
@@ -441,6 +455,7 @@ export function RatingActionEditor({
   onServiceChange,
   onRatingActionChange,
   onRemove,
+  allowClear = true,
 }: RatingActionEditorProps) {
   const selectedService = ratingServices.find(
     ([key]) => key === selectedServiceKey,
@@ -537,6 +552,7 @@ export function RatingActionEditor({
               service={selectedService}
               ratingAction={ratingAction}
               onRatingActionChange={onRatingActionChange}
+              allowClear={allowClear}
             />
           </div>
           {ratingAction?.type && ratingActionLabel && (
@@ -552,7 +568,9 @@ export function RatingActionEditor({
                 </>
               ) : (
                 <>
-                  Will set {selectedService.name} to:{" "}
+                  {allowClear ? "Will set" : "Will toggle"}{" "}
+                  {selectedService.name}
+                  {allowClear ? " to:" : ":"}{" "}
                   <strong>{ratingActionLabel}</strong>
                 </>
               )}
