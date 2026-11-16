@@ -12,9 +12,9 @@ import type { ComponentProps, ReactNode } from "react";
 import type { LinkOptions } from "@tanstack/react-router";
 import type {
   ThumbnailAction,
-  ThumbnailActionButton,
   ThumbnailCommandAction,
 } from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickActionButton } from "@/lib/quick-actions";
 
 import {
   ContextMenu,
@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 
 const DEFAULT_PRIMARY_ACTION: ThumbnailAction = { type: "open" };
 const DEFAULT_SECONDARY_ACTION: ThumbnailAction = { type: "contextMenu" };
-const EMPTY_BUTTONS: Array<ThumbnailActionButton> = [];
+const EMPTY_BUTTONS: Array<QuickActionButton> = [];
 const THUMBNAIL_ACTION_BUTTON_CLASS =
   "pointer-events-auto bg-clip-content py-2 transition-none";
 
@@ -66,7 +66,7 @@ interface ThumbnailGalleryItemPrimaryActionProps {
   contextMenu?: (anchor: Element | undefined) => ReactNode;
   primaryAction?: ThumbnailAction;
   commands?: ThumbnailItemActions;
-  buttons?: Array<ThumbnailActionButton>;
+  buttons?: Array<QuickActionButton>;
   buttonDisplay?: "responsive" | "menu";
   buttonsClassName?: string;
   secondaryAction?: ThumbnailAction;
@@ -313,7 +313,7 @@ function ThumbnailActionButton({
   className,
   onFocus,
 }: {
-  action: ThumbnailActionButton["action"];
+  action: QuickActionButton["action"];
   commands?: ThumbnailItemActions;
   fileLink: LinkOptions;
   fileLabel: string;
@@ -372,7 +372,7 @@ function ThumbnailOverflowAction({
   commands,
   fileLink,
 }: {
-  action: ThumbnailActionButton["action"];
+  action: QuickActionButton["action"];
   commands?: ThumbnailItemActions;
   fileLink: LinkOptions;
 }) {

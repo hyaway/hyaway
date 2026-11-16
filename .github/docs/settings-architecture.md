@@ -33,6 +33,7 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 | Feature           | Shared File                              | Title Constant                             |
 | ----------------- | ---------------------------------------- | ------------------------------------------ |
 | Thumbnail gallery | `thumbnail-gallery-display-settings.tsx` | `THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE` |
+| Quick actions     | `quick-actions-settings.tsx`             | `QUICK_ACTIONS_SETTINGS_TITLE`             |
 | Pages display     | `pages-display-settings.tsx`             | `PAGES_DISPLAY_SETTINGS_TITLE`             |
 | Scratchpad        | `scratchpad-settings.tsx`                | `SCRATCHPAD_SETTINGS_TITLE`                |
 | Media viewer      | `file-viewer-settings.tsx`               | `FILE_VIEWER_SETTINGS_TITLE`               |
@@ -46,8 +47,12 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 
 ### Thumbnail interaction preferences
 
-The thumbnail gallery's **Interaction** section puts ordered, removable quick
-actions before separate primary and secondary click-behavior selectors. Each
+The shared **Quick actions** settings card edits the ordered, removable button
+actions. In the gallery settings sidebar, **Quick actions** is a standalone
+section alongside **Thumbnail gallery** and **Ratings**, using the same editor.
+**Interaction** is the last thumbnail accordion section; it contains the
+primary and secondary click-behavior selectors, not the shared action list or
+its **Combine quick actions** toggle. The toggle is in **Quick actions** settings. Each
 quick action appears as a thumbnail button and at the top of the context menu.
 One or two actions appear directly; more than two are grouped together in a
 **Quick actions** submenu.
@@ -61,7 +66,8 @@ after Ratings; they are not promoted into the page-specific utilities section.
 Action dropdowns open beside the field rather than over it, keeping the current
 selection visible while choosing another action.
 
-`thumbnail-action-definitions.ts` is a typed catalog of picker labels and icons.
+`quick-actions.ts` defines the shared action types and their labels and icons;
+`thumbnail-action-definitions.ts` adds thumbnail and context-menu-only entries.
 Settings explicitly render the rating/tag editors. A shared executor per
 gallery or filmstrip resolves commands and availability for both quick actions
 and context menus; it does not create an execution runtime per tile. Rating and
@@ -79,9 +85,9 @@ rating service does not implicitly select Clear.
 Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason.
 
-The quick-action list is unlimited. **Show all** is enabled by default and
-persisted as `expandQuickActions` in the gallery settings store, separately from
-action profiles. Turning it off groups all assigned actions
+The quick-action list is unlimited. **Combine quick actions** is disabled by default and
+persisted as `combineQuickActions` in the gallery settings store, separately from
+action profiles. Turning it on groups all assigned actions
 behind one bolt button, regardless of tile width; no actions means no button.
 Expanded gallery actions fit one row using the actual
 tile width, with a three-dot overflow menu for actions that do not fit. Gallery
@@ -92,21 +98,23 @@ contextual file and right-click opens its normal context menu. When any quick
 actions are assigned, filmstrips always put all of them behind one bolt More
 actions button, independently of gallery expansion.
 
-`thumbnail-interaction-settings-store.ts` owns the action model, defaults,
-mutations, selectors, and independent persistence at
-`hyaway-thumbnail-interaction-settings`. Like Review, its bindings are
-profile-backed: `activeProfileId` selects a profile from `profiles`, with each
-profile holding `{ id, name, bindings: { primary, secondary, buttons } }`.
-Each optional button has a stable `{ id, action }`.
-New settings start on **Default**, with primary set to Open file,
-secondary set to Open context menu, and no added buttons by default. No profile
-picker or management UI is exposed yet.
+`quick-actions-store.ts` persists a profile-backed shared list of
+`{ id, action }` buttons at `hyaway-quick-actions`.
+`thumbnail-interaction-settings-store.ts` persists
+thumbnail-only click bindings at `hyaway-thumbnail-interaction-settings`.
+Its active profile holds `{ id, name, bindings: { primary, secondary } }`;
+new settings start on **Default** with Open file and Open context menu.
+Quick actions default to an empty list in their own Default profile. Neither
+profile picker nor management UI is exposed yet.
 
 Stores initialize from their own defaults and hydrate only their own storage
-keys. Preferences are never copied or migrated between stores. Gallery
-persistence remains at version 1 with its version-zero image-loading migration.
-The thumbnail card and all-appearance reset explicitly reset both stores;
-resetting only the gallery store affects presentation, not interactions.
+keys. Preferences are never copied or migrated between stores; existing
+thumbnail button preferences are not transferred to the shared quick-action
+list. Gallery persistence remains at version 1 with its version-zero
+image-loading migration.
+The thumbnail card resets gallery and click settings but not shared quick
+actions. The quick-actions card resets its list, and the all-appearance reset
+resets all three stores.
 
 Hover zoom remains independently configurable in **Animation** even when the
 action buttons are shown. Thumbnail controls live outside the scaled visual,

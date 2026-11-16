@@ -3,9 +3,11 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { generateID } from "@react-querybuilder/core";
-import type { RatingOperationDraft } from "@/lib/file-rating-operations";
-import type { TagOperationDraft } from "@/lib/file-tag-operations";
+import type {
+  QuickAction,
+  QuickRatingAction,
+  QuickTagAction,
+} from "@/lib/quick-actions";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 
 export type ThumbnailSimpleCommandType =
@@ -24,36 +26,16 @@ export type ThumbnailCommandType =
   ThumbnailSimpleCommandType | "rating" | "tag";
 
 export type ThumbnailUnassignedAction = { type: "none" };
-export type ThumbnailNavigationAction = { type: "open" };
 export type ThumbnailPopupAction = { type: "contextMenu" };
-export type ThumbnailRatingAction = {
-  type: "rating";
-  operation?: RatingOperationDraft;
-};
-export type ThumbnailTagAction = { type: "tag"; operation?: TagOperationDraft };
 export type ThumbnailCommandAction =
-  | { type: ThumbnailSimpleCommandType }
-  | ThumbnailRatingAction
-  | ThumbnailTagAction;
-
-export type ThumbnailButtonAction =
-  | ThumbnailNavigationAction
-  | { type: Exclude<ThumbnailSimpleCommandType, "newReview" | "addToReview"> }
-  | ThumbnailRatingAction
-  | ThumbnailTagAction;
+  { type: ThumbnailSimpleCommandType } | QuickRatingAction | QuickTagAction;
 
 export type ThumbnailAction =
-  ThumbnailUnassignedAction | ThumbnailPopupAction | ThumbnailButtonAction;
-
-export interface ThumbnailActionButton {
-  id: string;
-  action: ThumbnailButtonAction;
-}
+  ThumbnailUnassignedAction | ThumbnailPopupAction | QuickAction;
 
 export interface ThumbnailInteractionBindings {
   primary: ThumbnailAction;
   secondary: ThumbnailAction;
-  buttons: Array<ThumbnailActionButton>;
 }
 
 export interface ThumbnailInteractionProfile {
@@ -76,7 +58,6 @@ function createDefaultProfileState() {
         bindings: {
           primary: { type: "open" },
           secondary: { type: "contextMenu" },
-          buttons: [],
         } satisfies ThumbnailInteractionBindings,
       },
     },
@@ -89,9 +70,6 @@ interface ThumbnailInteractionSettingsState {
   actions: {
     setPrimaryAction: (action: ThumbnailAction) => void;
     setSecondaryAction: (action: ThumbnailAction) => void;
-    addButton: (action: ThumbnailButtonAction) => void;
-    setButtonAction: (id: string, action: ThumbnailButtonAction) => void;
-    removeButton: (id: string) => void;
     reset: () => void;
   };
 }
@@ -135,25 +113,6 @@ const useThumbnailInteractionSettingsStore =
               updateBindings((bindings) => ({ ...bindings, primary })),
             setSecondaryAction: (secondary) =>
               updateBindings((bindings) => ({ ...bindings, secondary })),
-            addButton: (action) =>
-              updateBindings((bindings) => ({
-                ...bindings,
-                buttons: [...bindings.buttons, { id: generateID(), action }],
-              })),
-            setButtonAction: (id, action) =>
-              updateBindings((bindings) => ({
-                ...bindings,
-                buttons: bindings.buttons.map((binding) =>
-                  binding.id === id ? { ...binding, action } : binding,
-                ),
-              })),
-            removeButton: (id) =>
-              updateBindings((bindings) => ({
-                ...bindings,
-                buttons: bindings.buttons.filter(
-                  (binding) => binding.id !== id,
-                ),
-              })),
             reset: () =>
               set({
                 ...createDefaultProfileState(),
@@ -185,11 +144,6 @@ export const useThumbnailSecondaryAction = () =>
 export const useThumbnailActionBindings = () =>
   useThumbnailInteractionSettingsStore(
     (state) => getActiveProfile(state).bindings,
-  );
-
-export const useThumbnailActionButtons = () =>
-  useThumbnailInteractionSettingsStore(
-    (state) => getActiveProfile(state).bindings.buttons,
   );
 
 export const useThumbnailInteractionSettingsActions = () =>

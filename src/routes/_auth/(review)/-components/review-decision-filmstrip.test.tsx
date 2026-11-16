@@ -9,16 +9,14 @@ import type { ComponentProps } from "react";
 import type * as Router from "@tanstack/react-router";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type { ThumbnailGalleryItemPrimaryAction } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
-import type {
-  ThumbnailAction,
-  ThumbnailActionButton,
-} from "@/stores/thumbnail-interaction-settings-store";
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickActionButton } from "@/lib/quick-actions";
 
 const preferences = vi.hoisted(
   (): {
     primaryAction: ThumbnailAction;
     secondaryAction: ThumbnailAction;
-    buttons: Array<ThumbnailActionButton>;
+    buttons: Array<QuickActionButton>;
     enableHoverZoom: boolean;
     width: number;
     height: number;
@@ -78,12 +76,13 @@ vi.mock("@/stores/gallery-settings-store", () => ({
 vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
   useThumbnailSecondaryAction: () => preferences.secondaryAction,
   useThumbnailPrimaryAction: () => preferences.primaryAction,
-  useThumbnailActionButtons: () => preferences.buttons,
   useThumbnailActionBindings: () => ({
     primary: preferences.primaryAction,
     secondary: preferences.secondaryAction,
-    buttons: preferences.buttons,
   }),
+}));
+vi.mock("@/stores/quick-actions-store", () => ({
+  useQuickActionButtons: () => preferences.buttons,
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({

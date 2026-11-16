@@ -2,12 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState, useSyncExternalStore } from "react";
-import {
-  IconAlertTriangle,
-  IconBrowser,
-  IconPlus,
-  IconX,
-} from "@tabler/icons-react";
+import { IconAlertTriangle, IconBrowser } from "@tabler/icons-react";
 import {
   AccordionSection,
   RangeSliderField,
@@ -15,10 +10,10 @@ import {
   SwitchField,
 } from "./setting-fields";
 import {
-  ThumbnailRatingActionEditor as RatingEditor,
-  ThumbnailTagActionEditor as TagEditor,
-} from "./thumbnail-action-configuration-editor";
-import type { Icon } from "@tabler/icons-react";
+  FileRatingActionEditor as RatingEditor,
+  FileTagActionEditor as TagEditor,
+} from "./file-action-configuration-editor";
+import { FileActionPicker } from "./file-action-picker";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import type { GalleryImageLoadMode } from "@/stores/gallery-settings-store";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
@@ -41,7 +36,6 @@ import {
   useGalleryEnableHoverZoom,
   useGalleryEntryDuration,
   useGalleryExpandImages,
-  useGalleryExpandQuickActions,
   useGalleryHorizontalGap,
   useGalleryHoverZoomDuration,
   useGalleryImageBackground,
@@ -74,23 +68,6 @@ import { Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { Accordion } from "@/components/ui-primitives/accordion";
 import { Label } from "@/components/ui-primitives/label";
-import { Button } from "@/components/ui-primitives/button";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui-primitives/select";
-import {
-  THUMBNAIL_ACTION_DEFINITIONS,
-  createThumbnailAction,
-  isThumbnailActionType,
-  isThumbnailButtonAction,
-  isThumbnailButtonActionType,
-} from "@/components/thumbnail-gallery/thumbnail-action-definitions";
 import { Switch } from "@/components/ui-primitives/switch";
 import {
   ToggleGroup,
@@ -118,92 +95,6 @@ function useWindowWidth() {
 
 export const THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE = "Thumbnail gallery";
 
-const THUMBNAIL_ACTION_GROUPS = [
-  { label: "General", actions: ["none", "contextMenu"] },
-  { label: "Ratings & tags", actions: ["rating", "tag"] },
-  {
-    label: "File management",
-    actions: ["archive", "trash", "scratchpad", "hideFromView"],
-  },
-  {
-    label: "Open & download",
-    actions: [
-      "open",
-      "openInNewTab",
-      "openOriginal",
-      "openThumbnail",
-      "download",
-    ],
-  },
-] as const satisfies ReadonlyArray<{
-  label: string;
-  actions: ReadonlyArray<ThumbnailAction["type"]>;
-}>;
-
-function ThumbnailActionPicker({
-  id,
-  label,
-  action,
-  onChange,
-  buttonActionOnly = false,
-  unassignedLabel = "No action",
-  unassignedIcon = THUMBNAIL_ACTION_DEFINITIONS.none.icon,
-}: {
-  id: string;
-  label: string;
-  action: ThumbnailAction;
-  onChange: (action: ThumbnailAction) => void;
-  buttonActionOnly?: boolean;
-  unassignedLabel?: string;
-  unassignedIcon?: Icon;
-}) {
-  const definition = THUMBNAIL_ACTION_DEFINITIONS[action.type];
-  const SelectedIcon =
-    action.type === "none" ? unassignedIcon : definition.icon;
-
-  return (
-    <Select
-      value={action.type}
-      onValueChange={(value) => {
-        if (isThumbnailActionType(value)) {
-          onChange(createThumbnailAction(value));
-        }
-      }}
-    >
-      <SelectTrigger id={id} aria-label={label} className="w-full">
-        <SelectValue>
-          <SelectedIcon />
-          {action.type === "none" ? unassignedLabel : definition.label}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
-        {THUMBNAIL_ACTION_GROUPS.map(({ label: groupLabel, actions }) => {
-          const options = actions.filter(
-            (type) => !buttonActionOnly || isThumbnailButtonActionType(type),
-          );
-          if (options.length === 0) return null;
-          return (
-            <SelectGroup key={groupLabel}>
-              <SelectLabel>{groupLabel}</SelectLabel>
-              {options.map((type) => {
-                const option = THUMBNAIL_ACTION_DEFINITIONS[type];
-                const OptionIcon =
-                  type === "none" ? unassignedIcon : option.icon;
-                return (
-                  <SelectItem key={type} value={type}>
-                    <OptionIcon />
-                    {type === "none" ? unassignedLabel : option.label}
-                  </SelectItem>
-                );
-              })}
-            </SelectGroup>
-          );
-        })}
-      </SelectContent>
-    </Select>
-  );
-}
-
 export interface ThumbnailGalleryDisplaySettingsProps {
   idPrefix?: string;
   /** When true, allows multiple sections to be open at the same time */
@@ -224,7 +115,6 @@ export function ThumbnailGalleryDisplaySettings({
   const galleryMinLanes = useGalleryMinLanes();
   const galleryMaxLanes = useGalleryMaxLanes();
   const galleryExpandImages = useGalleryExpandImages();
-  const galleryExpandQuickActions = useGalleryExpandQuickActions();
   const galleryShowScrollBadge = useGalleryShowScrollBadge();
   const galleryEnableHoverZoom = useGalleryEnableHoverZoom();
   const thumbnailActions = useThumbnailActionBindings();
@@ -258,7 +148,6 @@ export function ThumbnailGalleryDisplaySettings({
   const {
     setLanesRange,
     setExpandImages,
-    setExpandQuickActions,
     setShowScrollBadge,
     setEnableHoverZoom,
     setBaseWidthMode,
@@ -276,13 +165,8 @@ export function ThumbnailGalleryDisplaySettings({
     setShowFooter,
     setLastOpenSection,
   } = useGallerySettingsActions();
-  const {
-    setPrimaryAction,
-    setSecondaryAction,
-    addButton,
-    setButtonAction,
-    removeButton,
-  } = useThumbnailInteractionSettingsActions();
+  const { setPrimaryAction, setSecondaryAction } =
+    useThumbnailInteractionSettingsActions();
 
   // Switch to custom mode if Hydrus option is unavailable due to missing permission
   if (!canManageDatabase && galleryBaseWidthMode === "service") {
@@ -482,111 +366,6 @@ export function ThumbnailGalleryDisplaySettings({
         />
       </AccordionSection>
 
-      <AccordionSection value="interaction" title="Interaction">
-        <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-medium">Quick actions</h3>
-          <SwitchField
-            id={`${idPrefix}expand-quick-actions-switch`}
-            label="Show separately"
-            description="Show quick actions as separate buttons on thumbnails"
-            checked={galleryExpandQuickActions}
-            onCheckedChange={setExpandQuickActions}
-          />
-          {thumbnailActions.buttons.map((button, index) => {
-            const id = `${idPrefix}thumbnail-action-${button.id}`;
-            return (
-              <div key={button.id} className="flex items-end gap-2">
-                <div className="flex min-w-0 flex-1 flex-col gap-3">
-                  <Label htmlFor={id}>Quick action {index + 1}</Label>
-                  <ThumbnailActionPicker
-                    id={id}
-                    label={`Quick action ${index + 1}`}
-                    action={button.action}
-                    buttonActionOnly
-                    onChange={(action) => {
-                      if (isThumbnailButtonAction(action)) {
-                        setButtonAction(button.id, action);
-                      }
-                    }}
-                  />
-                  {button.action.type === "rating" ? (
-                    <RatingEditor
-                      action={button.action}
-                      onChange={(action) => {
-                        if (isThumbnailButtonAction(action)) {
-                          setButtonAction(button.id, action);
-                        }
-                      }}
-                    />
-                  ) : button.action.type === "tag" ? (
-                    <TagEditor
-                      action={button.action}
-                      onChange={(action) => {
-                        if (isThumbnailButtonAction(action)) {
-                          setButtonAction(button.id, action);
-                        }
-                      }}
-                    />
-                  ) : null}
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Remove quick action ${index + 1}`}
-                  onClick={() => removeButton(button.id)}
-                >
-                  <IconX />
-                </Button>
-              </div>
-            );
-          })}
-          <div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => addButton({ type: "archive" })}
-            >
-              <IconPlus />
-              Add quick action
-            </Button>
-          </div>
-        </div>
-
-        <div className="border-border flex flex-col gap-3 border-t pt-4">
-          <h3 className="text-sm font-medium">Click behavior</h3>
-          {actionRows.map((binding) => {
-            const { label } = binding;
-            const id = `${idPrefix}thumbnail-action-${binding.id}`;
-            return (
-              <div key={binding.id} className="flex flex-col gap-3">
-                <Label htmlFor={id}>{label}</Label>
-                <ThumbnailActionPicker
-                  id={id}
-                  label={label}
-                  action={binding.action}
-                  unassignedLabel={
-                    binding.secondary ? "Browser context menu" : undefined
-                  }
-                  unassignedIcon={binding.secondary ? IconBrowser : undefined}
-                  onChange={binding.onChange}
-                />
-                {binding.action.type === "rating" ? (
-                  <RatingEditor
-                    action={binding.action}
-                    onChange={binding.onChange}
-                  />
-                ) : binding.action.type === "tag" ? (
-                  <TagEditor
-                    action={binding.action}
-                    onChange={binding.onChange}
-                  />
-                ) : null}
-              </div>
-            );
-          })}
-        </div>
-      </AccordionSection>
-
       <AccordionSection value="image-loading" title="Thumbnail image loading">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-0.5">
@@ -722,6 +501,42 @@ export function ThumbnailGalleryDisplaySettings({
             <ToggleGroupItem value="count">Count</ToggleGroupItem>
             <ToggleGroupItem value="namespace">Namespace</ToggleGroupItem>
           </ToggleGroup>
+        </div>
+      </AccordionSection>
+
+      <AccordionSection value="interaction" title="Interaction">
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-medium">Click behavior</h3>
+          {actionRows.map((binding) => {
+            const { label } = binding;
+            const id = `${idPrefix}thumbnail-action-${binding.id}`;
+            return (
+              <div key={binding.id} className="flex flex-col gap-3">
+                <Label htmlFor={id}>{label}</Label>
+                <FileActionPicker
+                  id={id}
+                  label={label}
+                  action={binding.action}
+                  unassignedLabel={
+                    binding.secondary ? "Browser context menu" : undefined
+                  }
+                  unassignedIcon={binding.secondary ? IconBrowser : undefined}
+                  onChange={binding.onChange}
+                />
+                {binding.action.type === "rating" ? (
+                  <RatingEditor
+                    action={binding.action}
+                    onChange={binding.onChange}
+                  />
+                ) : binding.action.type === "tag" ? (
+                  <TagEditor
+                    action={binding.action}
+                    onChange={binding.onChange}
+                  />
+                ) : null}
+              </div>
+            );
+          })}
         </div>
       </AccordionSection>
     </Accordion>

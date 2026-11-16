@@ -47,6 +47,7 @@ import { getConfiguredTagOperation } from "@/lib/file-tag-operations";
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useReviewQueueRemaining } from "@/stores/review-queue-store";
 import { useThumbnailActionBindings } from "@/stores/thumbnail-interaction-settings-store";
+import { useQuickActionButtons } from "@/stores/quick-actions-store";
 
 export type ThumbnailItemActionData = Pick<
   FileMetadata,
@@ -187,9 +188,10 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
   const { readMetadata, infoMode, reviewSource, reviewFileIds } =
     useThumbnailGalleryItemContext();
   const bindings = useThumbnailActionBindings();
+  const buttons = useQuickActionButtons();
   const configured = [
     ...(surface === "gallery" ? [bindings.primary, bindings.secondary] : []),
-    ...bindings.buttons.map((button) => button.action),
+    ...buttons.map((button) => button.action),
   ];
   const { forFile: management } = useFileManagementActionFactory(readMetadata);
   const opening = useFileOpeningActionFactory();

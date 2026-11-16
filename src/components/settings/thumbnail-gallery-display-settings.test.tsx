@@ -14,56 +14,82 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ThumbnailGalleryDisplaySettings } from "./thumbnail-gallery-display-settings";
+import { QuickActionsSettings } from "./quick-actions-settings";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
 import {
-  useThumbnailActionButtons,
   useThumbnailInteractionSettingsActions,
   useThumbnailPrimaryAction,
   useThumbnailSecondaryAction,
 } from "@/stores/thumbnail-interaction-settings-store";
+import {
+  useQuickActionButtons,
+  useQuickActions,
+} from "@/stores/quick-actions-store";
 
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({ hasPermission: () => true }),
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
-vi.mock("@/components/settings/thumbnail-action-configuration-editor", () => ({
-  ThumbnailRatingActionEditor: () => <div>Rating configuration</div>,
-  ThumbnailTagActionEditor: () => <div>Tag configuration</div>,
+vi.mock("@/components/settings/file-action-configuration-editor", () => ({
+  FileRatingActionEditor: () => <div>Rating configuration</div>,
+  FileTagActionEditor: () => <div>Tag configuration</div>,
 }));
 
 beforeEach(() => {
   const actions = renderHook(useGallerySettingsActions).result.current;
   const interactions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
+  const quickActions = renderHook(useQuickActions).result.current;
   act(() => {
     actions.reset();
     interactions.reset();
+    quickActions.reset();
   });
 });
 afterEach(cleanup);
 
-test("persists the gallery quick-action expansion setting", () => {
+function Settings({
+  openMultiple = false,
+  idPrefix = "",
+}: {
+  openMultiple?: boolean;
+  idPrefix?: string;
+}) {
+  return (
+    <>
+      <ThumbnailGalleryDisplaySettings
+        openMultiple={openMultiple}
+        idPrefix={idPrefix}
+      />
+      <QuickActionsSettings idPrefix={idPrefix} />
+    </>
+  );
+}
+
+test("edits quick-action combining in quick actions settings, not thumbnail settings", () => {
   render(<ThumbnailGalleryDisplaySettings idPrefix="page-" />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
-  const expand = screen.getByRole("switch", {
-    name: "Show all",
+  expect(
+    screen.queryByRole("switch", { name: "Combine quick actions" }),
+  ).toBeNull();
+  render(<QuickActionsSettings idPrefix="quick-" />);
+  const combine = screen.getByRole("switch", {
+    name: "Combine quick actions",
   });
   expect(
-    screen.getByText(
-      "Show all quick actions as separate buttons on a thumbnail",
-    ),
+    screen.getByText("Group all quick actions into one button"),
   ).toBeTruthy();
-  expect(expand.getAttribute("aria-checked")).toBe("true");
-  fireEvent.click(expand);
-  expect(expand.getAttribute("aria-checked")).toBe("false");
+  expect(combine.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(combine);
+  expect(combine.getAttribute("aria-checked")).toBe("true");
   expect(
     JSON.parse(localStorage.getItem("hyaway-gallery-settings") ?? "{}").state
-      .expandQuickActions,
-  ).toBe(false);
+      .combineQuickActions,
+  ).toBe(true);
 });
 
 test("keeps click behavior separate from ordered quick actions", async () => {
-  render(<ThumbnailGalleryDisplaySettings idPrefix="page-" />);
+  render(<Settings idPrefix="page-" />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   expect(screen.queryByRole("combobox", { name: "Profile" })).toBeNull();
   expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
@@ -77,6 +103,7 @@ test("keeps click behavior separate from ordered quick actions", async () => {
   const menuOption = await screen.findByRole("option", {
     name: "Open context menu",
   });
+
   expect(
     menuOption.querySelector("svg")?.classList.contains("tabler-icon-list"),
   ).toBe(true);
@@ -109,7 +136,7 @@ test("keeps click behavior separate from ordered quick actions", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
   fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
-  const before = renderHook(useThumbnailActionButtons).result.current;
+  const before = renderHook(useQuickActionButtons).result.current;
   expect(before).toHaveLength(2);
   fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
   expect(screen.queryByRole("option", { name: "No action" })).toBeNull();
@@ -119,7 +146,7 @@ test("keeps click behavior separate from ordered quick actions", async () => {
   const openOption = await screen.findByRole("option", { name: "Open file" });
   fireEvent.pointerDown(openOption, { pointerType: "mouse", button: 0 });
   fireEvent.click(openOption);
-  const edited = renderHook(useThumbnailActionButtons).result.current;
+  const edited = renderHook(useQuickActionButtons).result.current;
   expect(edited[0]).toEqual({
     id: before[0].id,
     action: { type: "open" },
@@ -131,14 +158,66 @@ test("keeps click behavior separate from ordered quick actions", async () => {
   fireEvent.click(
     screen.getByRole("button", { name: "Remove quick action 1" }),
   );
-  expect(renderHook(useThumbnailActionButtons).result.current).toEqual([
-    before[1],
-  ]);
+  expect(renderHook(useQuickActionButtons).result.current).toEqual([before[1]]);
   expect(screen.queryByText("Change ratings from thumbnail")).toBeNull();
 });
 
+test("keeps Interaction last and quick-action editing outside thumbnail settings", async () => {
+  render(
+    <>
+      <div data-testid="dedicated">
+        <QuickActionsSettings idPrefix="dedicated-" />
+      </div>
+      <div data-testid="thumbnail">
+        <ThumbnailGalleryDisplaySettings idPrefix="gallery-" />
+      </div>
+    </>,
+  );
+  const dedicated = within(screen.getByTestId("dedicated"));
+  const thumbnail = within(screen.getByTestId("thumbnail"));
+  fireEvent.click(thumbnail.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(dedicated.getByRole("button", { name: "Add quick action" }));
+  const dedicatedPicker = dedicated.getByRole("combobox", {
+    name: "Quick action 1",
+  });
+  expect(
+    thumbnail.queryByRole("combobox", { name: "Quick action 1" }),
+  ).toBeNull();
+  expect(
+    thumbnail.queryByRole("button", { name: "Add quick action" }),
+  ).toBeNull();
+  expect(
+    thumbnail
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent),
+  ).toEqual([
+    "Layout",
+    "Spacing",
+    "Thumbnails",
+    "Thumbnail image loading",
+    "Animation",
+    "Tags sidebar",
+    "Interaction",
+    "Click behavior",
+  ]);
+  fireEvent.click(dedicatedPicker);
+  const option = await screen.findByRole("option", { name: "Download" });
+  fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+  fireEvent.click(option);
+  expect(dedicatedPicker.textContent).toContain("Download");
+  expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
+    type: "open",
+  });
+  fireEvent.click(
+    dedicated.getByRole("button", { name: "Remove quick action 1" }),
+  );
+  expect(
+    thumbnail.queryByRole("combobox", { name: "Quick action 1" }),
+  ).toBeNull();
+});
+
 test("keeps hover zoom configurable while thumbnail buttons are shown", () => {
-  render(<ThumbnailGalleryDisplaySettings openMultiple />);
+  render(<Settings openMultiple />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   fireEvent.click(screen.getByRole("button", { name: "Animation" }));
 
@@ -159,7 +238,7 @@ test("keeps hover zoom configurable while thumbnail buttons are shown", () => {
 });
 
 test("allows click menus but not menu and page utilities as quick actions", async () => {
-  render(<ThumbnailGalleryDisplaySettings />);
+  render(<Settings />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   const primary = screen.getByRole("combobox", { name: "Primary action" });
   fireEvent.click(primary);
@@ -214,7 +293,7 @@ test("allows click menus but not menu and page utilities as quick actions", asyn
 });
 
 test("groups picker choices and hides groups without quick actions", async () => {
-  render(<ThumbnailGalleryDisplaySettings />);
+  render(<Settings />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   const primary = screen.getByRole("combobox", { name: "Primary action" });
   fireEvent.click(primary);

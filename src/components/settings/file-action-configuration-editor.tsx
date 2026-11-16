@@ -10,10 +10,7 @@ import { TagActionEditor } from "./swipe-bindings/swipe-tag-actions-editor";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import type { LooseRatingSwipeAction } from "@/stores/review-settings-store";
 import type { RatingOperationDraft } from "@/lib/file-rating-operations";
-import type {
-  ThumbnailRatingAction,
-  ThumbnailTagAction,
-} from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickRatingAction, QuickTagAction } from "@/lib/quick-actions";
 import {
   Permission,
   isLikeRatingService,
@@ -81,12 +78,12 @@ function fromRatingDraft(
   }
 }
 
-export function ThumbnailRatingActionEditor({
+export function FileRatingActionEditor({
   action,
   onChange,
 }: {
-  action: ThumbnailRatingAction;
-  onChange: (action: ThumbnailRatingAction) => void;
+  action: QuickRatingAction;
+  onChange: (action: QuickRatingAction) => void;
 }) {
   const services = useRatingServices();
   const readOnly = useReadOnlyRatingServiceKeys();
@@ -143,19 +140,19 @@ export function ThumbnailRatingActionEditor({
   );
 }
 
-export function ThumbnailTagActionEditor({
+export function FileTagActionEditor({
   action,
   onChange,
 }: {
-  action: ThumbnailTagAction;
-  onChange: (action: ThumbnailTagAction) => void;
+  action: QuickTagAction;
+  onChange: (action: QuickTagAction) => void;
 }) {
   const services = useLocalTagServices();
   const { hasPermission, isFetched } = usePermissions();
   const canEdit = isFetched && hasPermission(Permission.EDIT_FILE_TAGS);
   const [storedOperation, setStoredOperation] = useState(action.operation);
   const [draft, setDraft] = useState<
-    NonNullable<ThumbnailTagAction["operation"]> & {
+    NonNullable<QuickTagAction["operation"]> & {
       validationMessage?: string;
     }
   >(action.operation ?? {});
@@ -163,9 +160,7 @@ export function ThumbnailTagActionEditor({
     setStoredOperation(action.operation);
     setDraft(action.operation ?? {});
   }
-  const validate = (
-    candidate: NonNullable<ThumbnailTagAction["operation"]>,
-  ) => {
+  const validate = (candidate: NonNullable<QuickTagAction["operation"]>) => {
     const operation = getConfiguredTagOperation(candidate);
     if ("error" in operation) return operation.error;
     return services.localTagServicesByKey.has(operation.serviceKey)

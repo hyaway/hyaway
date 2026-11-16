@@ -25,12 +25,11 @@ import type {
   FileAction,
 } from "@/hooks/use-file-actions";
 import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
-import type {
-  ThumbnailAction,
-  ThumbnailButtonAction,
-} from "@/stores/thumbnail-interaction-settings-store";
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickAction } from "@/lib/quick-actions";
 import { CanvasType } from "@/integrations/hydrus-api/models";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
+import { useQuickActions } from "@/stores/quick-actions-store";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -251,7 +250,11 @@ beforeEach(() => {
   });
   const actions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
-  act(() => actions.reset());
+  const quick = renderHook(useQuickActions).result.current;
+  act(() => {
+    actions.reset();
+    quick.reset();
+  });
 });
 afterEach(() => {
   cleanup();
@@ -368,15 +371,16 @@ test("source-less views cannot hide files and an empty queue cannot be appended 
 function renderConfigured(
   primary: ThumbnailAction,
   secondary: ThumbnailAction,
-  button?: ThumbnailButtonAction,
+  button?: QuickAction,
   width = 200,
 ) {
   const actions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
+  const quick = renderHook(useQuickActions).result.current;
   act(() => {
     actions.setPrimaryAction(primary);
     actions.setSecondaryAction(secondary);
-    if (button) actions.addButton(button);
+    if (button) quick.addButton(button);
   });
   render(
     <ThumbnailActionsProvider surface="gallery">
@@ -417,8 +421,7 @@ test("primary, secondary and button commands execute through the same runtime", 
 });
 
 test("a command in overflow retains the same handler", async () => {
-  const actions = renderHook(useThumbnailInteractionSettingsActions).result
-    .current;
+  const actions = renderHook(useQuickActions).result.current;
   act(() => actions.addButton({ type: "archive" }));
   render(
     <ThumbnailActionsProvider surface="gallery">
@@ -478,8 +481,7 @@ test("context menu reuses the surface executor instead of mounting another facto
 });
 
 test("grouped quick actions preserve links, configured ratings, and disabled reasons", async () => {
-  const actions = renderHook(useThumbnailInteractionSettingsActions).result
-    .current;
+  const actions = renderHook(useQuickActions).result.current;
   act(() => {
     actions.addButton({ type: "open" });
     actions.addButton({
@@ -548,7 +550,11 @@ test.each(["primary", "secondary", "button", "overflow"] as const)(
       cleanup();
       const setters = renderHook(useThumbnailInteractionSettingsActions).result
         .current;
-      act(() => setters.reset());
+      const quick = renderHook(useQuickActions).result.current;
+      act(() => {
+        setters.reset();
+        quick.reset();
+      });
       if (trigger !== "overflow") {
         renderConfigured(
           trigger === "primary" ? action : { type: "open" },
@@ -556,7 +562,7 @@ test.each(["primary", "secondary", "button", "overflow"] as const)(
           trigger === "button" ? action : undefined,
         );
       } else {
-        act(() => setters.addButton(action));
+        act(() => quick.addButton(action));
         render(
           <ThumbnailActionsProvider surface="gallery">
             <TestPrimaryAction
@@ -632,8 +638,7 @@ test("incomplete and unavailable configured actions explain why they cannot exec
 });
 
 test("different rating buttons retain independent values in one shared family", () => {
-  const actions = renderHook(useThumbnailInteractionSettingsActions).result
-    .current;
+  const actions = renderHook(useQuickActions).result.current;
   const like: ThumbnailAction = {
     type: "rating",
     operation: { type: "set", serviceKey: "likes", value: true },

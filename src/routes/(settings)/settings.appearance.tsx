@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { FileDetailSettingsCard } from "./-components/file-detail-settings-card";
 import { FileViewerSettingsCard } from "./-components/file-viewer-settings-card";
 import { ThumbnailGalleryDisplaySettingsCard } from "./-components/thumbnail-gallery-display-settings-card";
+import { QuickActionsSettingsCard } from "./-components/quick-actions-settings-card";
 import { PagesDisplaySettingsCard } from "./-components/pages-display-settings-card";
 import { SearchAppearanceSettingsCard } from "./-components/search-appearance-settings-card";
 import { ThemeCard } from "./-components/theme-card";
@@ -31,6 +32,7 @@ function SettingsAppearanceComponent() {
       <SearchAppearanceSettingsCard />
       <PagesDisplaySettingsCard />
       <ThumbnailGalleryDisplaySettingsCard />
+      <QuickActionsSettingsCard />
       <FileViewerSettingsCard />
       <FileDetailSettingsCard />
       <ReviewControlsSettingsCard />

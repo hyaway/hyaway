@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ThumbnailActionButton } from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickActionButton } from "@/lib/quick-actions";
 
 const BUTTON_SIZE = 44;
 const BUTTON_GAP = 4;
@@ -9,7 +9,7 @@ const ROW_INSET = 4;
 export const MIN_THUMBNAIL_ACTION_WIDTH = BUTTON_SIZE + ROW_INSET * 2;
 
 export function getThumbnailActionLayout(
-  buttons: Array<ThumbnailActionButton>,
+  buttons: Array<QuickActionButton>,
   width: number,
   display: "responsive" | "menu" = "responsive",
 ) {

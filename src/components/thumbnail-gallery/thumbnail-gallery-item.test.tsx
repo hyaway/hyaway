@@ -16,10 +16,11 @@ import { ThumbnailGalleryItem } from "./thumbnail-gallery-item";
 import type * as Router from "@tanstack/react-router";
 import { FileMetadataSchema } from "@/integrations/hydrus-api/models";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
+import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 import {
-  useThumbnailActionButtons,
-  useThumbnailInteractionSettingsActions,
-} from "@/stores/thumbnail-interaction-settings-store";
+  useQuickActionButtons,
+  useQuickActions,
+} from "@/stores/quick-actions-store";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -90,9 +91,11 @@ beforeEach(() => {
   const actions = renderHook(useGallerySettingsActions).result.current;
   const interactions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
+  const quick = renderHook(useQuickActions).result.current;
   act(() => {
     actions.reset();
     interactions.reset();
+    quick.reset();
   });
 });
 afterEach(cleanup);
@@ -113,8 +116,7 @@ function renderItem() {
 
 test("keeps hover zoom with stationary controls positioned above the footer", () => {
   const actions = renderHook(useGallerySettingsActions).result.current;
-  const interactions = renderHook(useThumbnailInteractionSettingsActions).result
-    .current;
+  const interactions = renderHook(useQuickActions).result.current;
   renderItem();
 
   expect(screen.getByRole("link", { name: "File 42, image" })).toBeTruthy();
@@ -145,7 +147,7 @@ test("keeps hover zoom with stationary controls positioned above the footer", ()
   expect(more.parentElement?.classList.contains("bottom-0")).toBe(true);
   expect(more.parentElement?.classList.contains("bottom-6")).toBe(false);
 
-  const buttons = renderHook(useThumbnailActionButtons).result.current;
+  const buttons = renderHook(useQuickActionButtons).result.current;
   act(() => interactions.removeButton(buttons[0].id));
   expect(
     screen.getByTestId("pixels").parentElement?.getAttribute("data-hover-zoom"),
@@ -169,10 +171,10 @@ test("opens actions from the thumbnail without relying on right-click", async ()
 test("keeps the tile's menu presentation active for overflow without a custom context menu", async () => {
   const interactions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
+  const quick = renderHook(useQuickActions).result.current;
   act(() => {
     interactions.setSecondaryAction({ type: "none" });
-    for (let index = 0; index < 5; index++)
-      interactions.addButton({ type: "open" });
+    for (let index = 0; index < 5; index++) quick.addButton({ type: "open" });
   });
   renderItem();
   fireEvent.click(

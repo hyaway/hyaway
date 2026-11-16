@@ -18,7 +18,7 @@ import {
   ThumbnailGalleryItemInteractions,
 } from "./thumbnail-gallery-item-interactions";
 import type * as Router from "@tanstack/react-router";
-import type { ThumbnailActionButton } from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickActionButton } from "@/lib/quick-actions";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
 import {
   ContextMenuContent,
@@ -26,7 +26,7 @@ import {
 } from "@/components/ui-primitives/context-menu";
 
 const mocks = vi.hoisted(() => ({
-  buttons: [] as Array<ThumbnailActionButton>,
+  buttons: [] as Array<QuickActionButton>,
   primary: vi.fn(),
   secondary: vi.fn(),
   archive: vi.fn(),
@@ -58,7 +58,9 @@ vi.mock("@tanstack/react-router", async (original) => ({
 vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
   useThumbnailPrimaryAction: mocks.primary,
   useThumbnailSecondaryAction: mocks.secondary,
-  useThumbnailActionButtons: () => mocks.buttons,
+}));
+vi.mock("@/stores/quick-actions-store", () => ({
+  useQuickActionButtons: () => mocks.buttons,
 }));
 vi.mock("./thumbnail-action-executor", () => ({
   useThumbnailItemActions: () => ({
@@ -142,10 +144,10 @@ test("keeps fixed filmstrip click and right-click with no assigned buttons", asy
 });
 
 test.each([true, false])(
-  "filmstrip always groups actions behind bolt when gallery expansion is %s",
-  async (expand) => {
+  "filmstrip always groups actions behind bolt when combining gallery actions is %s",
+  async (combine) => {
     const actions = renderHook(useGallerySettingsActions).result.current;
-    act(() => actions.setExpandQuickActions(expand));
+    act(() => actions.setCombineQuickActions(combine));
     mocks.buttons = [
       { id: "open", action: { type: "open" } },
       { id: "archive", action: { type: "archive" } },
@@ -173,7 +175,7 @@ test.each([true, false])(
   },
 );
 
-test("gallery expansion switches between individual actions and one bolt menu", async () => {
+test("combining gallery actions switches between individual actions and one bolt menu", async () => {
   const actions = renderHook(useGallerySettingsActions).result.current;
   mocks.primary.mockReturnValue({ type: "open" });
   mocks.buttons = [
@@ -188,7 +190,7 @@ test("gallery expansion switches between individual actions and one bolt menu", 
     screen.getByRole("button", { name: "Archive for File 42" }),
   ).toBeTruthy();
 
-  act(() => actions.setExpandQuickActions(false));
+  act(() => actions.setCombineQuickActions(true));
   expect(
     screen.queryByRole("link", { name: "Open file for File 42" }),
   ).toBeNull();
@@ -206,7 +208,7 @@ test("gallery expansion switches between individual actions and one bolt menu", 
     screen.getAllByRole("menuitem").map((item) => item.textContent),
   ).toEqual(["Open file", "Archive"]);
 
-  act(() => actions.setExpandQuickActions(true));
+  act(() => actions.setCombineQuickActions(false));
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   expect(
     screen.getByRole("link", { name: "Open file for File 42" }),
@@ -220,7 +222,7 @@ test.each([0, 1])(
   "collapsed gallery shows a bolt button only with assigned actions (%s)",
   async (count) => {
     const actions = renderHook(useGallerySettingsActions).result.current;
-    act(() => actions.setExpandQuickActions(false));
+    act(() => actions.setCombineQuickActions(true));
     mocks.buttons = count
       ? [{ id: "archive", action: { type: "archive" } }]
       : [];

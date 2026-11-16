@@ -32,6 +32,7 @@ import {
   ContextMenuContent,
 } from "@/components/ui-primitives/context-menu";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
+import { useQuickActions } from "@/stores/quick-actions-store";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -146,6 +147,9 @@ beforeEach(() => {
   );
   act(() => result.current.reset());
   unmount();
+  const quickActions = renderHook(useQuickActions);
+  act(() => quickActions.result.current.reset());
+  quickActions.unmount();
 });
 
 afterEach(() => {
@@ -313,9 +317,7 @@ test("filmstrips ignore primary and secondary commands when loading services", a
 });
 
 test("filmstrip button commands load their required services", async () => {
-  const { result, unmount } = renderHook(
-    useThumbnailInteractionSettingsActions,
-  );
+  const { result, unmount } = renderHook(useQuickActions);
   act(() => result.current.addButton({ type: "rating" }));
   unmount();
 

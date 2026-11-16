@@ -10,18 +10,16 @@ import {
 } from "./thumbnail-gallery-item-frame";
 import { useThumbnailItemActions } from "./thumbnail-action-executor";
 import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
-import type {
-  ThumbnailAction,
-  ThumbnailActionButton,
-} from "@/stores/thumbnail-interaction-settings-store";
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickActionButton } from "@/lib/quick-actions";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import {
-  useThumbnailActionButtons,
   useThumbnailPrimaryAction,
   useThumbnailSecondaryAction,
 } from "@/stores/thumbnail-interaction-settings-store";
-import { useGalleryExpandQuickActions } from "@/stores/gallery-settings-store";
+import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { useGalleryCombineQuickActions } from "@/stores/gallery-settings-store";
 
 interface ThumbnailGalleryItemInteractionsProps {
   item: ThumbnailItemActionData;
@@ -46,15 +44,15 @@ export function ThumbnailGalleryItemInteractions({
 }: ThumbnailGalleryItemInteractionsProps) {
   const primaryAction = useThumbnailPrimaryAction();
   const secondaryAction = useThumbnailSecondaryAction();
-  const buttons = useThumbnailActionButtons();
-  const expandQuickActions = useGalleryExpandQuickActions();
+  const buttons = useQuickActionButtons();
+  const combineQuickActions = useGalleryCombineQuickActions();
   return (
     <ThumbnailItemInteractions
       {...props}
       primaryAction={primaryAction}
       secondaryAction={secondaryAction}
       buttons={buttons}
-      buttonDisplay={expandQuickActions ? "responsive" : "menu"}
+      buttonDisplay={combineQuickActions ? "menu" : "responsive"}
     />
   );
 }
@@ -62,7 +60,7 @@ export function ThumbnailGalleryItemInteractions({
 export function ThumbnailFilmstripItemInteractions(
   props: ThumbnailGalleryItemInteractionsProps,
 ) {
-  const buttons = useThumbnailActionButtons();
+  const buttons = useQuickActionButtons();
   return (
     <ThumbnailItemInteractions
       {...props}
@@ -98,7 +96,7 @@ function ThumbnailItemInteractions({
 }: ThumbnailGalleryItemInteractionsProps & {
   primaryAction: ThumbnailAction;
   secondaryAction: ThumbnailAction;
-  buttons: Array<ThumbnailActionButton>;
+  buttons: Array<QuickActionButton>;
   buttonDisplay?: "responsive" | "menu";
 }) {
   const [menuOpen, setMenuOpen] = useState(false);

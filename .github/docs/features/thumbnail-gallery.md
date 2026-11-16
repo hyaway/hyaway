@@ -168,25 +168,28 @@ frame roles:
   primary action. It hosts the configurable bottom-right action buttons without
   intercepting pointers elsewhere or placing buttons inside a link.
 
-The dedicated `thumbnail-interaction-settings-store.ts` owns interaction types,
-profiles, defaults, mutations, persistence, and selectors, separately from gallery
-layout and appearance. It keeps an `activeProfileId` and a `profiles` record;
-each profile has an ID, name, and `bindings` with explicit `primary`,
-`secondary`, and `buttons` fields. Button entries have stable IDs and can be
-removed. Quick actions use an ordered action picker and appear both as thumbnail
+The dedicated `thumbnail-interaction-settings-store.ts` owns thumbnail click
+bindings, independently of gallery appearance and shared quick actions. It keeps
+an `activeProfileId` and `profiles` record; each profile has an ID, name, and
+`primary` and `secondary` bindings. The shared `quick-actions-store.ts` owns the
+ordered button list in its own profile, independently of click profiles. Button entries have stable
+IDs and can be removed. Quick actions appear both as thumbnail
 buttons and first in the context menu. One or two actions appear directly;
 more than two are grouped together in a **Quick actions** submenu. They include
 Open file, opening the file
 page in a new tab, download, original/thumbnail opening, Archive/Unarchive,
-Trash/Undelete, scratchpad, New/Add to review from here, Hide from view, and
+Trash/Undelete, scratchpad, Hide from view, and
 configured rating/tag operations. Open context menu, the interactive Ratings
 panel, and API view/viewtime clearing are not quick actions. Only primary and
 secondary click bindings can open the context menu; their choices include
 command actions and no action. Defaults are Open file for primary, Open context
 menu for secondary, and no added quick actions. New preferences start on one
-**Default** profile; profile selection and management UI are intentionally not
-exposed yet. Binding edits target the active profile. Preferences are
-independent of the gallery store.
+**Default** click-binding profile; profile selection and management UI are
+intentionally not exposed yet. Binding edits target the active profile. The
+shared quick-action list is editable in its own settings card and a standalone
+section in the gallery settings sidebar, alongside Ratings. Interaction is the
+last thumbnail settings section and contains only thumbnail-specific controls.
+The list is not migrated from older thumbnail preferences.
 
 Primary and secondary settings apply to full galleries. Assigning **Browser
 context menu** (the unassigned action) to secondary leaves native browser
@@ -221,7 +224,8 @@ permanently deleted files remain unavailable. Unavailable primary/secondary
 commands explain the reason without dispatching; buttons and overflow items
 expose disabled states and descriptions.
 
-The typed `thumbnail-action-definitions.ts` catalog contains labels and icons.
+The typed `quick-actions.ts` catalog contains shared labels and icons;
+`thumbnail-action-definitions.ts` adds thumbnail and menu-only choices.
 An exhaustive executor switch resolves command behavior, and settings explicitly
 render the rating/tag editors. Shared file-action hooks do not depend on
 thumbnail modules. The executor mounts a fixed number of mutation hooks per
@@ -262,8 +266,8 @@ button states do not animate, avoiding flashing and apparent movement. Hover
 zoom remains guarded by
 `pointer-hover`, so touch press never enlarges a tile.
 
-The quick-action **Show all** setting is enabled by default in gallery settings.
-Turning it off puts every assigned action behind one bolt button, even on narrow
+The **Combine quick actions** setting is disabled by default in Quick actions settings.
+Turning it on puts every assigned action behind one bolt button, even on narrow
 tiles. With no assigned actions, there is no button. This display preference
 belongs to the gallery store, independently of the action profiles. Multi-file
 review actions are excluded from configurable thumbnail actions and remain

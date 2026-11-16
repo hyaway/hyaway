@@ -3,9 +3,9 @@
 
 import { expect, test } from "vitest";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
-import type { ThumbnailActionButton } from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickActionButton } from "@/lib/quick-actions";
 
-const buttons: Array<ThumbnailActionButton> = Array.from(
+const buttons: Array<QuickActionButton> = Array.from(
   { length: 10 },
   (_, index) => ({
     id: String(index),

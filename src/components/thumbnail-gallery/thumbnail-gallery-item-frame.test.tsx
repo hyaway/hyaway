@@ -24,10 +24,8 @@ import {
 } from "./thumbnail-action-definitions";
 import type { ThumbnailItemActions } from "./thumbnail-action-executor";
 import type * as Router from "@tanstack/react-router";
-import type {
-  ThumbnailAction,
-  ThumbnailActionButton,
-} from "@/stores/thumbnail-interaction-settings-store";
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickActionButton } from "@/lib/quick-actions";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -214,7 +212,7 @@ function renderInteractiveItem({
 }: {
   width?: number;
   primaryAction?: ThumbnailAction;
-  buttons?: Array<ThumbnailActionButton>;
+  buttons?: Array<QuickActionButton>;
   secondaryAction?: ThumbnailAction;
   tabIndex?: number;
   buttonDisplay?: "responsive" | "menu";

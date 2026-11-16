@@ -12,13 +12,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
-  ThumbnailRatingActionEditor,
-  ThumbnailTagActionEditor,
-} from "./thumbnail-action-configuration-editor";
-import type {
-  ThumbnailRatingAction,
-  ThumbnailTagAction,
-} from "@/stores/thumbnail-interaction-settings-store";
+  FileRatingActionEditor,
+  FileTagActionEditor,
+} from "./file-action-configuration-editor";
+import type { QuickRatingAction, QuickTagAction } from "@/lib/quick-actions";
 import type * as ServicesQueries from "@/integrations/hydrus-api/queries/services";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 
@@ -124,21 +121,21 @@ afterEach(() => {
 function RatingHarness({
   initial = { type: "rating" },
 }: {
-  initial?: ThumbnailRatingAction;
+  initial?: QuickRatingAction;
 }) {
   const [action, setAction] = useState(initial);
   return (
     <>
-      <ThumbnailRatingActionEditor action={action} onChange={setAction} />
+      <FileRatingActionEditor action={action} onChange={setAction} />
       <output>{JSON.stringify(action)}</output>
     </>
   );
 }
 function TagHarness() {
-  const [action, setAction] = useState<ThumbnailTagAction>({ type: "tag" });
+  const [action, setAction] = useState<QuickTagAction>({ type: "tag" });
   return (
     <>
-      <ThumbnailTagActionEditor action={action} onChange={setAction} />
+      <FileTagActionEditor action={action} onChange={setAction} />
       <output>{JSON.stringify(action)}</output>
     </>
   );

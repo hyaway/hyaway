@@ -17,9 +17,9 @@ import type {
   ThumbnailItemActionData,
   ThumbnailItemActions,
 } from "./thumbnail-action-executor";
-import type { ThumbnailButtonAction } from "@/stores/thumbnail-interaction-settings-store";
+import type { QuickAction } from "@/lib/quick-actions";
 import type { LinkOptions } from "@tanstack/react-router";
-import { useThumbnailActionButtons } from "@/stores/thumbnail-interaction-settings-store";
+import { useQuickActionButtons } from "@/stores/quick-actions-store";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -80,7 +80,7 @@ function QuickActionItem({
   getCommand,
   fileLink,
 }: {
-  action: ThumbnailButtonAction;
+  action: QuickAction;
   getCommand: ThumbnailItemActions["getCommand"];
   fileLink?: LinkOptions;
 }) {
@@ -107,7 +107,7 @@ function ThumbnailContextMenuBody({
   const [ratingsOpen, setRatingsOpen] = useState(false);
   const { getCommand, queueRemaining, infoMode, reviewSource } =
     useThumbnailItemActions(item, hideReviewActions);
-  const buttons = useThumbnailActionButtons();
+  const buttons = useQuickActionButtons();
   const permanentlyDeleted = item.is_deleted && !item.is_trashed;
   const showClearViewtime = infoMode === "viewtime";
   const showClearViews = infoMode === "views";

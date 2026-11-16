@@ -10,6 +10,10 @@ import {
   RatingsSettings,
 } from "@/components/settings/ratings-settings";
 import {
+  QUICK_ACTIONS_SETTINGS_TITLE,
+  QuickActionsSettings,
+} from "@/components/settings/quick-actions-settings";
+import {
   SettingsHeader,
   SettingsTitle,
 } from "@/components/settings/settings-ui";
@@ -28,6 +32,11 @@ export function ThumbnailGalleryDisplaySettingsContent() {
         </SettingsTitle>
       </SettingsHeader>
       <ThumbnailGalleryDisplaySettings idPrefix="popover-" defaultOpen={true} />
+      <Separator className="my-2" />
+      <SettingsHeader>
+        <SettingsTitle>{QUICK_ACTIONS_SETTINGS_TITLE}</SettingsTitle>
+      </SettingsHeader>
+      <QuickActionsSettings idPrefix="popover-" />
       {hasRatingServices && (
         <>
           <Separator className="my-2" />

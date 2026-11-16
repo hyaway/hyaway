@@ -40,7 +40,7 @@ type GallerySettingsState = {
   minLanes: number;
   maxLanes: number;
   expandImages: boolean;
-  expandQuickActions: boolean;
+  combineQuickActions: boolean;
   imageLoadMode: GalleryImageLoadMode;
   renderQuality: number;
   optimizeSizeThresholdMB: number;
@@ -60,7 +60,7 @@ type GallerySettingsState = {
   actions: {
     setLanesRange: (min: number, max: number) => void;
     setExpandImages: (expand: boolean) => void;
-    setExpandQuickActions: (expand: boolean) => void;
+    setCombineQuickActions: (combine: boolean) => void;
     setImageLoadMode: (mode: GalleryImageLoadMode) => void;
     setRenderQuality: (quality: number) => void;
     setOptimizeSizeThresholdMB: (sizeMB: number) => void;
@@ -91,7 +91,7 @@ const useGallerySettingsStore = create<GallerySettingsState>()(
       minLanes: MIN_GALLERY_LANES,
       maxLanes: MAX_GALLERY_LANES,
       expandImages: true,
-      expandQuickActions: true,
+      combineQuickActions: false,
       imageLoadMode: "thumbnail",
       renderQuality: DEFAULT_GALLERY_RENDER_QUALITY,
       optimizeSizeThresholdMB: DEFAULT_GALLERY_OPTIMIZE_SIZE_THRESHOLD_MB,
@@ -112,8 +112,8 @@ const useGallerySettingsStore = create<GallerySettingsState>()(
         setLanesRange: (minLanes: number, maxLanes: number) =>
           set({ minLanes, maxLanes }),
         setExpandImages: (expandImages: boolean) => set({ expandImages }),
-        setExpandQuickActions: (expandQuickActions: boolean) =>
-          set({ expandQuickActions }),
+        setCombineQuickActions: (combineQuickActions: boolean) =>
+          set({ combineQuickActions }),
         setImageLoadMode: (imageLoadMode: GalleryImageLoadMode) =>
           set({ imageLoadMode }),
         setRenderQuality: (renderQuality: number) =>
@@ -184,8 +184,8 @@ export const useGalleryMaxLanes = () =>
 export const useGalleryExpandImages = () =>
   useGallerySettingsStore((state) => state.expandImages);
 
-export const useGalleryExpandQuickActions = () =>
-  useGallerySettingsStore((state) => state.expandQuickActions);
+export const useGalleryCombineQuickActions = () =>
+  useGallerySettingsStore((state) => state.combineQuickActions);
 
 export const useGalleryImageLoadMode = () =>
   useGallerySettingsStore((state) => state.imageLoadMode);

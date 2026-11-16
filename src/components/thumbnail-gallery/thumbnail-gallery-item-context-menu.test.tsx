@@ -33,7 +33,7 @@ import {
   getInfiniteFileMetadataQueryKey,
 } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
-import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
+import { useQuickActions } from "@/stores/quick-actions-store";
 import {
   ContextMenu,
   ContextMenuTrigger,
@@ -215,8 +215,7 @@ let client: QueryClient;
 let activeMutationSubscriptions: number;
 beforeEach(() => {
   vi.clearAllMocks();
-  const { reset } = renderHook(useThumbnailInteractionSettingsActions).result
-    .current;
+  const { reset } = renderHook(useQuickActions).result.current;
   act(() => reset());
   mocks.archive.mockReset().mockResolvedValue(undefined);
   mocks.clearViews.mockReset().mockResolvedValue(undefined);
@@ -403,8 +402,7 @@ test("review-from-here uses gallery ordering and navigates to Review", async () 
 test.each(["filesize", "views", "viewtime"] as const)(
   "preserves the standard menu order after quick actions and %s utilities",
   async (infoMode) => {
-    const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
-      .result.current;
+    const { addButton } = renderHook(useQuickActions).result.current;
     act(() => {
       addButton({ type: "openOriginal" });
       addButton({ type: "openInNewTab" });
@@ -436,8 +434,7 @@ test.each(["filesize", "views", "viewtime"] as const)(
 );
 
 test("keeps a single quick action directly in the context menu", async () => {
-  const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
-    .result.current;
+  const { addButton } = renderHook(useQuickActions).result.current;
   act(() => addButton({ type: "download" }));
   render(<Menus />);
   await openFirstMenu();
@@ -447,8 +444,7 @@ test("keeps a single quick action directly in the context menu", async () => {
 });
 
 test("groups all quick actions in order when there are more than two", async () => {
-  const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
-    .result.current;
+  const { addButton } = renderHook(useQuickActions).result.current;
   act(() => {
     addButton({ type: "openOriginal" });
     addButton({ type: "openInNewTab" });
@@ -494,8 +490,7 @@ test("groups all quick actions in order when there are more than two", async () 
 });
 
 test("counts only visible quick actions when a file link is unavailable", async () => {
-  const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
-    .result.current;
+  const { addButton } = renderHook(useQuickActions).result.current;
   act(() => {
     addButton({ type: "open" });
     addButton({ type: "openOriginal" });
@@ -514,8 +509,7 @@ test("counts only visible quick actions when a file link is unavailable", async 
 });
 
 test("does not show an empty quick actions submenu without a file link", async () => {
-  const { addButton } = renderHook(useThumbnailInteractionSettingsActions)
-    .result.current;
+  const { addButton } = renderHook(useQuickActions).result.current;
   act(() => {
     addButton({ type: "open" });
     addButton({ type: "open" });

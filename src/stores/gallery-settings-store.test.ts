@@ -28,14 +28,13 @@ test("adds interaction defaults without changing existing thumbnail preferences"
   );
   const store = await import("./gallery-settings-store");
   const interactions = await import("./thumbnail-interaction-settings-store");
+  const quick = await import("./quick-actions-store");
   expect(
     renderHook(interactions.useThumbnailPrimaryAction).result.current,
   ).toEqual({
     type: "open",
   });
-  expect(
-    renderHook(interactions.useThumbnailActionButtons).result.current,
-  ).toEqual([]);
+  expect(renderHook(quick.useQuickActionButtons).result.current).toEqual([]);
   expect(
     renderHook(interactions.useThumbnailSecondaryAction).result.current,
   ).toEqual({ type: "contextMenu" });
@@ -43,42 +42,44 @@ test("adds interaction defaults without changing existing thumbnail preferences"
     false,
   );
   expect(renderHook(store.useGalleryRenderQuality).result.current).toBe(72);
-  expect(renderHook(store.useGalleryExpandQuickActions).result.current).toBe(
-    true,
+  expect(renderHook(store.useGalleryCombineQuickActions).result.current).toBe(
+    false,
   );
 });
 
-test("restores collapsed quick actions and resets to expanded without a migration", async () => {
+test("restores combined quick actions and resets to separate buttons without a migration", async () => {
   localStorage.setItem(
     key,
     JSON.stringify({
       version: 1,
-      state: { expandQuickActions: false },
+      state: { combineQuickActions: true },
     }),
   );
   const store = await import("./gallery-settings-store");
-  const expanded = renderHook(store.useGalleryExpandQuickActions);
+  const combined = renderHook(store.useGalleryCombineQuickActions);
   const actions = renderHook(store.useGallerySettingsActions).result.current;
-  expect(expanded.result.current).toBe(false);
+  expect(combined.result.current).toBe(true);
   act(() => actions.reset());
-  expect(expanded.result.current).toBe(true);
+  expect(combined.result.current).toBe(false);
 });
 
 test("keeps interaction preferences independent of gallery persistence and reset", async () => {
   const store = await import("./gallery-settings-store");
   const interactions = await import("./thumbnail-interaction-settings-store");
+  const quick = await import("./quick-actions-store");
   const actions = renderHook(
     interactions.useThumbnailInteractionSettingsActions,
   ).result.current;
   const galleryActions = renderHook(store.useGallerySettingsActions).result
     .current;
+  const quickActions = renderHook(quick.useQuickActions).result.current;
   const primaryAction = renderHook(interactions.useThumbnailPrimaryAction);
-  const buttons = renderHook(interactions.useThumbnailActionButtons);
+  const buttons = renderHook(quick.useQuickActionButtons);
 
   act(() => {
     actions.setPrimaryAction({ type: "contextMenu" });
-    actions.addButton({ type: "archive" });
-    actions.addButton({ type: "open" });
+    quickActions.addButton({ type: "archive" });
+    quickActions.addButton({ type: "open" });
   });
   expect(primaryAction.result.current).toEqual({ type: "contextMenu" });
   expect(buttons.result.current.map(({ action }) => action)).toEqual([
@@ -97,19 +98,18 @@ test("keeps interaction preferences independent of gallery persistence and reset
         bindings: {
           primary: { type: "contextMenu" },
           secondary: { type: "contextMenu" },
-          buttons: buttons.result.current,
         },
       },
     },
   });
 
   const [first, second] = buttons.result.current;
-  act(() => actions.setButtonAction(first.id, { type: "open" }));
+  act(() => quickActions.setButtonAction(first.id, { type: "open" }));
   expect(buttons.result.current[0]).toEqual({
     id: first.id,
     action: { type: "open" },
   });
-  act(() => actions.removeButton(first.id));
+  act(() => quickActions.removeButton(first.id));
   expect(buttons.result.current).toEqual([second]);
   expect(primaryAction.result.current).toEqual({ type: "contextMenu" });
   act(() => galleryActions.reset());
@@ -121,18 +121,19 @@ test("keeps interaction preferences independent of gallery persistence and reset
 
   act(() => actions.reset());
   expect(primaryAction.result.current).toEqual({ type: "open" });
+  expect(buttons.result.current).toEqual([second]);
+  act(() => quickActions.reset());
   expect(buttons.result.current).toEqual([]);
 });
 
 test("keeps hover zoom independent of interactive controls", async () => {
   const store = await import("./gallery-settings-store");
   const actions = renderHook(store.useGallerySettingsActions).result.current;
-  const interactions = await import("./thumbnail-interaction-settings-store");
-  const interactionActions = renderHook(
-    interactions.useThumbnailInteractionSettingsActions,
-  ).result.current;
+  const interactions = await import("./quick-actions-store");
+  const interactionActions = renderHook(interactions.useQuickActions).result
+    .current;
   const hoverZoom = renderHook(store.useGalleryEnableHoverZoom);
-  const buttons = renderHook(interactions.useThumbnailActionButtons);
+  const buttons = renderHook(interactions.useQuickActionButtons);
   expect(hoverZoom.result.current).toBe(true);
 
   act(() => interactionActions.addButton({ type: "archive" }));
@@ -160,13 +161,13 @@ test("gallery preferences do not initialize interaction preferences", async () =
   );
   const store = await import("./gallery-settings-store");
   const interactions = await import("./thumbnail-interaction-settings-store");
+  const quick = await import("./quick-actions-store");
   expect(
     renderHook(interactions.useThumbnailPrimaryAction).result.current,
   ).toEqual({
     type: "open",
   });
-  const buttons = renderHook(interactions.useThumbnailActionButtons).result
-    .current;
+  const buttons = renderHook(quick.useQuickActionButtons).result.current;
   expect(buttons).toEqual([]);
   expect(
     renderHook(interactions.useThumbnailSecondaryAction).result.current,
@@ -179,8 +180,8 @@ test("gallery preferences do not initialize interaction preferences", async () =
 
   cleanup();
   vi.resetModules();
-  const restored = await import("./thumbnail-interaction-settings-store");
-  expect(renderHook(restored.useThumbnailActionButtons).result.current).toEqual(
+  const restored = await import("./quick-actions-store");
+  expect(renderHook(restored.useQuickActionButtons).result.current).toEqual(
     buttons,
   );
 });
@@ -195,13 +196,12 @@ test("retains the original image-loading migration for version-zero settings", a
   );
   const store = await import("./gallery-settings-store");
   const interactions = await import("./thumbnail-interaction-settings-store");
+  const quick = await import("./quick-actions-store");
   expect(renderHook(store.useGalleryImageLoadMode).result.current).toBe(
     "original",
   );
   expect(
     renderHook(interactions.useThumbnailSecondaryAction).result.current,
   ).toEqual({ type: "contextMenu" });
-  expect(
-    renderHook(interactions.useThumbnailActionButtons).result.current,
-  ).toEqual([]);
+  expect(renderHook(quick.useQuickActionButtons).result.current).toEqual([]);
 });
