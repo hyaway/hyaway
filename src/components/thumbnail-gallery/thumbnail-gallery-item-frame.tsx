@@ -43,10 +43,8 @@ const quickActionRowVariants = cva("absolute flex", {
       "footer-below": "text-card-foreground bg-card/95 inset-x-0 bottom-0 h-11",
       "footer-below-combined":
         "text-card-foreground bg-card/95 inset-x-0 bottom-0 h-11",
-      "footer-overlay":
-        "text-card-foreground bg-card/15 inset-x-0 bottom-0 h-11",
-      "footer-overlay-combined":
-        "text-card-foreground bg-card/15 inset-x-0 bottom-0 h-11",
+      "footer-overlay": "inset-x-0 bottom-0 h-11",
+      "footer-overlay-combined": "inset-x-0 bottom-0 h-11",
       "footer-strip-combined": "text-card-foreground inset-x-0 bottom-0 h-6",
       hidden: null,
     },
@@ -58,7 +56,7 @@ const quickActionButtonVariants = cva(
   {
     variants: {
       displayMode: {
-        "button-combined": "bg-card/15 text-card-foreground size-11 min-w-11",
+        "button-combined": "size-11 min-w-11",
         "footer-below": "h-11 w-auto min-w-11 flex-1",
         "footer-below-combined": "h-11 w-auto min-w-11 flex-1",
         "footer-overlay": "h-11 w-auto min-w-11 flex-1",
@@ -76,7 +74,7 @@ const quickActionButtonVariants = cva(
           "footer-overlay-combined",
         ],
         className:
-          "hover:bg-card/80 dark:hover:bg-card/80 focus-visible:bg-card/80 aria-expanded:bg-card/80",
+          "hover:bg-accent/80 hover:text-accent-foreground/80 dark:hover:bg-accent/50 dark:hover:text-accent-foreground focus-visible:bg-accent/80 focus-visible:text-accent-foreground/80 dark:focus-visible:bg-accent/50 dark:focus-visible:text-accent-foreground aria-expanded:bg-accent/80 aria-expanded:text-accent-foreground/80 dark:aria-expanded:bg-accent/50 dark:aria-expanded:text-accent-foreground bg-neutral-900/15 text-neutral-50 dark:[--accent-foreground:var(--primary-foreground)] dark:[--accent:var(--primary)]",
       },
     ],
   },
@@ -153,12 +151,12 @@ export function ThumbnailGalleryItemPrimaryAction({
   const { visibleButtons, overflowButtons, showOverflow, isCombined } =
     getThumbnailActionLayout(buttons, width, displayMode);
   const actionButtonClassName = quickActionButtonVariants({ displayMode });
-  const stripIcon = isStrip ? (
+  const combinedIcon = (
     <>
       <IconBolt className="pointer-hover:group-hover/quick-actions:hidden size-5 group-focus-visible/quick-actions:hidden group-aria-expanded/quick-actions:hidden" />
       <IconBoltFilled className="pointer-hover:group-hover/quick-actions:block hidden size-5 group-focus-visible/quick-actions:block group-aria-expanded/quick-actions:block" />
     </>
-  ) : undefined;
+  );
   // Removing an open trigger on resize does not emit a menu close event.
   useEffect(() => {
     if (overflowOpen && !showOverflow) {
@@ -278,15 +276,7 @@ export function ThumbnailGalleryItemPrimaryAction({
                   tabIndex={tabIndex}
                   onFocus={() => onFocus?.(itemIndex)}
                 >
-                  {stripIcon ??
-                    (isCombined ? (
-                      <>
-                        <IconBolt className="size-5 group-aria-expanded/quick-actions:hidden" />
-                        <IconBoltFilled className="hidden size-5 group-aria-expanded/quick-actions:block" />
-                      </>
-                    ) : (
-                      <IconDots className="size-5" />
-                    ))}
+                  {isCombined ? combinedIcon : <IconDots className="size-5" />}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="end"
