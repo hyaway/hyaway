@@ -108,6 +108,12 @@ are disabled and expose their reason.
 The quick-action list is unlimited. Its "Add quick action" picker appends the
 chosen action directly, then resets for another selection; opening or dismissing
 the picker does not create an action.
+Quick-action pickers keep Quick rate, Pick rating, and Quick tag at the top
+level, with one submenu level for File management and Open & download.
+Submenus support click/tap and keyboard navigation. Click-binding pickers put
+all categories in submenus. Primary offers Open file and No action at the top
+(with Open file also under Open & download); secondary keeps Open context menu, Open quick actions, and
+Browser context menu at the top instead.
 Appearance and grouping use one display
 variant, independently of action profiles; there is no separate combining toggle.
 The thumbnail-specific **Quick actions display** selector lives under

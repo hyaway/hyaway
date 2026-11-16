@@ -568,6 +568,7 @@ export function ThumbnailGalleryDisplaySettings({
                   id={id}
                   label={label}
                   action={binding.action}
+                  mode={binding.secondary ? "secondary" : "primary"}
                   unassignedLabel={
                     binding.secondary ? "Browser context menu" : undefined
                   }

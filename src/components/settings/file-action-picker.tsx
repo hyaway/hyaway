@@ -1,7 +1,15 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { IconBolt, IconCircleOff, IconList } from "@tabler/icons-react";
+import {
+  IconBolt,
+  IconCircleOff,
+  IconExternalLink,
+  IconFiles,
+  IconList,
+  IconSelector,
+  IconTag,
+} from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import type { Icon } from "@tabler/icons-react";
 import type { QuickAction } from "@/lib/quick-actions";
@@ -9,15 +17,19 @@ import {
   QUICK_ACTION_DEFINITIONS,
   isQuickActionType,
 } from "@/lib/quick-actions";
+import { Button } from "@/components/ui-primitives/button";
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui-primitives/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui-primitives/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 type FileActionChoice =
   | QuickAction
@@ -33,14 +45,24 @@ const DEFINITIONS = {
 };
 
 const GROUPS = [
-  { label: "General", actions: ["none", "contextMenu", "quickActions"] },
-  { label: "Ratings & tags", actions: ["rating", "ratingMenu", "tag"] },
+  {
+    label: "General",
+    icon: IconList,
+    actions: ["none", "contextMenu", "quickActions"],
+  },
+  {
+    label: "Ratings & tags",
+    icon: IconTag,
+    actions: ["rating", "ratingMenu", "tag"],
+  },
   {
     label: "File management",
+    icon: IconFiles,
     actions: ["archive", "trash", "scratchpad", "hideFromView"],
   },
   {
     label: "Open & download",
+    icon: IconExternalLink,
     actions: [
       "open",
       "openInNewTab",
@@ -51,6 +73,7 @@ const GROUPS = [
   },
 ] as const satisfies ReadonlyArray<{
   label: string;
+  icon: Icon;
   actions: ReadonlyArray<FileActionChoice["type"]>;
 }>;
 
@@ -59,7 +82,7 @@ export function FileActionPicker({
   label,
   action,
   onChange,
-  quickOnly = false,
+  mode,
   unassignedLabel = "No action",
   unassignedIcon = IconCircleOff,
   placeholder,
@@ -68,7 +91,7 @@ export function FileActionPicker({
   label: string;
   action: FileActionChoice | null;
   onChange: (action: FileActionChoice) => void;
-  quickOnly?: boolean;
+  mode: "quick" | "primary" | "secondary";
   unassignedLabel?: string;
   unassignedIcon?: Icon;
   placeholder?: ReactNode;
@@ -76,55 +99,95 @@ export function FileActionPicker({
   const definition = action ? DEFINITIONS[action.type] : undefined;
   const SelectedIcon =
     action?.type === "none" ? unassignedIcon : definition?.icon;
+  const selectedContent =
+    SelectedIcon && definition ? (
+      <>
+        <SelectedIcon />
+        {action?.type === "none" ? unassignedLabel : definition.label}
+      </>
+    ) : undefined;
+  const handleValueChange = (value: string | null) => {
+    if (
+      value === "none" ||
+      value === "contextMenu" ||
+      value === "quickActions" ||
+      isQuickActionType(value)
+    ) {
+      onChange({ type: value });
+    }
+  };
+
+  const topLevelActions: ReadonlyArray<FileActionChoice["type"]> =
+    mode === "quick"
+      ? ["rating", "ratingMenu", "tag"]
+      : mode === "primary"
+        ? ["open", "none"]
+        : ["contextMenu", "quickActions", "none"];
+  const renderChoices = (options: ReadonlyArray<FileActionChoice["type"]>) => (
+    <DropdownMenuRadioGroup
+      value={action?.type ?? ""}
+      onValueChange={handleValueChange}
+    >
+      {options.map((type) => {
+        const option = DEFINITIONS[type];
+        const OptionIcon = type === "none" ? unassignedIcon : option.icon;
+        return (
+          <DropdownMenuRadioItem key={type} value={type} closeOnClick>
+            <OptionIcon className="size-5" />
+            {type === "none" ? unassignedLabel : option.label}
+          </DropdownMenuRadioItem>
+        );
+      })}
+    </DropdownMenuRadioGroup>
+  );
 
   return (
-    <Select
-      value={action?.type ?? null}
-      onValueChange={(value) => {
-        if (
-          value === "none" ||
-          value === "contextMenu" ||
-          value === "quickActions" ||
-          isQuickActionType(value)
-        ) {
-          onChange({ type: value });
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            id={id}
+            aria-label={label}
+            variant="outline"
+            size="sm"
+            className="bg-input/30 w-full justify-between font-normal [&_svg:not([class*='size-'])]:size-4"
+          />
         }
-      }}
-    >
-      <SelectTrigger id={id} aria-label={label} className="w-full">
-        <SelectValue placeholder={placeholder}>
-          {SelectedIcon && definition ? (
-            <>
-              <SelectedIcon />
-              {action?.type === "none" ? unassignedLabel : definition.label}
-            </>
-          ) : undefined}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
-        {GROUPS.map(({ label: groupLabel, actions }) => {
+      >
+        <span
+          className={cn(
+            "flex min-w-0 items-center gap-1.5 truncate",
+            !action && "text-muted-foreground",
+          )}
+        >
+          {selectedContent ?? placeholder}
+        </span>
+        <IconSelector className="text-muted-foreground size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        {renderChoices(topLevelActions)}
+        <DropdownMenuSeparator />
+        {GROUPS.map(({ label: groupLabel, icon: GroupIcon, actions }) => {
           const options = actions.filter(
-            (type) => !quickOnly || isQuickActionType(type),
+            (type) =>
+              (mode !== "quick" || isQuickActionType(type)) &&
+              ((mode === "primary" && type === "open") ||
+                !topLevelActions.includes(type)),
           );
           if (options.length === 0) return null;
           return (
-            <SelectGroup key={groupLabel}>
-              <SelectLabel>{groupLabel}</SelectLabel>
-              {options.map((type) => {
-                const option = DEFINITIONS[type];
-                const OptionIcon =
-                  type === "none" ? unassignedIcon : option.icon;
-                return (
-                  <SelectItem key={type} value={type}>
-                    <OptionIcon />
-                    {type === "none" ? unassignedLabel : option.label}
-                  </SelectItem>
-                );
-              })}
-            </SelectGroup>
+            <DropdownMenuSub key={groupLabel}>
+              <DropdownMenuSubTrigger>
+                <GroupIcon className="size-5" />
+                {groupLabel}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                {renderChoices(options)}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
           );
         })}
-      </SelectContent>
-    </Select>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

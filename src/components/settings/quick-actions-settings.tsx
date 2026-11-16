@@ -37,7 +37,7 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
                 id={id}
                 label={`Quick action ${index + 1}`}
                 action={button.action}
-                quickOnly
+                mode="quick"
                 onChange={(action) => {
                   if (
                     action.type !== "none" &&
@@ -88,7 +88,7 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
             </>
           }
           action={null}
-          quickOnly
+          mode="quick"
           onChange={(action) => {
             if (
               action.type !== "none" &&
