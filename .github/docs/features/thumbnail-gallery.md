@@ -404,6 +404,10 @@ const { width, lanes } = useGalleryResponsiveLanes(
 ### `useMasonryNavigation`
 
 Keyboard navigation for masonry grids. Handles arrow keys intelligently for variable-height layouts.
+Only events originating inside the grid's DOM are handled; portalled menus keep
+their own keyboard navigation without moving focus to another thumbnail.
+Root thumbnail menus retain focus on Left and Right. Left still returns from a
+submenu; Escape closes the root.
 
 ```ts
 const { setLinkRef, handleKeyDown, handleItemFocus, getTabIndex } =

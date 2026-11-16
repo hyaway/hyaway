@@ -10,12 +10,14 @@ import {
   renderHook,
 } from "@testing-library/react";
 import { useCallback } from "react";
+import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getMasonryNavigationTargetIndex,
   useMasonryNavigation,
 } from "./use-masonry-navigation";
 import type { MasonryVirtualItem } from "./use-masonry-navigation";
+import type { ReactNode } from "react";
 
 const virtualItems: Array<MasonryVirtualItem> = [
   { index: 0, lane: 0, start: 0, size: 80 },
@@ -253,11 +255,13 @@ function NavigationTestItem({
 function NavigationTestGrid({
   items,
   scrollToIndex,
+  children,
 }: {
   items: Array<MasonryVirtualItem>;
   scrollToIndex: NonNullable<
     Parameters<typeof useMasonryNavigation>[0]["scrollToIndex"]
   >;
+  children?: ReactNode;
 }) {
   const navigation = useMasonryNavigation({
     lanes: 2,
@@ -285,6 +289,7 @@ function NavigationTestGrid({
           />
         </li>
       ))}
+      {children}
     </ul>
   );
 }
@@ -296,6 +301,51 @@ describe("useMasonryNavigation", () => {
       .querySelectorAll("[data-navigation-test-outside]")
       .forEach((element) => element.remove());
   });
+
+  it.each(["ArrowLeft", "ArrowRight"])(
+    "leaves %s in a portalled menu instead of navigating thumbnails",
+    (key) => {
+      const scrollToIndex = vi.fn();
+      const view = render(
+        <NavigationTestGrid
+          items={linearVirtualItems}
+          scrollToIndex={scrollToIndex}
+        >
+          {createPortal(
+            <div role="menu">
+              <button role="menuitem" data-testid="menu-item">
+                Menu action
+              </button>
+            </div>,
+            document.body,
+          )}
+        </NavigationTestGrid>,
+      );
+      const source = view.getByTestId("item-0");
+      const menuItem = view.getByTestId("menu-item");
+      act(() => {
+        source.focus();
+        menuItem.focus();
+      });
+      const event = new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => menuItem.dispatchEvent(event));
+
+      expect(document.activeElement).toBe(menuItem);
+      expect(view.getByTestId("grid").getAttribute("data-focused-index")).toBe(
+        "0",
+      );
+      expect(event.defaultPrevented).toBe(false);
+      expect(scrollToIndex).not.toHaveBeenCalled();
+
+      source.focus();
+      fireEvent.keyDown(source, { key });
+      expect(document.activeElement).toBe(view.getByTestId("item-1"));
+    },
+  );
 
   const horizontalSessionItems: Array<MasonryVirtualItem> = [
     { index: 0, lane: 0, start: 100, size: 40 },

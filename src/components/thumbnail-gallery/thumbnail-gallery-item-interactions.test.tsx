@@ -428,3 +428,26 @@ test("explains an empty quick-actions menu", async () => {
     ).getAttribute("aria-disabled"),
   ).toBe("true");
 });
+
+test.each(["contextMenu", "quickActions"] as const)(
+  "keeps horizontal navigation inside the root %s menu",
+  async (type) => {
+    mocks.primary.mockReturnValue({ type });
+    mocks.secondary.mockReturnValue({ type });
+    mocks.buttons = [{ id: "open", action: { type: "open" } }];
+    render(<TestTile surface="gallery" />);
+    const primary = screen.getByRole("button", { name: "File 42" });
+    fireEvent.click(primary);
+    const item = await screen.findByRole("menuitem", { name: "Open file" });
+    for (const key of ["ArrowLeft", "ArrowRight"]) {
+      act(() => item.focus());
+      fireEvent.keyDown(item, { key });
+      expect(document.activeElement).toBe(item);
+      expect(primary.getAttribute("aria-expanded")).toBe("true");
+    }
+
+    fireEvent.keyDown(item, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(primary));
+  },
+);

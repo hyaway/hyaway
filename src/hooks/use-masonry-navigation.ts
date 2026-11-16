@@ -619,6 +619,8 @@ export function useMasonryNavigation({
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!lanes) return;
+    // React portal events bubble through the grid even when the menu is outside it.
+    if (e.target instanceof Node && !e.currentTarget.contains(e.target)) return;
     if (shouldIgnoreKeyboardEvent(e.nativeEvent)) return;
 
     const command = resolveThumbnailGalleryCommand(e);

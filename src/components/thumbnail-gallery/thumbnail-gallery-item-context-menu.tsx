@@ -50,6 +50,16 @@ export function ThumbnailGalleryItemContextMenu({
     <ContextMenuContent
       anchor={anchor}
       className="bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
+      onKeyDown={(event) => {
+        if (
+          event.key === "ArrowLeft" &&
+          event.target instanceof Node &&
+          event.currentTarget.contains(event.target)
+        ) {
+          event.preventDefault();
+          event.preventBaseUIHandler();
+        }
+      }}
     >
       <ThumbnailContextMenuBody
         item={item}
