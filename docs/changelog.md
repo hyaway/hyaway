@@ -16,6 +16,10 @@ All notable changes to hyAway are documented here.
 - Customize quick-action placement with overlay, footer, footer-strip, and floating-button layouts, combined menus, or hidden controls; Overlay is the default
 - Customize primary and secondary thumbnail clicks independently, including opening the full context menu or just quick actions
 
+### Changed
+
+- Dark-mode context and dropdown menus use a subtle purple highlight to make hovered and focused items easier to distinguish
+
 ### Fixed
 
 - Arrow keys stay within thumbnail menus instead of moving focus to another thumbnail
