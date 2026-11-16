@@ -98,6 +98,18 @@ test("shows configuration only for namespace searches, not tag browsing", async 
     { type: "tagSearch", namespace: "creator", combinator: "or" },
   ]);
   expect(screen.getAllByText("Tag search configuration")).toHaveLength(1);
+  const entries = within(
+    screen.getByRole("list", { name: "Quick actions" }),
+  ).getAllByRole("listitem");
+  expect(entries).toHaveLength(2);
+  expect(
+    within(entries[0]).getByRole("button", { name: "Quick action 1" }),
+  ).toBeTruthy();
+  expect(within(entries[0]).queryByText("Tag search configuration")).toBeNull();
+  expect(
+    within(entries[1]).getByRole("button", { name: "Quick action 2" }),
+  ).toBeTruthy();
+  expect(within(entries[1]).getByText("Tag search configuration")).toBeTruthy();
 });
 
 test("adds only the chosen action and resets the add picker for repeated selections", async () => {

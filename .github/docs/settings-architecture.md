@@ -50,8 +50,12 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 The shared **Quick actions** settings card edits the ordered, removable button
 actions. In the gallery settings sidebar, **Quick actions** is a standalone
 section alongside **Thumbnail gallery** and **Ratings**, using the same editor.
-Each action's remove button aligns with its dropdown; configuration stays in
-the narrower column underneath. In narrow containers,
+Actions omit repeated visible labels and numbering, with subtle dividers
+separating entries and the Add quick action button. Each remove button aligns with its dropdown;
+configuration sits underneath, aligned with the dropdown's left edge.
+All configuration panels use the same muted, bordered card treatment.
+Picker and remove-button accessible labels retain their action numbers.
+In narrow containers,
 tag domain selection sits on its own line below Add/Remove controls.
 **Interaction** is the last thumbnail accordion section; it contains the
 primary and secondary click-behavior selectors, not the shared action list.

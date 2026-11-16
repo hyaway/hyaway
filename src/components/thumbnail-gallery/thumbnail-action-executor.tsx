@@ -364,7 +364,7 @@ function useThumbnailActionExecutor(
               void search();
             },
             reason,
-            `Search ${namespace || "namespace"} tags (${action.combinator === "and" ? "all" : "any"})`,
+            `Search ${action.combinator === "and" ? "all" : "any"} ${namespace || "namespace"}: tags`,
           );
         }
         case "archive":

@@ -161,6 +161,8 @@ normal new-search defaults; the current query and file tag mappings are untouche
 `createSearchFromTag` delegates to this same builder. AND predicates stay at the
 root, OR groups nest only one level, and `ensureSearchQueryIds` supplies the IDs
 required by the query builder.
+An OR group is created only for multiple distinct tags; a single tag stays a
+plain root predicate.
 No matching tags means no new search. Discovery actions require search/fetch
 permission, not permission to edit file tags.
 

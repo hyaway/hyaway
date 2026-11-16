@@ -9,12 +9,10 @@ import {
   FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
 import { Button } from "@/components/ui-primitives/button";
-import { Label } from "@/components/ui-primitives/label";
 import {
   useQuickActionButtons,
   useQuickActions,
 } from "@/stores/quick-actions-store";
-import { cn } from "@/lib/utils";
 
 export const QUICK_ACTIONS_SETTINGS_TITLE = "Quick actions";
 
@@ -23,69 +21,79 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
   const { addButton, setButtonAction, removeButton } = useQuickActions();
 
   return (
-    <div className="flex flex-col gap-3">
-      {buttons.map((button, index) => {
-        const id = `${idPrefix}quick-action-${button.id}`;
-        return (
-          <div
-            key={button.id}
-            className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3"
-          >
-            <Label htmlFor={id} className="col-span-2">
-              Quick action {index + 1}
-            </Label>
-            <div className="min-w-0">
-              <FileActionPicker
-                id={id}
-                label={`Quick action ${index + 1}`}
-                action={button.action}
-                mode="quick"
-                onChange={(action) => {
-                  if (
-                    action.type !== "none" &&
-                    action.type !== "contextMenu" &&
-                    action.type !== "quickActions"
-                  )
-                    setButtonAction(button.id, action);
-                }}
-              />
-            </div>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Remove quick action ${index + 1}`}
-              onClick={() => removeButton(button.id)}
-            >
-              <IconX />
-            </Button>
-            {(button.action.type === "rating" ||
-              button.action.type === "ratingMenu" ||
-              button.action.type === "tag" ||
-              button.action.type === "tagSearch") && (
-              <div className="col-start-1 min-w-0">
-                {button.action.type === "rating" ||
-                button.action.type === "ratingMenu" ? (
-                  <FileRatingActionEditor
+    <div className="flex flex-col gap-4">
+      {buttons.length > 0 && (
+        <ol
+          aria-label="Quick actions"
+          className="divide-border/60 border-border/60 flex flex-col divide-y border-b pb-4"
+        >
+          {buttons.map((button, index) => {
+            const id = `${idPrefix}quick-action-${button.id}`;
+            return (
+              <li
+                key={button.id}
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 py-4 first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <FileActionPicker
+                    id={id}
+                    label={`Quick action ${index + 1}`}
                     action={button.action}
-                    onChange={(action) => setButtonAction(button.id, action)}
+                    mode="quick"
+                    onChange={(action) => {
+                      if (
+                        action.type !== "none" &&
+                        action.type !== "contextMenu" &&
+                        action.type !== "quickActions"
+                      )
+                        setButtonAction(button.id, action);
+                    }}
                   />
-                ) : button.action.type === "tag" ? (
-                  <FileTagActionEditor
-                    action={button.action}
-                    onChange={(action) => setButtonAction(button.id, action)}
-                  />
-                ) : (
-                  <FileTagSearchActionEditor
-                    action={button.action}
-                    onChange={(action) => setButtonAction(button.id, action)}
-                  />
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove quick action ${index + 1}`}
+                  onClick={() => removeButton(button.id)}
+                >
+                  <IconX />
+                </Button>
+                {(button.action.type === "rating" ||
+                  button.action.type === "ratingMenu" ||
+                  button.action.type === "tag" ||
+                  button.action.type === "tagSearch") && (
+                  <div className="col-span-2 min-w-0">
+                    {button.action.type === "rating" ||
+                    button.action.type === "ratingMenu" ? (
+                      <FileRatingActionEditor
+                        action={button.action}
+                        onChange={(action) =>
+                          setButtonAction(button.id, action)
+                        }
+                      />
+                    ) : button.action.type === "tag" ? (
+                      <FileTagActionEditor
+                        action={button.action}
+                        onChange={(action) =>
+                          setButtonAction(button.id, action)
+                        }
+                      />
+                    ) : (
+                      <FileTagSearchActionEditor
+                        action={button.action}
+                        onChange={(action) =>
+                          setButtonAction(button.id, action)
+                        }
+                      />
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-      <div className={cn("pr-11", buttons.length > 0 && "mt-4")}>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <div className="pr-11">
         <FileActionPicker
           id={`${idPrefix}quick-action-add`}
           label="Add quick action"

@@ -241,7 +241,11 @@ test.each(["and", "or"] as const)(
     renderTagCommand({ type: "tagSearch", namespace: " Creator ", combinator });
     expect(mocks.services).not.toHaveBeenCalled();
     expect(mocks.getMetadata).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button"));
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `Search ${combinator === "and" ? "all" : "any"} creator: tags`,
+      }),
+    );
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledOnce());
     const [
       {

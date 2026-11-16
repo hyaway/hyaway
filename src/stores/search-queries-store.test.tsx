@@ -123,21 +123,29 @@ test.each(["and", "or"] as const)(
   },
 );
 
-test("respects manual search mode for a single matching tag", () => {
-  const settings = renderHook(useSearchSettingsActions).result.current;
-  const searches = renderHook(useSearchQueriesActions).result.current;
-  let id = "";
-  act(() => {
-    settings.setSearchResultsInstantDefault(false);
-    id = searches.createSearchFromTags(["creator:alice"], "or");
-  });
-  const entry = renderHook(() => useSearchQueryEntry(id)).result.current;
-  expect(entry.staged.query.rules[0]).toMatchObject({
-    combinator: "or",
-    rules: [{ field: "tag", value: "creator:alice" }],
-  });
-  expect(entry.committed).toBeUndefined();
-});
+test.each([[["creator:alice"]], [["creator:alice", "creator:alice"]]])(
+  "keeps a single unique tag as a plain predicate in manual mode: %j",
+  (tags) => {
+    const settings = renderHook(useSearchSettingsActions).result.current;
+    const searches = renderHook(useSearchQueriesActions).result.current;
+    let id = "";
+    act(() => {
+      settings.setSearchResultsInstantDefault(false);
+      id = searches.createSearchFromTags(tags, "or");
+    });
+    const entry = renderHook(() => useSearchQueryEntry(id)).result.current;
+    expect(entry.staged.query.rules[0]).toMatchObject({
+      field: "tag",
+      value: "creator:alice",
+    });
+    expect(queryToHydrusSearch(entry.staged.query)).toEqual([
+      "creator:alice",
+      "system:limit = 256",
+    ]);
+    expect(() => entry.staged.query.rules.map(getRootSectionId)).not.toThrow();
+    expect(entry.committed).toBeUndefined();
+  },
+);
 
 test("refuses an empty tag search without creating a page", () => {
   const searches = renderHook(useSearchQueriesActions).result.current;
@@ -147,43 +155,46 @@ test("refuses an empty tag search without creating a page", () => {
   expect(renderHook(useSearchQueryCount).result.current).toBe(0);
 });
 
-test("single-tag searches preserve duplicate removal without dropping negative defaults", () => {
-  const settings = renderHook(useSearchSettingsActions).result.current;
-  const searches = renderHook(useSearchQueriesActions).result.current;
-  const defaults = getDefaultQuery();
-  act(() =>
-    settings.setDefaultQuery({
-      ...defaults,
-      query: {
-        combinator: "and",
-        rules: [
-          createSearchRule({
-            field: "tag",
-            operator: "=",
-            value: "creator:alice",
-          }),
-          createSearchRule({
-            field: "tag",
-            operator: "=",
-            value: "-creator:alice",
-          }),
-          ...defaults.query.rules,
-        ],
-      },
-    }),
-  );
-  let id = "";
-  act(() => {
-    id = searches.createSearchFromTag("creator:alice");
-  });
-  const entry = renderHook(() => useSearchQueryEntry(id)).result.current;
-  expect(queryToHydrusSearch(entry.staged.query)).toEqual([
-    "creator:alice",
-    "-creator:alice",
-    "system:limit = 256",
-  ]);
-  expect(() => entry.staged.query.rules.map(getRootSectionId)).not.toThrow();
-});
+test.each(["and", "or"] as const)(
+  "single-tag %s searches preserve duplicate removal without dropping negative defaults",
+  (combinator) => {
+    const settings = renderHook(useSearchSettingsActions).result.current;
+    const searches = renderHook(useSearchQueriesActions).result.current;
+    const defaults = getDefaultQuery();
+    act(() =>
+      settings.setDefaultQuery({
+        ...defaults,
+        query: {
+          combinator: "and",
+          rules: [
+            createSearchRule({
+              field: "tag",
+              operator: "=",
+              value: "creator:alice",
+            }),
+            createSearchRule({
+              field: "tag",
+              operator: "=",
+              value: "-creator:alice",
+            }),
+            ...defaults.query.rules,
+          ],
+        },
+      }),
+    );
+    let id = "";
+    act(() => {
+      id = searches.createSearchFromTags(["creator:alice"], combinator);
+    });
+    const entry = renderHook(() => useSearchQueryEntry(id)).result.current;
+    expect(queryToHydrusSearch(entry.staged.query)).toEqual([
+      "creator:alice",
+      "-creator:alice",
+      "system:limit = 256",
+    ]);
+    expect(() => entry.staged.query.rules.map(getRootSectionId)).not.toThrow();
+  },
+);
 
 test("single-tag searches still convert system tags into system rules", () => {
   const searches = renderHook(useSearchQueriesActions).result.current;

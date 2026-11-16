@@ -501,11 +501,12 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
               },
             ),
           );
+          const groupTagsWithOr = combinator === "or" && tagRules.length > 1;
           const defaultRules =
             base.query.combinator === "and"
               ? base.query.rules.filter(
                   (rule) =>
-                    combinator !== "and" ||
+                    groupTagsWithOr ||
                     !("field" in rule) ||
                     !tagRules.some(
                       (primary) =>
@@ -525,9 +526,9 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
               query: ensureSearchQueryIds({
                 combinator: "and",
                 rules: [
-                  ...(combinator === "and"
-                    ? tagRules
-                    : [{ combinator: "or", rules: tagRules }]),
+                  ...(groupTagsWithOr
+                    ? [{ combinator: "or", rules: tagRules }]
+                    : tagRules),
                   ...defaultRules,
                 ],
               }),

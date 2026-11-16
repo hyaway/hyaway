@@ -106,10 +106,14 @@ export function FileTagSearchActionEditor({
     : !namespace.trim()
       ? "Choose a namespace."
       : undefined;
+  const message =
+    error ??
+    (namespaces.isError
+      ? "Could not load namespaces. You can still enter a custom namespace."
+      : undefined);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2">
       <div className="flex flex-col gap-2">
-        <Label htmlFor={id}>Namespace</Label>
         <Popover
           open={open}
           onOpenChange={(nextOpen) => {
@@ -121,6 +125,7 @@ export function FileTagSearchActionEditor({
             render={
               <Button
                 id={id}
+                aria-label="Namespace"
                 variant="outline"
                 className={cn(
                   "bg-input/30 w-full justify-between font-normal",
@@ -129,7 +134,7 @@ export function FileTagSearchActionEditor({
                 )}
                 style={selectedStyle}
                 aria-invalid={Boolean(error)}
-                aria-describedby={`${id}-hint`}
+                aria-describedby={message ? `${id}-hint` : undefined}
               />
             }
           >
@@ -208,17 +213,18 @@ export function FileTagSearchActionEditor({
             </Command>
           </PopoverContent>
         </Popover>
-        <p
-          id={`${id}-hint`}
-          className={
-            error ? "text-destructive text-xs" : "text-muted-foreground text-xs"
-          }
-        >
-          {error ??
-            (namespaces.isError
-              ? "Could not load namespaces. You can still enter a custom namespace."
-              : "Search using this file's tags in the selected namespace.")}
-        </p>
+        {message && (
+          <p
+            id={`${id}-hint`}
+            className={
+              error
+                ? "text-destructive text-xs"
+                : "text-muted-foreground text-xs"
+            }
+          >
+            {message}
+          </p>
+        )}
       </div>
       <div className="flex flex-col gap-2">
         <Label id={`${id}-match`}>Match tags</Label>
