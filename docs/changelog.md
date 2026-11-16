@@ -14,7 +14,7 @@ All notable changes to hyAway are documented here.
 
 - **Show file tags** — Browse a thumbnail's tags without opening the file, with filtering, sorting, and tag actions in a sidebar. The source file stays highlighted, and a small preview with file details helps identify it
 - **Search by namespace** — Search any or all matching tags from a thumbnail, with a searchable, color-coded namespace picker and support for custom namespaces
-- Views and viewtime search filters can target any combination of the media viewer, preview, and Client API
+- **Views and viewtime filters** — Choose any combination of the media viewer, preview, and Client API from one context selector, with all three selected by default
 
 ### Changed
 
@@ -26,6 +26,7 @@ All notable changes to hyAway are documented here.
 
 - Thumbnail action buttons no longer briefly dim or lose keyboard focus during pending operations; repeat activation remains blocked
 - Searching a single namespace tag no longer creates an unnecessary OR group
+- All-context views and viewtime searches now include Client API activity, including existing saved searches
 
 ---
 
