@@ -227,6 +227,7 @@ function renderInteractiveItem({
   ));
   const setFocusTarget = vi.fn();
   const commands: ThumbnailItemActions = {
+    isTagsOpen: false,
     getRatingService: () => undefined,
     getCommand: (action) => {
       const type = typeof action === "string" ? action : action.type;

@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 import {
@@ -38,7 +38,7 @@ interface ThumbnailGalleryItemInteractionsProps {
   visualClassName?: string;
   showFooter?: boolean;
   children: ReactNode;
-  onMenuOpenChange?: (open: boolean) => void;
+  onActiveChange?: (active: boolean) => void;
 }
 
 export function ThumbnailGalleryItemInteractions({
@@ -90,7 +90,7 @@ function ThumbnailItemInteractions({
   visualClassName,
   showFooter = true,
   children,
-  onMenuOpenChange,
+  onActiveChange,
   primaryAction,
   secondaryAction,
   buttons,
@@ -103,6 +103,10 @@ function ThumbnailItemInteractions({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const commands = useThumbnailItemActions(item, hideReviewActions);
+  const active = menuOpen || commands.isTagsOpen;
+  useEffect(() => {
+    onActiveChange?.(active);
+  }, [active, onActiveChange]);
   const displayedButtons =
     displayMode === "hidden" ||
     (displayMode === "footer-strip-combined" && !showFooter)
@@ -121,11 +125,10 @@ function ThumbnailItemInteractions({
   );
   const setMenuState = (open: boolean) => {
     setMenuOpen(open);
-    onMenuOpenChange?.(open);
   };
 
   return (
-    <ThumbnailGalleryItemFrame menuOpen={menuOpen}>
+    <ThumbnailGalleryItemFrame menuOpen={active}>
       <ThumbnailGalleryItemPrimaryAction
         fileLink={fileLink}
         width={width}
@@ -174,7 +177,7 @@ function ThumbnailItemInteractions({
         hoverZoom={
           hoverZoom && displayedButtons.length > 0 ? "image" : hoverZoom
         }
-        menuOpen={menuOpen}
+        menuOpen={active}
         className={visualClassName}
       >
         {children}

@@ -600,6 +600,7 @@ function useThumbnailActionExecutor(
 type ThumbnailActionExecutor = ReturnType<typeof useThumbnailActionExecutor>;
 const ThumbnailActionExecutorContext =
   createContext<ThumbnailActionExecutor | null>(null);
+const ThumbnailTagsFileIdContext = createContext<number | undefined>(undefined);
 
 export function ThumbnailActionsProvider({
   children,
@@ -612,7 +613,9 @@ export function ThumbnailActionsProvider({
   const executor = useThumbnailActionExecutor(surface, setTagPanel);
   return (
     <ThumbnailActionExecutorContext value={executor}>
-      {children}
+      <ThumbnailTagsFileIdContext value={tagPanel?.fileId}>
+        {children}
+      </ThumbnailTagsFileIdContext>
       {tagPanel && (
         <FileTagsSheet
           key={tagPanel.fileId}
@@ -649,6 +652,8 @@ export function useThumbnailItemActions(
   hideReviewActions = false,
 ) {
   const executor = useExecutor();
+  const tagsFileId = use(ThumbnailTagsFileIdContext);
+  const isTagsOpen = tagsFileId === item.file_id;
   const pending = useFilePending(executor.observer, item.file_id);
   return useMemo(
     () => ({
@@ -662,8 +667,9 @@ export function useThumbnailItemActions(
       reviewSource: executor.reviewSource,
       queueRemaining: executor.queueRemaining,
       getRatingService: executor.getRatingService,
+      isTagsOpen,
     }),
-    [executor, item, hideReviewActions, pending],
+    [executor, item, hideReviewActions, pending, isTagsOpen],
   );
 }
 

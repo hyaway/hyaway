@@ -78,7 +78,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   getFileLink = defaultFileLinkBuilder,
   ...props
 }: ThumbnailGalleryItemProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [active, setActive] = useState(false);
   const enableHoverZoom = useGalleryEnableHoverZoom();
   const imageLoadMode = useGalleryImageLoadMode();
   const renderQuality = useGalleryRenderQuality();
@@ -201,7 +201,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         "has-[[data-keyboard-focus-visible]:focus-within]:z-20 has-[[data-keyboard-focus-visible]:focus-within]:[content-visibility:visible]",
         width < height ? "flex-col" : "flex-row",
         "transition-transform duration-[calc(var(--gallery-reflow-duration)*var(--reflow-duration-multiplier))] ease-[cubic-bezier(0.5,0,0.265,1.2)] in-data-[scrolling=true]:transition-none",
-        menuOpen && "z-30 [content-visibility:visible]",
+        active && "z-30 [content-visibility:visible]",
         className,
       )}
       {...props}
@@ -219,7 +219,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         hoverZoom={enableHoverZoom ? "surface" : undefined}
         visualClassName={enableHoverZoom ? originClass : undefined}
         showFooter={showFooter}
-        onMenuOpenChange={setMenuOpen}
+        onActiveChange={setActive}
       >
         <ThumbnailGalleryItemContent
           item={item}

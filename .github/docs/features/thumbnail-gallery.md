@@ -283,7 +283,8 @@ individual detail metadata.
 **Show file tags** opens one scrollable file-tag sheet per gallery or filmstrip,
 without opening the file. It reuses the tag sidebar's filtering, sorting,
 keyboard navigation, and full tag actions. It always shows all namespaces and
-needs no configuration.
+needs no configuration. The source thumbnail keeps the same highlight as an open
+context menu until the sheet closes or switches to another file.
 
 **Search by namespace** configures a namespace (initially `creator`) and
 Any (OR, default) or All (AND). The searchable namespace picker uses Hydrus

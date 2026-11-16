@@ -21,6 +21,7 @@ import {
 import { ThumbnailGalleryItemContextRoot } from "./thumbnail-gallery-context";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 import { ThumbnailGalleryItemPrimaryAction } from "./thumbnail-gallery-item-frame";
+import { ThumbnailGalleryItemInteractions } from "./thumbnail-gallery-item-interactions";
 import type * as Router from "@tanstack/react-router";
 import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
 import type { ThumbnailCommandAction } from "@/stores/thumbnail-interaction-settings-store";
@@ -342,6 +343,64 @@ test("opens one full tag panel and closes it without changing tags", () => {
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(mocks.updateFileTags).not.toHaveBeenCalled();
   expect(mocks.getMetadata).not.toHaveBeenCalled();
+});
+
+test("highlights only the file whose tag sheet is open and clears it on close", () => {
+  const settings = renderHook(useThumbnailInteractionSettingsActions);
+  act(() => {
+    settings.result.current.setPrimaryAction({ type: "showTags" });
+    settings.result.current.setSecondaryAction({ type: "none" });
+  });
+  settings.unmount();
+  const activeChanges = [vi.fn(), vi.fn()];
+  render(
+    <QueryClientProvider client={client}>
+      <ThumbnailGalleryItemContextRoot readMetadata={readMetadata}>
+        <ThumbnailActionsProvider surface="gallery">
+          {items.slice(0, 2).map((item, index) => (
+            <ThumbnailGalleryItemInteractions
+              key={item.file_id}
+              item={item}
+              fileLink={{
+                to: "/file/$fileId",
+                params: { fileId: String(item.file_id) },
+              }}
+              width={200}
+              itemIndex={index}
+              tabIndex={0}
+              aria-label={`File ${item.file_id}`}
+              onActiveChange={activeChanges[index]}
+            >
+              <span data-testid={`visual-${item.file_id}`} />
+            </ThumbnailGalleryItemInteractions>
+          ))}
+        </ThumbnailActionsProvider>
+      </ThumbnailGalleryItemContextRoot>
+    </QueryClientProvider>,
+  );
+  const first = screen.getByTestId("visual-1");
+  const second = screen.getByTestId("visual-2");
+  expect(first.closest("[data-menu-open]")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "File 1" }));
+  expect(first.closest("[data-menu-open]")).not.toBeNull();
+  expect(first.parentElement?.classList.contains("ring-offset-primary")).toBe(
+    true,
+  );
+  expect(second.closest("[data-menu-open]")).toBeNull();
+  expect(activeChanges[0]).toHaveBeenLastCalledWith(true);
+
+  fireEvent.click(screen.getByRole("button", { name: "File 2" }));
+  expect(first.closest("[data-menu-open]")).toBeNull();
+  expect(second.closest("[data-menu-open]")).not.toBeNull();
+  expect(activeChanges[0]).toHaveBeenLastCalledWith(false);
+  expect(activeChanges[1]).toHaveBeenLastCalledWith(true);
+
+  fireEvent.click(screen.getByRole("button", { name: "Close tags" }));
+  expect(second.closest("[data-menu-open]")).toBeNull();
+  expect(second.parentElement?.classList.contains("ring-offset-primary")).toBe(
+    false,
+  );
+  expect(activeChanges[1]).toHaveBeenLastCalledWith(false);
 });
 
 test.each(["showTags", "tagSearch"] as const)(
