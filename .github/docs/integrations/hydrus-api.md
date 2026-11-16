@@ -481,6 +481,8 @@ Search for files matching given criteria. Returns file IDs, not full metadata.
 
 Tags support system predicates like `system:inbox`, `system:limit=16`, `system:height > 2000`. OR predicates use nested arrays: `["bird", ["cat", "dog"]]`.
 
+The search builder exposes **views** and **viewtime**, each with a viewing-context multi-select: **media**, **preview**, and **Client API**. All three are selected by default, and at least one must remain selected. They emit `system:views in <contexts>` and `system:viewtime in <contexts>`. **All contexts** includes media, preview, and Client API activity, unlike Hydrus's legacy `system:all views` / `system:all viewtime`, which exclude Client API activity. Existing saved searches using separate media/preview/all fields are mapped to the corresponding contexts when edited or executed.
+
 Used by `searchFiles()`.
 
 ---

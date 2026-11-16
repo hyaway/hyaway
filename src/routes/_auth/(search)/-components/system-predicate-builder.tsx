@@ -90,6 +90,7 @@ import { TagAutocompleteInput } from "@/components/tag/tag-autocomplete-input";
 import { useRovingTagActionTriggers } from "@/components/tag/tag-list-focus";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
+import { normalizeSearchViewingStatsQuery } from "@/lib/search-rule-utils";
 import {
   useSearchDirty,
   useSearchQueriesActions,
@@ -314,7 +315,10 @@ export function SearchQueryBuilder({ onCommit }: SearchQueryBuilderProps) {
   const [pickedSection, setPickedSection] = useState<PickedSearchSection>(null);
   const theme = useActiveTheme();
 
-  const query = entry.staged.query;
+  const query = useMemo(
+    () => normalizeSearchViewingStatsQuery(entry.staged.query),
+    [entry.staged.query],
+  );
   const sort = entry.staged.sort;
   const fileServiceKey = entry.staged.fileServiceKey;
   const { ratingServices } = useRatingServices();

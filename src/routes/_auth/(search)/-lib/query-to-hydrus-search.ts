@@ -9,7 +9,10 @@ import {
 } from "./rating-predicate-utils";
 import type { RuleGroupType, RuleType } from "react-querybuilder";
 import type { HydrusTagSearch } from "@/integrations/hydrus-api/models";
-import { isIgnorableTagRuleValue } from "@/lib/search-rule-utils";
+import {
+  getSearchViewingStatsPrefix,
+  isIgnorableTagRuleValue,
+} from "@/lib/search-rule-utils";
 
 /** Names of fields that are pure has/does-not-have toggles (no value input ever). */
 export const HAS_ONLY_FIELDS = new Set([
@@ -52,6 +55,11 @@ function incompleteRuleToSearchTag(rule: RuleType): string {
     return `${getRatingSystemTag(field)} ${operator} ${EMPTY_VALUE_LABEL}`;
   }
 
+  const viewingStatsPrefix = getSearchViewingStatsPrefix(rule);
+  if (viewingStatsPrefix) {
+    return `${viewingStatsPrefix} ${operator} ${EMPTY_VALUE_LABEL}`;
+  }
+
   switch (field) {
     case "width":
       return `system:width ${operator} ${EMPTY_VALUE_LABEL}`;
@@ -91,18 +99,6 @@ function incompleteRuleToSearchTag(rule: RuleType): string {
       return `system:last viewed time ${operator} ${EMPTY_VALUE_LABEL}`;
     case "hash":
       return `system:hash ${operator} ${EMPTY_VALUE_LABEL}`;
-    case "media_views":
-      return `system:media views ${operator} ${EMPTY_VALUE_LABEL}`;
-    case "preview_views":
-      return `system:preview views ${operator} ${EMPTY_VALUE_LABEL}`;
-    case "all_views":
-      return `system:all views ${operator} ${EMPTY_VALUE_LABEL}`;
-    case "media_viewtime":
-      return `system:media viewtime ${operator} ${EMPTY_VALUE_LABEL}`;
-    case "preview_viewtime":
-      return `system:preview viewtime ${operator} ${EMPTY_VALUE_LABEL}`;
-    case "all_viewtime":
-      return `system:all viewtime ${operator} ${EMPTY_VALUE_LABEL}`;
     case "url_exact":
       return operator === "has"
         ? `system:has url ${EMPTY_VALUE_LABEL}`
@@ -203,6 +199,11 @@ export function ruleToSearchTag(
     return options.allowIncomplete ? incompleteRuleToSearchTag(rule) : null;
   }
 
+  const viewingStatsPrefix = getSearchViewingStatsPrefix(rule);
+  if (viewingStatsPrefix) {
+    return `${viewingStatsPrefix} ${operator} ${value}`;
+  }
+
   switch (field) {
     case "width":
       return `system:width ${operator} ${value}`;
@@ -242,18 +243,6 @@ export function ruleToSearchTag(
       return `system:last viewed time ${operator} ${value}`;
     case "hash":
       return `system:hash ${operator} ${value}`;
-    case "media_views":
-      return `system:media views ${operator} ${value}`;
-    case "preview_views":
-      return `system:preview views ${operator} ${value}`;
-    case "all_views":
-      return `system:all views ${operator} ${value}`;
-    case "media_viewtime":
-      return `system:media viewtime ${operator} ${value}`;
-    case "preview_viewtime":
-      return `system:preview viewtime ${operator} ${value}`;
-    case "all_viewtime":
-      return `system:all viewtime ${operator} ${value}`;
     case "url_exact":
       return operator === "has"
         ? `system:has url ${value}`

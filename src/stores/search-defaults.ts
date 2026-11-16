@@ -4,6 +4,7 @@
 import { generateID } from "@react-querybuilder/core";
 import { hashKey } from "@tanstack/react-query";
 import type { RuleGroupType, RuleType } from "react-querybuilder";
+import type { SearchViewingContext } from "@/lib/search-rule-utils";
 import { HydrusFileSortType } from "@/integrations/hydrus-api/models";
 
 // ---------------------------------------------------------------------------
@@ -144,16 +145,18 @@ type SearchComparisonRule = SearchRuleBase<
   | "framerate"
   | "num_urls"
   | "num_notes"
-  | "num_frames"
-  | "media_views"
-  | "preview_views"
-  | "all_views"
-  | "media_viewtime"
-  | "preview_viewtime"
-  | "all_viewtime",
+  | "num_frames",
   "=" | "≠" | ">" | ">=" | "<" | "<=" | "≈",
   number | string
 >;
+
+type SearchViewingStatsRule = SearchRuleBase<
+  "views" | "viewtime",
+  "=" | "≠" | ">" | ">=" | "<" | "<=" | "≈",
+  number | string
+> & {
+  viewingContexts?: Array<SearchViewingContext>;
+};
 
 type SearchExactComparisonRule = SearchRuleBase<
   "hash" | "file_service",
@@ -198,6 +201,7 @@ export type SearchRuleInput =
   | SearchTagRule
   | SearchPresenceRule
   | SearchComparisonRule
+  | SearchViewingStatsRule
   | SearchExactComparisonRule
   | SearchTimeRule
   | SearchLimitRule

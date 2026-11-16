@@ -46,6 +46,7 @@ import type {
   SystemFieldOptionGroup,
   SystemTagSuggestion,
 } from "../-lib/query-builder-fields";
+import type { SearchViewingContext } from "@/lib/search-rule-utils";
 import {
   isLikeRatingService,
   isNumericalRatingService,
@@ -78,6 +79,19 @@ import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { useActiveTheme } from "@/stores/theme-store";
 import { TagAutocompleteInput } from "@/components/tag/tag-autocomplete-input";
 import { useTagColor } from "@/integrations/hydrus-api/queries/options";
+import { getSearchViewingContexts } from "@/lib/search-rule-utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui-primitives/select";
+
+const VIEWING_CONTEXT_OPTIONS = [
+  { value: "media", label: "media viewer" },
+  { value: "preview", label: "preview" },
+  { value: "client api", label: "Client API" },
+] satisfies Array<{ value: SearchViewingContext; label: string }>;
 
 const QUERY_BUILDER_VALUE_WIDTH = cn("max-w-2xl min-w-40 flex-1 basis-40");
 const QUERY_BUILDER_LINE_WIDTH = cn("w-full max-w-5xl");
@@ -185,6 +199,66 @@ export function QBOperatorSelect(props: VersatileSelectorProps) {
           <IconPlusMinus className="size-5" />
         </Button>
       </div>
+    );
+  }
+
+  const rule = props.rule;
+  if (rule && (rule.field === "views" || rule.field === "viewtime")) {
+    const viewingContexts = getSearchViewingContexts(rule);
+    return (
+      <>
+        <div
+          className={cn("flex items-center gap-2", QUERY_BUILDER_VALUE_WIDTH)}
+        >
+          <span aria-hidden="true" className="text-muted-foreground text-sm">
+            in
+          </span>
+          <Select
+            multiple
+            disabled={props.disabled}
+            value={viewingContexts}
+            onValueChange={(nextContexts) => {
+              const query = props.schema.getQuery();
+              const updatedRule = {
+                ...rule,
+                viewingContexts: nextContexts,
+              };
+              const updated = updateRuleById(query, rule.id!, updatedRule);
+              props.schema.dispatchQuery(updated);
+            }}
+          >
+            <SelectTrigger
+              aria-label="Viewing contexts"
+              className="min-w-0 flex-1"
+            >
+              <span className="truncate">
+                {viewingContexts.length === VIEWING_CONTEXT_OPTIONS.length
+                  ? "all contexts"
+                  : VIEWING_CONTEXT_OPTIONS.filter((option) =>
+                      viewingContexts.includes(option.value),
+                    )
+                      .map((option) => option.label)
+                      .join(", ")}
+              </span>
+            </SelectTrigger>
+            <SelectContent align="start" alignItemWithTrigger={false}>
+              {VIEWING_CONTEXT_OPTIONS.map((option) => (
+                <SelectItem
+                  key={option.value}
+                  value={option.value}
+                  disabled={
+                    viewingContexts.length === 1 &&
+                    viewingContexts.includes(option.value)
+                  }
+                >
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <QBSelect {...props} />
+      </>
     );
   }
 

@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { queryToHydrusSearch, ruleToSearchTag } from "./query-to-hydrus-search";
 import {
   buildRatingFieldGroups,
@@ -135,21 +135,79 @@ describe("ruleToSearchTag", () => {
       "system:last viewed time > 1 day ago",
     ],
     ["hash", "=", "abc123", "system:hash = abc123"],
-    ["media_views", ">", 10, "system:media views > 10"],
-    ["preview_views", ">", 5, "system:preview views > 5"],
-    ["all_views", ">", 15, "system:all views > 15"],
-    ["media_viewtime", ">", "1 hour", "system:media viewtime > 1 hour"],
+    ["media_views", ">", 10, "system:views in media > 10"],
+    ["preview_views", ">", 5, "system:views in preview > 5"],
+    ["all_views", ">", 15, "system:views in media, preview, client api > 15"],
+    ["all_views", "=", 0, "system:views in media, preview, client api = 0"],
+    ["media_viewtime", ">", "1 hour", "system:viewtime in media > 1 hour"],
     [
       "preview_viewtime",
       ">",
       "10 minutes",
-      "system:preview viewtime > 10 minutes",
+      "system:viewtime in preview > 10 minutes",
     ],
-    ["all_viewtime", ">", "2 hours", "system:all viewtime > 2 hours"],
+    [
+      "all_viewtime",
+      ">",
+      "2 hours",
+      "system:viewtime in media, preview, client api > 2 hours",
+    ],
   ])(
     "converts comparison/value field %s",
     (field, operator, value, expected) => {
       expect(ruleToSearchTag(makeRule(field, operator, value))).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["views", "10"],
+    ["viewtime", "10 minutes"],
+  ])("converts %s with selected viewing contexts", (field, value) => {
+    for (const contexts of [
+      ["media", "preview", "client api"],
+      ["media"],
+      ["preview"],
+      ["client api"],
+      ["media", "client api"],
+    ]) {
+      const rule = {
+        ...makeRule(field, ">", value),
+        viewingContexts: contexts,
+      };
+      expect(ruleToSearchTag(rule)).toBe(
+        `system:${field} in ${contexts.join(", ")} > ${value}`,
+      );
+      expect(
+        ruleToSearchTag({ ...rule, value: "" }, { allowIncomplete: true }),
+      ).toBe(`system:${field} in ${contexts.join(", ")} > (empty)`);
+    }
+  });
+
+  it.each([
+    ["all_views", "system:views in media, preview, client api"],
+    ["all_viewtime", "system:viewtime in media, preview, client api"],
+  ])(
+    "includes all viewing contexts in incomplete %s previews",
+    (field, tag) => {
+      expect(
+        ruleToSearchTag(makeRule(field, ">", ""), { allowIncomplete: true }),
+      ).toBe(`${tag} > (empty)`);
+    },
+  );
+
+  it.each([
+    ["views", "system:views"],
+    ["viewtime", "system:viewtime"],
+  ])(
+    "resolves the %s suggestion with all contexts by default",
+    (field, tag) => {
+      expect(buildSystemTags()).toContain(tag);
+      const rule = systemTagToRule(tag);
+      assert(rule);
+      expect(rule).toMatchObject({ field });
+      expect(
+        ruleToSearchTag(makeRule(rule.field, rule.operator, rule.value)),
+      ).toBe(`${tag} in media, preview, client api > ${rule.value}`);
     },
   );
 
