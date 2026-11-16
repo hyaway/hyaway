@@ -146,6 +146,24 @@ Unknown tag maps remain unknown until fetched. Review owns advancement and histo
 Undo waits for outstanding file-tag requests and checks permission/services before
 popping history.
 
+## Thumbnail tag discovery
+
+`FileTagsSheet` reuses `TagsSidebar` for a single thumbnail's tags, including
+filtering, the shared file sort preference, keyboard navigation, and tag menus.
+It always shows all namespaces. The sheet is mounted only when requested,
+uses the single-file metadata cache, and provides loading,
+empty, error, and retry states.
+
+The shared thumbnail executor's namespace-search action selects current display
+tags from the all known tags service, excluding pending and storage-only tags.
+`createSearchFromTags` creates a deduplicated AND/OR group combined with the
+normal new-search defaults; the current query and file tag mappings are untouched.
+`createSearchFromTag` delegates to this same builder. AND predicates stay at the
+root, OR groups nest only one level, and `ensureSearchQueryIds` supplies the IDs
+required by the query builder.
+No matching tags means no new search. Discovery actions require search/fetch
+permission, not permission to edit file tags.
+
 ## Settings
 
 Tag sort mode is stored in `stores/tags-settings-store.ts`:

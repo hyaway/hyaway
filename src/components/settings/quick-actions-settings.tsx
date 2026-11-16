@@ -6,6 +6,7 @@ import { FileActionPicker } from "./file-action-picker";
 import {
   FileRatingActionEditor,
   FileTagActionEditor,
+  FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
 import { Button } from "@/components/ui-primitives/button";
 import { Label } from "@/components/ui-primitives/label";
@@ -59,7 +60,8 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
             </Button>
             {(button.action.type === "rating" ||
               button.action.type === "ratingMenu" ||
-              button.action.type === "tag") && (
+              button.action.type === "tag" ||
+              button.action.type === "tagSearch") && (
               <div className="col-start-1 min-w-0">
                 {button.action.type === "rating" ||
                 button.action.type === "ratingMenu" ? (
@@ -67,8 +69,13 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
                     action={button.action}
                     onChange={(action) => setButtonAction(button.id, action)}
                   />
-                ) : (
+                ) : button.action.type === "tag" ? (
                   <FileTagActionEditor
+                    action={button.action}
+                    onChange={(action) => setButtonAction(button.id, action)}
+                  />
+                ) : (
+                  <FileTagSearchActionEditor
                     action={button.action}
                     onChange={(action) => setButtonAction(button.id, action)}
                   />

@@ -8,6 +8,8 @@ import type {
   QuickRatingAction,
   QuickRatingMenuAction,
   QuickTagAction,
+  QuickTagSearchAction,
+  QuickTagsAction,
 } from "@/lib/quick-actions";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 
@@ -24,13 +26,17 @@ export type ThumbnailSimpleCommandType =
   | "hideFromView";
 export type ThumbnailUtilityCommandType = "clearViews" | "clearViewtime";
 export type ThumbnailCommandType =
-  ThumbnailSimpleCommandType | "rating" | "tag";
+  ThumbnailSimpleCommandType | "rating" | "tag" | "showTags" | "tagSearch";
 
 export type ThumbnailUnassignedAction = { type: "none" };
 export type ThumbnailPopupAction =
   { type: "contextMenu" } | { type: "quickActions" } | QuickRatingMenuAction;
 export type ThumbnailCommandAction =
-  { type: ThumbnailSimpleCommandType } | QuickRatingAction | QuickTagAction;
+  | { type: ThumbnailSimpleCommandType }
+  | QuickRatingAction
+  | QuickTagAction
+  | QuickTagsAction
+  | QuickTagSearchAction;
 
 export type ThumbnailAction =
   ThumbnailUnassignedAction | ThumbnailPopupAction | QuickAction;

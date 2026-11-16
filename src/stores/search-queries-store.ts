@@ -15,6 +15,7 @@ import {
   areSortConfigsEquivalent,
   createSearchRule,
   emptyStaged,
+  ensureSearchQueryIds,
   serializeSearchQueryForComparison,
 } from "@/stores/search-defaults";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
@@ -232,6 +233,10 @@ type SearchQueriesState = {
     ) => string;
     /** Create a new search from a tag string, commit it, and return its ID. */
     createSearchFromTag: (tag: string) => string;
+    createSearchFromTags: (
+      tags: Array<string>,
+      combinator: "and" | "or",
+    ) => string;
   };
 };
 
@@ -482,55 +487,58 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
           return targetKey;
         },
 
-        createSearchFromTag: (tag) => {
-          const displayName = nextUniqueName(tag);
-
+        createSearchFromTags: (tags, combinator) => {
+          const uniqueTags = [...new Set(tags.filter((tag) => tag.trim()))];
+          if (uniqueTags.length === 0)
+            throw new Error("At least one tag is required to create a search.");
           const base = getDefaultQuery();
-          const systemRule = systemTagToRule(tag);
-          const primaryRule = createSearchRule(
-            systemRule ?? {
-              field: "tag",
-              operator: "=",
-              value: tag,
-            },
-          );
-          // Keep default rules that don't exactly match the tag at root level
-          // (positive "tag" and negative "-tag" are treated as distinct values)
-          const filteredRules = base.query.rules.filter(
-            (r) =>
-              !("field" in r) ||
-              r.field !== primaryRule.field ||
-              r.value !== primaryRule.value,
-          );
-          const query: RuleGroupType = {
-            combinator: "and",
-            rules: [primaryRule, ...filteredRules],
-          };
-          const state = {
-            query,
-            sort: base.sort,
-            fileServiceKey: base.fileServiceKey ?? null,
-          };
-          const instantSearch = getSearchResultsInstantDefault();
-          const now = Date.now();
-
-          const { entries } = get();
-          const searchId = getAvailableGeneratedSearchKey(entries, displayName);
-          set({
-            entries: {
-              [searchId]: {
-                staged: state,
-                committed: instantSearch ? state : undefined,
-                createdAt: now,
-                modifiedAt: now,
-                displayName,
-                pinned: false,
+          const tagRules = uniqueTags.map((tag) =>
+            createSearchRule(
+              systemTagToRule(tag) ?? {
+                field: "tag",
+                operator: "=",
+                value: tag,
               },
-              ...entries,
+            ),
+          );
+          const defaultRules =
+            base.query.combinator === "and"
+              ? base.query.rules.filter(
+                  (rule) =>
+                    combinator !== "and" ||
+                    !("field" in rule) ||
+                    !tagRules.some(
+                      (primary) =>
+                        primary.field === rule.field &&
+                        primary.value === rule.value,
+                    ),
+                )
+              : base.query.rules.length > 0
+                ? [base.query]
+                : [];
+          return get().actions.createSearchEntry(
+            nextUniqueName(
+              uniqueTags.join(combinator === "or" ? " OR " : " AND "),
+            ),
+            {
+              ...base,
+              query: ensureSearchQueryIds({
+                combinator: "and",
+                rules: [
+                  ...(combinator === "and"
+                    ? tagRules
+                    : [{ combinator: "or", rules: tagRules }]),
+                  ...defaultRules,
+                ],
+              }),
+              fileServiceKey: base.fileServiceKey ?? null,
             },
-          });
-          return searchId;
+            { commit: getSearchResultsInstantDefault() },
+          );
         },
+
+        createSearchFromTag: (tag) =>
+          get().actions.createSearchFromTags([tag], "and"),
       },
     }),
     {

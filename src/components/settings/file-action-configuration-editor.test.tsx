@@ -14,12 +14,15 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   FileRatingActionEditor,
   FileTagActionEditor,
+  FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
 import type {
   QuickRatingAction,
   QuickRatingMenuAction,
   QuickTagAction,
+  QuickTagSearchAction,
 } from "@/lib/quick-actions";
+import type { GetClientOptionsResponse } from "@/integrations/hydrus-api/models";
 import type * as ServicesQueries from "@/integrations/hydrus-api/queries/services";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 
@@ -28,12 +31,47 @@ const mocks = vi.hoisted(() => ({
   readOnly: new Set<string>(),
   starLimit: 5,
   servicesAvailable: true,
+  namespaceError: false,
+  clientOptions: {
+    version: 85,
+    hydrus_version: 650,
+    old_options: {
+      namespace_colours: {
+        "": [0, 0, 0],
+        null: [0, 0, 0],
+        series: [0, 0, 0],
+        creator: [0, 0, 0],
+      },
+    },
+    options: {
+      default_namespace_sorts: [
+        {
+          sort_metatype: "namespaces",
+          namespaces: ["creator", "character"],
+          sort_order: 0,
+        },
+      ],
+    },
+  } satisfies GetClientOptionsResponse,
   tagDomains: [
     ["other", "Other tags"],
     ["tags", "My tags"],
   ] as Array<[string, string]>,
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/integrations/hydrus-api/queries/options", () => ({
+  useNamespaceColors: () => ({
+    creator: "rgb(100, 150, 200)",
+    null: "rgb(120, 130, 140)",
+  }),
+  useGetClientOptionsQuery: (
+    select: (response: GetClientOptionsResponse) => Array<string>,
+  ) => ({
+    data: mocks.namespaceError ? undefined : select(mocks.clientOptions),
+    isLoading: false,
+    isError: mocks.namespaceError,
+  }),
+}));
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({ isFetched: true, hasPermission: () => true }),
 }));
@@ -128,8 +166,18 @@ vi.mock("@/components/tag/tag-badge", () => ({
 }));
 
 beforeEach(() => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  HTMLElement.prototype.scrollIntoView = vi.fn();
   mocks.starLimit = 5;
   mocks.servicesAvailable = true;
+  mocks.namespaceError = false;
   mocks.tagDomains = [
     ["other", "Other tags"],
     ["tags", "My tags"],
@@ -140,6 +188,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 function RatingHarness({
@@ -171,6 +221,109 @@ function TagHarness({
 function saved() {
   return JSON.parse(screen.getByRole("status").textContent);
 }
+
+function SearchHarness() {
+  const [action, setAction] = useState<QuickTagSearchAction>({
+    type: "tagSearch",
+    namespace: "creator",
+    combinator: "or",
+  });
+  return (
+    <>
+      <FileTagSearchActionEditor action={action} onChange={setAction} />
+      <output>{JSON.stringify(action)}</output>
+    </>
+  );
+}
+
+test("chooses a namespace from colors and sort presets, excluding special color keys and duplicates", async () => {
+  render(<SearchHarness />);
+  fireEvent.click(screen.getByRole("button", { name: "Namespace" }));
+  expect(
+    (await screen.findAllByRole("option")).map((option) =>
+      option.textContent.trim(),
+    ),
+  ).toEqual(["character", "creator", "series"]);
+  expect(
+    screen.getByRole("option", { name: "creator" }).querySelector("span")?.style
+      .color,
+  ).toBe("rgb(100, 150, 200)");
+  expect(
+    screen
+      .getByRole("button", { name: "Namespace" })
+      .style.getPropertyValue("--badge-overlay"),
+  ).toBe("rgb(100, 150, 200)");
+  fireEvent.click(screen.getByRole("option", { name: "character" }));
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  expect(saved()).toEqual({
+    type: "tagSearch",
+    namespace: "character",
+    combinator: "or",
+  });
+  expect(
+    screen
+      .getByRole("button", { name: "Namespace" })
+      .style.getPropertyValue("--badge-overlay"),
+  ).toBe("rgb(120, 130, 140)");
+  fireEvent.click(screen.getByRole("button", { name: "All (AND)" }));
+  expect(saved().combinator).toBe("and");
+});
+
+test("filters namespaces and allows custom entry when client options are unavailable", async () => {
+  render(<SearchHarness />);
+  fireEvent.click(screen.getByRole("button", { name: "Namespace" }));
+  fireEvent.change(await screen.findByRole("combobox"), {
+    target: { value: "ser" },
+  });
+  expect(screen.queryByRole("option", { name: "creator" })).toBeNull();
+  fireEvent.click(screen.getByRole("option", { name: "series" }));
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  mocks.namespaceError = true;
+  fireEvent.click(screen.getByRole("button", { name: "Namespace" }));
+  expect(
+    screen.getByText(
+      "Could not load namespaces. You can still enter a custom namespace.",
+    ),
+  ).toBeTruthy();
+  fireEvent.change(await screen.findByRole("combobox"), {
+    target: { value: " Custom " },
+  });
+  fireEvent.click(screen.getByRole("option", { name: 'Use "custom"' }));
+  expect(saved()).toEqual({
+    type: "tagSearch",
+    namespace: "custom",
+    combinator: "or",
+  });
+});
+
+test("explains incomplete or invalid namespace search configuration", () => {
+  const onChange = vi.fn();
+  const view = render(
+    <FileTagSearchActionEditor
+      action={{ type: "tagSearch" }}
+      onChange={onChange}
+    />,
+  );
+  expect(screen.getByText("Choose a namespace.")).toBeTruthy();
+  view.rerender(
+    <FileTagSearchActionEditor
+      action={{ type: "tagSearch", namespace: "creator:" }}
+      onChange={onChange}
+    />,
+  );
+  expect(screen.getByText("Enter the namespace without a colon.")).toBeTruthy();
+});
+
+test("does not offer invalid custom namespaces containing a colon", async () => {
+  render(<SearchHarness />);
+  fireEvent.click(screen.getByRole("button", { name: "Namespace" }));
+  fireEvent.change(await screen.findByRole("combobox"), {
+    target: { value: "creator:" },
+  });
+  expect(screen.queryByRole("option")).toBeNull();
+  expect(screen.getByText("Enter the namespace without a colon.")).toBeTruthy();
+  expect(saved().namespace).toBe("creator");
+});
 
 test("defaults to Like and closes the service menu on selection and reselection without an empty choice", async () => {
   render(<RatingHarness />);

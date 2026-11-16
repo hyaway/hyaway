@@ -22,7 +22,14 @@ import { ThumbnailGalleryItemContextRoot } from "./thumbnail-gallery-context";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 import type * as Router from "@tanstack/react-router";
 import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
-import { ServiceType } from "@/integrations/hydrus-api/models";
+import type { ThumbnailCommandAction } from "@/stores/thumbnail-interaction-settings-store";
+import {
+  Permission,
+  ServiceType,
+  TagStatus,
+} from "@/integrations/hydrus-api/models";
+import { useSearchQueryEntry } from "@/stores/search-queries-store";
+import { queryToHydrusSearch } from "@/routes/_auth/(search)/-lib/query-to-hydrus-search";
 import {
   getCachedInfiniteFileMetadata,
   getInfiniteFileMetadataQueryKey,
@@ -42,6 +49,9 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   updateFileTags: vi.fn(),
   setRating: vi.fn(),
+  getMetadata: vi.fn(),
+  warning: vi.fn(),
+  canSearch: true,
 }));
 
 vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
@@ -50,13 +60,14 @@ vi.mock("@tanstack/react-router", async (original) => ({
   useNavigate: () => mocks.navigate,
 }));
 vi.mock("sonner", () => ({
-  toast: { error: mocks.error, warning: vi.fn(), success: vi.fn() },
+  toast: { error: mocks.error, warning: mocks.warning, success: vi.fn() },
 }));
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
   archiveFiles: mocks.archive,
   getServices: mocks.services,
   updateFileTags: mocks.updateFileTags,
   setRating: mocks.setRating,
+  getFileMetadata: mocks.getMetadata,
 }));
 vi.mock("@/integrations/hydrus-api/hydrus-config-store", () => ({
   useIsApiConfigured: () => true,
@@ -65,7 +76,8 @@ vi.mock("@/integrations/hydrus-api/queries/options", () => ({
   useHydrusHideFromViewOptions: () => ({ hideTrashedFiles: false }),
 }));
 
-const hasPermission = () => true;
+const hasPermission = (permission: Permission) =>
+  permission !== Permission.SEARCH_FOR_AND_FETCH_FILES || mocks.canSearch;
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({ hasPermission, isFetched: true }),
 }));
@@ -111,6 +123,20 @@ const reviewNavigation = { startReview: vi.fn(), addToReview: vi.fn() };
 vi.mock("@/stores/review-queue-store", () => ({
   useReviewQueueRemaining: () => 0,
 }));
+vi.mock("@/components/tag/file-tags-sheet", () => ({
+  FileTagsSheet: ({
+    fileId,
+    onClose,
+  }: {
+    fileId: number;
+    onClose: () => void;
+  }) => (
+    <div role="dialog" aria-label="File tags">
+      File {fileId}
+      <button onClick={onClose}>Close tags</button>
+    </div>
+  ),
+}));
 
 const items: Array<ThumbnailItemActionData> = Array.from(
   { length: 25 },
@@ -137,6 +163,7 @@ beforeEach(() => {
   mocks.archive.mockResolvedValue(undefined);
   mocks.services.mockResolvedValue({ services: {} });
   mocks.setRating.mockResolvedValue(undefined);
+  mocks.canSearch = true;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(metadataKey, {
     pages: [{ metadata: items }],
@@ -157,6 +184,159 @@ afterEach(() => {
   client.clear();
   vi.restoreAllMocks();
 });
+
+const discoveryTags = {
+  all: {
+    display_tags: {
+      [TagStatus.CURRENT]: [
+        "creator:alice",
+        "series:example",
+        "creator:bob",
+        "creator:alice",
+      ],
+      [TagStatus.PENDING]: ["creator:pending"],
+    },
+    storage_tags: { [TagStatus.CURRENT]: ["creator:storage-only"] },
+  },
+};
+
+function TagCommand({
+  action,
+  item,
+}: {
+  action: ThumbnailCommandAction;
+  item: ThumbnailItemActionData;
+}) {
+  const command = useThumbnailItemActions(item).getCommand(action);
+  return (
+    <button disabled={command.disabled} onClick={command.onClick}>
+      {command.label}
+    </button>
+  );
+}
+
+function renderTagCommand(action: ThumbnailCommandAction, tags = true) {
+  return render(
+    <QueryClientProvider client={client}>
+      <ThumbnailGalleryItemContextRoot readMetadata={readMetadata}>
+        <ThumbnailActionsProvider surface="gallery">
+          <TagCommand
+            action={action}
+            item={{ ...items[0], ...(tags ? { tags: discoveryTags } : {}) }}
+          />
+        </ThumbnailActionsProvider>
+      </ThumbnailGalleryItemContextRoot>
+    </QueryClientProvider>,
+  );
+}
+
+test.each(["and", "or"] as const)(
+  "searches the clicked file's current displayed namespace tags with %s",
+  async (combinator) => {
+    mocks.services.mockResolvedValue({
+      services: {
+        all: { name: "All known tags", type: ServiceType.ALL_KNOWN_TAGS },
+      },
+    });
+    renderTagCommand({ type: "tagSearch", namespace: " Creator ", combinator });
+    expect(mocks.services).not.toHaveBeenCalled();
+    expect(mocks.getMetadata).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button"));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledOnce());
+    const [
+      {
+        params: { searchId },
+      },
+    ] = mocks.navigate.mock.calls[0];
+    const entry = renderHook(() => useSearchQueryEntry(searchId)).result
+      .current;
+    expect(queryToHydrusSearch(entry.staged.query)).toEqual([
+      ...(combinator === "or"
+        ? [["creator:alice", "creator:bob"]]
+        : ["creator:alice", "creator:bob"]),
+      "system:limit = 256",
+    ]);
+    expect(mocks.getMetadata).not.toHaveBeenCalled();
+    expect(mocks.updateFileTags).not.toHaveBeenCalled();
+  },
+);
+
+test("loads missing metadata on demand and deduplicates repeated clicks", async () => {
+  mocks.services.mockResolvedValue({
+    services: { all: { type: ServiceType.ALL_KNOWN_TAGS } },
+  });
+  let release: (() => void) | undefined;
+  mocks.getMetadata.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        release = () =>
+          resolve({ metadata: [{ ...items[0], tags: discoveryTags }] });
+      }),
+  );
+  renderTagCommand({ type: "tagSearch", namespace: "creator" }, false);
+  expect(mocks.getMetadata).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button"));
+  fireEvent.click(screen.getByRole("button"));
+  expect(mocks.warning).toHaveBeenCalledWith(
+    "A tag search is already being prepared for this file.",
+  );
+  await waitFor(() => expect(release).toBeDefined());
+  act(() => {
+    release?.();
+  });
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledOnce());
+  expect(mocks.getMetadata).toHaveBeenCalledExactlyOnceWith([1]);
+});
+
+test("does not create an unrestricted search when no tags match", async () => {
+  mocks.services.mockResolvedValue({
+    services: { all: { type: ServiceType.ALL_KNOWN_TAGS } },
+  });
+  renderTagCommand({ type: "tagSearch", namespace: "character" });
+  fireEvent.click(screen.getByRole("button"));
+  await waitFor(() =>
+    expect(mocks.warning).toHaveBeenCalledWith(
+      "No character tags for this file.",
+    ),
+  );
+  expect(mocks.navigate).not.toHaveBeenCalled();
+});
+
+test("reports metadata failures without opening a search page", async () => {
+  mocks.services.mockResolvedValue({ services: {} });
+  mocks.getMetadata.mockRejectedValue(new Error("Metadata unavailable"));
+  renderTagCommand({ type: "tagSearch", namespace: "creator" }, false);
+  fireEvent.click(screen.getByRole("button"));
+  await waitFor(() =>
+    expect(mocks.error).toHaveBeenCalledWith("Could not open a tag search.", {
+      description: "Metadata unavailable",
+    }),
+  );
+  expect(mocks.navigate).not.toHaveBeenCalled();
+});
+
+test("opens one full tag panel and closes it without changing tags", () => {
+  renderTagCommand({ type: "showTags" });
+  fireEvent.click(screen.getByRole("button"));
+  expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  expect(screen.getByText("File 1")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Close tags" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(mocks.updateFileTags).not.toHaveBeenCalled();
+  expect(mocks.getMetadata).not.toHaveBeenCalled();
+});
+
+test.each(["showTags", "tagSearch"] as const)(
+  "disables %s without permission to fetch files",
+  (type) => {
+    mocks.canSearch = false;
+    renderTagCommand(
+      type === "tagSearch" ? { type, namespace: "creator" } : { type },
+    );
+    expect(screen.getByRole("button")).toHaveProperty("disabled", true);
+    expect(mocks.services).not.toHaveBeenCalled();
+  },
+);
 
 const Tile = memo(function ExecutorTestTile({
   item,

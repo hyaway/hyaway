@@ -273,8 +273,31 @@ Rating commands reuse `useFileRatingActions`; tag commands use
 `useFileTagActions` with the owning-gallery reader and existing tag mutation.
 Known unchanged tags do not dispatch; unknown storage state is not fabricated
 as empty. Tag caches update only after success, and mutation error feedback
-survives menu/runtime closure. Gallery actions never fetch individual detail
-metadata.
+survives menu/runtime closure. Rating and tag-editing commands never fetch
+individual detail metadata.
+
+**Show file tags** opens one scrollable file-tag sheet per gallery or filmstrip,
+without opening the file. It reuses the tag sidebar's filtering, sorting,
+keyboard navigation, and full tag actions. It always shows all namespaces and
+needs no configuration.
+
+**Search by namespace** configures a namespace (initially `creator`) and
+Any (OR, default) or All (AND). The searchable namespace picker uses Hydrus
+namespace colors and sort presets, with custom entry for unlisted namespaces
+or when client options are unavailable. It creates a new app search from the clicked
+file's current displayed tags in that namespace, using the all known tags
+service. Other namespaces, pending tags, and raw storage-only tags are excluded.
+The namespace group is ANDed with normal new-search defaults, preserving default
+groups, file domain, sort, and instant/manual search behavior. It never modifies
+the current search. A namespace with no matching tags reports that fact instead
+of creating an unrestricted search.
+
+Both discovery actions require permission to search for and fetch files and are
+available as quick actions and primary/secondary click bindings. Tags are loaded
+only when invoked, reusing cached metadata where available; namespace searches
+fetch individual metadata only when tags are missing. Repeated clicks while a
+file's search is being prepared cannot create duplicate pages. Fetch failures
+produce explicit feedback; the tag sheet offers Retry.
 
 **Pick rating** configures one rating service without a preset
 value. Thumbnail buttons and primary/secondary click bindings open that service's

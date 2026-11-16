@@ -53,7 +53,7 @@ const GROUPS = [
   {
     label: "Ratings & tags",
     icon: IconTag,
-    actions: ["rating", "ratingMenu", "tag"],
+    actions: ["rating", "ratingMenu", "tag", "showTags", "tagSearch"],
   },
   {
     label: "File management",
@@ -113,13 +113,17 @@ export function FileActionPicker({
       value === "quickActions" ||
       isQuickActionType(value)
     ) {
-      onChange({ type: value });
+      onChange(
+        value === "tagSearch"
+          ? { type: value, namespace: "creator", combinator: "or" }
+          : { type: value },
+      );
     }
   };
 
   const topLevelActions: ReadonlyArray<FileActionChoice["type"]> =
     mode === "quick"
-      ? ["rating", "ratingMenu", "tag"]
+      ? []
       : mode === "primary"
         ? ["open", "none"]
         : ["contextMenu", "quickActions", "none"];
@@ -165,8 +169,12 @@ export function FileActionPicker({
         <IconSelector className="text-muted-foreground size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        {renderChoices(topLevelActions)}
-        <DropdownMenuSeparator />
+        {topLevelActions.length > 0 && (
+          <>
+            {renderChoices(topLevelActions)}
+            <DropdownMenuSeparator />
+          </>
+        )}
         {GROUPS.map(({ label: groupLabel, icon: GroupIcon, actions }) => {
           const options = actions.filter(
             (type) =>

@@ -36,6 +36,7 @@ vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/components/settings/file-action-configuration-editor", () => ({
   FileRatingActionEditor: () => <div>Rating configuration</div>,
   FileTagActionEditor: () => <div>Tag configuration</div>,
+  FileTagSearchActionEditor: () => <div>Tag search configuration</div>,
 }));
 
 beforeEach(() => {
@@ -82,6 +83,22 @@ async function addQuickAction(name: string, group?: string) {
   fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
   await selectQuickAction(name, group);
 }
+
+test("shows configuration only for namespace searches, not tag browsing", async () => {
+  render(<QuickActionsSettings />);
+  await addQuickAction("Show file tags", "Ratings & tags");
+  expect(screen.queryByText("Tag search configuration")).toBeNull();
+  await addQuickAction("Search by namespace", "Ratings & tags");
+  expect(
+    renderHook(useQuickActionButtons).result.current.map(
+      ({ action }) => action,
+    ),
+  ).toEqual([
+    { type: "showTags" },
+    { type: "tagSearch", namespace: "creator", combinator: "or" },
+  ]);
+  expect(screen.getAllByText("Tag search configuration")).toHaveLength(1);
+});
 
 test("adds only the chosen action and resets the add picker for repeated selections", async () => {
   render(<QuickActionsSettings />);
@@ -474,14 +491,14 @@ test("keeps binding defaults at the top and nests the remaining actions", async 
   const menu = await screen.findByRole("menu");
   expect(
     within(menu)
-      .getAllByRole("menuitemradio")
+      .queryAllByRole("menuitemradio")
       .map((item) => item.textContent),
-  ).toEqual(["Quick rate", "Pick rating", "Quick tag"]);
+  ).toEqual([]);
   expect(
     within(menu)
       .getAllByRole("menuitem")
       .map((item) => item.textContent),
-  ).toEqual(["File management", "Open & download"]);
+  ).toEqual(["Ratings & tags", "File management", "Open & download"]);
   expect(screen.queryByRole("menuitemradio", { name: "Download" })).toBeNull();
   expect(renderHook(useQuickActionButtons).result.current).toEqual([]);
   await selectQuickAction("Download", "Open & download");
@@ -494,17 +511,38 @@ test.each([
   ["Quick rate", "rating", "Rating configuration"],
   ["Pick rating", "ratingMenu", "Rating configuration"],
   ["Quick tag", "tag", "Tag configuration"],
-])(
-  "adds %s directly from the top-level quick-action menu",
-  async (name, type, editor) => {
-    render(<QuickActionsSettings />);
-    await addQuickAction(name);
-    expect(screen.getByText(editor)).toBeTruthy();
-    expect(renderHook(useQuickActionButtons).result.current[0].action).toEqual({
-      type,
-    });
-  },
-);
+])("adds %s from Ratings & tags", async (name, type, editor) => {
+  render(<QuickActionsSettings />);
+  await addQuickAction(name, "Ratings & tags");
+  expect(screen.getByText(editor)).toBeTruthy();
+  expect(renderHook(useQuickActionButtons).result.current[0].action).toEqual({
+    type,
+  });
+});
+
+test("groups all rating and tag quick actions inside Ratings & tags", async () => {
+  render(<QuickActionsSettings />);
+  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Ratings & tags" }),
+  );
+  const menus = await screen.findAllByRole("menu");
+  const submenu = within(menus[menus.length - 1]);
+  expect(
+    submenu.getAllByRole("menuitemradio").map((item) => item.textContent),
+  ).toEqual([
+    "Quick rate",
+    "Pick rating",
+    "Quick tag",
+    "Show file tags",
+    "Search by namespace",
+  ]);
+  fireEvent.click(submenu.getByRole("menuitemradio", { name: "Quick rate" }));
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  expect(renderHook(useQuickActionButtons).result.current[0].action).toEqual({
+    type: "rating",
+  });
+});
 
 test.each([
   ["Quick rate", "rating"],

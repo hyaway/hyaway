@@ -1,0 +1,105 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { TagsSidebar } from "./tags-sidebar";
+import { FileTagsSidebarSortControls } from "./file-tags-sidebar-sort-controls";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui-primitives/sheet";
+import { Button } from "@/components/ui-primitives/button";
+import { useFileTagsDisplaySortMode } from "@/components/settings/file-tags-settings";
+import { useAllKnownTagsServiceQuery } from "@/integrations/hydrus-api/queries/services";
+import { singleFileMetadataOptions } from "@/integrations/hydrus-api/queries/file-metadata-query-options";
+import { useIsApiConfigured } from "@/integrations/hydrus-api/hydrus-config-store";
+import { createTagItems } from "@/lib/tag-sidebar-items";
+import { sortTagItems } from "@/lib/tag-sidebar-sort";
+
+export function FileTagsSheet({
+  fileId,
+  initialMetadata,
+  onClose,
+}: {
+  fileId: number;
+  initialMetadata?: FileMetadata;
+  onClose: () => void;
+}) {
+  const isConfigured = useIsApiConfigured();
+  const metadata = useQuery({
+    ...singleFileMetadataOptions(fileId),
+    initialData: initialMetadata,
+    enabled: isConfigured,
+  });
+  const services = useAllKnownTagsServiceQuery();
+  const sortMode = useFileTagsDisplaySortMode();
+  const tags = useMemo(
+    () =>
+      sortTagItems(
+        createTagItems(metadata.data ? [metadata.data] : [], services.data),
+        sortMode,
+      ),
+    [metadata.data, services.data, sortMode],
+  );
+  const loading =
+    metadata.isPending ||
+    (metadata.isFetching && metadata.data?.tags === undefined) ||
+    services.isPending;
+  const error = metadata.isError
+    ? "Could not load this file's tags."
+    : services.isError
+      ? "Could not load tag services."
+      : !loading && !services.data
+        ? "The all known tags service is unavailable."
+        : !loading && metadata.data.tags === undefined
+          ? "Tag metadata is unavailable for this file."
+          : undefined;
+  return (
+    <Sheet
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <SheetContent className="bg-sidebar text-sidebar-foreground w-full gap-0 p-0 sm:max-w-md md:pl-1">
+        <SheetTitle className="sr-only">File tags</SheetTitle>
+        <SheetDescription className="text-muted-foreground px-2 pt-6 pr-12 text-xs">
+          File {fileId}
+        </SheetDescription>
+        {loading ? (
+          <p role="status" className="text-muted-foreground p-2">
+            Loading tags...
+          </p>
+        ) : error ? (
+          <div className="flex flex-col items-start gap-3 p-2">
+            <p role="alert">{error}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void metadata.refetch();
+                void services.refetch();
+              }}
+            >
+              Try again
+            </Button>
+          </div>
+        ) : tags.length === 0 ? (
+          <p className="text-muted-foreground p-2">No tags for this file.</p>
+        ) : (
+          <TagsSidebar
+            tags={tags}
+            itemsCount={1}
+            title="File tags"
+            showIndex={false}
+            headerControls={<FileTagsSidebarSortControls />}
+          />
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

@@ -7,7 +7,7 @@ import { TagStatus } from "@/integrations/hydrus-api/models";
 import { parseTag } from "@/lib/tag-utils";
 
 export function createTagItems(
-  items: ReadonlyArray<FileMetadata>,
+  items: ReadonlyArray<Pick<FileMetadata, "tags">>,
   allTagsServiceId: string | undefined,
 ): Array<TagItem> {
   if (!allTagsServiceId || items.length === 0) return [];

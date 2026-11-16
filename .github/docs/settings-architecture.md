@@ -105,11 +105,26 @@ the current rating. **Quick rate** instead toggles its configured preset.
 Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason.
 
+**Show file tags** needs no configuration and displays all tags.
+**Search by namespace** uses `FileTagSearchActionEditor` for quick actions and
+click bindings. It defaults to `creator` and Any (OR), with All (AND) also
+available. Its searchable namespace picker combines Hydrus namespace colors
+and default namespace sort presets, excluding special color keys. Custom entry
+remains available for unlisted namespaces or without client-options permission.
+Option labels and the selected field use theme-adjusted namespace colors,
+matching regular search controls.
+These browse displayed tags and create searches, not
+tag mappings, so they require fetch/search permission rather than tag-editing
+permission. Namespace drafts with colons are invalid; namespace searches also
+require a nonempty value.
+
 The quick-action list is unlimited. Its "Add quick action" picker appends the
 chosen action directly, then resets for another selection; opening or dismissing
 the picker does not create an action.
-Quick-action pickers keep Quick rate, Pick rating, and Quick tag at the top
-level, with one submenu level for File management and Open & download.
+Quick-action pickers group Quick rate, Pick rating, Quick tag, and the discovery
+actions under Ratings & tags, without root-level action shortcuts.
+There is one submenu level for Ratings & tags,
+File management, and Open & download.
 Submenus support click/tap and keyboard navigation. Click-binding pickers put
 all categories in submenus. Primary offers Open file and No action at the top
 (with Open file also under Open & download); secondary keeps Open context menu, Open quick actions, and

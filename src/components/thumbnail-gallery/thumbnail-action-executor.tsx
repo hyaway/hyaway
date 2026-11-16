@@ -6,9 +6,12 @@ import {
   use,
   useCallback,
   useMemo,
+  useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { IconTagMinus, IconTagPlus } from "@tabler/icons-react";
 import { toast } from "sonner";
 import {
@@ -35,6 +38,7 @@ import type {
 import {
   CanvasType,
   Permission,
+  ServiceType,
   isNumericalRatingService,
 } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
@@ -58,6 +62,12 @@ import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useReviewQueueRemaining } from "@/stores/review-queue-store";
 import { useThumbnailActionBindings } from "@/stores/thumbnail-interaction-settings-store";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { useSearchQueriesActions } from "@/stores/search-queries-store";
+import { getServices } from "@/integrations/hydrus-api/api-client";
+import { singleFileMetadataOptions } from "@/integrations/hydrus-api/queries/file-metadata-query-options";
+import { createTagItems } from "@/lib/tag-sidebar-items";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
+import { FileTagsSheet } from "@/components/tag/file-tags-sheet";
 
 export type ThumbnailItemActionData = Pick<
   FileMetadata,
@@ -198,8 +208,19 @@ function isClearingStatistics(client: QueryClient, fileId: number) {
   );
 }
 
-function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
+type TagPanel = {
+  fileId: number;
+  metadata?: FileMetadata;
+};
+
+function useThumbnailActionExecutor(
+  surface: "gallery" | "filmstrip",
+  showTags: (panel: TagPanel) => void,
+) {
   const client = useQueryClient();
+  const navigate = useNavigate();
+  const { createSearchFromTags } = useSearchQueriesActions();
+  const tagSearchPending = useRef(new Set<number>());
   const { readMetadata, infoMode, reviewSource, reviewFileIds } =
     useThumbnailGalleryItemContext();
   const bindings = useThumbnailActionBindings();
@@ -260,6 +281,92 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
         command(action.type, () => {}, reason);
 
       switch (action.type) {
+        case "showTags":
+        case "tagSearch": {
+          const namespace =
+            action.type === "tagSearch"
+              ? (action.namespace?.trim().toLowerCase() ?? "")
+              : "";
+          const reason =
+            !isFetched || !hasPermission(Permission.SEARCH_FOR_AND_FETCH_FILES)
+              ? "No permission to search for and fetch files."
+              : namespace.includes(":")
+                ? "Enter the namespace without a colon."
+                : action.type === "tagSearch" && !namespace
+                  ? "Choose a namespace."
+                  : undefined;
+          if (action.type === "showTags")
+            return command(
+              action.type,
+              () =>
+                showTags({
+                  fileId,
+                  metadata: readMetadata(client, fileId),
+                }),
+              reason,
+              "Show file tags",
+            );
+          const search = async () => {
+            if (tagSearchPending.current.has(fileId)) {
+              toast.warning(
+                "A tag search is already being prepared for this file.",
+              );
+              return;
+            }
+            tagSearchPending.current.add(fileId);
+            try {
+              const cached = readMetadata(client, fileId);
+              const known =
+                cached?.tags !== undefined
+                  ? cached
+                  : item.tags !== undefined
+                    ? item
+                    : undefined;
+              const [metadata, services] = await Promise.all([
+                known ??
+                  client.fetchQuery({
+                    ...singleFileMetadataOptions(fileId),
+                    staleTime: 0,
+                  }),
+                client.ensureQueryData({
+                  queryKey: ["getServices"],
+                  queryFn: getServices,
+                }),
+              ]);
+              const serviceKey = Object.entries(services.services).find(
+                ([, service]) => service.type === ServiceType.ALL_KNOWN_TAGS,
+              )?.[0];
+              if (!serviceKey)
+                throw new Error("The all known tags service is unavailable.");
+              if (metadata.tags === undefined)
+                throw new Error("Tag metadata is unavailable for this file.");
+              const tags = createTagItems([metadata], serviceKey)
+                .filter((tag) => tag.namespace === namespace)
+                .map((tag) => `${tag.namespace}:${tag.tag}`);
+              if (tags.length === 0) {
+                toast.warning(`No ${namespace} tags for this file.`);
+                return;
+              }
+              const searchId = createSearchFromTags(
+                tags,
+                action.combinator ?? "or",
+              );
+              await navigate({ to: "/search/$searchId", params: { searchId } });
+            } catch (error) {
+              notifyFileOperationFailure("Could not open a tag search.", error);
+            } finally {
+              tagSearchPending.current.delete(fileId);
+            }
+          };
+          return command(
+            action.type,
+            () => {
+              void search();
+            },
+            reason,
+            `Search ${namespace || "namespace"} tags (${action.combinator === "and" ? "all" : "any"})`,
+          );
+        }
         case "archive":
         case "trash":
           return withAvailability(
@@ -438,6 +545,10 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
       getRatingServiceName,
       getTagError,
       getTagServiceName,
+      hasPermission,
+      isFetched,
+      navigate,
+      createSearchFromTags,
       management,
       opening,
       queueRemaining,
@@ -447,6 +558,7 @@ function useThumbnailActionExecutor(surface: "gallery" | "filmstrip") {
       scratchpad,
       toggleRating,
       startReview,
+      showTags,
       updateTag,
     ],
   );
@@ -485,10 +597,19 @@ export function ThumbnailActionsProvider({
   children: ReactNode;
   surface: "gallery" | "filmstrip";
 }) {
-  const executor = useThumbnailActionExecutor(surface);
+  const [tagPanel, setTagPanel] = useState<TagPanel | null>(null);
+  const executor = useThumbnailActionExecutor(surface, setTagPanel);
   return (
     <ThumbnailActionExecutorContext value={executor}>
       {children}
+      {tagPanel && (
+        <FileTagsSheet
+          key={tagPanel.fileId}
+          fileId={tagPanel.fileId}
+          initialMetadata={tagPanel.metadata}
+          onClose={() => setTagPanel(null)}
+        />
+      )}
     </ThumbnailActionExecutorContext>
   );
 }
