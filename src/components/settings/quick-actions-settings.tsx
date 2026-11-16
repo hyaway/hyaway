@@ -13,6 +13,7 @@ import {
   useQuickActionButtons,
   useQuickActions,
 } from "@/stores/quick-actions-store";
+import { cn } from "@/lib/utils";
 
 export const QUICK_ACTIONS_SETTINGS_TITLE = "Quick actions";
 
@@ -77,7 +78,7 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
           </div>
         );
       })}
-      <div className="pr-11">
+      <div className={cn("pr-11", buttons.length > 0 && "mt-4")}>
         <FileActionPicker
           id={`${idPrefix}quick-action-add`}
           label="Add quick action"
