@@ -25,9 +25,14 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
       {buttons.map((button, index) => {
         const id = `${idPrefix}quick-action-${button.id}`;
         return (
-          <div key={button.id} className="flex items-end gap-2">
-            <div className="flex min-w-0 flex-1 flex-col gap-3">
-              <Label htmlFor={id}>Quick action {index + 1}</Label>
+          <div
+            key={button.id}
+            className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3"
+          >
+            <Label htmlFor={id} className="col-span-2">
+              Quick action {index + 1}
+            </Label>
+            <div className="min-w-0">
               <FileActionPicker
                 id={id}
                 label={`Quick action ${index + 1}`}
@@ -42,17 +47,6 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
                     setButtonAction(button.id, action);
                 }}
               />
-              {button.action.type === "rating" ? (
-                <FileRatingActionEditor
-                  action={button.action}
-                  onChange={(action) => setButtonAction(button.id, action)}
-                />
-              ) : button.action.type === "tag" ? (
-                <FileTagActionEditor
-                  action={button.action}
-                  onChange={(action) => setButtonAction(button.id, action)}
-                />
-              ) : null}
             </div>
             <Button
               variant="ghost"
@@ -62,6 +56,22 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
             >
               <IconX />
             </Button>
+            {(button.action.type === "rating" ||
+              button.action.type === "tag") && (
+              <div className="col-start-1 min-w-0">
+                {button.action.type === "rating" ? (
+                  <FileRatingActionEditor
+                    action={button.action}
+                    onChange={(action) => setButtonAction(button.id, action)}
+                  />
+                ) : (
+                  <FileTagActionEditor
+                    action={button.action}
+                    onChange={(action) => setButtonAction(button.id, action)}
+                  />
+                )}
+              </div>
+            )}
           </div>
         );
       })}

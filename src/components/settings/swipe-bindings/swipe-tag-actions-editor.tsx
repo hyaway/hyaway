@@ -155,7 +155,7 @@ export function TagActionEditor({
   };
 
   return (
-    <div className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2">
+    <div className="bg-muted/20 @container/tag-action flex min-w-0 flex-col gap-2 rounded-md border p-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <ToggleGroup
           value={draft.type ? [draft.type] : []}
@@ -180,7 +180,7 @@ export function TagActionEditor({
           </ToggleGroupItem>
         </ToggleGroup>
 
-        <div className="min-w-0 flex-1">
+        <div className="order-last min-w-0 basis-full @sm/tag-action:order-0 @sm/tag-action:flex-1 @sm/tag-action:basis-auto">
           <DropdownMenu>
             <DropdownMenuTrigger
               render={(props) => (
