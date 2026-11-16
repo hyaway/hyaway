@@ -480,6 +480,8 @@ function ThumbnailActionButton({
         "aria-description": command.disabledReason,
         title: command.disabledReason ?? command.label,
         disabled: command.disabled,
+        focusableWhenDisabled: command.isPending,
+        "aria-busy": command.isPending || undefined,
         onClick: command.onClick,
       };
       if (command.rating) {

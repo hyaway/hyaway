@@ -132,6 +132,7 @@ vi.mock("@/hooks/use-file-tag-actions", () => ({
     updateTag: vi.fn(),
     getError: () => undefined,
     getServiceName: () => undefined,
+    isPendingNow: () => false,
   }),
 }));
 vi.mock(

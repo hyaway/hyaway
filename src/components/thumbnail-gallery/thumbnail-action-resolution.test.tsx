@@ -113,6 +113,7 @@ vi.mock("@/hooks/use-file-tag-actions", () => ({
     updateTag: mocks.updateTag,
     getError: () => mocks.presetError,
     isPending: () => false,
+    isPendingNow: () => false,
     getServiceName: () => "My tags",
   }),
 }));

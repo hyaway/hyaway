@@ -80,6 +80,7 @@ vi.mock("@/hooks/use-file-tag-actions", () => ({
     updateTag: vi.fn(),
     getError: vi.fn(),
     getServiceName: vi.fn(),
+    isPendingNow: () => false,
   }),
 }));
 vi.mock("@/hooks/use-review-queue-navigation", () => ({

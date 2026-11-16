@@ -20,10 +20,12 @@ import {
 } from "./thumbnail-action-executor";
 import { ThumbnailGalleryItemContextRoot } from "./thumbnail-gallery-context";
 import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
+import { ThumbnailGalleryItemPrimaryAction } from "./thumbnail-gallery-item-frame";
 import type * as Router from "@tanstack/react-router";
 import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
 import type { ThumbnailCommandAction } from "@/stores/thumbnail-interaction-settings-store";
 import {
+  CanvasType,
   Permission,
   ServiceType,
   TagStatus,
@@ -49,6 +51,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   updateFileTags: vi.fn(),
   setRating: vi.fn(),
+  setFileViewtime: vi.fn(),
   getMetadata: vi.fn(),
   warning: vi.fn(),
   canSearch: true,
@@ -67,6 +70,7 @@ vi.mock("@/integrations/hydrus-api/api-client", () => ({
   getServices: mocks.services,
   updateFileTags: mocks.updateFileTags,
   setRating: mocks.setRating,
+  setFileViewtime: mocks.setFileViewtime,
   getFileMetadata: mocks.getMetadata,
 }));
 vi.mock("@/integrations/hydrus-api/hydrus-config-store", () => ({
@@ -456,6 +460,199 @@ test("updates pending state for the target file without rerendering another tile
   );
   expect(mocks.renderTile.mock.calls.map(([id]) => id)).not.toContain(2);
 });
+
+test.each([
+  {
+    name: "archive",
+    action: { type: "archive" } as const,
+    mutation: mocks.archive,
+    label: "Archive",
+  },
+  {
+    name: "rating",
+    action: {
+      type: "rating",
+      operation: { type: "set", serviceKey: "likes", value: true },
+    } as const,
+    mutation: mocks.setRating,
+    label: "Add to Favourites",
+  },
+  {
+    name: "add-tag",
+    action: {
+      type: "tag",
+      operation: { type: "add", serviceKey: "tags", tag: "example:new" },
+    } as const,
+    mutation: mocks.updateFileTags,
+    label: 'Add "example:new" to My tags',
+  },
+  {
+    name: "remove-tag",
+    action: {
+      type: "tag",
+      operation: {
+        type: "remove",
+        serviceKey: "tags",
+        tag: "example:existing",
+      },
+    } as const,
+    mutation: mocks.updateFileTags,
+    label: 'Remove "example:existing" from My tags',
+  },
+])(
+  "keeps the $name button stable and guarded while pending",
+  async ({ action, mutation, label }) => {
+    mocks.services.mockResolvedValue({
+      services: {
+        likes: {
+          name: "Favourites",
+          type: ServiceType.RATING_LIKE,
+          type_pretty: "like/dislike",
+          star_shape: "heart",
+        },
+        tags: {
+          name: "My tags",
+          type: ServiceType.LOCAL_TAG_DOMAIN,
+          type_pretty: "local tags",
+        },
+      },
+    });
+    const item = {
+      ...items[0],
+      tags: {
+        tags: {
+          storage_tags: { [TagStatus.CURRENT]: ["example:existing"] },
+          display_tags: { [TagStatus.CURRENT]: ["example:existing"] },
+        },
+      },
+    };
+    client.setQueryData(metadataKey, {
+      pages: [{ metadata: [item] }],
+      pageParams: [0],
+    });
+    let release: (() => void) | undefined;
+    mutation.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    const settings = renderHook(useQuickActions);
+    act(() => {
+      settings.result.current.addButton(action);
+    });
+    settings.unmount();
+
+    function ActionTile() {
+      const commands = useThumbnailItemActions(item);
+      return (
+        <ThumbnailGalleryItemPrimaryAction
+          fileLink={{ to: "/file/$fileId", params: { fileId: "1" } }}
+          width={200}
+          itemIndex={0}
+          tabIndex={0}
+          aria-label="File 1"
+          primaryAction={{ type: "none" }}
+          secondaryAction={{ type: "none" }}
+          buttons={[{ id: "action", action }]}
+          commands={commands}
+        />
+      );
+    }
+
+    render(
+      <QueryClientProvider client={client}>
+        <ThumbnailGalleryItemContextRoot readMetadata={readMetadata}>
+          <ThumbnailActionsProvider surface="gallery">
+            <ActionTile />
+          </ThumbnailActionsProvider>
+        </ThumbnailGalleryItemContextRoot>
+      </QueryClientProvider>,
+    );
+    const button = await screen.findByRole("button", {
+      name: `${label} for File 1`,
+    });
+    const icon = button.querySelector("svg");
+    act(() => button.focus());
+    fireEvent.click(button);
+
+    await waitFor(() => expect(button.getAttribute("aria-busy")).toBe("true"));
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button).toHaveProperty("disabled", false);
+    expect(document.activeElement).toBe(button);
+    expect(button.querySelector("svg")).toBe(icon);
+    fireEvent.click(button);
+    fireEvent.keyDown(button, { key: "Enter" });
+    fireEvent.keyUp(button, { key: "Enter" });
+    expect(mutation).toHaveBeenCalledTimes(1);
+
+    await act(() => {
+      if (!release) throw new Error("Missing action resolver.");
+      release();
+    });
+    await waitFor(() => expect(button.hasAttribute("aria-busy")).toBe(false));
+    expect(button.getAttribute("aria-disabled")).not.toBe("true");
+    expect(document.activeElement).toBe(button);
+  },
+);
+
+test.each(["clearViews", "clearViewtime"] as const)(
+  "exposes pending state and blocks repeat %s commands",
+  async (type) => {
+    const item = {
+      ...items[0],
+      file_viewing_statistics: [
+        {
+          canvas_type: CanvasType.CLIENT_API,
+          canvas_type_pretty: "Client API",
+          views: 7,
+          viewtime: 19,
+          last_viewed_timestamp: null,
+        },
+      ],
+    };
+    client.setQueryData(metadataKey, {
+      pages: [{ metadata: [item] }],
+      pageParams: [0],
+    });
+    let release: (() => void) | undefined;
+    mocks.setFileViewtime.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    );
+    const { result } = renderHook(() => useThumbnailItemActions(item), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>
+          <ThumbnailGalleryItemContextRoot readMetadata={readMetadata}>
+            <ThumbnailActionsProvider surface="gallery">
+              {children}
+            </ThumbnailActionsProvider>
+          </ThumbnailGalleryItemContextRoot>
+        </QueryClientProvider>
+      ),
+    });
+    expect(result.current.getCommand(type).disabled).toBe(false);
+    act(() => result.current.getCommand(type).onClick());
+    await waitFor(() =>
+      expect(result.current.getCommand(type).isPending).toBe(true),
+    );
+    for (const commandType of ["clearViews", "clearViewtime"] as const) {
+      const command = result.current.getCommand(commandType);
+      expect(command.isPending).toBe(true);
+      expect(command.disabled).toBe(true);
+      act(() => command.onClick());
+    }
+    expect(mocks.setFileViewtime).toHaveBeenCalledTimes(1);
+    await act(() => {
+      if (!release) throw new Error("Missing statistics resolver.");
+      release();
+    });
+    await waitFor(() =>
+      expect(result.current.getCommand(type).isPending).toBe(false),
+    );
+    expect(result.current.getCommand(type).disabled).toBe(false);
+  },
+);
 
 test.each([
   ["setRating", { file_id: 1, rating_service_key: "likes" }],

@@ -230,6 +230,10 @@ while activation reads the current owning-gallery metadata. Missing state and
 permanently deleted files remain unavailable. Unavailable primary/secondary
 commands explain the reason without dispatching; buttons and overflow items
 expose disabled states and descriptions.
+All mutation-backed commands expose their pending state separately from
+unavailability, including management, rating, tag, scratchpad, and viewing-statistics
+actions. Pending quick-action buttons retain their appearance and keyboard focus
+while blocking repeat activation; unavailable actions still use normal disabled styling.
 
 The typed `quick-actions.ts` catalog contains shared labels and icons;
 `thumbnail-action-definitions.ts` adds thumbnail and menu-only choices.

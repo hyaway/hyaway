@@ -123,6 +123,7 @@ function command(
   onClick: () => void,
   disabledReason?: string,
   label?: string,
+  isPending = false,
 ): ThumbnailCommand {
   const definition =
     type === "clearViews" || type === "clearViewtime"
@@ -134,6 +135,7 @@ function command(
       label: label ?? definition.label,
       icon: definition.icon,
       onClick,
+      isPending,
       variant:
         type === "clearViews" || type === "clearViewtime"
           ? "destructive"
@@ -249,6 +251,7 @@ function useThumbnailActionExecutor(
     updateTag,
     getError: getTagError,
     getServiceName: getTagServiceName,
+    isPendingNow: isTagPending,
   } = useFileTagActions(
     readMetadata,
     configured.some((action) => action.type === "tag"),
@@ -419,12 +422,14 @@ function useThumbnailActionExecutor(
           );
         case "clearViews":
         case "clearViewtime": {
+          const isPending =
+            pending !== "" && isClearingStatistics(client, fileId);
           const reason = !canEditTimes
             ? "No permission to edit file viewing statistics."
             : readMetadata(client, fileId)?.file_viewing_statistics ===
                 undefined
               ? "Load the current viewing statistics before clearing them."
-              : pending !== "" && isClearingStatistics(client, fileId)
+              : isPending
                 ? "A viewing-statistics clear is already in progress for this file."
                 : undefined;
           return command(
@@ -469,6 +474,8 @@ function useThumbnailActionExecutor(
               }
             },
             reason,
+            undefined,
+            isPending,
           );
         }
         case "rating": {
@@ -510,6 +517,7 @@ function useThumbnailActionExecutor(
                 ? "Load the current rating before toggling it."
                 : undefined),
             label,
+            isRatingPending(operation.serviceKey, fileId),
           );
           return service
             ? { ...result, rating: { operation, service, value } }
@@ -523,6 +531,7 @@ function useThumbnailActionExecutor(
             () => updateTag(operation, fileId),
             getTagError(operation, fileId),
             `${operation.type === "add" ? "Add" : "Remove"} "${operation.tag}" ${operation.type === "add" ? "to" : "from"} ${getTagServiceName(operation.serviceKey) ?? operation.serviceKey}`,
+            isTagPending(operation.serviceKey, fileId),
           );
           return {
             ...result,
@@ -547,6 +556,8 @@ function useThumbnailActionExecutor(
       getTagServiceName,
       hasPermission,
       isFetched,
+      isRatingPending,
+      isTagPending,
       navigate,
       createOrReuseSearchFromTags,
       management,
