@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { IconPlus, IconX } from "@tabler/icons-react";
+import { IconBolt, IconX } from "@tabler/icons-react";
 import { FileActionPicker } from "./file-action-picker";
 import {
   FileRatingActionEditor,
@@ -77,15 +77,27 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
           </div>
         );
       })}
-      <div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => addButton({ type: "archive" })}
-        >
-          <IconPlus />
-          Add quick action
-        </Button>
+      <div className="pr-11">
+        <FileActionPicker
+          id={`${idPrefix}quick-action-add`}
+          label="Add quick action"
+          placeholder={
+            <>
+              <IconBolt />
+              Add quick action
+            </>
+          }
+          action={null}
+          quickOnly
+          onChange={(action) => {
+            if (
+              action.type !== "none" &&
+              action.type !== "contextMenu" &&
+              action.type !== "quickActions"
+            )
+              addButton(action);
+          }}
+        />
       </div>
     </div>
   );

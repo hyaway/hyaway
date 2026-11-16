@@ -105,7 +105,10 @@ the current rating. **Quick rate** instead toggles its configured preset.
 Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason.
 
-The quick-action list is unlimited. Appearance and grouping use one display
+The quick-action list is unlimited. Its "Add quick action" picker appends the
+chosen action directly, then resets for another selection; opening or dismissing
+the picker does not create an action.
+Appearance and grouping use one display
 variant, independently of action profiles; there is no separate combining toggle.
 The thumbnail-specific **Quick actions display** selector lives under
 **Thumbnail gallery > Thumbnails**, alongside **Show footer strip**, not under

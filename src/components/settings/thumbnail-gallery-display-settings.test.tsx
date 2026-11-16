@@ -69,6 +69,37 @@ function Settings({
   );
 }
 
+async function addQuickAction(name: string) {
+  fireEvent.click(screen.getByRole("combobox", { name: "Add quick action" }));
+  const option = await screen.findByRole("option", { name });
+  fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+  fireEvent.click(option);
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+}
+
+test("adds only the chosen action and resets the add picker for repeated selections", async () => {
+  render(<QuickActionsSettings />);
+  const picker = screen.getByRole("combobox", { name: "Add quick action" });
+  expect(picker.textContent).toContain("Add quick action");
+  expect(picker.querySelector(".tabler-icon-bolt")).not.toBeNull();
+  fireEvent.click(picker);
+  expect(await screen.findByRole("listbox")).toBeTruthy();
+  expect(renderHook(useQuickActionButtons).result.current).toEqual([]);
+  fireEvent.keyDown(picker, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  expect(renderHook(useQuickActionButtons).result.current).toEqual([]);
+  for (const count of [1, 2]) {
+    await addQuickAction("Download");
+    const buttons = renderHook(useQuickActionButtons).result.current;
+    expect(buttons.map(({ action }) => action)).toEqual(
+      Array.from({ length: count }, () => ({ type: "download" })),
+    );
+    expect(new Set(buttons.map(({ id }) => id)).size).toBe(count);
+    expect(picker.textContent).toContain("Add quick action");
+    expect(picker.querySelector(".tabler-icon-bolt")).not.toBeNull();
+  }
+});
+
 test("offers and persists thumbnail display modes independently of shared quick actions settings", async () => {
   render(<QuickActionsSettings idPrefix="quick-" />);
   expect(
@@ -195,8 +226,8 @@ test("keeps click behavior separate from ordered quick actions", async () => {
       .textContent,
   ).toContain("Browser context menu");
 
-  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
-  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
+  await addQuickAction("Archive / Unarchive");
+  await addQuickAction("Archive / Unarchive");
   const before = renderHook(useQuickActionButtons).result.current;
   expect(before).toHaveLength(2);
   fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
@@ -240,7 +271,7 @@ test("keeps Interaction last and quick-action editing outside thumbnail settings
   const dedicated = within(screen.getByTestId("dedicated"));
   const thumbnail = within(screen.getByTestId("thumbnail"));
   fireEvent.click(thumbnail.getByRole("button", { name: "Interaction" }));
-  fireEvent.click(dedicated.getByRole("button", { name: "Add quick action" }));
+  await addQuickAction("Archive / Unarchive");
   const dedicatedPicker = dedicated.getByRole("combobox", {
     name: "Quick action 1",
   });
@@ -248,7 +279,7 @@ test("keeps Interaction last and quick-action editing outside thumbnail settings
     thumbnail.queryByRole("combobox", { name: "Quick action 1" }),
   ).toBeNull();
   expect(
-    thumbnail.queryByRole("button", { name: "Add quick action" }),
+    thumbnail.queryByRole("combobox", { name: "Add quick action" }),
   ).toBeNull();
   expect(
     thumbnail
@@ -280,14 +311,14 @@ test("keeps Interaction last and quick-action editing outside thumbnail settings
   ).toBeNull();
 });
 
-test("keeps hover zoom configurable while thumbnail buttons are shown", () => {
+test("keeps hover zoom configurable while thumbnail buttons are shown", async () => {
   render(<Settings openMultiple />);
   fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
   fireEvent.click(screen.getByRole("button", { name: "Animation" }));
 
   const zoom = screen.getByRole("switch", { name: "Hover zoom" });
   expect(zoom.getAttribute("aria-checked")).toBe("true");
-  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
+  await addQuickAction("Archive / Unarchive");
 
   expect(zoom.getAttribute("aria-checked")).toBe("true");
   expect(zoom.hasAttribute("data-disabled")).toBe(false);
@@ -326,8 +357,10 @@ test("allows click menus but not menu and page utilities as quick actions", asyn
   });
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 
-  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
-  fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
+  const addPicker = screen.getByRole("combobox", {
+    name: "Add quick action",
+  });
+  fireEvent.click(addPicker);
   expect(
     await screen.findByRole("option", { name: "Archive / Unarchive" }),
   ).toBeTruthy();
@@ -343,7 +376,7 @@ test("allows click menus but not menu and page utilities as quick actions", asyn
     screen.queryByRole("option", { name: "Add to review from here" }),
   ).toBeNull();
 
-  fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
+  fireEvent.click(addPicker);
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   fireEvent.click(primary);
   const menuOption = await screen.findByRole("option", {
@@ -398,8 +431,7 @@ test("groups picker choices and hides groups without quick actions", async () =>
   ).toBeNull();
   fireEvent.click(secondary);
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
-  fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));
-  fireEvent.click(screen.getByRole("combobox", { name: "Quick action 1" }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Add quick action" }));
   expect(
     await screen.findByRole("group", { name: "Ratings & tags" }),
   ).toBeTruthy();

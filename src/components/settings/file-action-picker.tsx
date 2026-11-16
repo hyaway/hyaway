@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconBolt, IconCircleOff, IconList } from "@tabler/icons-react";
+import type { ReactNode } from "react";
 import type { Icon } from "@tabler/icons-react";
 import type { QuickAction } from "@/lib/quick-actions";
 import {
@@ -61,22 +62,24 @@ export function FileActionPicker({
   quickOnly = false,
   unassignedLabel = "No action",
   unassignedIcon = IconCircleOff,
+  placeholder,
 }: {
   id: string;
   label: string;
-  action: FileActionChoice;
+  action: FileActionChoice | null;
   onChange: (action: FileActionChoice) => void;
   quickOnly?: boolean;
   unassignedLabel?: string;
   unassignedIcon?: Icon;
+  placeholder?: ReactNode;
 }) {
-  const definition = DEFINITIONS[action.type];
+  const definition = action ? DEFINITIONS[action.type] : undefined;
   const SelectedIcon =
-    action.type === "none" ? unassignedIcon : definition.icon;
+    action?.type === "none" ? unassignedIcon : definition?.icon;
 
   return (
     <Select
-      value={action.type}
+      value={action?.type ?? null}
       onValueChange={(value) => {
         if (
           value === "none" ||
@@ -89,9 +92,13 @@ export function FileActionPicker({
       }}
     >
       <SelectTrigger id={id} aria-label={label} className="w-full">
-        <SelectValue>
-          <SelectedIcon />
-          {action.type === "none" ? unassignedLabel : definition.label}
+        <SelectValue placeholder={placeholder}>
+          {SelectedIcon && definition ? (
+            <>
+              <SelectedIcon />
+              {action?.type === "none" ? unassignedLabel : definition.label}
+            </>
+          ) : undefined}
         </SelectValue>
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
