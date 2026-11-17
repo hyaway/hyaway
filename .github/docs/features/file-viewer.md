@@ -24,6 +24,8 @@ The shared Results layout requires a completed queue; starting a new review or c
   **Hide from view** are omitted. Rating presets/pickers, quick tags, and other
   applicable actions reuse thumbnail permissions, pending state, and feedback.
   No lightning button is shown when no applicable quick actions are configured.
+  Unsupported actions are listed in `UNSUPPORTED_FILE_DETAIL_ACTIONS` in
+  `file-detail-quick-actions.tsx` and filtered from the configured buttons.
   The page footer's **More** menu is unchanged.
   Execution and menu presentation come from `components/file-actions/`, with
   the single-file cache reader supplied by file details. There is no dependency

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { IconBolt, IconBoltFilled } from "@tabler/icons-react";
 import type { ReactNode } from "react";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { QuickAction } from "@/lib/quick-actions";
 import {
   FileActionsProvider,
   useFileItemActions,
@@ -20,9 +21,14 @@ import { toggleVariants } from "@/components/ui-primitives/toggle";
 import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
 
+const UNSUPPORTED_FILE_DETAIL_ACTIONS: ReadonlyArray<QuickAction["type"]> = [
+  "open",
+  "hideFromView",
+];
+
 function useFileDetailQuickActionButtons() {
   return useQuickActionButtons().filter(
-    ({ action }) => action.type !== "open" && action.type !== "hideFromView",
+    ({ action }) => !UNSUPPORTED_FILE_DETAIL_ACTIONS.includes(action.type),
   );
 }
 
