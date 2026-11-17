@@ -122,6 +122,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+test.each(["inline", "theater", "fullscreen"] as const)(
+  "keeps quick actions in the stationary %s image toolbar",
+  async (mode) => {
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value: vi.fn().mockResolvedValue(undefined),
+    });
+    const { container } = render(
+      <ImageViewer
+        fileId={42}
+        fileUrl="/image.png"
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+        quickActions={<button>Quick actions</button>}
+      />,
+    );
+    fireEvent.load(screen.getByAltText("File 42"));
+    if (mode !== "inline") {
+      fireEvent.keyDown(window, { key: mode === "theater" ? "t" : "f" });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    }
+    const toolbar = container.querySelector(
+      `[data-viewer-controls="${mode === "inline" ? "inline" : "overlay"}"]`,
+    );
+    const quickAction = toolbar?.querySelector("button");
+    expect(quickAction?.textContent).toBe("Quick actions");
+    expect(quickAction?.closest("[data-swipe-card]")).toBeNull();
+  },
+);
+
 test.each([
   { mode: "inline", background: "average" },
   { mode: "inline", background: "checkerboard" },

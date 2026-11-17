@@ -18,6 +18,16 @@ The shared Results layout requires a completed queue; starting a new review or c
 - **Editable notes** - Add, edit, and delete Hydrus file notes when permission is available
 - **Watch history** - Tracks viewed files (optional)
 - **Floating footer** - Actions always accessible
+- **Quick actions** - The configured thumbnail quick actions also appear in
+  a lightning-button menu beside the image background and
+  display-mode controls (inline, theater, and fullscreen). **Open file** and
+  **Hide from view** are omitted. Rating presets/pickers, quick tags, and other
+  applicable actions reuse thumbnail permissions, pending state, and feedback.
+  No lightning button is shown when no applicable quick actions are configured.
+  The page footer's **More** menu is unchanged.
+  Execution and menu presentation come from `components/file-actions/`, with
+  the single-file cache reader supplied by file details. There is no dependency
+  on thumbnail components, gallery context, or thumbnail click settings.
 
 ## Components
 

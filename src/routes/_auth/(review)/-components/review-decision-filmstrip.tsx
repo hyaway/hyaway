@@ -23,7 +23,7 @@ import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thum
 import { ThumbnailFilmstripItemInteractions } from "@/components/thumbnail-gallery/thumbnail-gallery-item-interactions";
 import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
 import { ThumbnailGalleryItemContextRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
-import { ThumbnailActionsProvider } from "@/components/thumbnail-gallery/thumbnail-action-executor";
+import { ThumbnailActionsProvider } from "@/components/thumbnail-gallery/thumbnail-actions-provider";
 import { ScrollArea } from "@/components/ui-primitives/scroll-area";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";

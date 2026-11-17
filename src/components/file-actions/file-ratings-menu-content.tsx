@@ -4,9 +4,9 @@
 import { IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
-import { useThumbnailRatingActions } from "./thumbnail-action-executor";
-import { ThumbnailRatingServiceIcon } from "./thumbnail-rating-action";
-import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
+import { useFileRatingCommands } from "./file-action-executor";
+import { FileRatingServiceIcon } from "./file-rating-action";
+import type { FileItemActionData } from "./file-action-executor";
 import type {
   RatingServiceInfo,
   RatingValue,
@@ -46,12 +46,12 @@ const menuButton = (
   />
 );
 
-export function ThumbnailGalleryRatingsMenuContent({
+export function FileRatingsMenuContent({
   item,
   serviceKey,
   direct = false,
 }: {
-  item: ThumbnailItemActionData;
+  item: FileItemActionData;
   serviceKey?: string;
   direct?: boolean;
 }) {
@@ -158,7 +158,7 @@ export function ThumbnailGalleryRatingsMenuContent({
 }
 
 interface RatingServiceMenuProps {
-  item: ThumbnailItemActionData;
+  item: FileItemActionData;
   serviceKey: string;
   service: RatingServiceInfo;
   value: RatingValue;
@@ -174,7 +174,7 @@ function RatingServiceSubmenu({
   return (
     <ContextMenuSub open={open} onOpenChange={setOpen} orientation="horizontal">
       <ContextMenuSubTrigger className="min-w-56 gap-3">
-        <ThumbnailRatingServiceIcon
+        <FileRatingServiceIcon
           serviceKey={props.serviceKey}
           service={service}
         />
@@ -200,7 +200,7 @@ function RatingMenuControls({
   value,
 }: RatingServiceMenuProps) {
   const fileId = item.file_id;
-  const actions = useThumbnailRatingActions(fileId);
+  const actions = useFileRatingCommands(fileId);
   const disabled = actions.isPending(serviceKey);
   const onChange = (rating: RatingValue) =>
     actions.setRating({ type: "set", serviceKey, value: rating }, fileId);

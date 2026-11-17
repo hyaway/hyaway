@@ -79,7 +79,14 @@ function ContextMenuContent({
     "align" | "alignOffset" | "side" | "sideOffset" | "anchor"
   >) {
   return (
-    <ContextMenuPrimitive.Portal>
+    <ContextMenuPrimitive.Portal
+      container={
+        typeof document !== "undefined" &&
+        document.fullscreenElement instanceof HTMLElement
+          ? document.fullscreenElement
+          : undefined
+      }
+    >
       <ContextMenuPrimitive.Positioner
         className="isolate z-50 outline-none"
         align={align}

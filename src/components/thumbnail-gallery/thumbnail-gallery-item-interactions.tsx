@@ -3,19 +3,19 @@
 
 import { useEffect, useState } from "react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
-import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
 import {
   ThumbnailGalleryItemFrame,
   ThumbnailGalleryItemPrimaryAction,
   ThumbnailGalleryItemVisual,
 } from "./thumbnail-gallery-item-frame";
-import { useThumbnailItemActions } from "./thumbnail-action-executor";
-import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
+import type { FileItemActionData } from "@/components/file-actions/file-action-executor";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { QuickActionButton } from "@/lib/quick-actions";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { GalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
+import { useFileItemActions } from "@/components/file-actions/file-action-executor";
+import { FileRatingsMenuContent } from "@/components/file-actions/file-ratings-menu-content";
 import {
   useThumbnailPrimaryAction,
   useThumbnailSecondaryAction,
@@ -24,7 +24,7 @@ import { useQuickActionButtons } from "@/stores/quick-actions-store";
 import { useGalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
 
 interface ThumbnailGalleryItemInteractionsProps {
-  item: ThumbnailItemActionData;
+  item: FileItemActionData;
   fileLink: LinkOptions;
   width: number;
   itemIndex: number;
@@ -102,7 +102,7 @@ function ThumbnailItemInteractions({
   displayMode: GalleryQuickActionsDisplayMode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const commands = useThumbnailItemActions(item, hideReviewActions);
+  const commands = useFileItemActions(item, hideReviewActions);
   const active = menuOpen || commands.isTagsOpen;
   useEffect(() => {
     onActiveChange?.(active);
@@ -141,7 +141,7 @@ function ThumbnailItemInteractions({
         primaryAction={primaryAction}
         commands={commands}
         ratingMenu={(action) => (
-          <ThumbnailGalleryRatingsMenuContent
+          <FileRatingsMenuContent
             item={item}
             serviceKey={action.serviceKey ?? ""}
           />

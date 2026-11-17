@@ -14,12 +14,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { IconTagMinus, IconTagPlus } from "@tabler/icons-react";
 import { toast } from "sonner";
-import {
-  THUMBNAIL_ACTION_DEFINITIONS,
-  THUMBNAIL_UTILITY_ACTION_DEFINITIONS,
-} from "./thumbnail-action-definitions";
-import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
-import { getFileIdsFromFileId } from "./use-thumbnail-gallery-view";
 import type { ReactNode } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import type {
@@ -30,11 +24,14 @@ import type {
 import type { RatingOperation } from "@/lib/file-rating-operations";
 import type { FileAction } from "@/hooks/use-file-actions";
 import type {
-  ThumbnailCommandAction,
-  ThumbnailCommandType,
-  ThumbnailSimpleCommandType,
-  ThumbnailUtilityCommandType,
-} from "@/stores/thumbnail-interaction-settings-store";
+  FileCommandAction,
+  FileSimpleCommandType,
+  FileUtilityCommandType,
+} from "@/lib/file-commands";
+import type { QuickAction } from "@/lib/quick-actions";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import type { ReviewSource } from "@/stores/review-queue-store";
+import { FILE_COMMAND_DEFINITIONS } from "@/lib/file-commands";
 import {
   CanvasType,
   Permission,
@@ -60,8 +57,6 @@ import { getConfiguredRatingOperation } from "@/lib/file-rating-operations";
 import { getConfiguredTagOperation } from "@/lib/file-tag-operations";
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useReviewQueueRemaining } from "@/stores/review-queue-store";
-import { useThumbnailActionBindings } from "@/stores/thumbnail-interaction-settings-store";
-import { useQuickActionButtons } from "@/stores/quick-actions-store";
 import { useSearchQueriesActions } from "@/stores/search-queries-store";
 import { getServices } from "@/integrations/hydrus-api/api-client";
 import { singleFileMetadataOptions } from "@/integrations/hydrus-api/queries/file-metadata-query-options";
@@ -69,7 +64,7 @@ import { createTagItems } from "@/lib/tag-sidebar-items";
 import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 import { FileTagsSheet } from "@/components/tag/file-tags-sheet";
 
-export type ThumbnailItemActionData = Pick<
+export type FileItemActionData = Pick<
   FileMetadata,
   | "file_id"
   | "is_inbox"
@@ -83,7 +78,7 @@ export type ThumbnailItemActionData = Pick<
   | "tags"
 >;
 
-export interface ThumbnailCommand extends FileAction {
+export interface FileCommand extends FileAction {
   disabledReason?: string;
   rating?: {
     operation: RatingOperation;
@@ -92,10 +87,20 @@ export interface ThumbnailCommand extends FileAction {
   };
 }
 
+function getReviewFileIdsStartingAt(
+  reviewFileIds: Array<number> | undefined,
+  fileId: number,
+) {
+  const fileIndex = reviewFileIds?.indexOf(fileId) ?? -1;
+  return reviewFileIds && fileIndex !== -1
+    ? reviewFileIds.slice(fileIndex)
+    : [fileId];
+}
+
 function withAvailability(
   action: FileAction,
   disabledReason?: string,
-): ThumbnailCommand {
+): FileCommand {
   const reason =
     disabledReason ??
     (action.disabled ? action.title : undefined) ??
@@ -119,16 +124,13 @@ function withAvailability(
 }
 
 function command(
-  type: ThumbnailCommandType | ThumbnailUtilityCommandType,
+  type: FileCommandAction["type"] | FileUtilityCommandType,
   onClick: () => void,
   disabledReason?: string,
   label?: string,
   isPending = false,
-): ThumbnailCommand {
-  const definition =
-    type === "clearViews" || type === "clearViewtime"
-      ? THUMBNAIL_UTILITY_ACTION_DEFINITIONS[type]
-      : THUMBNAIL_ACTION_DEFINITIONS[type];
+): FileCommand {
+  const definition = FILE_COMMAND_DEFINITIONS[type];
   return withAvailability(
     {
       id: type,
@@ -215,22 +217,26 @@ type TagPanel = {
   metadata?: FileMetadata;
 };
 
-function useThumbnailActionExecutor(
-  surface: "gallery" | "filmstrip",
+interface FileActionsOptions {
+  readMetadata: FileMetadataReader;
+  actionTypes: ReadonlyArray<QuickAction["type"]>;
+  reviewSource?: ReviewSource;
+  reviewFileIds?: Array<number>;
+}
+
+function useFileActionExecutor(
+  {
+    readMetadata,
+    actionTypes,
+    reviewSource,
+    reviewFileIds,
+  }: FileActionsOptions,
   showTags: (panel: TagPanel) => void,
 ) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const { createOrReuseSearchFromTags } = useSearchQueriesActions();
   const tagSearchPending = useRef(new Set<number>());
-  const { readMetadata, infoMode, reviewSource, reviewFileIds } =
-    useThumbnailGalleryItemContext();
-  const bindings = useThumbnailActionBindings();
-  const buttons = useQuickActionButtons();
-  const configured = [
-    ...(surface === "gallery" ? [bindings.primary, bindings.secondary] : []),
-    ...buttons.map((button) => button.action),
-  ];
   const { forFile: management } = useFileManagementActionFactory(readMetadata);
   const opening = useFileOpeningActionFactory();
   const scratchpad = useFilePageActionFactory();
@@ -243,19 +249,14 @@ function useThumbnailActionExecutor(
     isPendingNow: isRatingPending,
   } = useFileRatingActions(
     readMetadata,
-    configured.some(
-      (action) => action.type === "rating" || action.type === "ratingMenu",
-    ),
+    actionTypes.includes("rating") || actionTypes.includes("ratingMenu"),
   );
   const {
     updateTag,
     getError: getTagError,
     getServiceName: getTagServiceName,
     isPendingNow: isTagPending,
-  } = useFileTagActions(
-    readMetadata,
-    configured.some((action) => action.type === "tag"),
-  );
+  } = useFileTagActions(readMetadata, actionTypes.includes("tag"));
   const { mutate: clearViews } = useClearFileViewsMutation();
   const { mutate: clearViewtime } = useClearFileViewtimeMutation();
   const { hasPermission, isFetched } = usePermissions();
@@ -266,16 +267,12 @@ function useThumbnailActionExecutor(
 
   const resolve = useCallback(
     (
-      item: ThumbnailItemActionData,
-      input:
-        | ThumbnailCommandAction
-        | ThumbnailSimpleCommandType
-        | ThumbnailUtilityCommandType,
+      item: FileItemActionData,
+      input: FileCommandAction | FileSimpleCommandType | FileUtilityCommandType,
       hideReviewActions: boolean,
       pending: string,
-    ): ThumbnailCommand => {
-      const action:
-        ThumbnailCommandAction | { type: ThumbnailUtilityCommandType } =
+    ): FileCommand => {
+      const action: FileCommandAction | { type: FileUtilityCommandType } =
         typeof input === "string" ? { type: input } : input;
       const fileId = item.file_id;
       const permanentlyDeleted = item.is_deleted && !item.is_trashed;
@@ -403,9 +400,7 @@ function useThumbnailActionExecutor(
           return command(
             action.type,
             () => {
-              const ids = reviewFileIds
-                ? getFileIdsFromFileId(reviewFileIds, fileId)
-                : [fileId];
+              const ids = getReviewFileIdsStartingAt(reviewFileIds, fileId);
               if (action.type === "newReview") startReview(ids, reviewSource);
               else addToReview(ids, reviewSource);
             },
@@ -540,7 +535,7 @@ function useThumbnailActionExecutor(
         }
         default:
           action satisfies never;
-          throw new Error("Unhandled thumbnail command.");
+          throw new Error("Unhandled file command.");
       }
     },
     [
@@ -577,7 +572,6 @@ function useThumbnailActionExecutor(
     () => ({
       resolve,
       observer,
-      infoMode,
       reviewSource,
       queueRemaining,
       setRating,
@@ -587,7 +581,6 @@ function useThumbnailActionExecutor(
     [
       resolve,
       observer,
-      infoMode,
       reviewSource,
       queueRemaining,
       setRating,
@@ -597,25 +590,25 @@ function useThumbnailActionExecutor(
   );
 }
 
-type ThumbnailActionExecutor = ReturnType<typeof useThumbnailActionExecutor>;
-const ThumbnailActionExecutorContext =
-  createContext<ThumbnailActionExecutor | null>(null);
-const ThumbnailTagsFileIdContext = createContext<number | undefined>(undefined);
+type FileActionExecutor = ReturnType<typeof useFileActionExecutor>;
+const FileActionExecutorContext = createContext<FileActionExecutor | null>(
+  null,
+);
+const FileTagsFileIdContext = createContext<number | undefined>(undefined);
 
-export function ThumbnailActionsProvider({
+export function FileActionsProvider({
   children,
-  surface,
-}: {
+  ...options
+}: FileActionsOptions & {
   children: ReactNode;
-  surface: "gallery" | "filmstrip";
 }) {
   const [tagPanel, setTagPanel] = useState<TagPanel | null>(null);
-  const executor = useThumbnailActionExecutor(surface, setTagPanel);
+  const executor = useFileActionExecutor(options, setTagPanel);
   return (
-    <ThumbnailActionExecutorContext value={executor}>
-      <ThumbnailTagsFileIdContext value={tagPanel?.fileId}>
+    <FileActionExecutorContext value={executor}>
+      <FileTagsFileIdContext value={tagPanel?.fileId}>
         {children}
-      </ThumbnailTagsFileIdContext>
+      </FileTagsFileIdContext>
       {tagPanel && (
         <FileTagsSheet
           key={tagPanel.fileId}
@@ -624,14 +617,13 @@ export function ThumbnailActionsProvider({
           onClose={() => setTagPanel(null)}
         />
       )}
-    </ThumbnailActionExecutorContext>
+    </FileActionExecutorContext>
   );
 }
 
 function useExecutor() {
-  const executor = use(ThumbnailActionExecutorContext);
-  if (!executor)
-    throw new Error("Thumbnail actions require a surface action provider.");
+  const executor = use(FileActionExecutorContext);
+  if (!executor) throw new Error("File actions require a FileActionsProvider.");
   return executor;
 }
 
@@ -647,23 +639,20 @@ function useFilePending(observer: FileMutationObserver, fileId: number) {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
 
-export function useThumbnailItemActions(
-  item: ThumbnailItemActionData,
+export function useFileItemActions(
+  item: FileItemActionData,
   hideReviewActions = false,
 ) {
   const executor = useExecutor();
-  const tagsFileId = use(ThumbnailTagsFileIdContext);
+  const tagsFileId = use(FileTagsFileIdContext);
   const isTagsOpen = tagsFileId === item.file_id;
   const pending = useFilePending(executor.observer, item.file_id);
   return useMemo(
     () => ({
       getCommand: (
         action:
-          | ThumbnailCommandAction
-          | ThumbnailSimpleCommandType
-          | ThumbnailUtilityCommandType,
+          FileCommandAction | FileSimpleCommandType | FileUtilityCommandType,
       ) => executor.resolve(item, action, hideReviewActions, pending),
-      infoMode: executor.infoMode,
       reviewSource: executor.reviewSource,
       queueRemaining: executor.queueRemaining,
       getRatingService: executor.getRatingService,
@@ -673,9 +662,9 @@ export function useThumbnailItemActions(
   );
 }
 
-export type ThumbnailItemActions = ReturnType<typeof useThumbnailItemActions>;
+export type FileItemActions = ReturnType<typeof useFileItemActions>;
 
-export function useThumbnailRatingActions(fileId: number) {
+export function useFileRatingCommands(fileId: number) {
   const executor = useExecutor();
   const pending = useFilePending(executor.observer, fileId);
   return {

@@ -6,7 +6,7 @@ import { memo, useCallback } from "react";
 import { PageGroupPath } from "./page-group-path";
 import { HighlightedText } from "./pages-highlighted-text";
 import { Item, ItemContent, ItemTitle } from "@/components/ui-primitives/item";
-import { ThumbnailImage } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
+import { ThumbnailImage } from "@/components/thumbnail/thumbnail-image";
 import {
   formatHiddenFileCount,
   getHiddenFileCount,

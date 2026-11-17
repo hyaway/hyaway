@@ -60,12 +60,15 @@ vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
 vi.mock("@/stores/quick-actions-store", () => ({
   useQuickActionButtons: () => mocks.buttons,
 }));
-vi.mock("./thumbnail-action-executor", () => ({
-  useThumbnailRatingActions: () => ({
+vi.mock("./thumbnail-gallery-context", () => ({
+  useThumbnailGalleryItemContext: () => ({ infoMode: "filesize" }),
+}));
+vi.mock("@/components/file-actions/file-action-executor", () => ({
+  useFileRatingCommands: () => ({
     setRating: mocks.setRating,
     isPending: () => false,
   }),
-  useThumbnailItemActions: () => ({
+  useFileItemActions: () => ({
     getRatingService: () => ({
       name: "Favourites",
       type: ServiceType.RATING_LIKE,

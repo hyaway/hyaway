@@ -18,14 +18,11 @@ import {
   ThumbnailGalleryItemPrimaryAction,
   ThumbnailGalleryItemVisual,
 } from "./thumbnail-gallery-item-frame";
-import {
-  THUMBNAIL_ACTION_DEFINITIONS,
-  THUMBNAIL_UTILITY_ACTION_DEFINITIONS,
-} from "./thumbnail-action-definitions";
-import type { ThumbnailItemActions } from "./thumbnail-action-executor";
+import type { FileItemActions } from "@/components/file-actions/file-action-executor";
 import type * as Router from "@tanstack/react-router";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { QuickActionButton } from "@/lib/quick-actions";
+import { FILE_COMMAND_DEFINITIONS } from "@/lib/file-commands";
 import {
   ContextMenuContent,
   ContextMenuItem,
@@ -226,15 +223,12 @@ function renderInteractiveItem({
     </ContextMenuContent>
   ));
   const setFocusTarget = vi.fn();
-  const commands: ThumbnailItemActions = {
+  const commands: FileItemActions = {
     isTagsOpen: false,
     getRatingService: () => undefined,
     getCommand: (action) => {
       const type = typeof action === "string" ? action : action.type;
-      const definition =
-        type === "clearViews" || type === "clearViewtime"
-          ? THUMBNAIL_UTILITY_ACTION_DEFINITIONS[type]
-          : THUMBNAIL_ACTION_DEFINITIONS[type];
+      const definition = FILE_COMMAND_DEFINITIONS[type];
       return {
         id: type,
         label: definition.label,
@@ -244,7 +238,6 @@ function renderInteractiveItem({
         variant: type === "trash" ? "destructive" : undefined,
       };
     },
-    infoMode: "filesize",
     reviewSource: undefined,
     queueRemaining: 0,
   };

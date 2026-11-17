@@ -4,7 +4,7 @@
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ThumbnailImage } from "./thumbnail-gallery-item-image";
+import { ThumbnailImage } from "./thumbnail-image";
 
 vi.mock("@/hooks/use-url-with-api-key", () => {
   const media = (url: string) => ({ url, onLoad: vi.fn(), onError: vi.fn() });

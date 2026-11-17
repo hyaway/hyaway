@@ -7,24 +7,22 @@ import { IconBolt, IconBoltFilled, IconDots } from "@tabler/icons-react";
 import { cva } from "class-variance-authority";
 import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
-import {
-  ThumbnailCommandIcon,
-  ThumbnailRatingActionButton,
-  ThumbnailRatingServiceIcon,
-} from "./thumbnail-rating-action";
-import type { ThumbnailItemActions } from "./thumbnail-action-executor";
+import type { FileItemActions } from "@/components/file-actions/file-action-executor";
 
 import type { ComponentProps, ReactNode } from "react";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { VariantProps } from "class-variance-authority";
-import type {
-  ThumbnailAction,
-  ThumbnailCommandAction,
-} from "@/stores/thumbnail-interaction-settings-store";
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type { FileCommandAction } from "@/lib/file-commands";
 import type {
   QuickActionButton,
   QuickRatingMenuAction,
 } from "@/lib/quick-actions";
+import {
+  FileCommandIcon,
+  FileRatingActionButton,
+  FileRatingServiceIcon,
+} from "@/components/file-actions/file-rating-action";
 
 import {
   ContextMenu,
@@ -132,7 +130,7 @@ interface ThumbnailGalleryItemPrimaryActionProps {
   ) => ReactNode;
   ratingMenu?: (action: QuickRatingMenuAction) => ReactNode;
   primaryAction?: ThumbnailAction;
-  commands?: ThumbnailItemActions;
+  commands?: FileItemActions;
   buttons?: Array<QuickActionButton>;
   displayMode?: NonNullable<
     VariantProps<typeof quickActionRowVariants>["displayMode"]
@@ -234,7 +232,7 @@ export function ThumbnailGalleryItemPrimaryAction({
       );
       break;
     default: {
-      const command = getThumbnailCommand(primaryAction, commands);
+      const command = getFileCommand(primaryAction, commands);
       primary = (
         <button
           {...primaryProps}
@@ -350,7 +348,7 @@ export function ThumbnailGalleryItemPrimaryAction({
         secondaryContent = <ContextMenuTrigger>{content}</ContextMenuTrigger>;
       break;
     default: {
-      const command = getThumbnailCommand(secondaryAction, commands);
+      const command = getFileCommand(secondaryAction, commands);
       secondaryContent = (
         <div
           onContextMenu={(event) => {
@@ -411,7 +409,7 @@ function ThumbnailActionButton({
   onFocus,
 }: {
   action: QuickActionButton["action"];
-  commands?: ThumbnailItemActions;
+  commands?: FileItemActions;
   fileLink: LinkOptions;
   fileLabel: string;
   tabIndex: number;
@@ -445,7 +443,7 @@ function ThumbnailActionButton({
           data-rating-service-key={action.serviceKey ?? ""}
         >
           {service ? (
-            <ThumbnailRatingServiceIcon
+            <FileRatingServiceIcon
               serviceKey={action.serviceKey ?? ""}
               service={service}
               className="size-5"
@@ -468,7 +466,7 @@ function ThumbnailActionButton({
         </Button>
       );
     default: {
-      const command = getThumbnailCommand(action, commands);
+      const command = getFileCommand(action, commands);
       const props = {
         ...buttonProps,
         className: cn(
@@ -485,13 +483,11 @@ function ThumbnailActionButton({
         onClick: command.onClick,
       };
       if (command.rating) {
-        return (
-          <ThumbnailRatingActionButton {...props} rating={command.rating} />
-        );
+        return <FileRatingActionButton {...props} rating={command.rating} />;
       }
       return (
         <Button {...props}>
-          <ThumbnailCommandIcon command={command} className="size-5" />
+          <FileCommandIcon command={command} className="size-5" />
         </Button>
       );
     }
@@ -505,7 +501,7 @@ function ThumbnailOverflowAction({
   ratingMenu,
 }: {
   action: QuickActionButton["action"];
-  commands?: ThumbnailItemActions;
+  commands?: FileItemActions;
   fileLink: LinkOptions;
   ratingMenu?: (action: QuickRatingMenuAction) => ReactNode;
 }) {
@@ -526,7 +522,7 @@ function ThumbnailOverflowAction({
         </DropdownMenuItem>
       );
     default: {
-      const command = getThumbnailCommand(action, commands);
+      const command = getFileCommand(action, commands);
       return (
         <DropdownMenuItem
           disabled={command.disabled}
@@ -534,7 +530,7 @@ function ThumbnailOverflowAction({
           variant={command.variant}
           onClick={command.onClick}
         >
-          <ThumbnailCommandIcon command={command} />
+          <FileCommandIcon command={command} />
           {command.label}
         </DropdownMenuItem>
       );
@@ -542,9 +538,9 @@ function ThumbnailOverflowAction({
   }
 }
 
-function getThumbnailCommand(
-  action: ThumbnailCommandAction,
-  commands: ThumbnailItemActions | undefined,
+function getFileCommand(
+  action: FileCommandAction,
+  commands: FileItemActions | undefined,
 ) {
   if (!commands)
     throw new Error("Thumbnail command requires an item action provider");

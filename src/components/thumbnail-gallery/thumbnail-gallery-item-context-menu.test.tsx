@@ -16,7 +16,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
-import { ThumbnailActionsProvider } from "./thumbnail-action-executor";
+import { ThumbnailActionsProvider } from "./thumbnail-actions-provider";
 import { ThumbnailGalleryItemContextRoot } from "./thumbnail-gallery-context";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type * as Router from "@tanstack/react-router";
@@ -40,12 +40,10 @@ import {
 } from "@/components/ui-primitives/context-menu";
 
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
-vi.mock("./thumbnail-gallery-ratings-menu-content", () => ({
-  ThumbnailGalleryRatingsMenuContent: ({
-    item,
-  }: {
-    item: { file_id: number };
-  }) => <div>Rating controls for {item.file_id}</div>,
+vi.mock("@/components/file-actions/file-ratings-menu-content", () => ({
+  FileRatingsMenuContent: ({ item }: { item: { file_id: number } }) => (
+    <div>Rating controls for {item.file_id}</div>
+  ),
 }));
 
 const mocks = vi.hoisted(() => {
@@ -90,13 +88,6 @@ const mocks = vi.hoisted(() => {
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),
   useNavigate: () => mocks.navigate,
-}));
-vi.mock("./use-thumbnail-gallery-view", () => ({
-  getFileIdsFromFileId: (ids: Array<number>, fileId: number) => {
-    const index = ids.indexOf(fileId);
-    if (index < 0) throw new Error("Missing review file");
-    return ids.slice(index);
-  },
 }));
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
   archiveFiles: mocks.archive,

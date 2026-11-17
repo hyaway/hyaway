@@ -3,7 +3,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-  getFileIdsFromFileId,
   getHybridSortedLoadedFileIds,
   getNavigationFileIds,
   getVisibleLoadedItems,
@@ -96,14 +95,6 @@ describe("thumbnail gallery view helpers", () => {
         },
       }),
     ).toEqual([2, 1]);
-  });
-
-  it("returns review IDs from the clicked file onward", () => {
-    expect(getFileIdsFromFileId([3, 2, 1, 4], 2)).toEqual([2, 1, 4]);
-  });
-
-  it("falls back to the clicked file when it is missing from review IDs", () => {
-    expect(getFileIdsFromFileId([3, 2, 1, 4], 9)).toEqual([9]);
   });
 
   it("sorts loaded metadata by namespace values with numeric comparison", () => {

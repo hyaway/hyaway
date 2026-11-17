@@ -19,7 +19,7 @@ import {
   isThumbnailGalleryNearRenderedEnd,
 } from "./thumbnail-gallery-load-more";
 import { ThumbnailGallerySkeleton } from "./thumbnail-gallery-skeleton";
-import { ThumbnailActionsProvider } from "./thumbnail-action-executor";
+import { ThumbnailActionsProvider } from "./thumbnail-actions-provider";
 import { getThumbnailActionFooterHeight } from "./thumbnail-action-layout";
 import type { FileLinkBuilder } from "./thumbnail-gallery-item";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";

@@ -143,10 +143,12 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-context", () => ({
     children: React.ReactNode;
   }) => children,
 }));
-vi.mock("@/components/thumbnail-gallery/thumbnail-action-executor", () => ({
+vi.mock("@/components/thumbnail-gallery/thumbnail-actions-provider", () => ({
   ThumbnailActionsProvider: ({ children }: { children: React.ReactNode }) =>
     children,
-  useThumbnailItemActions: () => ({}),
+}));
+vi.mock("@/components/file-actions/file-action-executor", () => ({
+  useFileItemActions: () => ({}),
 }));
 
 beforeEach(() => {

@@ -9,10 +9,12 @@ This document describes where components live and why.
 ```
 src/components/
 ├── app-shell/          # App-level layout components
+├── file-actions/       # Shared file commands, quick-action items, rating menus
 ├── file-detail/        # File viewer and detail components
 ├── page-shell/         # Page-level layout primitives
 ├── settings/           # Shared settings components
 ├── tag/                # Tag-related components
+├── thumbnail/          # Shared thumbnail rendering with original/optimized sources
 ├── thumbnail-gallery/  # Gallery display components
 └── ui-primitives/      # Base UI components (shadcn/ui style)
 ```
@@ -74,12 +76,33 @@ Page-level layout primitives for consistent page structure.
 
 Domain-specific components organized by feature:
 
-| Folder               | Purpose                          |
-| -------------------- | -------------------------------- |
-| `thumbnail-gallery/` | Grid display of file thumbnails  |
-| `file-detail/`       | Individual file viewing and info |
-| `tag/`               | Tag badges, lists, sidebar       |
-| `settings/`          | Settings controls and containers |
+| Folder               | Purpose                                         |
+| -------------------- | ----------------------------------------------- |
+| `thumbnail-gallery/` | Grid display of file thumbnails                 |
+| `file-actions/`      | Surface-independent file commands and action UI |
+| `file-detail/`       | Individual file viewing and info                |
+| `thumbnail/`         | Shared thumbnail rendering across features      |
+| `tag/`               | Tag badges, lists, sidebar                      |
+| `settings/`          | Settings controls and containers                |
+
+`file-actions/` owns `FileActionsProvider`, `useFileItemActions`,
+`useFileRatingCommands`, quick-action menu items, and rating menu/icon
+presentation. Its provider accepts a metadata reader, configured action types,
+and optional review context. It does not import gallery or file-detail modules
+or thumbnail interaction settings. Both features depend on this shared module;
+neither feature owns the other's quick-action implementation. ESLint enforces
+these import restrictions for production modules.
+
+`ThumbnailActionsProvider` is a gallery-specific adapter that supplies the
+owning-gallery metadata reader, review context, and applicable click/quick-action
+types. File details supplies its single-file metadata reader and relevant shared
+quick-action types directly. Gallery display modes and context-menu sections stay
+inside `thumbnail-gallery/`.
+
+`ThumbnailImage` is shared by gallery items, page previews, and tag sheets.
+Import it directly from `components/thumbnail/thumbnail-image.tsx`, not through
+a gallery module. Shared thumbnails retain thumbnail-specific names; sharing
+requires independent ownership, not generic terminology.
 
 ## Where to Put New Components
 

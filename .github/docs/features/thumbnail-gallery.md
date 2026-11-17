@@ -107,8 +107,8 @@ without adding review actions. It preserves pages whose footer intentionally
 did not previously expose review controls.
 
 Review target selection stays with the surface: the footer selects the whole
-ordered gallery, while a thumbnail selects its suffix with
-`getFileIdsFromFileId`. Both pass explicit file IDs and source context to
+ordered gallery, while a thumbnail's review command selects that file and every
+file after it in gallery order. Both pass explicit file IDs and source context to
 `useReviewQueueNavigation`, which replaces or appends the queue before opening
 Review. Queue deduplication and source tracking remain in the existing store.
 
@@ -211,8 +211,9 @@ and long-press retain the pointer anchor. When primary activation opens the
 menu, **Open > Open file** preserves the source's contextual viewer link rather
 than forcing standalone viewing.
 
-`ThumbnailActionsProvider` owns one executor per gallery or filmstrip.
-`useThumbnailItemActions` resolves commands for a file using that executor. The
+`ThumbnailActionsProvider` adapts gallery metadata, review context, and configured
+action types to the shared `FileActionsProvider` in `components/file-actions/`.
+`useFileItemActions` resolves commands for a file using that executor. The
 context menu orders configured quick actions first (inline or grouped depending
 on their count), then Review, page-specific utilities (such as clearing API
 views/viewtime), and standard actions. Standard actions retain their previous
@@ -236,7 +237,10 @@ actions. Pending quick-action buttons retain their appearance and keyboard focus
 while blocking repeat activation; unavailable actions still use normal disabled styling.
 
 The typed `quick-actions.ts` catalog contains shared labels and icons;
-`thumbnail-action-definitions.ts` adds thumbnail and menu-only choices.
+`file-commands.ts` owns shared command types and command-only definitions.
+`thumbnail-action-definitions.ts` adds thumbnail-specific presentation choices.
+Shared execution, quick-action items, rating menus, and rating icons live in
+`components/file-actions/` and do not depend on thumbnail components or settings.
 An exhaustive executor switch resolves command behavior, and settings explicitly
 render the rating/tag editors. Shared file-action hooks do not depend on
 thumbnail modules. The executor mounts a fixed number of mutation hooks per
@@ -652,7 +656,7 @@ Children consume these via Tailwind classes:
 // In thumbnail-gallery-item.tsx
 className = "duration-(--gallery-hover-zoom-duration)";
 
-// In thumbnail-gallery-item-image.tsx
+// In components/thumbnail/thumbnail-image.tsx
 className = "duration-(--gallery-entry-duration)";
 ```
 

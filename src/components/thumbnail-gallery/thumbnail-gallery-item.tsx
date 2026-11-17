@@ -21,11 +21,6 @@ import {
 } from "@/stores/gallery-settings-store";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
 
-export {
-  ThumbnailImage,
-  type ThumbnailImageProps,
-} from "./thumbnail-gallery-item-image";
-
 /** Height of the polaroid-style footer strip in pixels (h-6 = 24px) */
 export const ITEM_FOOTER_HEIGHT = 24;
 

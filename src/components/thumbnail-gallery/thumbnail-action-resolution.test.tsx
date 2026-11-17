@@ -12,10 +12,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconPhoto } from "@tabler/icons-react";
-import {
-  ThumbnailActionsProvider,
-  useThumbnailItemActions,
-} from "./thumbnail-action-executor";
+import { ThumbnailActionsProvider } from "./thumbnail-actions-provider";
 import { ThumbnailGalleryItemPrimaryAction } from "./thumbnail-gallery-item-frame";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import type * as Router from "@tanstack/react-router";
@@ -24,9 +21,10 @@ import type {
   BoundFileManagementActions,
   FileAction,
 } from "@/hooks/use-file-actions";
-import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
+import type { FileItemActionData } from "@/components/file-actions/file-action-executor";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { QuickAction } from "@/lib/quick-actions";
+import { useFileItemActions } from "@/components/file-actions/file-action-executor";
 import { CanvasType, ServiceType } from "@/integrations/hydrus-api/models";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 import { useQuickActions } from "@/stores/quick-actions-store";
@@ -171,8 +169,8 @@ vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
     isPending: false,
   }),
 }));
-vi.mock("./thumbnail-gallery-ratings-menu-content", () => ({
-  ThumbnailGalleryRatingsMenuContent: () => null,
+vi.mock("@/components/file-actions/file-ratings-menu-content", () => ({
+  FileRatingsMenuContent: () => null,
 }));
 
 const item = {
@@ -199,15 +197,15 @@ const fileLink = { to: "/file/$fileId", params: { fileId: "42" } } as const;
 function TestPrimaryAction(
   props: React.ComponentProps<typeof ThumbnailGalleryItemPrimaryAction>,
 ) {
-  const commands = useThumbnailItemActions(item);
+  const commands = useFileItemActions(item);
   return <ThumbnailGalleryItemPrimaryAction {...props} commands={commands} />;
 }
 
 function renderActions(
-  data: ThumbnailItemActionData = item,
+  data: FileItemActionData = item,
   hideReviewActions = false,
 ) {
-  return renderHook(() => useThumbnailItemActions(data, hideReviewActions), {
+  return renderHook(() => useFileItemActions(data, hideReviewActions), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <ThumbnailActionsProvider surface="gallery">
         {children}

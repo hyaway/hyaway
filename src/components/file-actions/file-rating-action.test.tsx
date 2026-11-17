@@ -6,10 +6,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { IconHeartBolt } from "@tabler/icons-react";
 import {
-  ThumbnailCommandIcon,
-  ThumbnailRatingActionButton,
-  ThumbnailRatingServiceIcon,
-} from "./thumbnail-rating-action";
+  FileCommandIcon,
+  FileRatingActionButton,
+  FileRatingServiceIcon,
+} from "./file-rating-action";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 
@@ -35,7 +35,7 @@ const likes: RatingServiceInfo = {
 test("Pick rating icons preserve a custom SVG's mask and size but inherit neutral color", () => {
   const { container } = render(
     <div style={{ color: "#ABCDEF" }}>
-      <ThumbnailRatingServiceIcon
+      <FileRatingServiceIcon
         serviceKey="custom"
         service={{
           ...likes,
@@ -61,7 +61,7 @@ test("Pick rating icons preserve a custom SVG's mask and size but inherit neutra
 
 test("Pick counter rating icons keep their colored filled square and service outline", () => {
   const { container } = render(
-    <ThumbnailRatingServiceIcon
+    <FileRatingServiceIcon
       serviceKey="count"
       service={{
         name: "Count",
@@ -92,7 +92,7 @@ test.each([true, false])(
       value: target,
     } as const;
     const { container, rerender } = render(
-      <ThumbnailRatingActionButton
+      <FileRatingActionButton
         aria-label="Rate"
         rating={{ operation, service: likes, value: null }}
       />,
@@ -102,7 +102,7 @@ test.each([true, false])(
     );
     expect(container.querySelector(".tabler-icon-heart-filled")).toBeNull();
     rerender(
-      <ThumbnailRatingActionButton
+      <FileRatingActionButton
         aria-label="Rate"
         rating={{ operation, service: likes, value: target }}
       />,
@@ -127,7 +127,7 @@ test("a zero-star preset displays zero and is selected rather than being treated
     max_stars: 5,
   };
   render(
-    <ThumbnailRatingActionButton
+    <FileRatingActionButton
       aria-label="Rate"
       rating={{
         operation: { type: "set", serviceKey: "stars", value: 0 },
@@ -157,7 +157,7 @@ test.each([
       },
     };
     const { container, rerender } = render(
-      <ThumbnailRatingActionButton
+      <FileRatingActionButton
         aria-label="Adjust"
         rating={{
           operation: { type: "adjust", serviceKey: "count", delta },
@@ -179,7 +179,7 @@ test.each([
     );
     expect(screen.getByRole("button").hasAttribute("aria-pressed")).toBe(false);
     rerender(
-      <ThumbnailCommandIcon
+      <FileCommandIcon
         command={{
           id: "rating",
           label: "Adjust",
@@ -210,7 +210,7 @@ test("rating menu icons omit the preset number and keep the service shape", () =
     max_stars: 5,
   };
   const { container } = render(
-    <ThumbnailCommandIcon
+    <FileCommandIcon
       command={{
         id: "rating",
         label: "Rate",

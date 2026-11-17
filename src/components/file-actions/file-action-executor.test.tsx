@@ -15,16 +15,18 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
-  ThumbnailActionsProvider,
-  useThumbnailItemActions,
-} from "./thumbnail-action-executor";
-import { ThumbnailGalleryItemContextRoot } from "./thumbnail-gallery-context";
-import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
-import { ThumbnailGalleryItemPrimaryAction } from "./thumbnail-gallery-item-frame";
-import { ThumbnailGalleryItemInteractions } from "./thumbnail-gallery-item-interactions";
+  FileActionsProvider,
+  useFileItemActions,
+} from "./file-action-executor";
+import { FileRatingsMenuContent } from "./file-ratings-menu-content";
 import type * as Router from "@tanstack/react-router";
-import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
-import type { ThumbnailCommandAction } from "@/stores/thumbnail-interaction-settings-store";
+import type { FileItemActionData } from "./file-action-executor";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { FileCommandAction } from "@/lib/file-commands";
+import { ThumbnailGalleryItemInteractions } from "@/components/thumbnail-gallery/thumbnail-gallery-item-interactions";
+import { ThumbnailGalleryItemPrimaryAction } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
+import { ThumbnailGalleryItemContextRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
+import { ThumbnailActionsProvider } from "@/components/thumbnail-gallery/thumbnail-actions-provider";
 import {
   CanvasType,
   Permission,
@@ -43,6 +45,10 @@ import {
 } from "@/components/ui-primitives/context-menu";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 import { useQuickActions } from "@/stores/quick-actions-store";
+import {
+  FileDetailActionsProvider,
+  FileDetailQuickActions,
+} from "@/components/file-detail/file-detail-quick-actions";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -143,7 +149,7 @@ vi.mock("@/components/tag/file-tags-sheet", () => ({
   ),
 }));
 
-const items: Array<ThumbnailItemActionData> = Array.from(
+const items: Array<FileItemActionData> = Array.from(
   { length: 25 },
   (_, index) => ({
     file_id: index + 1,
@@ -190,6 +196,45 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test.each([
+  {
+    scenario: "the selected file and following files",
+    reviewFileIds: [3, 2, 1, 4],
+    expected: [2, 1, 4],
+  },
+  {
+    scenario: "only the selected file when it is missing from the source",
+    reviewFileIds: [3, 1, 4],
+    expected: [2],
+  },
+  {
+    scenario: "only the selected file when there is no source list",
+    reviewFileIds: undefined,
+    expected: [2],
+  },
+])("starts a review with $scenario", ({ reviewFileIds, expected }) => {
+  const { result } = renderHook(() => useFileItemActions(items[1]), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <FileActionsProvider
+          readMetadata={readMetadata}
+          actionTypes={[]}
+          reviewFileIds={reviewFileIds}
+        >
+          {children}
+        </FileActionsProvider>
+      </QueryClientProvider>
+    ),
+  });
+
+  act(() => result.current.getCommand("newReview").onClick());
+
+  expect(reviewNavigation.startReview).toHaveBeenCalledExactlyOnceWith(
+    expected,
+    undefined,
+  );
+});
+
 const discoveryTags = {
   all: {
     display_tags: {
@@ -209,10 +254,10 @@ function TagCommand({
   action,
   item,
 }: {
-  action: ThumbnailCommandAction;
-  item: ThumbnailItemActionData;
+  action: FileCommandAction;
+  item: FileItemActionData;
 }) {
-  const command = useThumbnailItemActions(item).getCommand(action);
+  const command = useFileItemActions(item).getCommand(action);
   return (
     <button disabled={command.disabled} onClick={command.onClick}>
       {command.label}
@@ -220,7 +265,7 @@ function TagCommand({
   );
 }
 
-function renderTagCommand(action: ThumbnailCommandAction, tags = true) {
+function renderTagCommand(action: FileCommandAction, tags = true) {
   return render(
     <QueryClientProvider client={client}>
       <ThumbnailGalleryItemContextRoot readMetadata={readMetadata}>
@@ -418,10 +463,10 @@ test.each(["showTags", "tagSearch"] as const)(
 const Tile = memo(function ExecutorTestTile({
   item,
 }: {
-  item: ThumbnailItemActionData;
+  item: FileItemActionData;
 }) {
   mocks.renderTile(item.file_id);
-  const action = useThumbnailItemActions(item).getCommand("archive");
+  const action = useFileItemActions(item).getCommand("archive");
   return (
     <button
       type="button"
@@ -451,7 +496,7 @@ function Surface({
           {showRatings && (
             <ContextMenu defaultOpen>
               <ContextMenuContent>
-                <ThumbnailGalleryRatingsMenuContent item={items[0]} />
+                <FileRatingsMenuContent item={items[0]} />
               </ContextMenuContent>
             </ContextMenu>
           )}
@@ -602,7 +647,7 @@ test.each([
     settings.unmount();
 
     function ActionTile() {
-      const commands = useThumbnailItemActions(item);
+      const commands = useFileItemActions(item);
       return (
         <ThumbnailGalleryItemPrimaryAction
           fileLink={{ to: "/file/$fileId", params: { fileId: "1" } }}
@@ -679,7 +724,7 @@ test.each(["clearViews", "clearViewtime"] as const)(
         release = resolve;
       }),
     );
-    const { result } = renderHook(() => useThumbnailItemActions(item), {
+    const { result } = renderHook(() => useFileItemActions(item), {
       wrapper: ({ children }) => (
         <QueryClientProvider client={client}>
           <ThumbnailGalleryItemContextRoot readMetadata={readMetadata}>
@@ -773,6 +818,53 @@ test("filmstrip button commands load their required services", async () => {
 
   render(<Surface count={1} surface="filmstrip" />);
   await waitFor(() => expect(mocks.services).toHaveBeenCalledOnce());
+});
+
+test("file-detail quick actions keep the tag sheet open after the menu closes", async () => {
+  const data = {
+    file_id: 42,
+    is_inbox: true,
+    is_trashed: false,
+    is_deleted: false,
+    duration: null,
+    ext: "png",
+    filetype_enum: 1,
+    filetype_forced: false,
+    filetype_human: "PNG",
+    has_audio: null,
+    hash: "fixture",
+    height: 200,
+    width: 200,
+    mime: "image/png",
+    num_frames: null,
+    num_words: null,
+    size: 1,
+  } satisfies FileMetadata;
+  client.setQueryData(["getSingleFileMetadata", data.file_id], data);
+  const quickActions = renderHook(useQuickActions).result.current;
+  act(() => {
+    quickActions.addButton({ type: "showTags" });
+    quickActions.addButton({ type: "archive" });
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <FileDetailActionsProvider>
+        <FileDetailQuickActions data={data} />
+      </FileDetailActionsProvider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
+  fireEvent.click(
+    await screen.findByRole("menuitem", { name: "Show file tags" }),
+  );
+  expect(await screen.findByRole("dialog", { name: "File tags" })).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  fireEvent.click(screen.getByRole("button", { name: "Close tags" }));
+  fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+  await waitFor(() =>
+    expect(mocks.archive).toHaveBeenCalledExactlyOnceWith({ file_id: 42 }),
+  );
 });
 
 test("rating controls load services on demand and can edit through the shared executor", async () => {
@@ -877,7 +969,7 @@ test.each([
       ratings: { [operation.serviceKey]: currentValue },
     };
     const { result } = renderHook(
-      () => useThumbnailItemActions(item).getCommand(preset),
+      () => useFileItemActions(item).getCommand(preset),
       {
         wrapper: ({ children }) => (
           <QueryClientProvider client={client}>
@@ -913,7 +1005,7 @@ test("quick-rating commands toggle the live cached value and provide their servi
   act(() => settings.result.current.addButton(preset));
   settings.unmount();
   const { result } = renderHook(
-    () => useThumbnailItemActions(items[0]).getCommand(preset),
+    () => useFileItemActions(items[0]).getCommand(preset),
     {
       wrapper: ({ children }) => (
         <QueryClientProvider client={client}>

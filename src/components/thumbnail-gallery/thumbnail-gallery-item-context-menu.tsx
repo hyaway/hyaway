@@ -3,23 +3,16 @@
 
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import {
-  IconBolt,
-  IconCards,
-  IconExternalLink,
-  IconHeart,
-  IconPhoto,
-} from "@tabler/icons-react";
-import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
-import { ThumbnailCommandIcon } from "./thumbnail-rating-action";
-import { useThumbnailItemActions } from "./thumbnail-action-executor";
-import type {
-  ThumbnailCommand,
-  ThumbnailItemActionData,
-  ThumbnailItemActions,
-} from "./thumbnail-action-executor";
-import type { QuickAction } from "@/lib/quick-actions";
+import { IconBolt, IconCards, IconHeart, IconPhoto } from "@tabler/icons-react";
+import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
+import type { FileItemActionData } from "@/components/file-actions/file-action-executor";
 import type { LinkOptions } from "@tanstack/react-router";
+import { FileRatingsMenuContent } from "@/components/file-actions/file-ratings-menu-content";
+import { useFileItemActions } from "@/components/file-actions/file-action-executor";
+import {
+  FileCommandMenuItem,
+  FileQuickActionItem,
+} from "@/components/file-actions/file-quick-action-item";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
 import { cn } from "@/lib/utils";
 import {
@@ -32,7 +25,7 @@ import {
 } from "@/components/ui-primitives/context-menu";
 
 interface ThumbnailGalleryItemContextMenuProps {
-  item: ThumbnailItemActionData;
+  item: FileItemActionData;
   hideReviewActions?: boolean;
   anchor?: Element;
   fileLink?: LinkOptions;
@@ -74,7 +67,7 @@ export function ThumbnailGalleryItemContextMenu({
       }}
     >
       {ratingServiceKey !== undefined ? (
-        <ThumbnailGalleryRatingsMenuContent
+        <FileRatingsMenuContent
           item={item}
           serviceKey={ratingServiceKey}
           direct
@@ -92,55 +85,6 @@ export function ThumbnailGalleryItemContextMenu({
   );
 }
 
-function ActionItem({ action }: { action: ThumbnailCommand }) {
-  return (
-    <ContextMenuItem
-      onClick={action.disabled ? undefined : action.onClick}
-      variant={action.variant}
-      disabled={action.disabled}
-      aria-description={action.disabledReason}
-      title={action.disabledReason}
-    >
-      <ThumbnailCommandIcon command={action} />
-      {action.label}
-      {action.external && <IconExternalLink className="ml-auto opacity-50" />}
-    </ContextMenuItem>
-  );
-}
-
-function QuickActionItem({
-  action,
-  getCommand,
-  fileLink,
-  item,
-}: {
-  action: QuickAction;
-  getCommand: ThumbnailItemActions["getCommand"];
-  fileLink?: LinkOptions;
-  item: ThumbnailItemActionData;
-}) {
-  if (action.type === "ratingMenu") {
-    return (
-      <ThumbnailGalleryRatingsMenuContent
-        item={item}
-        serviceKey={action.serviceKey ?? ""}
-      />
-    );
-  }
-  if (action.type === "open") {
-    if (!fileLink) return null;
-    return (
-      <ContextMenuItem
-        render={<Link to={fileLink.to} params={fileLink.params} />}
-      >
-        <IconPhoto />
-        Open file
-      </ContextMenuItem>
-    );
-  }
-  return <ActionItem action={getCommand(action)} />;
-}
-
 function ThumbnailContextMenuBody({
   item,
   hideReviewActions = false,
@@ -149,8 +93,11 @@ function ThumbnailContextMenuBody({
   quickActionsOnly = false,
 }: Omit<ThumbnailGalleryItemContextMenuProps, "anchor">) {
   const [ratingsOpen, setRatingsOpen] = useState(false);
-  const { getCommand, queueRemaining, infoMode, reviewSource } =
-    useThumbnailItemActions(item, hideReviewActions);
+  const { getCommand, queueRemaining, reviewSource } = useFileItemActions(
+    item,
+    hideReviewActions,
+  );
+  const { infoMode } = useThumbnailGalleryItemContext();
   const buttons = useQuickActionButtons();
   const permanentlyDeleted = item.is_deleted && !item.is_trashed;
   const showClearViewtime = infoMode === "viewtime";
@@ -158,7 +105,7 @@ function ThumbnailContextMenuBody({
   const quickActions = buttons
     .filter(({ action }) => action.type !== "open" || fileLink !== undefined)
     .map(({ id, action }) => (
-      <QuickActionItem
+      <FileQuickActionItem
         key={id}
         action={action}
         getCommand={getCommand}
@@ -198,7 +145,7 @@ function ThumbnailContextMenuBody({
               Review
             </ContextMenuSubTrigger>
             <ContextMenuSubContent>
-              <ActionItem action={getCommand("newReview")} />
+              <FileCommandMenuItem action={getCommand("newReview")} />
               <ContextMenuItem onClick={getCommand("addToReview").onClick}>
                 <span aria-hidden className="inline-flex items-center">
                   <IconCards />
@@ -212,14 +159,18 @@ function ThumbnailContextMenuBody({
             </ContextMenuSubContent>
           </ContextMenuSub>
         ) : (
-          <ActionItem action={getCommand("newReview")} />
+          <FileCommandMenuItem action={getCommand("newReview")} />
         ))}
 
       {(showClearViewtime || showClearViews) && !hideReviewActions && (
         <ContextMenuSeparator />
       )}
-      {showClearViewtime && <ActionItem action={getCommand("clearViewtime")} />}
-      {showClearViews && <ActionItem action={getCommand("clearViews")} />}
+      {showClearViewtime && (
+        <FileCommandMenuItem action={getCommand("clearViewtime")} />
+      )}
+      {showClearViews && (
+        <FileCommandMenuItem action={getCommand("clearViews")} />
+      )}
       {(!hideReviewActions || showClearViewtime || showClearViews) && (
         <ContextMenuSeparator />
       )}
@@ -238,12 +189,12 @@ function ThumbnailContextMenuBody({
               Open file
             </ContextMenuItem>
           )}
-          <ActionItem action={getCommand("openInNewTab")} />
+          <FileCommandMenuItem action={getCommand("openInNewTab")} />
           {!permanentlyDeleted && (
             <>
-              <ActionItem action={getCommand("download")} />
-              <ActionItem action={getCommand("openOriginal")} />
-              <ActionItem action={getCommand("openThumbnail")} />
+              <FileCommandMenuItem action={getCommand("download")} />
+              <FileCommandMenuItem action={getCommand("openOriginal")} />
+              <FileCommandMenuItem action={getCommand("openThumbnail")} />
             </>
           )}
         </ContextMenuSubContent>
@@ -252,8 +203,8 @@ function ThumbnailContextMenuBody({
       {!permanentlyDeleted && (
         <>
           <ContextMenuSeparator />
-          <ActionItem action={getCommand("trash")} />
-          <ActionItem action={getCommand("archive")} />
+          <FileCommandMenuItem action={getCommand("trash")} />
+          <FileCommandMenuItem action={getCommand("archive")} />
         </>
       )}
 
@@ -264,7 +215,7 @@ function ThumbnailContextMenuBody({
           Ratings
         </ContextMenuSubTrigger>
         <ContextMenuSubContent className="bg-popover/95 supports-backdrop-filter:bg-popover/75 max-h-[min(60dvh,var(--available-height))] min-w-56 backdrop-blur-sm">
-          {ratingsOpen && <ThumbnailGalleryRatingsMenuContent item={item} />}
+          {ratingsOpen && <FileRatingsMenuContent item={item} />}
         </ContextMenuSubContent>
       </ContextMenuSub>
 
@@ -272,9 +223,11 @@ function ThumbnailContextMenuBody({
         <>
           <ContextMenuSeparator />
           {!permanentlyDeleted && (
-            <ActionItem action={getCommand("scratchpad")} />
+            <FileCommandMenuItem action={getCommand("scratchpad")} />
           )}
-          {reviewSource && <ActionItem action={getCommand("hideFromView")} />}
+          {reviewSource && (
+            <FileCommandMenuItem action={getCommand("hideFromView")} />
+          )}
         </>
       )}
     </>

@@ -51,8 +51,8 @@ vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("./thumbnail-gallery-item-content", () => ({
   ThumbnailGalleryItemContent: () => <div data-testid="pixels" />,
 }));
-vi.mock("./thumbnail-action-executor", () => ({
-  useThumbnailItemActions: () => ({
+vi.mock("@/components/file-actions/file-action-executor", () => ({
+  useFileItemActions: () => ({
     getCommand: (action: { type: string }) => ({
       id: action.type,
       label: action.type === "archive" ? "Archive / Unarchive" : action.type,

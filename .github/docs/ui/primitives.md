@@ -96,6 +96,11 @@ Context and dropdown menus use the theme's primary color at 35% opacity for
 dark-mode menu highlights, with primary foreground text.
 Light-mode accents and destructive item colors remain unchanged.
 
+Context menus, dropdown menus (including submenus), and sheets portal into
+the current HTML fullscreen element when one is active, so file-viewer quick
+actions, rating pickers, and tag sheets remain visible in native fullscreen.
+Otherwise they use the default portal container.
+
 ## Adding New Primitives
 
 Use the shadcn CLI to add components:

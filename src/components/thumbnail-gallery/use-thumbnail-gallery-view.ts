@@ -50,11 +50,6 @@ export function getNavigationFileIds({
   return namespaceSort ? visibleLoadedFileIds : visibleFileIds;
 }
 
-export function getFileIdsFromFileId(fileIds: Array<number>, fileId: number) {
-  const fileIndex = fileIds.indexOf(fileId);
-  return fileIndex === -1 ? [fileId] : fileIds.slice(fileIndex);
-}
-
 function useLoadedThumbnailGalleryView({
   data,
   hiddenFileIds,

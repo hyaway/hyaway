@@ -18,7 +18,7 @@ import {
 } from "@/lib/optimize-image-settings";
 import { cn } from "@/lib/utils";
 
-type GalleryImageSource = "thumbnail" | "original" | "optimized";
+type ThumbnailImageSource = "thumbnail" | "original" | "optimized";
 
 export interface ThumbnailImageProps extends React.HTMLAttributes<HTMLImageElement> {
   fileId: number;
@@ -27,7 +27,7 @@ export interface ThumbnailImageProps extends React.HTMLAttributes<HTMLImageEleme
   mime?: string;
   size?: number | null;
   numFrames?: number | null;
-  source?: GalleryImageSource;
+  source?: ThumbnailImageSource;
   renderQuality?: number;
   optimizeSizeThresholdMB?: number;
   /** Image loading strategy. Defaults to "lazy". */
@@ -51,7 +51,7 @@ export function ThumbnailImage({
     optimizeSizeThresholdMB,
   );
   const staticImage = !!mime && isStaticImage(mime);
-  const imageSourceCandidate = resolveGalleryImageSourceCandidate({
+  const imageSourceCandidate = resolveThumbnailImageSourceCandidate({
     source,
     staticImage,
     numFrames,
@@ -97,8 +97,8 @@ export function ThumbnailImage({
   );
 }
 
-interface ResolveGalleryImageSourceCandidateOptions {
-  source: GalleryImageSource;
+interface ResolveThumbnailImageSourceCandidateOptions {
+  source: ThumbnailImageSource;
   staticImage: boolean;
   numFrames?: number | null;
   size?: number | null;
@@ -107,7 +107,7 @@ interface ResolveGalleryImageSourceCandidateOptions {
   optimizeSizeThresholdMB: number;
 }
 
-function resolveGalleryImageSourceCandidate({
+function resolveThumbnailImageSourceCandidate({
   source,
   staticImage,
   numFrames,
@@ -115,7 +115,7 @@ function resolveGalleryImageSourceCandidate({
   width,
   height,
   optimizeSizeThresholdMB,
-}: ResolveGalleryImageSourceCandidateOptions): GalleryImageSource {
+}: ResolveThumbnailImageSourceCandidateOptions): ThumbnailImageSource {
   if (!staticImage) return "thumbnail";
   if (source === "thumbnail") return "thumbnail";
   if (source === "original") return "original";
@@ -143,14 +143,14 @@ function ThumbnailUrlImage(props: SourceImageProps) {
   const media = useThumbnailUrl(props.fileId);
 
   return (
-    <GalleryImageElement {...props} media={media} sourceType="thumbnail" />
+    <ThumbnailImageElement {...props} media={media} sourceType="thumbnail" />
   );
 }
 
 function OriginalImage(props: SourceImageProps) {
   const media = useFullFileIdUrl(props.fileId);
 
-  return <GalleryImageElement {...props} media={media} sourceType="image" />;
+  return <ThumbnailImageElement {...props} media={media} sourceType="image" />;
 }
 
 interface OptimizedImageProps extends SourceImageProps {
@@ -198,15 +198,15 @@ function OptimizedRenderImage({
     height: renderHeight,
   });
 
-  return <GalleryImageElement {...props} media={media} sourceType="image" />;
+  return <ThumbnailImageElement {...props} media={media} sourceType="image" />;
 }
 
-interface GalleryImageElementProps extends SourceImageProps {
+interface ThumbnailImageElementProps extends SourceImageProps {
   media: ReturnType<typeof useThumbnailUrl>;
   sourceType: "thumbnail" | "image";
 }
 
-function GalleryImageElement({
+function ThumbnailImageElement({
   media,
   sourceType,
   fileId,
@@ -214,7 +214,7 @@ function GalleryImageElement({
   width,
   height,
   loading,
-}: GalleryImageElementProps) {
+}: ThumbnailImageElementProps) {
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const { url, onLoad, onError } = media;
   const loaded = loadedUrl === url;

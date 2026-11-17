@@ -63,7 +63,14 @@ function DropdownMenuContent({
     showBackdrop?: boolean;
   }) {
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal
+      container={
+        typeof document !== "undefined" &&
+        document.fullscreenElement instanceof HTMLElement
+          ? document.fullscreenElement
+          : undefined
+      }
+    >
       {showBackdrop && (
         <MenuPrimitive.Backdrop className="fixed inset-0 z-50" />
       )}
@@ -176,7 +183,14 @@ function DropdownMenuSubContent({
     "align" | "alignOffset" | "side" | "sideOffset"
   >) {
   return (
-    <MenuPrimitive.Portal>
+    <MenuPrimitive.Portal
+      container={
+        typeof document !== "undefined" &&
+        document.fullscreenElement instanceof HTMLElement
+          ? document.fullscreenElement
+          : undefined
+      }
+    >
       <MenuPrimitive.Positioner
         className="isolate z-50 outline-none"
         align={align}

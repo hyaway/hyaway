@@ -29,6 +29,56 @@ export default defineConfig(
     },
   },
   {
+    files: [
+      "src/components/file-actions/**/*.{ts,tsx}",
+      "src/components/file-detail/**/*.{ts,tsx}",
+    ],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/thumbnail-gallery/**",
+                "**/thumbnail-interaction-settings-store",
+              ],
+              message:
+                "File details and shared file actions must not depend on thumbnail modules. Extract shared behavior into a neutral module.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      "src/components/file-actions/**/*.{ts,tsx}",
+      "src/components/thumbnail/**/*.{ts,tsx}",
+      "src/lib/file-commands.ts",
+    ],
+    ignores: ["**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/thumbnail-gallery/**",
+                "**/thumbnail-interaction-settings-store",
+                "**/file-detail/**",
+              ],
+              message:
+                "Shared file actions must not depend on their gallery or file-detail consumers.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"],
     plugins: {
       local: localPlugin,

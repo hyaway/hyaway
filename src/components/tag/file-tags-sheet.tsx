@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { TagsSidebar } from "./tags-sidebar";
 import { FileTagsSidebarSortControls } from "./file-tags-sidebar-sort-controls";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import { ThumbnailImage } from "@/components/thumbnail-gallery/thumbnail-gallery-item-image";
+import { ThumbnailImage } from "@/components/thumbnail/thumbnail-image";
 import {
   Sheet,
   SheetContent,

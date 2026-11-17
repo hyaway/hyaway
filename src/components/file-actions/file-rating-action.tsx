@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { ComponentProps } from "react";
-import type { ThumbnailCommand } from "./thumbnail-action-executor";
+import type { FileCommand } from "./file-action-executor";
 import type {
   RatingServiceInfo,
   RatingValue,
@@ -24,7 +24,7 @@ import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
 import { useActiveTheme } from "@/stores/theme-store";
 
-type RatingAction = NonNullable<ThumbnailCommand["rating"]>;
+type RatingAction = NonNullable<FileCommand["rating"]>;
 
 function getPresetColors(service: RatingServiceInfo, value: RatingValue) {
   return isLikeRatingService(service)
@@ -34,7 +34,7 @@ function getPresetColors(service: RatingServiceInfo, value: RatingValue) {
     : getNumericalFilledColors(service);
 }
 
-export function ThumbnailRatingServiceIcon({
+export function FileRatingServiceIcon({
   serviceKey,
   service,
   className,
@@ -59,7 +59,7 @@ export function ThumbnailRatingServiceIcon({
   );
 }
 
-export function ThumbnailRatingActionButton({
+export function FileRatingActionButton({
   rating,
   className,
   style,
@@ -92,11 +92,11 @@ export function ThumbnailRatingActionButton({
   );
 }
 
-export function ThumbnailCommandIcon({
+export function FileCommandIcon({
   command,
   className,
 }: {
-  command: ThumbnailCommand;
+  command: FileCommand;
   className?: string;
 }) {
   return command.rating ? (

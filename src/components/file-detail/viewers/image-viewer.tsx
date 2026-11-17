@@ -70,6 +70,7 @@ interface ImageViewerProps {
   onError: () => void;
   navigation?: ImageSwipeNavigation;
   children?: React.ReactNode;
+  quickActions?: React.ReactNode;
 }
 
 type ViewerMode = "inline" | "theater" | "fullscreen";
@@ -105,6 +106,7 @@ function ImageViewerContent({
   onError,
   navigation,
   children,
+  quickActions,
 }: ImageViewerProps) {
   const {
     swipe,
@@ -781,6 +783,7 @@ function ImageViewerContent({
         onToggleTheater={toggleTheater}
         onToggleFullscreen={toggleFullscreen}
         onCycleBackground={cycleImageBackground}
+        quickActions={quickActions}
       >
         {children}
       </InlineViewer>
@@ -974,6 +977,7 @@ function ImageViewerContent({
               />
               {isOriginalLoading && <ImageDetailLoadingIndicator />}
               <OverlayControls
+                quickActions={quickActions}
                 isReady={overlayReady && loaded && !activePreview}
                 isAtFit={isAtFit}
                 isAt1x={isAt1x}
@@ -1037,6 +1041,7 @@ function InlineViewer({
   onToggleFullscreen,
   onCycleBackground,
   children,
+  quickActions,
 }: {
   containerRef: React.RefObject<HTMLDivElement | null>;
   viewportRef: React.RefCallback<HTMLDivElement>;
@@ -1063,6 +1068,7 @@ function InlineViewer({
   onToggleFullscreen: () => void;
   onCycleBackground: () => void;
   children?: React.ReactNode;
+  quickActions?: React.ReactNode;
 }) {
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(
     null,
@@ -1233,6 +1239,7 @@ function InlineViewer({
         className="absolute right-0 bottom-0 h-px w-px"
       />
       <InlineModeControls
+        quickActions={quickActions}
         isExpanded={isExpanded}
         isBottomVisible={isBottomVisible}
         isInView={isInView}
@@ -1245,6 +1252,7 @@ function InlineViewer({
 }
 
 function InlineModeControls({
+  quickActions,
   isExpanded,
   isBottomVisible,
   isInView,
@@ -1252,6 +1260,7 @@ function InlineModeControls({
   onToggleFullscreen,
   onCycleBackground,
 }: {
+  quickActions?: React.ReactNode;
   isExpanded: boolean;
   isBottomVisible: boolean;
   isInView: boolean;
@@ -1265,7 +1274,7 @@ function InlineModeControls({
     <div
       data-viewer-controls="inline"
       className={cn(
-        "bottom-4 z-30 flex gap-1 opacity-50 transition-opacity hover:opacity-100",
+        "bottom-4 z-30 flex gap-1 opacity-50 transition-opacity focus-within:opacity-100 hover:opacity-100 has-[[aria-expanded=true]]:opacity-100",
         isExpanded
           ? isBottomVisible
             ? "short:bottom-8 absolute right-0"
@@ -1277,9 +1286,10 @@ function InlineModeControls({
       )}
     >
       <div
-        className="bg-card/90 pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 flex cursor-default gap-1 rounded-md border p-1 opacity-100 shadow-lg backdrop-blur-sm transition-opacity"
+        className="bg-card/90 pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 flex cursor-default gap-1 rounded-md border p-1 opacity-100 shadow-lg backdrop-blur-sm transition-opacity focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100"
         onDoubleClick={(e) => e.stopPropagation()}
       >
+        {quickActions}
         <Toggle
           variant="outline"
           size="sm"
@@ -1327,6 +1337,7 @@ function InlineModeControls({
 }
 
 function OverlayControls({
+  quickActions,
   isReady,
   isAtFit,
   isAt1x,
@@ -1339,6 +1350,7 @@ function OverlayControls({
   onFit,
   onOneX,
 }: {
+  quickActions?: React.ReactNode;
   isReady: boolean;
   isAtFit: boolean;
   isAt1x: boolean;
@@ -1354,8 +1366,9 @@ function OverlayControls({
   return (
     <div
       data-viewer-controls="overlay"
-      className="bg-card/90 pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 cursor-default gap-1 rounded-md border p-1 opacity-100 shadow-lg backdrop-blur-sm transition-opacity"
+      className="bg-card/90 pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 cursor-default gap-1 rounded-md border p-1 opacity-100 shadow-lg backdrop-blur-sm transition-opacity focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100"
     >
+      {quickActions}
       <Toggle
         variant="outline"
         size="sm"

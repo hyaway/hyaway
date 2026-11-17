@@ -17,10 +17,10 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import { ThumbnailGalleryRatingsMenuContent } from "./thumbnail-gallery-ratings-menu-content";
-import { ThumbnailActionsProvider } from "./thumbnail-action-executor";
+import { FileRatingsMenuContent } from "./file-ratings-menu-content";
+import { FileActionsProvider } from "./file-action-executor";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
-import type { ThumbnailItemActionData } from "./thumbnail-action-executor";
+import type { FileItemActionData } from "./file-action-executor";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
@@ -30,20 +30,13 @@ import {
 
 const mocks = vi.hoisted(() => ({
   services: vi.fn(),
-  galleryItem: vi.fn<() => ThumbnailItemActionData>(),
+  galleryItem: vi.fn<() => FileItemActionData>(),
   details: vi.fn(),
   permissions: vi.fn(),
   mutation: vi.fn(),
   mutate: vi.fn(),
   prefetch: vi.fn(),
   readOnly: new Set<string>(),
-}));
-
-vi.mock("./thumbnail-gallery-context", () => ({
-  useThumbnailGalleryItemContext: () => ({
-    readMetadata: (client: QueryClient) =>
-      client.getQueryData(["owning-gallery"]),
-  }),
 }));
 
 vi.mock("@/integrations/hydrus-api/queries/services", () => ({
@@ -92,13 +85,6 @@ vi.mock("@/hooks/use-review-queue-navigation", () => ({
 vi.mock("@/stores/review-queue-store", () => ({
   useReviewQueueRemaining: () => 0,
 }));
-vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
-  useThumbnailActionBindings: () => ({
-    primary: { type: "open" },
-    secondary: { type: "contextMenu" },
-    buttons: [],
-  }),
-}));
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => mocks.permissions(),
 }));
@@ -130,7 +116,7 @@ const services: Record<string, RatingServiceInfo> = {
   },
 };
 
-const item: ThumbnailItemActionData = {
+const item: FileItemActionData = {
   file_id: 42,
   mime: "image/png",
   ext: "png",
@@ -170,14 +156,14 @@ function GalleryRatingsContent({
 }) {
   const { data } = useQuery({
     queryKey: ["owning-gallery"],
-    queryFn: (): Promise<ThumbnailItemActionData> => {
+    queryFn: (): Promise<FileItemActionData> => {
       throw new Error("This test must not fetch metadata.");
     },
     enabled: false,
   });
   if (!data) throw new Error("Missing gallery fixture.");
   return (
-    <ThumbnailGalleryRatingsMenuContent
+    <FileRatingsMenuContent
       item={data}
       serviceKey={serviceKey}
       direct={direct}
@@ -207,7 +193,12 @@ function renderContent(pending = false, serviceKey?: string, direct = false) {
   }
   render(
     <QueryClientProvider client={client}>
-      <ThumbnailActionsProvider surface="gallery">
+      <FileActionsProvider
+        readMetadata={(queryClient) =>
+          queryClient.getQueryData(["owning-gallery"])
+        }
+        actionTypes={[]}
+      >
         <ContextMenu
           defaultOpen
           orientation={direct ? "horizontal" : "vertical"}
@@ -216,7 +207,7 @@ function renderContent(pending = false, serviceKey?: string, direct = false) {
             <GalleryRatingsContent serviceKey={serviceKey} direct={direct} />
           </ContextMenuContent>
         </ContextMenu>
-      </ThumbnailActionsProvider>
+      </FileActionsProvider>
     </QueryClientProvider>,
   );
   return client;
@@ -363,7 +354,7 @@ test("counter adjustments read the current owning gallery after the controls ope
   const client = renderContent();
   const counter = await openService("Score");
   act(() => {
-    client.setQueryData<ThumbnailItemActionData>(["owning-gallery"], {
+    client.setQueryData<FileItemActionData>(["owning-gallery"], {
       ...item,
       ratings: { counter: 8 },
     });
@@ -459,7 +450,7 @@ test("open controls follow updates to gallery metadata without a detail query", 
   const client = renderContent();
   await openService("Favourites");
   act(() => {
-    client.setQueryData<ThumbnailItemActionData>(["owning-gallery"], {
+    client.setQueryData<FileItemActionData>(["owning-gallery"], {
       ...item,
       ratings: { likes: true },
     });

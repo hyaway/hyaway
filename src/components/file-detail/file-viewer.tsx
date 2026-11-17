@@ -9,6 +9,10 @@ import { UnsupportedFileViewer } from "./viewers/unsupported-file-viewer";
 import { VideoViewer } from "./viewers/video-viewer";
 import { MediaSwipeBoundary } from "./viewers/media-swipe-card";
 import { RatingsOverlay } from "./ratings-overlay";
+import {
+  FileDetailActionsProvider,
+  FileDetailQuickActions,
+} from "./file-detail-quick-actions";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageSwipeNavigation } from "./viewers/use-image-swipe";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
@@ -98,20 +102,23 @@ export function FileViewer({
   const isAudio = data.mime.startsWith("audio/");
 
   const content = isImage ? (
-    <ImageViewer
-      fileUrl={fileUrl}
-      fileId={data.file_id}
-      width={data.width}
-      height={data.height}
-      optimizedImage={optimizedImage}
-      checkpoints={checkpoints}
-      blurhash={data.blurhash ?? undefined}
-      onLoad={onLoad}
-      onError={onError}
-      navigation={imageNavigation}
-    >
-      {ratings}
-    </ImageViewer>
+    <FileDetailActionsProvider>
+      <ImageViewer
+        fileUrl={fileUrl}
+        fileId={data.file_id}
+        width={data.width}
+        height={data.height}
+        optimizedImage={optimizedImage}
+        checkpoints={checkpoints}
+        blurhash={data.blurhash ?? undefined}
+        onLoad={onLoad}
+        onError={onError}
+        navigation={imageNavigation}
+        quickActions={<FileDetailQuickActions key={data.file_id} data={data} />}
+      >
+        {ratings}
+      </ImageViewer>
+    </FileDetailActionsProvider>
   ) : isVideo ? (
     <VideoViewer
       fileUrl={fileUrl}
