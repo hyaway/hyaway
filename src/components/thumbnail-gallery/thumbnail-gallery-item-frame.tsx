@@ -71,7 +71,7 @@ const quickActionRowVariants = cva("absolute flex", {
         "footer-overlay-combined",
       ],
       className:
-        "pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 opacity-100 group-data-[menu-open]:opacity-100 focus-within:opacity-100",
+        "pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 opacity-100 transition-opacity duration-(--gallery-hover-zoom-duration) ease-out group-has-[:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:opacity-100 group-data-menu-open:opacity-100 focus-within:opacity-100",
     },
   ],
 });

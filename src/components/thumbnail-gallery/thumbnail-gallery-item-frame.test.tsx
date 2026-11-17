@@ -343,7 +343,15 @@ test.each([
     expect(row?.className).toContain("pointer-hover:opacity-0");
     expect(row?.className).toContain("pointer-hover:group-hover:opacity-100");
     expect(row?.className).toContain("focus-within:opacity-100");
+    expect(row?.className).toContain(
+      "group-has-[:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:opacity-100",
+    );
     expect(row?.className).toContain("group-data-[menu-open]:opacity-100");
+    expect(row?.className).toContain("transition-opacity");
+    expect(row?.className).toContain(
+      "duration-(--gallery-hover-zoom-duration)",
+    );
+    expect(row?.className).toContain("ease-out");
   },
 );
 

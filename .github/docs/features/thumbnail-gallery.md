@@ -366,8 +366,9 @@ are icon-only and use at least 44 px targets. All modes retain
 accessible names and hover titles. Button states
 do not animate. Overlay and Button use dark backgrounds at 15% opacity with light
 icons at rest in either theme. On fine-pointer devices, Overlay and Button
-controls appear only while the card is hovered, a control has keyboard focus,
+controls appear only while the card is hovered, the card or a control has keyboard focus,
 or a menu is open. Touch devices keep them visible.
+Their fade uses the hover zoom duration setting and the same ease-out curve.
 Footer and Footer strip controls are flat at rest and use the sidebar buttons'
 solid theme highlight on hover, keyboard focus, press, and while expanded,
 without opacity-based color adjustments.
@@ -388,6 +389,8 @@ inset ring (black in light theme, white in dark) so all four sides stay visible
 without clipping. The whole-card
 focus ring is reserved for its primary target, not quick-action focus.
 All gallery cards use 4% image-only hover zoom, matching review filmstrip cards.
+Keyboard focus and arrow-key navigation reveal on-image quick actions, including
+when focus is on the primary file target. Image zoom remains pointer-hover only.
 Adjust `THUMBNAIL_HOVER_ZOOM_SCALE` in
 [`thumbnail-gallery-item-frame.tsx`](../../../src/components/thumbnail-gallery/thumbnail-gallery-item-frame.tsx)
 to tune both surfaces (`1.04` means 4% zoom; `1` means no zoom).
