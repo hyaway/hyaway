@@ -47,6 +47,8 @@ const DEFAULT_PRIMARY_ACTION: ThumbnailAction = { type: "open" };
 const DEFAULT_SECONDARY_ACTION: ThumbnailAction = { type: "contextMenu" };
 const EMPTY_BUTTONS: Array<QuickActionButton> = [];
 
+export const THUMBNAIL_HOVER_ZOOM_SCALE = 1.04;
+
 const quickActionRowVariants = cva("absolute flex", {
   variants: {
     displayMode: {
@@ -589,15 +591,20 @@ export function ThumbnailGalleryItemVisual({
   hoverZoom,
   menuOpen = false,
   className,
+  style,
   ...props
 }: ThumbnailGalleryItemVisualProps) {
   return (
     <div
       data-hover-zoom={hoverZoom ? "image" : undefined}
+      style={{
+        "--thumbnail-hover-scale": THUMBNAIL_HOVER_ZOOM_SCALE,
+        ...style,
+      }}
       className={cn(
         "pointer-events-none h-full w-full",
         hoverZoom &&
-          "pointer-hover:group-hover:[&_img]:scale-105 [&_img]:transition-transform [&_img]:duration-(--gallery-hover-zoom-duration) [&_img]:ease-out",
+          "pointer-hover:group-hover:[&_img]:scale-(--thumbnail-hover-scale) [&_img]:transition-transform [&_img]:duration-(--gallery-hover-zoom-duration) [&_img]:ease-out",
         "group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-black group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-white dark:group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-white dark:group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-black",
         menuOpen &&
           "ring-primary-foreground ring-offset-primary ring-0 ring-offset-3",

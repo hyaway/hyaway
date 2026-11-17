@@ -387,7 +387,10 @@ keyboard-focus indicators are retained. Focused actions get a solid 3 px
 inset ring (black in light theme, white in dark) so all four sides stay visible
 without clipping. The whole-card
 focus ring is reserved for its primary target, not quick-action focus.
-All gallery cards use 5% image-only hover zoom, matching review filmstrip cards.
+All gallery cards use 4% image-only hover zoom, matching review filmstrip cards.
+Adjust `THUMBNAIL_HOVER_ZOOM_SCALE` in
+[`thumbnail-gallery-item-frame.tsx`](../../../src/components/thumbnail-gallery/thumbnail-gallery-item-frame.tsx)
+to tune both surfaces (`1.04` means 4% zoom; `1` means no zoom).
 Card dimensions, controls, and file info stay stationary, including while menus
 are open and when no quick actions are configured.
 The below-image footer keeps its solid surface. Hover zoom remains guarded by `pointer-hover`, so touch press

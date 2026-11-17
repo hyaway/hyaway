@@ -122,7 +122,7 @@ test("keeps the card fixed and zooms only its image while a menu is open", () =>
   const visual = screen.getByTestId("visual");
   expect(visual.className).toContain("pointer-events-none");
   expect(visual.className).toContain(
-    "pointer-hover:group-hover:[&_img]:scale-105",
+    "pointer-hover:group-hover:[&_img]:scale-(--thumbnail-hover-scale)",
   );
   expect(visual.className).not.toContain("group-hover:scale-");
   expect(visual.className).not.toContain("pointer-hover:scale-");
@@ -139,9 +139,11 @@ test("guards filmstrip image zoom by pointer capability", () => {
 
   const visual = screen.getByTestId("visual");
   expect(visual.className).toContain(
-    "pointer-hover:group-hover:[&_img]:scale-105",
+    "pointer-hover:group-hover:[&_img]:scale-(--thumbnail-hover-scale)",
   );
-  expect(visual.className).not.toContain(" group-hover:[&_img]:scale-105");
+  expect(visual.className).not.toContain(
+    " group-hover:[&_img]:scale-(--thumbnail-hover-scale)",
+  );
   expect(visual.className).not.toContain("group-active:");
   expect(visual.getAttribute("data-hover-zoom")).toBe("image");
 });
