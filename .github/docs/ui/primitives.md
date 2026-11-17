@@ -24,6 +24,10 @@ Base UI components following [shadcn/ui](https://ui.shadcn.com/) patterns. These
 
 > **Note:** The Sidebar component is **modified from shadcn's default** to support both left and right collapsible sidebars simultaneously. State is per-side via `useSidebarSide(side)` from `stores/sidebar-store.ts`. See [State Management](../state-management.md#sidebar-store) for details.
 
+An explicit `setMobileOpen(side, true)` opens that sidebar as a modal drawer
+even at desktop widths. Dismissing it restores the desktop sidebar rendering.
+Open sidebar drawers pause global image and Review keyboard shortcuts.
+
 ### Forms & Inputs
 
 | Component   | File               | Description                    |

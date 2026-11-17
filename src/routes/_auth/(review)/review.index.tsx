@@ -90,7 +90,7 @@ function ActiveReview() {
   // Calculate available height accounting for header, footer, and main padding
   // The deck will size itself based on viewport
   return (
-    <div className={cn("flex h-full flex-col", isImmersive && "relative z-40")}>
+    <div className={cn("flex h-full flex-col", isImmersive && "relative z-45")}>
       {currentFileId !== undefined && (
         <FileTagsSidebar fileId={currentFileId} />
       )}

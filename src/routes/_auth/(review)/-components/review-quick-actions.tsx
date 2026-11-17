@@ -26,7 +26,7 @@ export function ReviewQuickActions({ data }: { data: FileMetadata }) {
       <FileQuickActionsMenu
         data={data}
         buttons={buttons}
-        tagsPresentation={immersiveMode ? "sheet" : "sidebar"}
+        tagsPresentation={immersiveMode ? "mobile-sidebar" : "sidebar"}
         fileLink={{
           to: "/file/$fileId",
           params: { fileId: String(data.file_id) },

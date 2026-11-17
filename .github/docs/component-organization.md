@@ -99,7 +99,8 @@ owning-gallery metadata reader, review context, and applicable click/quick-actio
 types. File details and Review supply their single-file metadata reader and relevant
 shared quick-action types directly, without Review source/queue context.
 The shared quick-action menu defaults to a tag sheet. File details and Review
-request the existing tags sidebar instead when outside theater/fullscreen mode;
+request the existing tags sidebar instead, forcing its mobile drawer in
+theater/fullscreen mode;
 the executor retains permissions and availability checks for either presentation.
 Gallery display modes and context-menu sections stay
 inside `thumbnail-gallery/`.

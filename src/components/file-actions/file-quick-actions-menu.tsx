@@ -28,18 +28,19 @@ function QuickActionItems({
   data: FileItemActionData;
   buttons: ReadonlyArray<QuickActionButton>;
   fileLink?: LinkOptions;
-  tagsPresentation: "sheet" | "sidebar";
+  tagsPresentation: "sheet" | "sidebar" | "mobile-sidebar";
 }) {
   const isMobile = useIsMobile();
   const { setDesktopOpen, setMobileOpen } = useSidebarStoreActions();
   const openTagsSidebar = () => {
-    if (isMobile) setMobileOpen("right", true);
+    if (isMobile || tagsPresentation === "mobile-sidebar")
+      setMobileOpen("right", true);
     else setDesktopOpen("right", true);
   };
   const { getCommand } = useFileItemActions(
     data,
     true,
-    tagsPresentation === "sidebar" ? openTagsSidebar : undefined,
+    tagsPresentation === "sheet" ? undefined : openTagsSidebar,
   );
   return buttons.map(({ id, action }) => (
     <FileQuickActionItem
@@ -63,7 +64,7 @@ export function FileQuickActionsMenu({
   data: FileItemActionData;
   buttons: ReadonlyArray<QuickActionButton>;
   fileLink?: LinkOptions;
-  tagsPresentation?: "sheet" | "sidebar";
+  tagsPresentation?: "sheet" | "sidebar" | "mobile-sidebar";
   variant?: "outline" | "muted";
   className?: string;
 }) {

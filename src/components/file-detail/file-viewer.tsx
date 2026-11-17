@@ -118,7 +118,7 @@ export function FileViewer({
           <FileDetailQuickActions
             key={data.file_id}
             data={data}
-            tagsPresentation={mode === "inline" ? "sidebar" : "sheet"}
+            tagsPresentation={mode === "inline" ? "sidebar" : "mobile-sidebar"}
           />
         )}
       >

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect } from "react";
+import { isInOpenOverlay } from "@/lib/keyboard-utils";
 import {
   useReviewImmersiveMode,
   useReviewSettingsActions,
@@ -20,7 +21,7 @@ export function useReviewImmersiveEffects() {
     if (!isImmersive) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !isInOpenOverlay(e.target)) {
         e.preventDefault();
         e.stopPropagation();
         setImmersiveMode(false);

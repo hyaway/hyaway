@@ -41,7 +41,7 @@ export function FileDetailQuickActions({
   tagsPresentation = "sidebar",
 }: {
   data: FileMetadata;
-  tagsPresentation?: "sheet" | "sidebar";
+  tagsPresentation?: "sidebar" | "mobile-sidebar";
 }) {
   const buttons = useFileDetailQuickActionButtons();
   return (

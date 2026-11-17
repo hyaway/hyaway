@@ -320,12 +320,13 @@ function Sidebar({
   ...props
 }: SidebarProps) {
   const isMobile = useIsMobile();
+  const { mobileOpen } = useSidebarSide(side);
 
   if (collapsible === "none") {
     return <SidebarStatic side={side} {...props} />;
   }
 
-  if (isMobile) {
+  if (isMobile || mobileOpen) {
     return <SidebarMobile side={side} {...props} />;
   }
 
