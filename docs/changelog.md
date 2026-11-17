@@ -19,7 +19,10 @@ All notable changes to hyAway are documented here.
 
 ### Changed
 
-- Gallery hover zoom now subtly enlarges only the image inside each card, matching the review filmstrip while keeping cards, footers, and controls fixed in size
+- Gallery hover zoom now subtly enlarges only the image inside each card by 4%, matching the review filmstrip while keeping cards, footers, and controls fixed in size
+- **Hover overlay quick actions** — Overlay modes are now labeled Hover overlay and fade in on hover, keyboard focus, or while a menu is open, using the hover zoom duration setting; touch devices keep them visible
+- Review result filmstrips follow your gallery quick-action display setting, using combined menus for Footer and Hover overlay modes and respecting Hidden
+- Footer and Footer strip quick actions use solid, theme-matched highlights; the interactive footer strip matches ordinary metadata styling at rest
 - Show file tags opens the existing tags sidebar, using its mobile drawer in theater and fullscreen modes
 - Compact video controls keep Quick actions at the bottom right beside the display-mode controls
 - File-opening actions use clearer labels to distinguish opening details, opening details in a new tab, and opening the original file or thumbnail
@@ -27,6 +30,8 @@ All notable changes to hyAway are documented here.
 
 ### Fixed
 
+- Review filmstrip metadata stays readable on narrow thumbnails instead of shrinking, truncating only when space runs out
+- Footer strip quick-action backgrounds no longer obscure file metadata
 - Quick-action menus stay anchored to their button without shifting after opening or dismissing when a held click is released
 - Menus, nested rating pickers, and tag drawers remain accessible inside native fullscreen viewers instead of appearing behind them
 - Open menus keep arrow keys from panning images or triggering Review decisions
