@@ -20,7 +20,7 @@ The shared Results layout requires a completed queue; starting a new review or c
 - **Floating footer** - Actions always accessible
 - **Quick actions** - The configured thumbnail quick actions also appear in
   a lightning-button menu beside the image background and
-  display-mode controls (inline, theater, and fullscreen). **Open file** and
+  display-mode controls (inline, theater, and fullscreen). **Open details** and
   **Hide from view** are omitted. Rating presets/pickers, quick tags, and other
   applicable actions reuse thumbnail permissions, pending state, and feedback.
   No lightning button is shown when no applicable quick actions are configured.
@@ -213,11 +213,19 @@ const actionGroups = useFileActions(fileMetadata, {
 
 **Action groups:**
 
-| Group      | Actions                             |
-| ---------- | ----------------------------------- |
-| Navigation | Open, Open in new tab               |
-| Management | Trash/Undelete, Archive/Unarchive   |
-| External   | Download, Open file, Open thumbnail |
+| Group      | Actions                                      |
+| ---------- | -------------------------------------------- |
+| Navigation | Open details in new tab                      |
+| Management | Trash/Undelete, Archive/Unarchive            |
+| External   | Download, Open original file, Open thumbnail |
+
+Quick-action settings and menus use the same opening labels and icons:
+**Open details** uses the details/document icon, and **Open details in new tab**
+uses the file-text-share icon.
+**Open original file** uses a media-specific icon when metadata is available,
+and **Open thumbnail** uses the photo icon. Menus mark new-tab actions with a
+trailing external-link indicator. Normal detail links retain their source
+navigation context; the new-tab action opens the standalone file route.
 
 ### File actions and mutations
 

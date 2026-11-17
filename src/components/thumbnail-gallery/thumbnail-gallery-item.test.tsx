@@ -223,7 +223,7 @@ test("keeps the tile's menu presentation active for overflow without a custom co
     screen.getByRole("button", { name: "More actions for File 42, image" }),
   );
   expect(
-    await screen.findAllByRole("menuitem", { name: "Open file" }),
+    await screen.findAllByRole("menuitem", { name: "Open details" }),
   ).toHaveLength(2);
   expect(screen.getByTestId("pixels").closest("[data-menu-open]")).toBeTruthy();
 });

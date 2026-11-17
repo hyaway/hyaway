@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link } from "@tanstack/react-router";
-import { IconExternalLink, IconPhoto } from "@tabler/icons-react";
+import { IconExternalLink } from "@tabler/icons-react";
 import { FileRatingsMenuContent } from "./file-ratings-menu-content";
 import { FileCommandIcon } from "./file-rating-action";
 import type {
@@ -13,6 +13,7 @@ import type {
 import type { QuickAction } from "@/lib/quick-actions";
 import type { LinkOptions } from "@tanstack/react-router";
 import { ContextMenuItem } from "@/components/ui-primitives/context-menu";
+import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
 
 export function FileCommandMenuItem({ action }: { action: FileCommand }) {
   return (
@@ -51,12 +52,13 @@ export function FileQuickActionItem({
   }
   if (action.type === "open") {
     if (!fileLink) return null;
+    const { icon: Icon, label } = QUICK_ACTION_DEFINITIONS.open;
     return (
       <ContextMenuItem
         render={<Link to={fileLink.to} params={fileLink.params} />}
       >
-        <IconPhoto />
-        Open file
+        <Icon />
+        {label}
       </ContextMenuItem>
     );
   }

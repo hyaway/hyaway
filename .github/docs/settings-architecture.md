@@ -130,8 +130,8 @@ actions under Ratings & tags, without root-level action shortcuts.
 There is one submenu level for Ratings & tags,
 File management, and Open & download.
 Submenus support click/tap and keyboard navigation. Click-binding pickers put
-all categories in submenus. Primary offers Open file and No action at the top
-(with Open file also under Open & download); secondary keeps Open context menu, Open quick actions, and
+all categories in submenus. Primary offers Open details and No action at the top
+(with Open details also under Open & download); secondary keeps Open context menu, Open quick actions, and
 Browser context menu at the top instead.
 Appearance and grouping use one display
 variant, independently of action profiles; there is no separate combining toggle.
@@ -164,7 +164,7 @@ independently of the configured gallery display mode.
 `thumbnail-interaction-settings-store.ts` persists
 thumbnail-only click bindings at `hyaway-thumbnail-interaction-settings`.
 Its active profile holds `{ id, name, bindings: { primary, secondary } }`;
-new settings start on **Default** with Open file and Open context menu.
+new settings start on **Default** with Open details and Open context menu.
 Quick actions default to an empty list in their own Default profile. Neither
 profile picker nor management UI is exposed yet.
 

@@ -5,7 +5,6 @@ import {
   IconArchive,
   IconArchiveOff,
   IconFileDownload,
-  IconFileText,
   IconGhost2,
   IconMovie,
   IconMusic,
@@ -44,6 +43,7 @@ import {
 } from "@/integrations/hydrus-api/models";
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useScratchpadHideSentFiles } from "@/stores/scratchpad-settings-store";
+import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
 
 export interface FileAction {
   id: string;
@@ -297,13 +297,12 @@ export function useFileOpeningActionFactory() {
           ? IconMovie
           : data.mime.startsWith("audio/")
             ? IconMusic
-            : IconFileText;
+            : QUICK_ACTION_DEFINITIONS.openOriginal.icon;
 
       return {
         openInNewTab: {
           id: "open-details-new-tab",
-          label: "Open in new tab",
-          icon: IconFileText,
+          ...QUICK_ACTION_DEFINITIONS.openInNewTab,
           onClick: () => {
             window.open(
               `/file/${data.file_id}`,
@@ -330,7 +329,7 @@ export function useFileOpeningActionFactory() {
         },
         openOriginal: {
           id: "open-new-tab",
-          label: `Open ${data.ext || data.filetype_human}`,
+          ...QUICK_ACTION_DEFINITIONS.openOriginal,
           icon: mimeBasedIcon,
           onClick: () => {
             window.open(fileUrl, "_blank", "noopener,noreferrer");
@@ -341,8 +340,7 @@ export function useFileOpeningActionFactory() {
         },
         openThumbnail: {
           id: "view-thumbnail",
-          label: "Open thumbnail",
-          icon: IconPhoto,
+          ...QUICK_ACTION_DEFINITIONS.openThumbnail,
           onClick: () => {
             window.open(thumbnailUrl, "_blank", "noopener,noreferrer");
           },

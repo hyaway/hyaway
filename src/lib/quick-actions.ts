@@ -4,8 +4,10 @@
 import {
   IconArchive,
   IconEyeOff,
+  IconFile,
+  IconFileDescription,
   IconFileDownload,
-  IconFileText,
+  IconFileTextShare,
   IconGhost2,
   IconHeart,
   IconHeartBolt,
@@ -59,15 +61,18 @@ export interface QuickActionButton {
 }
 
 export const QUICK_ACTION_DEFINITIONS = {
-  open: { label: "Open file", icon: IconPhoto },
+  open: { label: "Open details", icon: IconFileDescription },
   rating: { label: "Quick rate", icon: IconHeartBolt },
   ratingMenu: { label: "Pick rating", icon: IconHeart },
   tag: { label: "Quick tag", icon: IconTagBolt },
   showTags: { label: "Show file tags", icon: IconTags },
   tagSearch: { label: "Search by namespace", icon: IconSearch },
-  openInNewTab: { label: "Open in new tab", icon: IconFileText },
+  openInNewTab: {
+    label: "Open details in new tab",
+    icon: IconFileTextShare,
+  },
   download: { label: "Download", icon: IconFileDownload },
-  openOriginal: { label: "Open original file", icon: IconPhoto },
+  openOriginal: { label: "Open original file", icon: IconFile },
   openThumbnail: { label: "Open thumbnail", icon: IconPhoto },
   archive: { label: "Archive / Unarchive", icon: IconArchive },
   trash: { label: "Trash / Undelete", icon: IconTrash },

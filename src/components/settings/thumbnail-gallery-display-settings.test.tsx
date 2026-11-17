@@ -276,7 +276,7 @@ test("keeps click behavior separate from ordered quick actions", async () => {
   expect(
     screen.queryByRole("menuitemradio", { name: "Open quick actions" }),
   ).toBeNull();
-  await selectQuickAction("Open file", "Open & download");
+  await selectQuickAction("Open details", "Open & download");
   const edited = renderHook(useQuickActionButtons).result.current;
   expect(edited[0]).toEqual({
     id: before[0].id,
@@ -441,7 +441,7 @@ test("keeps binding defaults at the top and nests the remaining actions", async 
     within(primaryMenu)
       .getAllByRole("menuitemradio")
       .map((item) => item.textContent),
-  ).toEqual(["Open file", "No action"]);
+  ).toEqual(["Open details", "No action"]);
   expect(
     within(primaryMenu)
       .getAllByRole("menuitem")
@@ -460,14 +460,14 @@ test("keeps binding defaults at the top and nests the remaining actions", async 
     await screen.findByRole("menuitemradio", { name: "Download" }),
   ).toBeTruthy();
   expect(
-    screen.getAllByRole("menuitemradio", { name: "Open file" }),
+    screen.getAllByRole("menuitemradio", { name: "Open details" }),
   ).toHaveLength(2);
   await selectQuickAction("Download");
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
     type: "download",
   });
   fireEvent.click(primary);
-  await selectQuickAction("Open file");
+  await selectQuickAction("Open details");
   expect(renderHook(useThumbnailPrimaryAction).result.current).toEqual({
     type: "open",
   });
@@ -496,7 +496,9 @@ test("keeps binding defaults at the top and nests the remaining actions", async 
       .getAllByRole("menuitem")
       .map((item) => item.textContent),
   ).toEqual(["Ratings & tags", "File management", "Open & download"]);
-  expect(screen.queryByRole("menuitemradio", { name: "Open file" })).toBeNull();
+  expect(
+    screen.queryByRole("menuitemradio", { name: "Open details" }),
+  ).toBeNull();
   fireEvent.click(secondary);
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
   fireEvent.click(screen.getByRole("button", { name: "Add quick action" }));

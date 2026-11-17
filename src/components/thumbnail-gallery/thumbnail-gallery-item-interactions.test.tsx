@@ -188,7 +188,7 @@ test.each(["footer-below", "footer-strip-combined", "hidden"] as const)(
     render(<TestTile width={40} />);
 
     expect(
-      screen.queryByRole("link", { name: "Open file for File 42" }),
+      screen.queryByRole("link", { name: "Open details for File 42" }),
     ).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Archive for File 42" }),
@@ -202,9 +202,9 @@ test.each(["footer-below", "footer-strip-combined", "hidden"] as const)(
     expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
     fireEvent.click(trigger);
     expect(
-      (await screen.findByRole("menuitem", { name: "Open file" })).getAttribute(
-        "href",
-      ),
+      (
+        await screen.findByRole("menuitem", { name: "Open details" })
+      ).getAttribute("href"),
     ).toBe("/review/results/right/42");
     fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
     expect(mocks.archive).toHaveBeenCalledOnce();
@@ -226,7 +226,7 @@ test.each([
     ];
     render(<TestTile surface="gallery" />);
     expect(
-      screen.getByRole("link", { name: "Open file for File 42" }),
+      screen.getByRole("link", { name: "Open details for File 42" }),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Archive for File 42" }),
@@ -234,7 +234,7 @@ test.each([
 
     act(() => actions.setQuickActionsDisplayMode(combined));
     expect(
-      screen.queryByRole("link", { name: "Open file for File 42" }),
+      screen.queryByRole("link", { name: "Open details for File 42" }),
     ).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Archive for File 42" }),
@@ -244,16 +244,16 @@ test.each([
     });
     expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
     fireEvent.click(trigger);
-    const open = await screen.findByRole("menuitem", { name: "Open file" });
+    const open = await screen.findByRole("menuitem", { name: "Open details" });
     expect(open.getAttribute("href")).toBe("/review/results/right/42");
     expect(
       screen.getAllByRole("menuitem").map((item) => item.textContent),
-    ).toEqual(["Open file", "Archive"]);
+    ).toEqual(["Open details", "Archive"]);
 
     act(() => actions.setQuickActionsDisplayMode(split));
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(
-      screen.getByRole("link", { name: "Open file for File 42" }),
+      screen.getByRole("link", { name: "Open details for File 42" }),
     ).toBeTruthy();
     expect(
       screen.queryByRole("button", { name: "More actions for File 42" }),
@@ -334,9 +334,9 @@ test.each(["footer-strip-combined", "button-combined"] as const)(
     expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
     fireEvent.click(trigger);
     expect(
-      (await screen.findByRole("menuitem", { name: "Open file" })).getAttribute(
-        "href",
-      ),
+      (
+        await screen.findByRole("menuitem", { name: "Open details" })
+      ).getAttribute("href"),
     ).toBe("/review/results/right/42");
     fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
     expect(mocks.archive).toHaveBeenCalledTimes(2);
@@ -360,9 +360,9 @@ test("strip only exposes its combined menu while the file-info strip is shown", 
   expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
   fireEvent.click(trigger);
   expect(
-    (await screen.findByRole("menuitem", { name: "Open file" })).getAttribute(
-      "href",
-    ),
+    (
+      await screen.findByRole("menuitem", { name: "Open details" })
+    ).getAttribute("href"),
   ).toBe("/review/results/right/42");
 });
 
@@ -413,7 +413,7 @@ test.each(["primary", "secondary"] as const)(
     } else {
       fireEvent.contextMenu(primary);
     }
-    const open = await screen.findByRole("menuitem", { name: "Open file" });
+    const open = await screen.findByRole("menuitem", { name: "Open details" });
     expect(open.getAttribute("href")).toBe("/review/results/right/42");
     expect(screen.queryByRole("menuitem", { name: "Ratings" })).toBeNull();
     fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
@@ -446,14 +446,14 @@ test.each(["hidden", "footer-strip-combined"] as const)(
     const primary = screen.getByRole("button", { name: "File 42" });
     fireEvent.click(primary);
     expect(
-      await screen.findByRole("menuitem", { name: "Open file" }),
+      await screen.findByRole("menuitem", { name: "Open details" }),
     ).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(primary));
     fireEvent.contextMenu(primary);
     expect(
-      await screen.findByRole("menuitem", { name: "Open file" }),
+      await screen.findByRole("menuitem", { name: "Open details" }),
     ).toBeTruthy();
   },
 );
@@ -574,7 +574,7 @@ test.each(["contextMenu", "quickActions"] as const)(
     render(<TestTile surface="gallery" />);
     const primary = screen.getByRole("button", { name: "File 42" });
     fireEvent.click(primary);
-    const item = await screen.findByRole("menuitem", { name: "Open file" });
+    const item = await screen.findByRole("menuitem", { name: "Open details" });
     for (const key of ["ArrowLeft", "ArrowRight"]) {
       act(() => item.focus());
       fireEvent.keyDown(item, { key });

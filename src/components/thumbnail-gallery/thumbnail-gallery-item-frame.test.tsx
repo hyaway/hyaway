@@ -235,6 +235,10 @@ function renderInteractiveItem({
         icon: IconArchive,
         onClick: vi.fn(),
         disabled: false,
+        external:
+          type === "openInNewTab" ||
+          type === "openOriginal" ||
+          type === "openThumbnail",
         variant: type === "trash" ? "destructive" : undefined,
       };
     },
@@ -337,7 +341,7 @@ test("renders multiple independent buttons with contextual links and roving tab 
     ],
     tabIndex: -1,
   });
-  const open = screen.getByRole("link", { name: "Open file for File 42" });
+  const open = screen.getByRole("link", { name: "Open details for File 42" });
   const archive = screen.getByRole("button", {
     name: "Archive / Unarchive for File 42",
   });
@@ -364,7 +368,7 @@ test("renders open-file buttons without needing a context menu", () => {
   );
   expect(
     screen
-      .getByRole("link", { name: "Open file for File 42" })
+      .getByRole("link", { name: "Open details for File 42" })
       .getAttribute("href"),
   ).toBe("/file/42");
   expect(screen.getByRole("link", { name: "File 42" })).toBeTruthy();
@@ -379,7 +383,7 @@ test("reserves the last slot for overflow actions", async () => {
       { id: "archive", action: { type: "archive" } },
     ],
   });
-  const direct = screen.getByRole("link", { name: "Open file for File 42" });
+  const direct = screen.getByRole("link", { name: "Open details for File 42" });
   const overflow = screen.getByRole("button", {
     name: "More actions for File 42",
   });
@@ -393,7 +397,9 @@ test("reserves the last slot for overflow actions", async () => {
   ).toBeNull();
 
   fireEvent.click(overflow);
-  const hiddenOpen = await screen.findByRole("menuitem", { name: "Open file" });
+  const hiddenOpen = await screen.findByRole("menuitem", {
+    name: "Open details",
+  });
   expect(hiddenOpen.getAttribute("href")).toBe("/file/42");
   expect(screen.getAllByRole("menu")).toHaveLength(1);
   expect(screen.queryByRole("menuitem", { name: "File action" })).toBeNull();
@@ -407,6 +413,33 @@ test("reserves the last slot for overflow actions", async () => {
     screen.getByRole("menuitem", { name: "Archive / Unarchive" }),
   );
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+});
+
+test("marks new-tab actions in the thumbnail overflow menu", async () => {
+  renderInteractiveItem({
+    width: 88,
+    buttons: [
+      { id: "open", action: { type: "open" } },
+      { id: "original", action: { type: "openOriginal" } },
+      { id: "archive", action: { type: "archive" } },
+    ],
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "More actions for File 42" }),
+  );
+  const original = await screen.findByRole("menuitem", {
+    name: "Open original file",
+  });
+  expect(
+    original
+      .querySelector(".tabler-icon-external-link")
+      ?.getAttribute("aria-hidden"),
+  ).toBe("true");
+  expect(
+    screen
+      .getByRole("menuitem", { name: "Archive / Unarchive" })
+      .querySelector(".tabler-icon-external-link"),
+  ).toBeNull();
 });
 
 test.each([
@@ -424,7 +457,7 @@ test.each([
       })),
     });
     const direct = screen.getAllByRole("link", {
-      name: "Open file for File 42",
+      name: "Open details for File 42",
     });
     expect(direct).toHaveLength(visible);
     expect(direct[0].parentElement?.getAttribute("data-appearance")).toBe(
@@ -436,7 +469,7 @@ test.each([
     expect(direct[0].parentElement).toBe(overflow.parentElement);
     fireEvent.click(overflow);
     expect(
-      await screen.findAllByRole("menuitem", { name: "Open file" }),
+      await screen.findAllByRole("menuitem", { name: "Open details" }),
     ).toHaveLength(count - visible);
   },
 );
@@ -451,7 +484,7 @@ test("shows only overflow when one slot fits and supports keyboard opening", asy
     })),
   });
   expect(
-    screen.queryByRole("link", { name: "Open file for File 42" }),
+    screen.queryByRole("link", { name: "Open details for File 42" }),
   ).toBeNull();
   const overflow = screen.getByRole("button", {
     name: "More actions for File 42",
@@ -459,7 +492,7 @@ test("shows only overflow when one slot fits and supports keyboard opening", asy
   overflow.focus();
   fireEvent.keyDown(overflow, { key: "ArrowDown" });
   expect(
-    await screen.findAllByRole("menuitem", { name: "Open file" }),
+    await screen.findAllByRole("menuitem", { name: "Open details" }),
   ).toHaveLength(6);
   expect(overflow.getAttribute("aria-expanded")).toBe("true");
 });
@@ -480,7 +513,7 @@ test("recalculates the single row as the unscaled tile width changes", () => {
     };
   const { rerender } = render(<ThumbnailGalleryItemPrimaryAction {...props} />);
   expect(
-    screen.getAllByRole("link", { name: "Open file for File 42" }),
+    screen.getAllByRole("link", { name: "Open details for File 42" }),
   ).toHaveLength(2);
   expect(
     screen.queryByRole("button", { name: "More actions for File 42" }),
@@ -491,7 +524,7 @@ test("recalculates the single row as the unscaled tile width changes", () => {
     screen.getByRole("button", { name: "More actions for File 42" }),
   ).toBeTruthy();
   expect(
-    screen.queryByRole("link", { name: "Open file for File 42" }),
+    screen.queryByRole("link", { name: "Open details for File 42" }),
   ).toBeNull();
 
   rerender(<ThumbnailGalleryItemPrimaryAction {...props} width={43} />);
@@ -521,7 +554,7 @@ test("releases menu presentation when resizing removes the overflow trigger", as
   fireEvent.click(
     screen.getByRole("button", { name: "More actions for File 42" }),
   );
-  await screen.findAllByRole("menuitem", { name: "Open file" });
+  await screen.findAllByRole("menuitem", { name: "Open details" });
   expect(onMenuOpenChange).toHaveBeenLastCalledWith(true);
   rerender(<ThumbnailGalleryItemPrimaryAction {...props} width={100} />);
   await waitFor(() => {
@@ -545,7 +578,9 @@ test("right-clicking an overflow item does not execute the thumbnail's secondary
   fireEvent.click(
     screen.getByRole("button", { name: "More actions for File 42" }),
   );
-  const items = await screen.findAllByRole("menuitem", { name: "Open file" });
+  const items = await screen.findAllByRole("menuitem", {
+    name: "Open details",
+  });
   fireEvent.contextMenu(items[0]);
   expect(mocks.navigate).not.toHaveBeenCalled();
 });
@@ -563,7 +598,7 @@ test("an unassigned secondary action leaves the browser context menu untouched",
   expect(mocks.navigate).not.toHaveBeenCalled();
 });
 
-test("secondary Open file performs contextual navigation instead of opening a menu", () => {
+test("secondary Open details performs contextual navigation instead of opening a menu", () => {
   renderInteractiveItem({ secondaryAction: { type: "open" } });
   const event = new MouseEvent("contextmenu", {
     bubbles: true,
@@ -597,13 +632,13 @@ test("menu-only buttons show every configured action in one overflow", async () 
     ],
   });
   expect(
-    screen.queryByRole("link", { name: "Open file for File 42" }),
+    screen.queryByRole("link", { name: "Open details for File 42" }),
   ).toBeNull();
   fireEvent.click(
     screen.getByRole("button", { name: "More actions for File 42" }),
   );
   expect(
-    await screen.findByRole("menuitem", { name: "Open file" }),
+    await screen.findByRole("menuitem", { name: "Open details" }),
   ).toBeTruthy();
   expect(
     screen.getByRole("menuitem", { name: "Archive / Unarchive" }),

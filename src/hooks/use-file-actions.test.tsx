@@ -91,6 +91,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   queryClient.clear();
+  vi.restoreAllMocks();
 });
 
 function setup(isInbox: boolean, isTrashed: boolean, isDeleted = false) {
@@ -149,6 +150,29 @@ test.each([
     expect(actions?.map((action) => action.label)).toEqual(labels);
   },
 );
+
+test("opening actions identify their destinations without changing how they open", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const { result } = setup(true, false);
+  const openingActions = result.current.groups.flatMap((group) =>
+    group.id === "navigation" || group.id === "external" ? group.actions : [],
+  );
+  const newTabActions = openingActions.filter((action) => action.external);
+
+  expect(newTabActions.map(({ label, href }) => ({ label, href }))).toEqual([
+    { label: "Open details in new tab", href: "/file/42" },
+    { label: "Open original file", href: "file-url" },
+    { label: "Open thumbnail", href: "thumbnail-url" },
+  ]);
+  act(() => {
+    for (const action of newTabActions) action.onClick();
+  });
+  expect(open.mock.calls).toEqual([
+    ["/file/42", "_blank", "noopener,noreferrer"],
+    ["file-url", "_blank", "noopener,noreferrer"],
+    ["thumbnail-url", "_blank", "noopener,noreferrer"],
+  ]);
+});
 
 test.each([
   [true, false, 0, "trash"],

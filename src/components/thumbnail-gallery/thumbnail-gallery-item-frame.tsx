@@ -3,7 +3,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { IconBolt, IconBoltFilled, IconDots } from "@tabler/icons-react";
+import {
+  IconBolt,
+  IconBoltFilled,
+  IconDots,
+  IconExternalLink,
+} from "@tabler/icons-react";
 import { cva } from "class-variance-authority";
 import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
 import { getThumbnailActionLayout } from "./thumbnail-action-layout";
@@ -532,6 +537,12 @@ function ThumbnailOverflowAction({
         >
           <FileCommandIcon command={command} />
           {command.label}
+          {command.external && (
+            <IconExternalLink
+              aria-hidden="true"
+              className="ml-auto opacity-50"
+            />
+          )}
         </DropdownMenuItem>
       );
     }

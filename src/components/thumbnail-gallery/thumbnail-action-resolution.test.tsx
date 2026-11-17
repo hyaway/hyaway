@@ -551,9 +551,9 @@ test("grouped quick actions preserve links, configured ratings, and disabled rea
     await screen.findByRole("menuitem", { name: "Quick actions" }),
   );
   expect(
-    (await screen.findByRole("menuitem", { name: "Open file" })).getAttribute(
-      "href",
-    ),
+    (
+      await screen.findByRole("menuitem", { name: "Open details" })
+    ).getAttribute("href"),
   ).toBe("/file/42");
   const incomplete = screen.getByRole("menuitem", { name: "Quick rate" });
   expect(incomplete.getAttribute("aria-disabled")).toBe("true");

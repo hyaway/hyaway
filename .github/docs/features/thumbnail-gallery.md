@@ -160,7 +160,7 @@ frame roles:
   menu state.
 - `ThumbnailGalleryItemPrimaryAction` owns full-card activation, accessible naming,
   positional focus registration, and context-menu trigger composition. It renders
-  a real TanStack Router link for **Open file**, or a native menu button for
+  a real TanStack Router link for **Open details**, or a native menu button for
   **Open context menu**.
 - `ThumbnailGalleryItemVisual` is pointer-inert and owns focus rings, menu
   rings, and hover presentation.
@@ -176,7 +176,7 @@ ordered button list in its own profile, independently of click profiles. Button 
 IDs and can be removed. Quick actions appear both as thumbnail
 buttons and first in the context menu. One or two actions appear directly;
 more than two are grouped together in a **Quick actions** submenu. They include
-Open file, opening the file
+Open details, opening the file
 page in a new tab, download, original/thumbnail opening, Archive/Unarchive,
 Trash/Undelete, scratchpad, Hide from view, and
 configured rating/tag operations. Open context menu, Open quick actions, the
@@ -186,7 +186,7 @@ the configured quick actions; their choices also include command actions and
 no action. The quick-actions-only menu uses the same context-menu triggers and
 items, keeps all assigned actions in one list, and remains available when
 thumbnail controls are hidden. An empty list shows **No quick actions configured**.
-Defaults are Open file for primary, Open context
+Defaults are Open details for primary, Open context
 menu for secondary, and no added quick actions. New preferences start on one
 **Default** click-binding profile; profile selection and management UI are
 intentionally not exposed yet. Binding edits target the active profile. The
@@ -208,7 +208,7 @@ bolt More actions button using **Button (combined)**, regardless of tile width
 or the gallery display setting. With no assigned buttons, that
 button is absent. Open-file actions remain real contextual links. Right-click
 and long-press retain the pointer anchor. When primary activation opens the
-menu, **Open > Open file** preserves the source's contextual viewer link rather
+menu, **Open > Open details** preserves the source's contextual viewer link rather
 than forcing standalone viewing.
 
 `ThumbnailActionsProvider` adapts gallery metadata, review context, and configured

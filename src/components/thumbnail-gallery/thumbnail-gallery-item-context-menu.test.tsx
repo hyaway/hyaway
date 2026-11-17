@@ -221,9 +221,12 @@ beforeEach(() => {
     onClick: vi.fn(),
   });
   mocks.fileActions.mockReturnValue({
-    openInNewTab: openingAction("open-details-new-tab", "Open in new tab"),
+    openInNewTab: openingAction(
+      "open-details-new-tab",
+      "Open details in new tab",
+    ),
     download: openingAction("download", "Download"),
-    openOriginal: openingAction("open-new-tab", "Open png"),
+    openOriginal: openingAction("open-new-tab", "Open original file"),
     openThumbnail: openingAction("view-thumbnail", "Open thumbnail"),
   });
   mocks.canEditTimes = true;
@@ -407,8 +410,8 @@ test.each(["filesize", "views", "viewtime"] as const)(
       .getAllByRole("menuitem")
       .map((item) => item.textContent);
     expect(names).toEqual([
-      "Open png",
-      "Open in new tab",
+      "Open original file",
+      "Open details in new tab",
       "Review",
       ...(infoMode === "views"
         ? ["Clear API views"]
@@ -465,7 +468,7 @@ test("groups all quick actions in order when there are more than two", async () 
 
   fireEvent.click(screen.getByRole("menuitem", { name: "Quick actions" }));
   const original = await screen.findByRole("menuitem", {
-    name: "Open png",
+    name: "Open original file",
   });
   const submenu = original.closest('[role="menu"]');
   if (!(submenu instanceof HTMLElement)) {
@@ -475,7 +478,7 @@ test("groups all quick actions in order when there are more than two", async () 
     within(submenu)
       .getAllByRole("menuitem")
       .map((item) => item.textContent),
-  ).toEqual(["Open png", "Open in new tab", "Download"]);
+  ).toEqual(["Open original file", "Open details in new tab", "Download"]);
 
   fireEvent.click(original);
   expect(mocks.fileActions().openOriginal.onClick).toHaveBeenCalledOnce();
@@ -496,7 +499,7 @@ test("counts only visible quick actions when a file link is unavailable", async 
       .getAllByRole("menuitem")
       .slice(0, 2)
       .map((item) => item.textContent),
-  ).toEqual(["Open png", "Download"]);
+  ).toEqual(["Open original file", "Download"]);
   expect(screen.queryByRole("menuitem", { name: "Quick actions" })).toBeNull();
 });
 
@@ -579,7 +582,7 @@ test("keeps opening and download commands inside the Open submenu", async () => 
   expect(screen.queryByRole("menuitem", { name: "Download" })).toBeNull();
   fireEvent.click(open);
   expect(
-    await screen.findByRole("menuitem", { name: "Open in new tab" }),
+    await screen.findByRole("menuitem", { name: "Open details in new tab" }),
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("menuitem", { name: "Download" }));
   expect(download).toHaveBeenCalledOnce();

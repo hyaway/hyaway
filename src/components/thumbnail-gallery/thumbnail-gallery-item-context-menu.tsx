@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { IconBolt, IconCards, IconHeart, IconPhoto } from "@tabler/icons-react";
 import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
 import type { FileItemActionData } from "@/components/file-actions/file-action-executor";
@@ -182,12 +181,12 @@ function ThumbnailContextMenuBody({
         </ContextMenuSubTrigger>
         <ContextMenuSubContent>
           {fileLink && showOpenFile && (
-            <ContextMenuItem
-              render={<Link to={fileLink.to} params={fileLink.params} />}
-            >
-              <IconPhoto />
-              Open file
-            </ContextMenuItem>
+            <FileQuickActionItem
+              action={{ type: "open" }}
+              getCommand={getCommand}
+              fileLink={fileLink}
+              item={item}
+            />
           )}
           <FileCommandMenuItem action={getCommand("openInNewTab")} />
           {!permanentlyDeleted && (

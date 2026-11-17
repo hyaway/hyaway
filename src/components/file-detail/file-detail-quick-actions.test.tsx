@@ -113,7 +113,7 @@ test("opens configured actions from the image toolbar and executes once", async 
   expect(
     screen.getByRole("menuitem", { name: "Pick favourites rating" }),
   ).toBeTruthy();
-  expect(screen.queryByRole("menuitem", { name: "Open file" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Open details" })).toBeNull();
   expect(screen.queryByRole("menuitem", { name: "Hide from view" })).toBeNull();
   fireEvent.click(archive);
   expect(mocks.execute).toHaveBeenCalledOnce();
