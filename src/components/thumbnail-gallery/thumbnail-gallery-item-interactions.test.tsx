@@ -213,7 +213,7 @@ test.each(["footer-below", "footer-strip-combined", "hidden"] as const)(
 
 test.each([
   ["footer-below", "footer-below-combined"],
-  ["footer-overlay", "footer-overlay-combined"],
+  ["overlay-bottom", "overlay-bottom-combined"],
 ] as const)(
   "%s switches between split actions and its combined variant",
   async (split, combined) => {

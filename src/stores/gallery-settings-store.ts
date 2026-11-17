@@ -39,8 +39,8 @@ export type GalleryImageLoadMode = "thumbnail" | "original" | "optimized";
 export type GalleryQuickActionsDisplayMode =
   | "footer-below"
   | "footer-below-combined"
-  | "footer-overlay"
-  | "footer-overlay-combined"
+  | "overlay-bottom"
+  | "overlay-bottom-combined"
   | "footer-strip-combined"
   | "button-combined"
   | "hidden";
@@ -99,7 +99,7 @@ const useGallerySettingsStore = create<GallerySettingsState>()(
       minLanes: MIN_GALLERY_LANES,
       maxLanes: MAX_GALLERY_LANES,
       expandImages: true,
-      quickActionsDisplayMode: "footer-overlay",
+      quickActionsDisplayMode: "overlay-bottom",
       imageLoadMode: "thumbnail",
       renderQuality: DEFAULT_GALLERY_RENDER_QUALITY,
       optimizeSizeThresholdMB: DEFAULT_GALLERY_OPTIMIZE_SIZE_THRESHOLD_MB,

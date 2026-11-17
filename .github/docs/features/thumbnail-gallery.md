@@ -342,9 +342,9 @@ enlarge with the thumbnail. Thumbnail gallery settings, under **Thumbnails**
 (alongside **Show footer strip**),
 offers seven **Quick actions display** modes:
 
-- **Overlay** (default): full-width, square action segments over the bottom of the
+- **Hover overlay** (`overlay-bottom`, default): full-width, square action segments over the bottom of the
   image, above file info, without additional item height.
-- **Overlay (combined)**: the same on-image row with one full-width bolt menu.
+- **Hover overlay (combined)** (`overlay-bottom-combined`): the same on-image row with one full-width bolt menu.
 - **Button (combined)**: one floating 44 px bolt button inset from the image's
   bottom-right corner, above file info when shown. It always opens a combined
   menu and adds no item height. Review filmstrips explicitly use this variant.
@@ -361,19 +361,20 @@ offers seven **Quick actions display** modes:
 - **Hidden**: no quick-action controls or reserved action height. Metadata,
   primary clicks, and right-click behavior remain unchanged.
 
-Footer and Overlay also work with the file-info strip hidden. Their controls
+Footer and Hover overlay also work with the file-info strip hidden. Their controls
 are icon-only and use at least 44 px targets. All modes retain
 accessible names and hover titles. Button states
-do not animate. Overlay and Button use dark backgrounds at 15% opacity with light
-icons at rest in either theme. On fine-pointer devices, Overlay and Button
+do not animate. Hover overlay and Button use dark backgrounds at 15% opacity with light
+icons at rest in either theme. Button controls remain visible, including in
+review filmstrips. On fine-pointer devices, Hover overlay
 controls appear only while the card is hovered, the card or a control has keyboard focus,
 or a menu is open. Touch devices keep them visible.
-Their fade uses the hover zoom duration setting and the same ease-out curve.
+The Hover overlay fade uses the hover zoom duration setting and the same ease-out curve.
 Footer and Footer strip controls are flat at rest and use the sidebar buttons'
 solid theme highlight on hover, keyboard focus, press, and while expanded,
 without opacity-based color adjustments.
 The interactive strip renders its metadata inside the button so its background
-does not cover the text. Overlay and Button controls
+does not cover the text. Hover overlay and Button controls
 use menu-style accent colors on hover, keyboard focus, or
 an open overflow menu: the light theme's accent at 80% opacity or the dark theme's
 primary color at 50% opacity. On-image backgrounds paint once per button, without

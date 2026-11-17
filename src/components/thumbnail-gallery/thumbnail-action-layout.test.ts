@@ -72,8 +72,8 @@ test("reserves height only for a below-image footer with renderable controls", (
     0,
   );
   for (const mode of [
-    "footer-overlay",
-    "footer-overlay-combined",
+    "overlay-bottom",
+    "overlay-bottom-combined",
     "footer-strip-combined",
     "button-combined",
     "hidden",
@@ -84,7 +84,7 @@ test("reserves height only for a below-image footer with renderable controls", (
 
 test.each([
   "footer-below-combined",
-  "footer-overlay-combined",
+  "overlay-bottom-combined",
   "footer-strip-combined",
   "button-combined",
 ] as const)(

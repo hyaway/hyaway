@@ -23,7 +23,7 @@ export function getThumbnailActionFooterHeight(
 export function getThumbnailActionLayout(
   buttons: Array<QuickActionButton>,
   width: number,
-  mode: GalleryQuickActionsDisplayMode = "footer-overlay",
+  mode: GalleryQuickActionsDisplayMode = "overlay-bottom",
 ) {
   if (mode === "hidden") {
     return {
@@ -33,7 +33,7 @@ export function getThumbnailActionLayout(
       isCombined: false,
     };
   }
-  if (mode !== "footer-below" && mode !== "footer-overlay") {
+  if (mode !== "footer-below" && mode !== "overlay-bottom") {
     return {
       visibleButtons: [],
       overflowButtons: buttons,

@@ -155,13 +155,13 @@ test("offers and persists thumbnail display modes independently of shared quick 
   const display = screen.getByRole("combobox", {
     name: "Quick actions display",
   });
-  expect(display.textContent).toContain("Overlay");
+  expect(display.textContent).toContain("Hover overlay");
   expect(renderHook(useGalleryQuickActionsDisplayMode).result.current).toBe(
-    "footer-overlay",
+    "overlay-bottom",
   );
   const displayModes = [
-    ["Overlay", "footer-overlay"],
-    ["Overlay (combined)", "footer-overlay-combined"],
+    ["Hover overlay", "overlay-bottom"],
+    ["Hover overlay (combined)", "overlay-bottom-combined"],
     ["Button (combined)", "button-combined"],
     ["Footer", "footer-below"],
     ["Footer (combined)", "footer-below-combined"],

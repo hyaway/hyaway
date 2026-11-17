@@ -56,8 +56,8 @@ const quickActionRowVariants = cva("absolute flex", {
       "footer-below": "text-card-foreground bg-card/95 inset-x-0 bottom-0 h-11",
       "footer-below-combined":
         "text-card-foreground bg-card/95 inset-x-0 bottom-0 h-11",
-      "footer-overlay": "inset-x-0 bottom-0 h-11",
-      "footer-overlay-combined": "inset-x-0 bottom-0 h-11",
+      "overlay-bottom": "inset-x-0 bottom-0 h-11",
+      "overlay-bottom-combined": "inset-x-0 bottom-0 h-11",
       "footer-strip-combined":
         "text-card-foreground bg-card inset-x-0 bottom-0 h-6",
       hidden: null,
@@ -65,11 +65,7 @@ const quickActionRowVariants = cva("absolute flex", {
   },
   compoundVariants: [
     {
-      displayMode: [
-        "button-combined",
-        "footer-overlay",
-        "footer-overlay-combined",
-      ],
+      displayMode: ["overlay-bottom", "overlay-bottom-combined"],
       className:
         "pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 opacity-100 transition-opacity duration-(--gallery-hover-zoom-duration) ease-out group-has-[:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:opacity-100 group-data-menu-open:opacity-100 focus-within:opacity-100",
     },
@@ -84,8 +80,8 @@ const quickActionButtonVariants = cva(
         "button-combined": "size-11 min-w-11",
         "footer-below": "h-11 w-auto min-w-11 flex-1",
         "footer-below-combined": "h-11 w-auto min-w-11 flex-1",
-        "footer-overlay": "h-11 w-auto min-w-11 flex-1",
-        "footer-overlay-combined": "h-11 w-auto min-w-11 flex-1",
+        "overlay-bottom": "h-11 w-auto min-w-11 flex-1",
+        "overlay-bottom-combined": "h-11 w-auto min-w-11 flex-1",
         "footer-strip-combined":
           "group/quick-actions @container h-6 w-auto min-w-0 flex-1 justify-end pr-1 [&>svg]:size-4",
         hidden: null,
@@ -104,8 +100,8 @@ const quickActionButtonVariants = cva(
       {
         displayMode: [
           "button-combined",
-          "footer-overlay",
-          "footer-overlay-combined",
+          "overlay-bottom",
+          "overlay-bottom-combined",
         ],
         className:
           "hover:bg-accent/80 hover:text-accent-foreground/80 dark:hover:bg-accent/50 dark:hover:text-accent-foreground focus-visible:bg-accent/80 focus-visible:text-accent-foreground/80 dark:focus-visible:bg-accent/50 dark:focus-visible:text-accent-foreground aria-expanded:bg-accent/80 aria-expanded:text-accent-foreground/80 dark:aria-expanded:bg-accent/50 dark:aria-expanded:text-accent-foreground dark:[--accent-foreground:var(--primary-foreground)] dark:[--accent:var(--primary)]",
@@ -113,8 +109,8 @@ const quickActionButtonVariants = cva(
       {
         displayMode: [
           "button-combined",
-          "footer-overlay",
-          "footer-overlay-combined",
+          "overlay-bottom",
+          "overlay-bottom-combined",
         ],
         className: "bg-neutral-900/15 text-neutral-50",
       },
@@ -180,7 +176,7 @@ export function ThumbnailGalleryItemPrimaryAction({
   primaryAction = DEFAULT_PRIMARY_ACTION,
   commands,
   buttons = EMPTY_BUTTONS,
-  displayMode = "footer-overlay",
+  displayMode = "overlay-bottom",
   buttonsClassName,
   stripContent,
   secondaryAction = DEFAULT_SECONDARY_ACTION,

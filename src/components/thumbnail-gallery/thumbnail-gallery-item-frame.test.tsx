@@ -328,11 +328,17 @@ test.each([
   },
 );
 
-test.each([
-  "button-combined",
-  "footer-overlay",
-  "footer-overlay-combined",
-] as const)(
+test("keeps Button (combined) visible without hovering", () => {
+  renderInteractiveItem({
+    displayMode: "button-combined",
+    buttons: [{ id: "archive", action: { type: "archive" } }],
+  });
+  const row = document.querySelector('[data-slot="thumbnail-quick-actions"]');
+  expect(row?.className).not.toContain("opacity-0");
+  expect(row?.className).not.toContain("transition-opacity");
+});
+
+test.each(["overlay-bottom", "overlay-bottom-combined"] as const)(
   "reveals %s on fine-pointer hover, focus, or an open menu",
   (displayMode) => {
     renderInteractiveItem({
@@ -346,7 +352,7 @@ test.each([
     expect(row?.className).toContain(
       "group-has-[:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:opacity-100",
     );
-    expect(row?.className).toContain("group-data-[menu-open]:opacity-100");
+    expect(row?.className).toContain("group-data-menu-open:opacity-100");
     expect(row?.className).toContain("transition-opacity");
     expect(row?.className).toContain(
       "duration-(--gallery-hover-zoom-duration)",
