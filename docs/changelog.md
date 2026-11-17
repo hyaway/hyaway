@@ -8,6 +8,33 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-17
+
+### Added
+
+- **File details quick actions** — A lightning menu beside the image background, theater, and fullscreen controls reuses your configured thumbnail actions, including rating pickers and tag actions. Available inline, in theater mode, and in fullscreen, without adding actions to the footer's More menu
+- **Review quick actions** — Access configured actions from active Review images, including Open details. File changes do not advance the queue or enter decision history; subsequent swipes use the updated file state
+- **Audio and video quick actions** — The same lightning menu is available in player controls in both file details and Review, styled to match the player
+- **Review player controls** — Video players share file details' Zoom/Fit, Theater, and Fullscreen controls; audio players also offer an expand/collapse toggle
+
+### Changed
+
+- Show file tags opens the existing tags sidebar, using its mobile drawer in theater and fullscreen modes
+- Compact video controls keep Quick actions at the bottom right beside the display-mode controls
+- File-opening actions use clearer labels to distinguish opening details, opening details in a new tab, and opening the original file or thumbnail
+- Open details in new tab uses a distinct icon, and thumbnail overflow menus identify externally opened files with an external-link indicator
+
+### Fixed
+
+- Quick-action menus stay anchored to their button without shifting after opening or dismissing when a held click is released
+- Menus, nested rating pickers, and tag drawers remain accessible inside native fullscreen viewers instead of appearing behind them
+- Open menus keep arrow keys from panning images or triggering Review decisions
+- Tapping image quick actions and then Show file tags no longer also enters theater mode
+- Immersive Review keeps its footer behind the image and its player controls behind open drawers
+- Escape closes Review's tags drawer without also collapsing Review
+
+---
+
 ## 2026-11-16
 
 ### Added
