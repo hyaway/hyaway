@@ -13,6 +13,10 @@ import {
   RATINGS_SETTINGS_TITLE,
   RatingsSettings,
 } from "@/components/settings/ratings-settings";
+import {
+  QUICK_ACTIONS_SETTINGS_TITLE,
+  QuickActionsSettings,
+} from "@/components/settings/quick-actions-settings";
 import { SettingsPopover } from "@/components/settings/settings-popover";
 import {
   SettingsHeader,
@@ -52,6 +56,11 @@ export function FileViewerSettingsPopover({
         <SettingsTitle>{FILE_DETAIL_SETTINGS_TITLE}</SettingsTitle>
       </SettingsHeader>
       <FileDetailSettings idPrefix="popover-" />
+      <Separator className="my-2" />
+      <SettingsHeader>
+        <SettingsTitle>{QUICK_ACTIONS_SETTINGS_TITLE}</SettingsTitle>
+      </SettingsHeader>
+      <QuickActionsSettings idPrefix="popover-" />
       {hasRatingServices && (
         <>
           <Separator className="my-2" />

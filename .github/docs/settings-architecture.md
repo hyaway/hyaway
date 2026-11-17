@@ -50,6 +50,10 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 The shared **Quick actions** settings card edits the ordered, removable button
 actions. In the gallery settings sidebar, **Quick actions** is a standalone
 section alongside **Thumbnail gallery** and **Ratings**, using the same editor.
+File viewer and Review settings sidebars also expose this shared **Quick actions**
+section after **File details**, even when no rating services are available.
+Edits apply to the same action list across galleries, file viewers, and Review;
+thumbnail-only display and click-behavior settings remain in gallery settings.
 Actions omit repeated visible labels and numbering, with subtle dividers
 separating entries and the Add quick action button. Each remove button aligns with its dropdown;
 configuration sits underneath, aligned with the dropdown's left edge.
