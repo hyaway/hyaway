@@ -8,6 +8,12 @@ import { afterEach, expect, test, vi } from "vitest";
 import { FileQuickActionsMenu } from "./file-quick-actions-menu";
 
 const execute = vi.fn();
+const player = vi.hoisted(() => ({
+  controls: { pause: vi.fn(), resume: vi.fn() },
+}));
+vi.mock("@vidstack/react", () => ({
+  useMediaPlayer: () => player,
+}));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("./file-action-executor", () => ({
@@ -51,6 +57,34 @@ test("keeps the player quick actions menu open on release and executes a selecte
   fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
   expect(execute).toHaveBeenCalledOnce();
   expect(trigger.getAttribute("aria-expanded")).toBe("false");
+});
+
+test("suspends player control auto-hide while open and restores it on close or unmount", async () => {
+  const { unmount } = render(
+    <FileQuickActionsMenu
+      data={{
+        file_id: 42,
+        mime: "video/mp4",
+        ext: "mp4",
+        filetype_human: "Video",
+      }}
+      buttons={[{ id: "archive", action: { type: "archive" } }]}
+      variant="vidstack"
+    />,
+  );
+  const trigger = screen.getByRole("button", { name: "Quick actions" });
+  expect(player.controls.pause).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
+  const archive = await screen.findByRole("menuitem", { name: "Archive" });
+  expect(player.controls.pause).toHaveBeenCalledOnce();
+  expect(player.controls.resume).not.toHaveBeenCalled();
+  fireEvent.click(archive);
+  expect(player.controls.resume).toHaveBeenCalledOnce();
+  fireEvent.click(trigger);
+  await screen.findByRole("menuitem", { name: "Archive" });
+  expect(player.controls.pause).toHaveBeenCalledTimes(2);
+  unmount();
+  expect(player.controls.resume).toHaveBeenCalledTimes(2);
 });
 
 test("keeps muted toolbar and portal menu interactions out of image gestures", async () => {

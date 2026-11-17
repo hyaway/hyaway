@@ -1,7 +1,8 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useMediaPlayer } from "@vidstack/react";
 import { IconBolt, IconBoltFilled } from "@tabler/icons-react";
 import { useFileItemActions } from "./file-action-executor";
 import { FileQuickActionItem } from "./file-quick-action-item";
@@ -18,6 +19,16 @@ import { toggleVariants } from "@/components/ui-primitives/toggle";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useSidebarStoreActions } from "@/stores/sidebar-store";
+
+function KeepVidstackControlsVisible({ menuOpen }: { menuOpen: boolean }) {
+  const player = useMediaPlayer();
+  useEffect(() => {
+    if (!menuOpen || !player) return;
+    player.controls.pause();
+    return () => player.controls.resume();
+  }, [menuOpen, player]);
+  return null;
+}
 
 function QuickActionItems({
   data,
@@ -75,6 +86,9 @@ export function FileQuickActionsMenu({
   const Icon = open ? IconBoltFilled : IconBolt;
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
+      {variant === "vidstack" && (
+        <KeepVidstackControlsVisible menuOpen={open} />
+      )}
       <DropdownMenuTrigger
         ref={triggerRef}
         aria-label="Quick actions"
