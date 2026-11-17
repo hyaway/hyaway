@@ -112,6 +112,10 @@ import { FileViewer } from "@/components/file-detail/file-viewer";
 | deleted     | `DeletedFileViewer`     |
 | other       | `UnsupportedFileViewer` |
 
+File viewers and their loading skeleton fill the available height between the
+header and footer, without reserving a bottom gap for the metadata separator.
+Expanded inline images use that same available height as their minimum height.
+
 ### Viewers
 
 | Component               | Features                                                 |

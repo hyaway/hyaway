@@ -3,9 +3,9 @@
 
 import { cn } from "@/lib/utils";
 
-/** Base height calculation for file viewers (accounts for header, footer, and padding) */
+/** Base height calculation for file viewers (accounts for header and footer) */
 const viewerHeightBase =
-  "short:[--viewer-height:calc(100svh-var(--header-height-short)-var(--footer-height-short)-1rem)] [--viewer-height:calc(100svh-var(--header-height)-var(--footer-height)-1.25rem)]";
+  "short:[--viewer-height:calc(100svh-var(--header-height-short)-var(--footer-height-short))] [--viewer-height:calc(100svh-var(--header-height)-var(--footer-height)-1rem)]";
 
 /** Fixed height constraint for file viewers */
 export const viewerFixedHeight = cn(viewerHeightBase, "h-(--viewer-height)");
