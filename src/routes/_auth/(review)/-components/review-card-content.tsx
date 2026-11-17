@@ -2,10 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { memo, useEffect, useRef, useState } from "react";
-import { MediaPlayer, MediaProvider } from "@vidstack/react";
+import { MediaPlayer, MediaProvider, useMediaState } from "@vidstack/react";
 import {
   DefaultAudioLayout,
-  DefaultVideoLayout,
   defaultLayoutIcons,
 } from "@vidstack/react/player/layouts/default";
 import "@vidstack/react/player/styles/default/theme.css";
@@ -19,6 +18,7 @@ import type {
   VideoMimeType,
 } from "@vidstack/react";
 import type { ComponentProps, Ref } from "react";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { getVideoPlayerMimeType, isImageProjectFile } from "@/lib/mime-utils";
 
 import { FileStateBadge } from "@/components/file-detail/file-state-badge";
@@ -31,12 +31,19 @@ import {
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useFullFileIdUrl } from "@/hooks/use-url-with-api-key";
 import { useActiveTheme } from "@/stores/theme-store";
-import { useReviewTrackWatchHistory } from "@/stores/review-settings-store";
 import {
   useMediaAutoPlay,
   useMediaStartWithSound,
+  useVideoStartExpanded,
 } from "@/stores/file-viewer-settings-store";
 import { cn } from "@/lib/utils";
+import { VidstackTheaterButton } from "@/components/file-detail/viewers/vidstack-theater-button";
+import { VidstackVideoLayout } from "@/components/file-detail/viewers/vidstack-video-layout";
+import {
+  useReviewImmersiveMode,
+  useReviewSettingsActions,
+  useReviewTrackWatchHistory,
+} from "@/stores/review-settings-store";
 
 interface ReviewCardContentProps {
   fileId: number;
@@ -62,7 +69,11 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
   // Settings
   const mediaAutoPlay = useMediaAutoPlay();
   const mediaStartWithSound = useMediaStartWithSound();
+  const videoStartExpanded = useVideoStartExpanded();
+  const [zoomFill, setZoomFill] = useState(() => videoStartExpanded);
   const trackWatchHistory = useReviewTrackWatchHistory();
+  const immersiveMode = useReviewImmersiveMode();
+  const { setImmersiveMode } = useReviewSettingsActions();
 
   // Media type detection
   // Image project files (PSD, Krita) should be rendered as images via the render endpoint
@@ -193,13 +204,40 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
               loop
             >
               <MediaProvider
+                className="justify-center"
                 mediaProps={{
-                  className: "h-full! w-full! object-contain",
+                  style: {
+                    width: zoomFill ? "100%" : metadata.width,
+                    height: zoomFill ? "100%" : metadata.height,
+                  },
+                  className: zoomFill
+                    ? "h-full! w-full! object-contain"
+                    : "max-h-full! max-w-full! object-contain",
                 }}
               />
-              <DefaultVideoLayout
-                icons={defaultLayoutIcons}
-                colorScheme={activeTheme}
+              <VidstackVideoLayout
+                activeTheme={activeTheme}
+                zoomFill={zoomFill}
+                isTheater={immersiveMode}
+                onZoomToggle={
+                  isExiting ? undefined : () => setZoomFill((value) => !value)
+                }
+                onTheaterToggle={
+                  isExiting ? undefined : () => setImmersiveMode(!immersiveMode)
+                }
+                quickActions={
+                  isExiting
+                    ? undefined
+                    : (immersive) => (
+                        <ReviewQuickActions
+                          data={metadata}
+                          variant="vidstack"
+                          tagsPresentation={
+                            immersive ? "mobile-sidebar" : "sidebar"
+                          }
+                        />
+                      )
+                }
                 noGestures // Disable gesture handling so our swipe works
                 noScrubGesture // Disable scrub gesture on timeline
               />
@@ -227,6 +265,11 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
                 <DefaultAudioLayout
                   icons={defaultLayoutIcons}
                   colorScheme={activeTheme}
+                  slots={{
+                    beforeSettingsMenu: !isExiting ? (
+                      <ReviewPlayerControls data={metadata} />
+                    ) : undefined,
+                  }}
                 />
               </MediaPlayer>
             </div>
@@ -274,6 +317,25 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
     </div>
   );
 });
+
+function ReviewPlayerControls({ data }: { data: FileMetadata }) {
+  const fullscreen = useMediaState("fullscreen");
+  const immersiveMode = useReviewImmersiveMode();
+  const { setImmersiveMode } = useReviewSettingsActions();
+  return (
+    <>
+      <ReviewQuickActions
+        data={data}
+        variant="vidstack"
+        tagsPresentation={fullscreen ? "mobile-sidebar" : undefined}
+      />
+      <VidstackTheaterButton
+        isTheater={immersiveMode}
+        onToggle={() => setImmersiveMode(!immersiveMode)}
+      />
+    </>
+  );
+}
 
 /**
  * Isolates watch history tracking hooks so their store/query subscriptions

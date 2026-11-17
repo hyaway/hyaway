@@ -39,9 +39,11 @@ export function FileDetailActionsProvider({
 export function FileDetailQuickActions({
   data,
   tagsPresentation = "sidebar",
+  variant = "outline",
 }: {
   data: FileMetadata;
   tagsPresentation?: "sidebar" | "mobile-sidebar";
+  variant?: "outline" | "vidstack";
 }) {
   const buttons = useFileDetailQuickActionButtons();
   return (
@@ -49,6 +51,7 @@ export function FileDetailQuickActions({
       data={data}
       buttons={buttons}
       tagsPresentation={tagsPresentation}
+      variant={variant}
     />
   );
 }

@@ -102,29 +102,27 @@ export function FileViewer({
   const isAudio = data.mime.startsWith("audio/");
 
   const content = isImage ? (
-    <FileDetailActionsProvider>
-      <ImageViewer
-        fileUrl={fileUrl}
-        fileId={data.file_id}
-        width={data.width}
-        height={data.height}
-        optimizedImage={optimizedImage}
-        checkpoints={checkpoints}
-        blurhash={data.blurhash ?? undefined}
-        onLoad={onLoad}
-        onError={onError}
-        navigation={imageNavigation}
-        quickActions={(mode) => (
-          <FileDetailQuickActions
-            key={data.file_id}
-            data={data}
-            tagsPresentation={mode === "inline" ? "sidebar" : "mobile-sidebar"}
-          />
-        )}
-      >
-        {ratings}
-      </ImageViewer>
-    </FileDetailActionsProvider>
+    <ImageViewer
+      fileUrl={fileUrl}
+      fileId={data.file_id}
+      width={data.width}
+      height={data.height}
+      optimizedImage={optimizedImage}
+      checkpoints={checkpoints}
+      blurhash={data.blurhash ?? undefined}
+      onLoad={onLoad}
+      onError={onError}
+      navigation={imageNavigation}
+      quickActions={(mode) => (
+        <FileDetailQuickActions
+          key={data.file_id}
+          data={data}
+          tagsPresentation={mode === "inline" ? "sidebar" : "mobile-sidebar"}
+        />
+      )}
+    >
+      {ratings}
+    </ImageViewer>
   ) : isVideo ? (
     <VideoViewer
       fileUrl={fileUrl}
@@ -134,6 +132,13 @@ export function FileViewer({
       height={data.height}
       onLoad={onLoad}
       onError={onError}
+      quickActions={(immersive) => (
+        <FileDetailQuickActions
+          data={data}
+          variant="vidstack"
+          tagsPresentation={immersive ? "mobile-sidebar" : "sidebar"}
+        />
+      )}
     >
       {ratings}
     </VideoViewer>
@@ -145,6 +150,7 @@ export function FileViewer({
       blurhash={data.blurhash ?? undefined}
       onLoad={onLoad}
       onError={onError}
+      quickActions={<FileDetailQuickActions data={data} variant="vidstack" />}
     >
       {ratings}
     </AudioViewer>
@@ -164,7 +170,11 @@ export function FileViewer({
         optimizedImage ? { fileId: data.file_id, metadata: data } : undefined
       }
     >
-      {content}
+      {isImage || isVideo || isAudio ? (
+        <FileDetailActionsProvider>{content}</FileDetailActionsProvider>
+      ) : (
+        content
+      )}
     </MediaSwipeBoundary>
   );
 }

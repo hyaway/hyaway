@@ -33,6 +33,7 @@ interface AudioViewerProps {
   onLoad: () => void;
   onError: () => void;
   children?: React.ReactNode;
+  quickActions?: React.ReactNode;
 }
 
 export function AudioViewer({
@@ -43,6 +44,7 @@ export function AudioViewer({
   onLoad,
   onError,
   children,
+  quickActions,
 }: AudioViewerProps) {
   const { onReady, swipe, imageBackground } = useMediaSwipe();
   const activeTheme = useActiveTheme();
@@ -98,6 +100,7 @@ export function AudioViewer({
               <DefaultAudioLayout
                 icons={defaultLayoutIcons}
                 colorScheme={activeTheme}
+                slots={{ beforeSettingsMenu: quickActions }}
               />
             </AudioPlayerLayout>
             {children}

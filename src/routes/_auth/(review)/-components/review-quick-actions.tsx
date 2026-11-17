@@ -13,7 +13,15 @@ const UNSUPPORTED_REVIEW_ACTIONS: ReadonlyArray<QuickAction["type"]> = [
   "hideFromView",
 ];
 
-export function ReviewQuickActions({ data }: { data: FileMetadata }) {
+export function ReviewQuickActions({
+  data,
+  variant = "muted",
+  tagsPresentation,
+}: {
+  data: FileMetadata;
+  variant?: "muted" | "vidstack";
+  tagsPresentation?: "sidebar" | "mobile-sidebar";
+}) {
   const immersiveMode = useReviewImmersiveMode();
   const buttons = useQuickActionButtons().filter(
     ({ action }) => !UNSUPPORTED_REVIEW_ACTIONS.includes(action.type),
@@ -26,13 +34,15 @@ export function ReviewQuickActions({ data }: { data: FileMetadata }) {
       <FileQuickActionsMenu
         data={data}
         buttons={buttons}
-        tagsPresentation={immersiveMode ? "mobile-sidebar" : "sidebar"}
+        tagsPresentation={
+          tagsPresentation ?? (immersiveMode ? "mobile-sidebar" : "sidebar")
+        }
         fileLink={{
           to: "/file/$fileId",
           params: { fileId: String(data.file_id) },
         }}
-        variant="muted"
-        className="bg-card/60"
+        variant={variant}
+        className={variant === "muted" ? "bg-card/60" : undefined}
       />
     </FileActionsProvider>
   );

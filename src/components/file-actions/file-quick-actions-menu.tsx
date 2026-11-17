@@ -65,7 +65,7 @@ export function FileQuickActionsMenu({
   buttons: ReadonlyArray<QuickActionButton>;
   fileLink?: LinkOptions;
   tagsPresentation?: "sheet" | "sidebar" | "mobile-sidebar";
-  variant?: "outline" | "muted";
+  variant?: "outline" | "muted" | "vidstack";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -76,29 +76,36 @@ export function FileQuickActionsMenu({
   return (
     <ContextMenu open={open} onOpenChange={setOpen}>
       <ContextMenuButtonTrigger
+        ref={triggerRef}
+        aria-label="Quick actions"
+        title="Quick actions"
+        onPointerDown={(event) => event.stopPropagation()}
+        onPointerUp={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
         render={
-          <Button
-            ref={triggerRef}
-            variant={variant === "outline" ? "outline" : "ghost"}
-            className={toggleVariants({
-              variant,
-              size: "sm",
-              className: cn(
-                variant === "outline"
-                  ? "hover:bg-accent hover:text-accent-foreground"
-                  : "border-0",
-                className,
-              ),
-            })}
-            aria-label="Quick actions"
-            title="Quick actions"
-            onPointerDown={(event) => event.stopPropagation()}
-            onPointerUp={(event) => event.stopPropagation()}
-            onClick={(event) => event.stopPropagation()}
-          />
+          variant === "vidstack" ? (
+            <button type="button" className={cn("vds-button", className)} />
+          ) : (
+            <Button
+              variant={variant === "outline" ? "outline" : "ghost"}
+              className={toggleVariants({
+                variant,
+                size: "sm",
+                className: cn(
+                  variant === "outline"
+                    ? "hover:bg-accent hover:text-accent-foreground"
+                    : "border-0",
+                  className,
+                ),
+              })}
+            />
+          )
         }
       >
-        <Icon aria-hidden="true" className="size-4" />
+        <Icon
+          aria-hidden="true"
+          className={variant === "vidstack" ? "size-6.5" : "size-4"}
+        />
       </ContextMenuButtonTrigger>
       <ContextMenuContent
         anchor={triggerRef}

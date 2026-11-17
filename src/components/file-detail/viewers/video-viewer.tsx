@@ -1,24 +1,13 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  MediaPlayer,
-  MediaProvider,
-  Tooltip,
-  useMediaPlayer,
-  useMediaState,
-} from "@vidstack/react";
-import {
-  DefaultVideoLayout,
-  defaultLayoutIcons,
-} from "@vidstack/react/player/layouts/default";
-import { IconArrowsMaximize, IconArrowsMinimize } from "@tabler/icons-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { MediaPlayer, MediaProvider } from "@vidstack/react";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
 import { toast } from "sonner";
 import { viewerFixedHeight } from "./style-constants";
-import { VidstackZoomButton } from "./vidstack-zoom-button";
+import { VidstackVideoLayout } from "./vidstack-video-layout";
 import { VideoPoster } from "./video-poster";
 import {
   MediaSwipeSurface,
@@ -45,85 +34,7 @@ interface VideoViewerProps {
   onLoad: () => void;
   onError: () => void;
   children?: React.ReactNode;
-}
-
-// Vidstack control button for theater mode toggle
-function TheaterButton({
-  isTheater,
-  onToggle,
-}: {
-  isTheater: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <Tooltip.Root>
-      <Tooltip.Trigger asChild>
-        <button
-          className="vds-button"
-          onClick={onToggle}
-          aria-label={isTheater ? "Exit theater mode" : "Theater mode"}
-        >
-          {isTheater ? (
-            <IconArrowsMinimize className="size-6.5" />
-          ) : (
-            <IconArrowsMaximize className="size-6.5" />
-          )}
-        </button>
-      </Tooltip.Trigger>
-      <Tooltip.Content className="vds-tooltip-content" placement="top">
-        {isTheater ? "Exit theater" : "Theater"}
-      </Tooltip.Content>
-    </Tooltip.Root>
-  );
-}
-
-// Inner component that can access MediaPlayer context
-function VideoPlayerInner({
-  zoomFill,
-  isTheater,
-  onZoomToggle,
-  onTheaterToggle,
-  activeTheme,
-}: {
-  zoomFill: boolean;
-  isTheater: boolean;
-  onZoomToggle: () => void;
-  onTheaterToggle: () => void;
-  activeTheme: "light" | "dark" | "system";
-}) {
-  const player = useMediaPlayer();
-  const isFullscreen = useMediaState("fullscreen");
-
-  // Memoize slots to prevent re-renders
-  const slots = useMemo(
-    () => ({
-      beforeFullscreenButton: (
-        <>
-          <VidstackZoomButton zoomFill={zoomFill} onToggle={onZoomToggle} />
-          <TheaterButton
-            isTheater={isTheater}
-            onToggle={() => {
-              // If in fullscreen, exit first then enter theater
-              if (isFullscreen && player) {
-                player.exitFullscreen().then(onTheaterToggle);
-              } else {
-                onTheaterToggle();
-              }
-            }}
-          />
-        </>
-      ),
-    }),
-    [zoomFill, isTheater, onZoomToggle, onTheaterToggle, player, isFullscreen],
-  );
-
-  return (
-    <DefaultVideoLayout
-      icons={defaultLayoutIcons}
-      colorScheme={activeTheme}
-      slots={slots}
-    />
-  );
+  quickActions?: React.ReactNode | ((immersive: boolean) => React.ReactNode);
 }
 
 export function VideoViewer({
@@ -135,6 +46,7 @@ export function VideoViewer({
   onLoad,
   onError,
   children,
+  quickActions,
 }: VideoViewerProps) {
   const { onReady, swipe } = useMediaSwipe();
   const activeTheme = useActiveTheme();
@@ -286,12 +198,13 @@ export function VideoViewer({
                 height={height}
                 zoomFill={zoomFill}
               />
-              <VideoPlayerInner
+              <VidstackVideoLayout
                 zoomFill={zoomFill}
                 isTheater={isTheater}
                 onZoomToggle={toggleZoom}
                 onTheaterToggle={toggleTheater}
                 activeTheme={activeTheme}
+                quickActions={quickActions}
               />
               {children}
             </MediaPlayer>
