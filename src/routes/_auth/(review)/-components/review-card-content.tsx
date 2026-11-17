@@ -39,6 +39,7 @@ import {
 import { cn } from "@/lib/utils";
 import { VidstackTheaterButton } from "@/components/file-detail/viewers/vidstack-theater-button";
 import { VidstackVideoLayout } from "@/components/file-detail/viewers/vidstack-video-layout";
+import { AudioPlayerLayout } from "@/components/file-detail/viewers/audio-player-layout";
 import {
   useReviewImmersiveMode,
   useReviewSettingsActions,
@@ -245,23 +246,28 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
           )}
 
           {isAudio && isTop && (
-            <div className="flex h-full w-full flex-col items-center justify-center gap-4 p-4">
-              <MediaPlayer
-                ref={audioPlayerRef}
-                title={`🎵${fileId}`}
-                className="w-full"
-                src={{ src: mediaUrl, type: metadata.mime as AudioMimeType }}
-                playsInline
-                crossOrigin={true}
-                onCanPlay={handleLoad}
-                onError={(err) => {
-                  if (err.code === 2 || err.code === 4) handleError();
-                }}
-                draggable={false}
-                muted={!mediaStartWithSound}
-                loop
+            <MediaPlayer
+              ref={audioPlayerRef}
+              title={`🎵${fileId}`}
+              className="h-full w-full"
+              src={{ src: mediaUrl, type: metadata.mime as AudioMimeType }}
+              playsInline
+              crossOrigin={true}
+              onCanPlay={handleLoad}
+              onError={(err) => {
+                if (err.code === 2 || err.code === 4) handleError();
+              }}
+              draggable={false}
+              muted={!mediaStartWithSound}
+              loop
+            >
+              <MediaProvider />
+              <AudioPlayerLayout
+                fileId={fileId}
+                blurhash={metadata.blurhash ?? undefined}
+                controlsVisible={loaded}
+                imageBackground={background?.imageBackground}
               >
-                <MediaProvider />
                 <DefaultAudioLayout
                   icons={defaultLayoutIcons}
                   colorScheme={activeTheme}
@@ -271,15 +277,19 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
                     ) : undefined,
                   }}
                 />
-              </MediaPlayer>
-            </div>
+              </AudioPlayerLayout>
+            </MediaPlayer>
           )}
 
-          {/* Non-top audio cards show fake player placeholder */}
           {isAudio && !isTop && (
-            <div className="flex h-full w-full flex-col items-center justify-center p-4">
-              <div className="h-15 w-full rounded-[6px] bg-[rgb(250,250,250)] dark:bg-black" />
-            </div>
+            <AudioPlayerLayout
+              fileId={fileId}
+              blurhash={metadata.blurhash ?? undefined}
+              controlsVisible={false}
+              imageBackground={background?.imageBackground}
+            >
+              {null}
+            </AudioPlayerLayout>
           )}
 
           {!isVideo && !isAudio && (

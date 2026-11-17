@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => ({
     duration: null,
     has_audio: true,
     hash: "fixture",
+    blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
     num_frames: 1,
     num_words: null,
     is_inbox: true,
@@ -64,6 +65,10 @@ vi.mock("@/hooks/use-url-with-api-key", () => {
     useFullFileIdUrl: media,
     useRenderFileIdUrl: media,
     useImagePreviewUrl: media,
+    useThumbnailUrl: (id: number) => ({
+      ...media(),
+      url: `/thumbnail-${id}.png`,
+    }),
     useImageDetailCheckpoints: () => undefined,
     RenderFormat: { WEBP: 33 },
   };
@@ -76,9 +81,6 @@ vi.mock("@/components/file-detail/file-state-badge", () => ({
 }));
 vi.mock("@/components/file-detail/viewers/video-poster", () => ({
   VideoPoster: () => null,
-}));
-vi.mock("@/components/file-detail/viewers/audio-player-layout", () => ({
-  AudioPlayerLayout: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@/components/file-detail/viewers/media-swipe-card", () => {
   const Container = ({ children }: { children: ReactNode }) => children;
@@ -112,7 +114,17 @@ vi.mock("@/components/file-actions/file-action-executor", () => ({
   }),
 }));
 vi.mock("@vidstack/react", () => ({
-  MediaPlayer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  MediaPlayer: ({
+    children,
+    onCanPlay,
+  }: {
+    children: ReactNode;
+    onCanPlay?: () => void;
+  }) => (
+    <div data-testid="player" onCanPlayCapture={onCanPlay}>
+      {children}
+    </div>
+  ),
   MediaProvider: ({
     mediaProps,
   }: {
@@ -184,6 +196,8 @@ beforeEach(() => {
     settings.setImmersiveMode(false);
     sidebar.setMobileOpen(false);
     viewerSettings.setVideoStartExpanded(false);
+    viewerSettings.setImageBackground("solid");
+    viewerSettings.setFillCanvasBackground(false);
   });
 });
 afterEach(cleanup);
@@ -204,6 +218,8 @@ test.each([
         <FileViewer data={mocks.metadata} />
       ),
     );
+    if (mime.startsWith("audio/"))
+      fireEvent.canPlay(screen.getByTestId("player"));
     const trigger = screen.getByRole("button", { name: "Quick actions" });
     expect(trigger.closest('[role="toolbar"]')).toBeTruthy();
     expect(trigger.classList.contains("vds-button")).toBe(true);
@@ -241,6 +257,8 @@ test.each([
         <FileViewer data={mocks.metadata} />
       ),
     );
+    if (mime.startsWith("audio/"))
+      fireEvent.canPlay(screen.getByTestId("player"));
     if (surface === "details" && mode === "theater")
       fireEvent.click(screen.getByRole("button", { name: "Theater mode" }));
     fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
@@ -257,6 +275,8 @@ test.each(["video/mp4", "audio/mpeg"])(
     mocks.metadata.mime = mime;
     const state = renderHook(useReviewImmersiveMode);
     render(<ReviewCardContent fileId={42} isTop />);
+    if (mime.startsWith("audio/"))
+      fireEvent.canPlay(screen.getByTestId("player"));
     fireEvent.click(screen.getByRole("button", { name: "Theater mode" }));
     expect(state.result.current).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Exit theater mode" }));
@@ -301,6 +321,59 @@ test("switches Review video between natural size and filling the container", () 
   expect(media.style.width).toBe("640px");
   expect(media.style.height).toBe("480px");
 });
+
+test("uses File Details audio artwork and controls layout in Review", () => {
+  mocks.metadata.mime = "audio/mpeg";
+  const details = render(<FileViewer data={mocks.metadata} />);
+  const detailsArtwork = screen.getByAltText("Artwork for file 42");
+  const detailsSource = detailsArtwork.getAttribute("src");
+  const detailsClass = detailsArtwork.className;
+  details.unmount();
+
+  const review = render(<ReviewCardContent fileId={42} isTop />);
+  const artwork = screen.getByAltText("Artwork for file 42");
+  expect(artwork.getAttribute("src")).toBe(detailsSource);
+  expect(artwork.className).toBe(detailsClass);
+  expect(screen.queryByRole("toolbar")).toBeNull();
+  fireEvent.canPlay(screen.getByTestId("player"));
+  expect(screen.getByAltText("Artwork for file 42")).toBe(artwork);
+  expect(
+    screen.getByRole("toolbar").closest("[data-audio-controls]"),
+  ).toBeTruthy();
+
+  review.rerender(<ReviewCardContent fileId={42} />);
+  expect(screen.getByAltText("Artwork for file 42").getAttribute("src")).toBe(
+    detailsSource,
+  );
+  expect(screen.queryByTestId("player")).toBeNull();
+  expect(screen.queryByRole("toolbar")).toBeNull();
+});
+
+test.each([true, false])(
+  "uses Review's selected audio background on active and preview cards (top: %s)",
+  (isTop) => {
+    mocks.metadata.mime = "audio/mpeg";
+    const settings = renderHook(useFileViewerSettingsActions).result.current;
+    act(() => {
+      settings.setImageBackground("solid");
+      settings.setFillCanvasBackground(true);
+    });
+    const { container } = render(
+      <ReviewCardContent
+        fileId={42}
+        isTop={isTop}
+        background={{
+          imageBackground: "average",
+          cycleImageBackground: vi.fn(),
+        }}
+      />,
+    );
+    expect(
+      container.querySelector<HTMLElement>("[data-audio-artwork-layout]")?.style
+        .backgroundColor,
+    ).not.toBe("");
+  },
+);
 
 test.each([
   { isTop: false, isExiting: false },

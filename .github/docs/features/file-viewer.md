@@ -61,6 +61,10 @@ The shared Results layout requires a completed queue; starting a new review or c
   it exits native fullscreen first when necessary. Exiting and inactive Review
   cards do not expose these controls. Tags use the mobile sidebar drawer in
   video theater/native fullscreen and immersive Review.
+  Review audio cards reuse File Details' `AudioPlayerLayout`: centered thumbnail
+  artwork, the selected image/canvas background, and bottom-aligned audio
+  controls revealed when playback is ready. Inactive audio cards show the same
+  artwork and background without mounting a player or interactive controls.
 
 ## Components
 
