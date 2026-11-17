@@ -394,7 +394,11 @@ function FilmstripItem({
       hoverZoom={enableHoverZoom}
       showFooter
     >
-      <ThumbnailGalleryItemContent item={item} imageLoading="eager" />
+      <ThumbnailGalleryItemContent
+        item={item}
+        imageLoading="eager"
+        footerSizing="fixed"
+      />
     </ThumbnailFilmstripItemInteractions>
   );
 }

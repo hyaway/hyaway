@@ -20,21 +20,36 @@ import {
   formatRelativeTimeCompact,
   formatViewtimeCompact,
 } from "@/lib/format-utils";
+import { cn } from "@/lib/utils";
 
 interface ThumbnailGalleryItemFooterProps {
   item: FileMetadata;
   reserveActionIcon?: boolean;
+  sizing?: "responsive" | "fixed";
 }
 
 export function ThumbnailGalleryItemFooter({
   item,
   reserveActionIcon = false,
+  sizing = "responsive",
 }: ThumbnailGalleryItemFooterProps) {
   const { infoMode, localHistoryEntries } = useThumbnailGalleryItemContext();
-  const infoContent = getInfoContent(item, infoMode, localHistoryEntries);
+  const infoContent = getInfoContent(
+    item,
+    infoMode,
+    localHistoryEntries,
+    sizing,
+  );
 
   return (
-    <div className="bg-muted text-muted-foreground flex h-6 shrink-0 items-center gap-0.5 px-0.5 text-[8px] @[150px]:gap-1 @[150px]:px-1 @[150px]:text-xs">
+    <div
+      className={cn(
+        "bg-muted text-muted-foreground flex h-6 shrink-0 items-center overflow-hidden [&_svg]:shrink-0",
+        sizing === "responsive"
+          ? "gap-0.5 px-0.5 text-[8px] @[150px]:gap-1 @[150px]:px-1 @[150px]:text-xs"
+          : "gap-1 px-1 text-xs [&_svg]:size-3",
+      )}
+    >
       {item.mime.startsWith("video/") && (
         <IconMovie
           className="size-2 @[60px]:size-3 @[150px]:size-4"
@@ -47,7 +62,7 @@ export function ThumbnailGalleryItemFooter({
           aria-label="Has audio"
         />
       )}
-      {infoContent}
+      <div className="min-w-0 truncate">{infoContent}</div>
       <span className="flex-1" />
       {item.notes && Object.keys(item.notes).length > 0 && (
         <IconNotes
@@ -86,14 +101,21 @@ function getInfoContent(
   localHistoryEntries:
     | ReturnType<typeof useThumbnailGalleryItemContext>["localHistoryEntries"]
     | undefined,
+  sizing: "responsive" | "fixed",
 ): React.ReactNode {
+  const infoClassName = cn(
+    "items-center gap-0.5",
+    sizing === "responsive" ? "hidden @[100px]:inline-flex" : "inline-flex",
+  );
   switch (infoMode) {
     case "filesize": {
       const fileSize = formatBytes(item.size);
       if (!fileSize) return null;
       return (
         <span
-          className="hidden @[100px]:inline"
+          className={
+            sizing === "responsive" ? "hidden @[100px]:inline" : undefined
+          }
           aria-label={`File size: ${fileSize}`}
         >
           {fileSize}
@@ -108,10 +130,7 @@ function getInfoContent(
       );
       if (!totalViews || totalViews === 0) return null;
       return (
-        <span
-          className="hidden items-center gap-0.5 @[100px]:inline-flex"
-          aria-label={`${totalViews} views`}
-        >
+        <span className={infoClassName} aria-label={`${totalViews} views`}>
           <IconEye className="size-2 @[150px]:size-3" />
           {totalViews}
         </span>
@@ -126,7 +145,7 @@ function getInfoContent(
       if (!totalViewtime || totalViewtime === 0) return null;
       return (
         <span
-          className="hidden items-center gap-0.5 @[100px]:inline-flex"
+          className={infoClassName}
           aria-label={`${formatViewtimeCompact(totalViewtime)} watched`}
         >
           <IconClock className="size-2 @[150px]:size-3" />
@@ -141,7 +160,7 @@ function getInfoContent(
       const relativeTime = formatRelativeTimeCompact(entry.viewedAt);
       return (
         <span
-          className="hidden items-center gap-0.5 @[100px]:inline-flex"
+          className={infoClassName}
           aria-label={`Last viewed: ${relativeTime}`}
         >
           <IconHistory className="size-2 @[150px]:size-3" />
@@ -163,7 +182,7 @@ function getInfoContent(
       const relativeTime = formatRelativeTimeCompact(lastViewed * 1000);
       return (
         <span
-          className="hidden items-center gap-0.5 @[100px]:inline-flex"
+          className={infoClassName}
           aria-label={`Last viewed: ${relativeTime}`}
         >
           <IconHistory className="size-2 @[150px]:size-3" />

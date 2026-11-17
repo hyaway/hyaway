@@ -123,6 +123,11 @@ Individual item component (memoized). Renders thumbnail, blurhash placeholder, s
 - Subtle image-only hover zoom, matching review filmstrip cards
 - Context menu with file actions
 
+Review filmstrip footers use fixed, readable 12 px text and icons instead of
+shrinking text on narrow cards. Details are clipped or truncated only when they
+run out of space, without widening the image. Gallery footers retain
+their responsive sizing.
+
 The thumbnail context menu groups file-page, original-file, thumbnail, and
 download actions in an **Open** submenu at the former file-page
 opening action's position. **New review from here** remains top-level when it
