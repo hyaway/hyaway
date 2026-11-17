@@ -133,7 +133,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         onFocus={onItemFocus}
         className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
         aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
-        hoverZoom={enableHoverZoom ? "image" : undefined}
+        hoverZoom={enableHoverZoom}
         showFooter={showFooter}
         onActiveChange={setActive}
       >

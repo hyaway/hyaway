@@ -34,7 +34,7 @@ interface ThumbnailGalleryItemInteractionsProps {
   "aria-label": string;
   className?: string;
   hideReviewActions?: boolean;
-  hoverZoom?: "image";
+  hoverZoom?: boolean;
   showFooter?: boolean;
   children: ReactNode;
   onActiveChange?: (active: boolean) => void;

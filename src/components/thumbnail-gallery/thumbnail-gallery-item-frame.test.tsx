@@ -114,7 +114,7 @@ test("composes context-menu content outside the primary link", () => {
 
 test("keeps the card fixed and zooms only its image while a menu is open", () => {
   render(
-    <ThumbnailGalleryItemVisual data-testid="visual" hoverZoom="image" menuOpen>
+    <ThumbnailGalleryItemVisual data-testid="visual" hoverZoom menuOpen>
       Visual content
     </ThumbnailGalleryItemVisual>,
   );
@@ -132,7 +132,7 @@ test("keeps the card fixed and zooms only its image while a menu is open", () =>
 
 test("guards filmstrip image zoom by pointer capability", () => {
   render(
-    <ThumbnailGalleryItemVisual data-testid="visual" hoverZoom="image">
+    <ThumbnailGalleryItemVisual data-testid="visual" hoverZoom>
       Visual content
     </ThumbnailGalleryItemVisual>,
   );

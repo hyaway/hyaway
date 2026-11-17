@@ -391,7 +391,7 @@ function FilmstripItem({
       setFocusTarget={setLinkRef}
       onFocus={onItemFocus}
       aria-label={`File ${fileId}`}
-      hoverZoom={enableHoverZoom ? "image" : undefined}
+      hoverZoom={enableHoverZoom}
       showFooter
     >
       <ThumbnailGalleryItemContent item={item} imageLoading="eager" />

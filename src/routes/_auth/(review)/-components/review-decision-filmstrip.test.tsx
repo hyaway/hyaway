@@ -117,9 +117,9 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
     hoverZoom,
   }: {
     children: React.ReactNode;
-    hoverZoom?: string;
+    hoverZoom?: boolean;
   }) => (
-    <div data-testid="visual" data-hover-zoom={hoverZoom}>
+    <div data-testid="visual" data-hover-zoom={hoverZoom ? "image" : undefined}>
       {children}
     </div>
   ),
