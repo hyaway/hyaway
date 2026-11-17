@@ -53,6 +53,8 @@ The shared Results layout requires a completed queue; starting a new review or c
   so the modal backdrop leaves the trigger uncovered during held clicks.
   Video players share the same layout: Zoom/Fit and Theater appear
   immediately before Fullscreen, with the same initial sizing preference.
+  In the compact video layout, Quick actions stays at the bottom right before
+  Zoom/Fit and Theater instead of following Settings to the top right.
   Audio retains its audio-specific controls. Review players include a theater toggle to expand/collapse Review;
   it exits native fullscreen first when necessary. Exiting and inactive Review
   cards do not expose these controls. Tags use the mobile sidebar drawer in

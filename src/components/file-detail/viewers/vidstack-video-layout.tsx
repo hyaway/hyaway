@@ -31,35 +31,45 @@ export function VidstackVideoLayout({
   noScrubGesture?: boolean;
 }) {
   const isFullscreen = useMediaState("fullscreen");
-  const slots = useMemo(
-    () => ({
-      beforeSettingsMenu:
-        typeof quickActions === "function"
-          ? quickActions(isTheater || isFullscreen)
-          : quickActions,
-      beforeFullscreenButton: (
-        <>
-          {onZoomToggle && (
-            <VidstackZoomButton zoomFill={zoomFill} onToggle={onZoomToggle} />
-          )}
-          {onTheaterToggle && (
-            <VidstackTheaterButton
-              isTheater={isTheater}
-              onToggle={onTheaterToggle}
-            />
-          )}
-        </>
-      ),
-    }),
-    [
-      quickActions,
-      isTheater,
-      isFullscreen,
-      onZoomToggle,
-      zoomFill,
-      onTheaterToggle,
-    ],
-  );
+  const slots = useMemo(() => {
+    const quickActionsButton =
+      typeof quickActions === "function"
+        ? quickActions(isTheater || isFullscreen)
+        : quickActions;
+    const viewControls = (
+      <>
+        {onZoomToggle && (
+          <VidstackZoomButton zoomFill={zoomFill} onToggle={onZoomToggle} />
+        )}
+        {onTheaterToggle && (
+          <VidstackTheaterButton
+            isTheater={isTheater}
+            onToggle={onTheaterToggle}
+          />
+        )}
+      </>
+    );
+    return {
+      beforeSettingsMenu: quickActionsButton,
+      beforeFullscreenButton: viewControls,
+      smallLayout: {
+        beforeSettingsMenu: null,
+        beforeFullscreenButton: (
+          <>
+            {quickActionsButton}
+            {viewControls}
+          </>
+        ),
+      },
+    };
+  }, [
+    quickActions,
+    isTheater,
+    isFullscreen,
+    onZoomToggle,
+    zoomFill,
+    onTheaterToggle,
+  ]);
   return (
     <DefaultVideoLayout
       icons={defaultLayoutIcons}

@@ -28,6 +28,7 @@ import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-stor
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
   fullscreen: false,
+  smallLayout: false,
   metadata: {
     file_id: 42,
     mime: "video/mp4",
@@ -140,15 +141,23 @@ vi.mock("@vidstack/react/player/layouts/default", () => {
     slots?: {
       beforeSettingsMenu?: ReactNode;
       beforeFullscreenButton?: ReactNode;
+      smallLayout?: {
+        beforeSettingsMenu?: ReactNode;
+        beforeFullscreenButton?: ReactNode;
+      };
     };
-  }) => (
-    <div role="toolbar" aria-label="Player controls">
-      {slots?.beforeSettingsMenu}
-      <button>Settings</button>
-      {slots?.beforeFullscreenButton}
-      {video && <button>Fullscreen</button>}
-    </div>
-  );
+  }) => {
+    const activeSlots =
+      video && mocks.smallLayout ? { ...slots, ...slots?.smallLayout } : slots;
+    return (
+      <div role="toolbar" aria-label="Player controls">
+        {activeSlots?.beforeSettingsMenu}
+        <button>Settings</button>
+        {activeSlots?.beforeFullscreenButton}
+        {video && <button>Fullscreen</button>}
+      </div>
+    );
+  };
   return {
     DefaultVideoLayout: (props: Parameters<typeof Layout>[0]) => (
       <Layout {...props} video />
@@ -162,6 +171,7 @@ let actions: ReturnType<typeof useQuickActions>;
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.fullscreen = false;
+  mocks.smallLayout = false;
   mocks.metadata.mime = "video/mp4";
   actions = renderHook(useQuickActions).result.current;
   const settings = renderHook(useReviewSettingsActions).result.current;
@@ -254,25 +264,30 @@ test.each(["video/mp4", "audio/mpeg"])(
   },
 );
 
-test("matches File Details video control order in Review", () => {
-  const labels = () =>
-    Array.from(
-      screen.getByRole("toolbar").querySelectorAll("button"),
-      (button) => button.getAttribute("aria-label") ?? button.textContent,
-    );
-  const details = render(<FileViewer data={mocks.metadata} />);
-  const detailsLabels = labels();
-  details.unmount();
-  render(<ReviewCardContent fileId={42} isTop />);
-  expect(labels()).toEqual(detailsLabels);
-  expect(labels()).toEqual([
-    "Quick actions",
-    "Settings",
-    "Zoom to fill",
-    "Theater mode",
-    "Fullscreen",
-  ]);
-});
+test.each([false, true])(
+  "matches File Details video control order in Review (compact: %s)",
+  (smallLayout) => {
+    mocks.smallLayout = smallLayout;
+    const labels = () =>
+      Array.from(
+        screen.getByRole("toolbar").querySelectorAll("button"),
+        (button) => button.getAttribute("aria-label") ?? button.textContent,
+      );
+    const details = render(<FileViewer data={mocks.metadata} />);
+    const detailsLabels = labels();
+    details.unmount();
+    render(<ReviewCardContent fileId={42} isTop />);
+    expect(labels()).toEqual(detailsLabels);
+    expect(labels()).toEqual([
+      ...(smallLayout
+        ? ["Settings", "Quick actions"]
+        : ["Quick actions", "Settings"]),
+      "Zoom to fill",
+      "Theater mode",
+      "Fullscreen",
+    ]);
+  },
+);
 
 test("switches Review video between natural size and filling the container", () => {
   render(<ReviewCardContent fileId={42} isTop />);
