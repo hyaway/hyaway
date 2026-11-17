@@ -86,17 +86,19 @@ Domain-specific components organized by feature:
 | `settings/`          | Settings controls and containers                |
 
 `file-actions/` owns `FileActionsProvider`, `useFileItemActions`,
-`useFileRatingCommands`, quick-action menu items, and rating menu/icon
+`useFileRatingCommands`, `FileQuickActionsMenu`, quick-action menu items, and rating menu/icon
 presentation. Its provider accepts a metadata reader, configured action types,
 and optional review context. It does not import gallery or file-detail modules
-or thumbnail interaction settings. Both features depend on this shared module;
-neither feature owns the other's quick-action implementation. ESLint enforces
+or thumbnail interaction settings. Gallery, file details, and Review consume this
+shared module; consumers do not own one another's quick-action implementations.
+ESLint enforces
 these import restrictions for production modules.
 
 `ThumbnailActionsProvider` is a gallery-specific adapter that supplies the
 owning-gallery metadata reader, review context, and applicable click/quick-action
-types. File details supplies its single-file metadata reader and relevant shared
-quick-action types directly. Gallery display modes and context-menu sections stay
+types. File details and Review supply their single-file metadata reader and relevant
+shared quick-action types directly, without Review source/queue context.
+Gallery display modes and context-menu sections stay
 inside `thumbnail-gallery/`.
 
 `ThumbnailImage` is shared by gallery items, page previews, and tag sheets.

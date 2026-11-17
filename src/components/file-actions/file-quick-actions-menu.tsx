@@ -1,0 +1,102 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+
+import { useRef, useState } from "react";
+import { IconBolt, IconBoltFilled } from "@tabler/icons-react";
+import { useFileItemActions } from "./file-action-executor";
+import { FileQuickActionItem } from "./file-quick-action-item";
+import type { FileItemActionData } from "./file-action-executor";
+import type { QuickActionButton } from "@/lib/quick-actions";
+import type { LinkOptions } from "@tanstack/react-router";
+import {
+  ContextMenu,
+  ContextMenuButtonTrigger,
+  ContextMenuContent,
+} from "@/components/ui-primitives/context-menu";
+import { Button } from "@/components/ui-primitives/button";
+import { toggleVariants } from "@/components/ui-primitives/toggle";
+import { cn } from "@/lib/utils";
+
+function QuickActionItems({
+  data,
+  buttons,
+  fileLink,
+}: {
+  data: FileItemActionData;
+  buttons: ReadonlyArray<QuickActionButton>;
+  fileLink?: LinkOptions;
+}) {
+  const { getCommand } = useFileItemActions(data, true);
+  return buttons.map(({ id, action }) => (
+    <FileQuickActionItem
+      key={id}
+      action={action}
+      item={data}
+      getCommand={getCommand}
+      fileLink={fileLink}
+    />
+  ));
+}
+
+export function FileQuickActionsMenu({
+  data,
+  buttons,
+  fileLink,
+  variant = "outline",
+  className,
+}: {
+  data: FileItemActionData;
+  buttons: ReadonlyArray<QuickActionButton>;
+  fileLink?: LinkOptions;
+  variant?: "outline" | "muted";
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  if (buttons.length === 0) return null;
+
+  const Icon = open ? IconBoltFilled : IconBolt;
+  return (
+    <ContextMenu open={open} onOpenChange={setOpen}>
+      <ContextMenuButtonTrigger
+        render={
+          <Button
+            ref={triggerRef}
+            variant={variant === "outline" ? "outline" : "ghost"}
+            className={toggleVariants({
+              variant,
+              size: "sm",
+              className: cn(
+                variant === "outline"
+                  ? "hover:bg-accent hover:text-accent-foreground"
+                  : "border-0",
+                className,
+              ),
+            })}
+            aria-label="Quick actions"
+            title="Quick actions"
+            onPointerDown={(event) => event.stopPropagation()}
+            onPointerUp={(event) => event.stopPropagation()}
+            onClick={(event) => event.stopPropagation()}
+          />
+        }
+      >
+        <Icon aria-hidden="true" className="size-4" />
+      </ContextMenuButtonTrigger>
+      <ContextMenuContent
+        anchor={triggerRef}
+        side="top"
+        align="end"
+        className="bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
+        onPointerDown={(event) => event.stopPropagation()}
+        onPointerUp={(event) => event.stopPropagation()}
+        onClick={(event) => event.stopPropagation()}
+        onDoubleClick={(event) => event.stopPropagation()}
+      >
+        {open && (
+          <QuickActionItems data={data} buttons={buttons} fileLink={fileLink} />
+        )}
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+}

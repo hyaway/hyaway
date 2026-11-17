@@ -16,6 +16,12 @@ import type { ImageSwipeNavigation } from "./use-image-swipe";
 import type { ImageDetailCheckpoint } from "@/hooks/use-progressive-image-source";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { MEDIA_SWIPE_TINT_MAX_OPACITY } from "@/lib/swipe-card-constants";
+import {
+  ContextMenu,
+  ContextMenuButtonTrigger,
+  ContextMenuContent,
+  ContextMenuItem,
+} from "@/components/ui-primitives/context-menu";
 
 const { notifyError } = vi.hoisted(() => ({
   notifyError: vi.fn<
@@ -233,6 +239,39 @@ async function openViewer(navigation?: ImageSwipeNavigation) {
   if (!wrapper || !content) throw new Error("Image overlay did not mount");
   return { wrapper, content, container, rerender };
 }
+
+test.each(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"])(
+  "keeps %s in the context menu instead of panning the image",
+  async (key) => {
+    const { wrapper, content } = await openViewer();
+    fireEvent.doubleClick(wrapper);
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    const before = getTransform(content);
+    render(
+      <ContextMenu>
+        <ContextMenuButtonTrigger>Quick actions</ContextMenuButtonTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem>Menu action</ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    const menuItem = screen.getByRole("menuitem", { name: "Menu action" });
+    act(() => menuItem.focus());
+    fireEvent.keyDown(menuItem, { key });
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(getTransform(content)).toEqual(before);
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(document.activeElement).toBe(menuItem);
+    fireEvent.keyDown(menuItem, { key: "Escape" });
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.keyDown(window, { key });
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(getTransform(content)).not.toEqual(before);
+  },
+);
 
 function progressiveViewer({
   width = 4400,

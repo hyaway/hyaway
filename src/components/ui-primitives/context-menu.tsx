@@ -72,6 +72,7 @@ function ContextMenuContent({
   side = "right",
   sideOffset = 0,
   anchor,
+  onKeyDown,
   ...props
 }: ContextMenuPrimitive.Popup.Props &
   Pick<
@@ -103,6 +104,22 @@ function ContextMenuContent({
             className,
           )}
           {...props}
+          onKeyDown={(event) => {
+            onKeyDown?.(event);
+            if (event.currentTarget.dataset.slot !== "context-menu-content")
+              return;
+            event.stopPropagation();
+            if (
+              event.key === "ArrowLeft" &&
+              event.currentTarget.getAttribute("aria-orientation") !==
+                "horizontal" &&
+              event.target instanceof Node &&
+              event.currentTarget.contains(event.target)
+            ) {
+              // Base UI treats context-menu roots as nested menus.
+              event.preventBaseUIHandler();
+            }
+          }}
         />
       </ContextMenuPrimitive.Positioner>
     </ContextMenuPrimitive.Portal>

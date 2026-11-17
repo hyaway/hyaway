@@ -12,6 +12,7 @@ import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
 import "@vidstack/react/player/styles/default/layouts/audio.css";
 import { ReviewImageViewer } from "./review-image-viewer";
+import { ReviewQuickActions } from "./review-quick-actions";
 import type {
   AudioMimeType,
   MediaPlayerInstance,
@@ -153,6 +154,11 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
           isExiting={isExiting}
           contentRef={contentRef}
           background={background}
+          quickActions={
+            isTop && !isExiting ? (
+              <ReviewQuickActions data={metadata} />
+            ) : undefined
+          }
           onLoad={handleLoad}
           onError={handleError}
         />

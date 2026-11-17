@@ -53,17 +53,6 @@ export function ThumbnailGalleryItemContextMenu({
         "bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm",
         ratingServiceKey !== undefined && "w-max min-w-0",
       )}
-      onKeyDown={(event) => {
-        if (
-          event.key === "ArrowLeft" &&
-          ratingServiceKey === undefined &&
-          event.target instanceof Node &&
-          event.currentTarget.contains(event.target)
-        ) {
-          event.preventDefault();
-          event.preventBaseUIHandler();
-        }
-      }}
     >
       {ratingServiceKey !== undefined ? (
         <FileRatingsMenuContent

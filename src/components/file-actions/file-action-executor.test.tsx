@@ -19,7 +19,9 @@ import {
   useFileItemActions,
 } from "./file-action-executor";
 import { FileRatingsMenuContent } from "./file-ratings-menu-content";
+import type { ReactNode } from "react";
 import type * as Router from "@tanstack/react-router";
+import type * as ReviewQueueStore from "@/stores/review-queue-store";
 import type { FileItemActionData } from "./file-action-executor";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { FileCommandAction } from "@/lib/file-commands";
@@ -49,9 +51,18 @@ import {
   FileDetailActionsProvider,
   FileDetailQuickActions,
 } from "@/components/file-detail/file-detail-quick-actions";
+import { ReviewQuickActions } from "@/routes/_auth/(review)/-components/review-quick-actions";
+import { useReviewSwipeDeck } from "@/routes/_auth/(review)/-components/review-swipe-deck";
+import {
+  useReviewQueueActions,
+  useReviewQueueCurrentFileId,
+  useReviewQueueHistory,
+} from "@/stores/review-queue-store";
+import { useReviewSettingsActions } from "@/stores/review-settings-store";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
+  unarchive: vi.fn(),
   services: vi.fn(),
   renderTile: vi.fn(),
   error: vi.fn(),
@@ -74,6 +85,7 @@ vi.mock("sonner", () => ({
 }));
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
   archiveFiles: mocks.archive,
+  unarchiveFiles: mocks.unarchive,
   getServices: mocks.services,
   updateFileTags: mocks.updateFileTags,
   setRating: mocks.setRating,
@@ -94,6 +106,7 @@ vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
 }));
 vi.mock("@/integrations/hydrus-api/queries/access", () => ({
   useApiVersionQuery: () => ({ data: { version: 999 } }),
+  useHasPermission: (permission: Permission) => hasPermission(permission),
 }));
 vi.mock("@/integrations/hydrus-api/queries/manage-pages", async () => {
   const { useMutation } = await import("@tanstack/react-query");
@@ -113,6 +126,16 @@ const getUrls = () => ({
 });
 vi.mock("@/hooks/use-url-with-api-key", () => ({
   useFileActionUrls: () => getUrls,
+  usePrefetchFileImage: () => {},
+}));
+vi.mock(
+  "@/routes/_auth/(review)/-components/use-review-keyboard-shortcuts",
+  () => ({
+    useReviewKeyboardShortcuts: vi.fn(),
+  }),
+);
+vi.mock("@/routes/_auth/(review)/-components/review-card-content", () => ({
+  ReviewCardContent: () => null,
 }));
 vi.mock("@/stores/scratchpad-settings-store", () => ({
   useScratchpadHideSentFiles: () => false,
@@ -131,7 +154,8 @@ vi.mock("@/hooks/use-review-queue-navigation", () => ({
   useReviewQueueNavigation: () => reviewNavigation,
 }));
 const reviewNavigation = { startReview: vi.fn(), addToReview: vi.fn() };
-vi.mock("@/stores/review-queue-store", () => ({
+vi.mock("@/stores/review-queue-store", async (importOriginal) => ({
+  ...(await importOriginal<typeof ReviewQueueStore>()),
   useReviewQueueRemaining: () => 0,
 }));
 vi.mock("@/components/tag/file-tags-sheet", () => ({
@@ -820,26 +844,28 @@ test("filmstrip button commands load their required services", async () => {
   await waitFor(() => expect(mocks.services).toHaveBeenCalledOnce());
 });
 
+const singleFileMetadata = {
+  file_id: 42,
+  is_inbox: true,
+  is_trashed: false,
+  is_deleted: false,
+  duration: null,
+  ext: "png",
+  filetype_enum: 1,
+  filetype_forced: false,
+  filetype_human: "PNG",
+  has_audio: null,
+  hash: "fixture",
+  height: 200,
+  width: 200,
+  mime: "image/png",
+  num_frames: null,
+  num_words: null,
+  size: 1,
+} satisfies FileMetadata;
+
 test("file-detail quick actions keep the tag sheet open after the menu closes", async () => {
-  const data = {
-    file_id: 42,
-    is_inbox: true,
-    is_trashed: false,
-    is_deleted: false,
-    duration: null,
-    ext: "png",
-    filetype_enum: 1,
-    filetype_forced: false,
-    filetype_human: "PNG",
-    has_audio: null,
-    hash: "fixture",
-    height: 200,
-    width: 200,
-    mime: "image/png",
-    num_frames: null,
-    num_words: null,
-    size: 1,
-  } satisfies FileMetadata;
+  const data = singleFileMetadata;
   client.setQueryData(["getSingleFileMetadata", data.file_id], data);
   const quickActions = renderHook(useQuickActions).result.current;
   act(() => {
@@ -865,6 +891,79 @@ test("file-detail quick actions keep the tag sheet open after the menu closes", 
   await waitFor(() =>
     expect(mocks.archive).toHaveBeenCalledExactlyOnceWith({ file_id: 42 }),
   );
+});
+
+test("Review quick archive is independent of decisions and survives archive-swipe undo", async () => {
+  let archived = false;
+  mocks.archive.mockImplementation(() => {
+    archived = true;
+    return Promise.resolve();
+  });
+  mocks.getMetadata.mockImplementation((fileIds: Array<number>) =>
+    Promise.resolve({
+      metadata: fileIds.map((fileId) => ({
+        ...singleFileMetadata,
+        file_id: fileId,
+        is_inbox: fileId === 42 ? !archived : true,
+      })),
+    }),
+  );
+  const state = renderHook(() => ({
+    actions: useReviewQueueActions(),
+    settings: useReviewSettingsActions(),
+    currentFileId: useReviewQueueCurrentFileId(),
+    history: useReviewQueueHistory(),
+    quickActions: useQuickActions(),
+  }));
+  act(() => {
+    state.result.current.settings.resetBindings();
+    state.result.current.settings.setBinding("left", { fileAction: "archive" });
+    state.result.current.actions.setQueue([42, 43]);
+    state.result.current.quickActions.addButton({ type: "archive" });
+  });
+  client.setQueryData(["getSingleFileMetadata", 42], singleFileMetadata);
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const deck = renderHook(useReviewSwipeDeck, { wrapper });
+  try {
+    render(<ReviewQuickActions data={singleFileMetadata} />, { wrapper });
+    fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
+    await waitFor(() => {
+      expect(mocks.archive).toHaveBeenCalledExactlyOnceWith({ file_id: 42 });
+      expect(
+        client.getQueryData<FileMetadata>(["getSingleFileMetadata", 42])
+          ?.is_inbox,
+      ).toBe(false);
+    });
+    expect(state.result.current.currentFileId).toBe(42);
+    expect(state.result.current.history).toEqual([]);
+
+    act(() => deck.result.current.handleInstantSwipe("left"));
+    expect(state.result.current.currentFileId).toBe(43);
+    expect(state.result.current.history).toHaveLength(1);
+    expect(state.result.current.history[0].restore).toMatchObject({
+      fileState: "archived",
+      fileActionDispatched: false,
+    });
+    expect(mocks.archive).toHaveBeenCalledOnce();
+
+    act(() => deck.result.current.performUndo());
+    expect(state.result.current.currentFileId).toBe(42);
+    expect(state.result.current.history).toEqual([]);
+    expect(mocks.unarchive).not.toHaveBeenCalled();
+    expect(
+      client.getQueryData<FileMetadata>(["getSingleFileMetadata", 42])
+        ?.is_inbox,
+    ).toBe(false);
+  } finally {
+    deck.unmount();
+    act(() => {
+      state.result.current.actions.clearQueue();
+      state.result.current.settings.resetBindings();
+    });
+  }
 });
 
 test("rating controls load services on demand and can edit through the shared executor", async () => {

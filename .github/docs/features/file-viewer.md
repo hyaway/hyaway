@@ -27,6 +27,14 @@ The shared Results layout requires a completed queue; starting a new review or c
   Unsupported actions are listed in `UNSUPPORTED_FILE_DETAIL_ACTIONS` in
   `file-detail-quick-actions.tsx` and filtered from the configured buttons.
   The page footer's **More** menu is unchanged.
+  Active Review images use the same menu beside their background/theater
+  controls. Review supports **Open details**, linking to the current file's
+  standalone details page; only **Hide from view** is omitted, as listed in
+  `review-quick-actions.tsx`. These actions do not
+  advance Review, record decisions, or enter its Undo history. Subsequent swipes
+  use the updated metadata; an archive swipe after a quick archive behaves like
+  any already-archived file, and undoing that swipe does not undo the quick
+  archive. Menus and tag sheets pause Review and image keyboard shortcuts.
   Execution and menu presentation come from `components/file-actions/`, with
   the single-file cache reader supplied by file details. There is no dependency
   on thumbnail components, gallery context, or thumbnail click settings.

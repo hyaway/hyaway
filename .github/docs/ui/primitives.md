@@ -52,6 +52,11 @@ Base UI components following [shadcn/ui](https://ui.shadcn.com/) patterns. These
 | DropdownMenu | `dropdown-menu.tsx` | Click-triggered menu                                                    |
 | Alert        | `alert.tsx`         | Alert/notification banner                                               |
 
+Context menus keep keyboard events inside the menu, preventing page shortcuts
+such as image panning or Review decisions. Root menus retain focus on Left Arrow;
+in submenus, Left Arrow still returns to the parent menu.
+Horizontal rating menus retain Left/Right Arrow navigation between controls.
+
 ### Navigation
 
 | Component       | File                    | Description            |

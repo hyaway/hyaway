@@ -12,6 +12,15 @@ import {
 import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useReviewKeyboardShortcuts } from "./use-review-keyboard-shortcuts";
+import {
+  ContextMenu,
+  ContextMenuButtonTrigger,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+} from "@/components/ui-primitives/context-menu";
 
 const settings = vi.hoisted(() => ({ enabled: true }));
 vi.mock("@/stores/review-settings-store", () => ({
@@ -282,6 +291,27 @@ test("keeps theater toggle immediate and ignores repeated toggle events", () => 
   expect(frames.size).toBe(0);
 });
 
+test.each([
+  "context-menu-content",
+  "context-menu-sub-content",
+  "sheet-content",
+])("does not make or undo review decisions while %s is open", (slot) => {
+  render(<Harness />);
+  const overlay = document.createElement("div");
+  overlay.setAttribute("data-slot", slot);
+  overlay.setAttribute("data-open", "");
+  document.body.append(overlay);
+  try {
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "h" });
+    fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    frame();
+    expect(decisions).toEqual([]);
+  } finally {
+    overlay.remove();
+  }
+});
+
 test("ignores modified keys, text inputs, and open overlays", () => {
   render(
     <>
@@ -299,6 +329,63 @@ test("ignores modified keys, text inputs, and open overlays", () => {
   overlay.remove();
   frame();
   expect(decisions).toEqual([]);
+});
+
+test("keeps Left Arrow in the actual context menu instead of making a review decision", async () => {
+  render(
+    <>
+      <Harness />
+      <ContextMenu>
+        <ContextMenuButtonTrigger>Quick actions</ContextMenuButtonTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem>Menu action</ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    </>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
+  const menuItem = await screen.findByRole("menuitem", { name: "Menu action" });
+  act(() => menuItem.focus());
+  fireEvent.keyDown(menuItem, { key: "ArrowLeft" });
+  frame();
+  expect(decisions).toEqual([]);
+  expect(screen.getByRole("menu")).toBeTruthy();
+  expect(document.activeElement).toBe(menuItem);
+});
+
+test("Left Arrow still returns from a submenu without triggering a review action", async () => {
+  render(
+    <>
+      <Harness />
+      <ContextMenu>
+        <ContextMenuButtonTrigger>Quick actions</ContextMenuButtonTrigger>
+        <ContextMenuContent>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>More actions</ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              <ContextMenuItem>Nested action</ContextMenuItem>
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+        </ContextMenuContent>
+      </ContextMenu>
+    </>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
+  const submenuTrigger = await screen.findByRole("menuitem", {
+    name: "More actions",
+  });
+  act(() => submenuTrigger.focus());
+  fireEvent.keyDown(submenuTrigger, { key: "ArrowRight" });
+  const menuItem = await screen.findByRole("menuitem", {
+    name: "Nested action",
+  });
+  act(() => menuItem.focus());
+  fireEvent.keyDown(menuItem, { key: "ArrowLeft" });
+  frame();
+  expect(decisions).toEqual([]);
+  expect(screen.queryByRole("menuitem", { name: "Nested action" })).toBeNull();
+  expect(screen.getByRole("menu")).toBeTruthy();
+  expect(document.activeElement).toBe(submenuTrigger);
 });
 
 test("does not execute a queued decision after a text input gains focus", () => {

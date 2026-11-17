@@ -434,6 +434,43 @@ test("keeps the original Toggle controls with translucent backgrounds and standa
   }
 });
 
+test("only exposes quick actions in the active card's stationary image controls", () => {
+  const { props, rerender } = setup({
+    quickActions: <button>Quick actions</button>,
+  });
+  const button = screen.getByRole("button", { name: "Quick actions" });
+  expect(button.parentElement?.hasAttribute("data-review-controls")).toBe(true);
+  expect(button.closest("[data-review-content]")).toBeNull();
+  rerender(<ReviewImageViewer {...props} isTop={false} />);
+  expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
+});
+
+test.each(["context-menu-content", "sheet-content"])(
+  "leaves image shortcuts inactive while %s is open",
+  async (slot) => {
+    const cycleImageBackground = vi.fn();
+    const { image } = setup({
+      background: { imageBackground: "solid", cycleImageBackground },
+    });
+    fireEvent.load(image);
+    await tick();
+    const overlay = document.createElement("div");
+    overlay.setAttribute("data-slot", slot);
+    overlay.setAttribute("data-open", "");
+    document.body.append(overlay);
+    try {
+      fireEvent.keyDown(window, { key: "b" });
+      fireEvent.keyDown(window, { key: "o" });
+      expect(cycleImageBackground).not.toHaveBeenCalled();
+      expect(originals).toHaveLength(0);
+    } finally {
+      overlay.remove();
+    }
+    fireEvent.keyDown(window, { key: "b" });
+    expect(cycleImageBackground).toHaveBeenCalledOnce();
+  },
+);
+
 test("uses the deck's shared background mode and cycle action", () => {
   act(() => actions.setFillCanvasBackground(true));
   const cycleImageBackground = vi.fn();

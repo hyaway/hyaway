@@ -16,7 +16,7 @@ import {
 } from "@tabler/icons-react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { toast } from "sonner";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { cn } from "@/lib/utils";
 import { isImageProjectFile } from "@/lib/mime-utils";
 import {
@@ -72,6 +72,7 @@ interface ReviewImageViewerProps {
   isExiting?: boolean;
   contentRef?: Ref<HTMLDivElement>;
   background?: ReturnType<typeof useImageBackgroundCycle>;
+  quickActions?: ReactNode;
 }
 
 export function ReviewImageViewer({
@@ -87,6 +88,7 @@ export function ReviewImageViewer({
   isExiting = false,
   contentRef,
   background,
+  quickActions,
 }: ReviewImageViewerProps) {
   const fillCanvasBackground = useFillCanvasBackground();
   const immersiveMode = useReviewImmersiveMode();
@@ -371,7 +373,7 @@ export function ReviewImageViewer({
     if (!isTop) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (shouldIgnoreKeyboardEvent(e)) return;
+      if (shouldIgnoreKeyboardEvent(e, { checkOverlays: true })) return;
 
       switch (e.key.toLowerCase()) {
         case "b":
@@ -1232,6 +1234,7 @@ export function ReviewImageViewer({
           onPointerDown={(event) => event.stopPropagation()}
           onPointerUp={(event) => event.stopPropagation()}
         >
+          {quickActions}
           {/* Background cycle toggle - always visible */}
           <Toggle
             size="sm"
