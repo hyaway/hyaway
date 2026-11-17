@@ -208,10 +208,14 @@ assignment. No action on primary performs no activation.
 
 Review result filmstrips always open their contextual file on click and the
 normal application context menu on right-click. They ignore the configured
-primary and secondary actions and put all assigned custom buttons behind one
-bolt More actions button using **Button (combined)**, regardless of tile width
-or the gallery display setting. With no assigned buttons, that
-button is absent. Open-file actions remain real contextual links. Right-click
+primary and secondary actions. They follow the gallery display setting, overriding
+**Footer** with **Footer (combined)** and **Hover overlay** with
+**Hover overlay (combined)**. Other variants, including **Hidden**, are unchanged.
+Visible controls put all assigned actions behind one bolt menu, regardless of
+tile width. Below-image action footers reserve 44 px within the fixed tile height,
+and image widths follow the remaining image height. Footer strip keeps its
+readable metadata inside the combined trigger. With no assigned actions, no
+button or action-footer space is added. Open-file actions remain real contextual links. Right-click
 and long-press retain the pointer anchor. When primary activation opens the
 menu, **Open > Open details** preserves the source's contextual viewer link rather
 than forcing standalone viewing.
@@ -347,7 +351,7 @@ offers seven **Quick actions display** modes:
 - **Hover overlay (combined)** (`overlay-bottom-combined`): the same on-image row with one full-width bolt menu.
 - **Button (combined)**: one floating 44 px bolt button inset from the image's
   bottom-right corner, above file info when shown. It always opens a combined
-  menu and adds no item height. Review filmstrips explicitly use this variant.
+  menu and adds no item height.
 - **Footer**: full-width, square action segments between the
   image and file-info strip. A 44 px spacer reserves their height in the content
   and masonry estimates only when controls are present.
@@ -439,7 +443,8 @@ scrolling.
 This width calculation applies to expanded gallery actions only. Preferred thumbnail width
 and minimum-column settings retain their existing behavior, including shrinking
 tiles; button fitting neither changes columns nor adds a measurement observer
-per thumbnail. Filmstrips always use the single overflow button described above.
+per thumbnail. Filmstrips use the chosen layout's combined variant or hide
+controls when Hidden is selected.
 
 Outstanding management, viewing-statistics, and scratchpad requests remain
 visible after reopening a menu. Scratchpad completion feedback and optional

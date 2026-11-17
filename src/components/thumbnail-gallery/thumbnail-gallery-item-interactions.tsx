@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
+import { FILMSTRIP_DISPLAY_MODE_OVERRIDES } from "./thumbnail-action-layout";
 import {
   ThumbnailGalleryItemFrame,
   ThumbnailGalleryItemPrimaryAction,
@@ -63,6 +64,7 @@ export function ThumbnailFilmstripItemInteractions(
   props: ThumbnailGalleryItemInteractionsProps,
 ) {
   const buttons = useQuickActionButtons();
+  const displayMode = useGalleryQuickActionsDisplayMode();
   return (
     <ThumbnailItemInteractions
       {...props}
@@ -70,7 +72,7 @@ export function ThumbnailFilmstripItemInteractions(
       primaryAction={{ type: "open" }}
       secondaryAction={{ type: "contextMenu" }}
       buttons={buttons}
-      displayMode="button-combined"
+      displayMode={FILMSTRIP_DISPLAY_MODE_OVERRIDES[displayMode] ?? displayMode}
     />
   );
 }

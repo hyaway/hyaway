@@ -8,6 +8,13 @@ export const THUMBNAIL_ACTION_FOOTER_HEIGHT = 44;
 const BUTTON_SIZE = THUMBNAIL_ACTION_FOOTER_HEIGHT;
 const MAX_SLOTS = 5;
 
+export const FILMSTRIP_DISPLAY_MODE_OVERRIDES: Partial<
+  Record<GalleryQuickActionsDisplayMode, GalleryQuickActionsDisplayMode>
+> = {
+  "footer-below": "footer-below-combined",
+  "overlay-bottom": "overlay-bottom-combined",
+};
+
 export function getThumbnailActionFooterHeight(
   buttons: Array<QuickActionButton>,
   width: number,

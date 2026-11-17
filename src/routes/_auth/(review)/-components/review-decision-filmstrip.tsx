@@ -20,6 +20,11 @@ import type { SwipeDirection } from "@/stores/review-settings-store";
 import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
+import { ThumbnailGalleryItemFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-item-footer";
+import {
+  FILMSTRIP_DISPLAY_MODE_OVERRIDES,
+  getThumbnailActionFooterHeight,
+} from "@/components/thumbnail-gallery/thumbnail-action-layout";
 import { ThumbnailFilmstripItemInteractions } from "@/components/thumbnail-gallery/thumbnail-gallery-item-interactions";
 import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
 import { ThumbnailGalleryItemContextRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
@@ -39,7 +44,9 @@ import {
   useGalleryHorizontalGap,
   useGalleryHoverZoomDuration,
   useGalleryImageBackground,
+  useGalleryQuickActionsDisplayMode,
 } from "@/stores/gallery-settings-store";
+import { useQuickActionButtons } from "@/stores/quick-actions-store";
 
 /** Height of the polaroid-style footer strip in pixels (h-6 = 24px) */
 const ITEM_FOOTER_HEIGHT = 24;
@@ -84,7 +91,18 @@ export function ReviewDecisionFilmstrip({
   // Get thumbnail dimensions from Hydrus service settings, capped at max height
   const dimensions = useThumbnailDimensions();
   const fixedHeight = Math.min(dimensions.height, MAX_FILMSTRIP_HEIGHT);
-  const contentHeight = fixedHeight - ITEM_FOOTER_HEIGHT;
+  const buttons = useQuickActionButtons();
+  const galleryDisplayMode = useGalleryQuickActionsDisplayMode();
+  const displayMode =
+    FILMSTRIP_DISPLAY_MODE_OVERRIDES[galleryDisplayMode] ?? galleryDisplayMode;
+  const actionsFooterHeight = getThumbnailActionFooterHeight(
+    buttons,
+    dimensions.width,
+    displayMode,
+  );
+  const hasInteractiveStrip =
+    displayMode === "footer-strip-combined" && buttons.length > 0;
+  const contentHeight = fixedHeight - ITEM_FOOTER_HEIGHT - actionsFooterHeight;
 
   // Gallery settings for consistent styling
   const horizontalGap = useGalleryHorizontalGap();
@@ -330,6 +348,8 @@ export function ReviewDecisionFilmstrip({
                     {item ? (
                       <FilmstripItem
                         width={itemWidth}
+                        actionsFooterHeight={actionsFooterHeight}
+                        hasInteractiveStrip={hasInteractiveStrip}
                         direction={direction}
                         item={item}
                         fileId={fileId}
@@ -356,6 +376,8 @@ export function ReviewDecisionFilmstrip({
 
 interface FilmstripItemProps {
   width: number;
+  actionsFooterHeight: number;
+  hasInteractiveStrip: boolean;
   direction: SwipeDirection;
   item: FileMetadata;
   fileId: number;
@@ -367,6 +389,8 @@ interface FilmstripItemProps {
 
 function FilmstripItem({
   width,
+  actionsFooterHeight,
+  hasInteractiveStrip,
   direction,
   item,
   fileId,
@@ -393,11 +417,24 @@ function FilmstripItem({
       aria-label={`File ${fileId}`}
       hoverZoom={enableHoverZoom}
       showFooter
+      stripContent={
+        hasInteractiveStrip ? (
+          <ThumbnailGalleryItemFooter
+            item={item}
+            sizing="fixed"
+            className="w-full min-w-0 shrink bg-transparent text-inherit"
+          />
+        ) : undefined
+      }
     >
       <ThumbnailGalleryItemContent
         item={item}
         imageLoading="eager"
         footerSizing="fixed"
+        showFooter={!hasInteractiveStrip}
+        actionsFooterHeight={
+          actionsFooterHeight + (hasInteractiveStrip ? ITEM_FOOTER_HEIGHT : 0)
+        }
       />
     </ThumbnailFilmstripItemInteractions>
   );

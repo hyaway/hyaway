@@ -176,9 +176,16 @@ test("keeps fixed filmstrip click and right-click with no assigned buttons", asy
   expect(mocks.secondary).not.toHaveBeenCalled();
 });
 
-test.each(["footer-below", "footer-strip-combined", "hidden"] as const)(
-  "filmstrip always uses Button (combined) when the gallery mode is %s",
-  async (mode) => {
+test.each([
+  ["footer-below", "footer-below-combined"],
+  ["footer-below-combined", "footer-below-combined"],
+  ["overlay-bottom", "overlay-bottom-combined"],
+  ["overlay-bottom-combined", "overlay-bottom-combined"],
+  ["footer-strip-combined", "footer-strip-combined"],
+  ["button-combined", "button-combined"],
+] as const)(
+  "filmstrip uses %s as %s without splitting its actions",
+  async (mode, expectedMode) => {
     const actions = renderHook(useGallerySettingsActions).result.current;
     act(() => actions.setQuickActionsDisplayMode(mode));
     mocks.buttons = [
@@ -197,7 +204,7 @@ test.each(["footer-below", "footer-strip-combined", "hidden"] as const)(
       name: "More actions for File 42",
     });
     expect(trigger.parentElement?.getAttribute("data-appearance")).toBe(
-      "button-combined",
+      expectedMode,
     );
     expect(trigger.querySelector(".tabler-icon-bolt")).not.toBeNull();
     fireEvent.click(trigger);
@@ -210,6 +217,21 @@ test.each(["footer-below", "footer-strip-combined", "hidden"] as const)(
     expect(mocks.archive).toHaveBeenCalledOnce();
   },
 );
+
+test("filmstrip Hidden mode hides assigned buttons but preserves its contextual link and menu", async () => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  act(() => actions.setQuickActionsDisplayMode("hidden"));
+  mocks.buttons = [{ id: "archive", action: { type: "archive" } }];
+  render(<TestTile />);
+
+  const link = screen.getByRole("link", { name: "File 42" });
+  expect(link.getAttribute("href")).toBe("/review/results/right/42");
+  expect(
+    screen.queryByRole("button", { name: "More actions for File 42" }),
+  ).toBeNull();
+  fireEvent.contextMenu(link);
+  expect(await screen.findByRole("menuitem", { name: "Ratings" })).toBeTruthy();
+});
 
 test.each([
   ["footer-below", "footer-below-combined"],

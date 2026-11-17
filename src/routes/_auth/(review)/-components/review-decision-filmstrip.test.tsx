@@ -9,6 +9,8 @@ import type { ComponentProps } from "react";
 import type * as Router from "@tanstack/react-router";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type { ThumbnailGalleryItemPrimaryAction } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
+import type { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
+import type { GalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { QuickActionButton } from "@/lib/quick-actions";
 
@@ -18,6 +20,7 @@ const preferences = vi.hoisted(
     secondaryAction: ThumbnailAction;
     buttons: Array<QuickActionButton>;
     enableHoverZoom: boolean;
+    displayMode: GalleryQuickActionsDisplayMode;
     width: number;
     height: number;
   } => ({
@@ -25,6 +28,7 @@ const preferences = vi.hoisted(
     secondaryAction: { type: "none" },
     buttons: [],
     enableHoverZoom: true,
+    displayMode: "overlay-bottom",
     width: 640,
     height: 480,
   }),
@@ -53,6 +57,8 @@ vi.mock("@/integrations/hydrus-api/queries/manage-files", async (original) => ({
               file_id: 42,
               width: preferences.width,
               height: preferences.height,
+              mime: "image/png",
+              size: 1024,
             },
           ],
         },
@@ -72,6 +78,7 @@ vi.mock("@/stores/gallery-settings-store", () => ({
   useGalleryHorizontalGap: () => 8,
   useGalleryHoverZoomDuration: () => 0,
   useGalleryImageBackground: () => "average",
+  useGalleryQuickActionsDisplayMode: () => preferences.displayMode,
 }));
 vi.mock("@/stores/thumbnail-interaction-settings-store", () => ({
   useThumbnailSecondaryAction: () => preferences.secondaryAction,
@@ -97,6 +104,7 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
     buttons,
     displayMode,
     contextMenu,
+    stripContent,
   }: ComponentProps<typeof ThumbnailGalleryItemPrimaryAction>) => (
     <a
       data-testid="file-link"
@@ -110,6 +118,7 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
       data-has-menu={Boolean(contextMenu)}
     >
       File
+      {stripContent}
     </a>
   ),
   ThumbnailGalleryItemVisual: ({
@@ -127,7 +136,16 @@ vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-item-frame", () => ({
 vi.mock(
   "@/components/thumbnail-gallery/thumbnail-gallery-item-content",
   () => ({
-    ThumbnailGalleryItemContent: () => null,
+    ThumbnailGalleryItemContent: ({
+      showFooter,
+      actionsFooterHeight,
+    }: ComponentProps<typeof ThumbnailGalleryItemContent>) => (
+      <div
+        data-testid="content"
+        data-show-footer={showFooter}
+        data-actions-footer-height={actionsFooterHeight}
+      />
+    ),
   }),
 );
 vi.mock(
@@ -137,6 +155,7 @@ vi.mock(
   }),
 );
 vi.mock("@/components/thumbnail-gallery/thumbnail-gallery-context", () => ({
+  useThumbnailGalleryItemContext: () => ({ infoMode: "filesize" }),
   ThumbnailGalleryItemContextRoot: ({
     children,
   }: {
@@ -156,6 +175,7 @@ beforeEach(() => {
   preferences.secondaryAction = { type: "none" };
   preferences.buttons = [];
   preferences.enableHoverZoom = true;
+  preferences.displayMode = "overlay-bottom";
   preferences.width = 640;
   preferences.height = 480;
 });
@@ -190,7 +210,9 @@ test("keeps fixed filmstrip actions and puts configured buttons in one menu", ()
   const primary = screen.getByTestId("file-link");
   expect(primary.getAttribute("data-primary-action")).toBe("open");
   expect(primary.getAttribute("data-secondary-action")).toBe("contextMenu");
-  expect(primary.getAttribute("data-display-mode")).toBe("button-combined");
+  expect(primary.getAttribute("data-display-mode")).toBe(
+    "overlay-bottom-combined",
+  );
   expect(
     JSON.parse(primary.getAttribute("data-button-actions") ?? "[]"),
   ).toEqual(preferences.buttons);
@@ -198,6 +220,58 @@ test("keeps fixed filmstrip actions and puts configured buttons in one menu", ()
   expect(screen.getByTestId("visual").getAttribute("data-hover-zoom")).toBe(
     "image",
   );
+});
+
+test.each([
+  ["footer-below", "footer-below-combined", 44, true, 176],
+  ["footer-below-combined", "footer-below-combined", 44, true, 176],
+  ["overlay-bottom", "overlay-bottom-combined", 0, true, 235],
+  ["overlay-bottom-combined", "overlay-bottom-combined", 0, true, 235],
+  ["footer-strip-combined", "footer-strip-combined", 24, false, 235],
+  ["button-combined", "button-combined", 0, true, 235],
+  ["hidden", "hidden", 0, true, 235],
+] as const)(
+  "renders filmstrip %s as %s with matching image space",
+  (mode, expectedMode, reservedHeight, showFooter, width) => {
+    preferences.displayMode = mode;
+    preferences.buttons = [{ id: "open", action: { type: "open" } }];
+    render(<ReviewDecisionFilmstrip direction="right" fileIds={[42]} />);
+
+    const primary = screen.getByTestId("file-link");
+    const content = screen.getByTestId("content");
+    expect(primary.getAttribute("data-display-mode")).toBe(expectedMode);
+    expect(primary.getAttribute("data-width")).toBe(String(width));
+    expect(content.getAttribute("data-actions-footer-height")).toBe(
+      String(reservedHeight),
+    );
+    expect(content.getAttribute("data-show-footer")).toBe(String(showFooter));
+    if (mode === "footer-strip-combined") {
+      expect(primary.contains(screen.getByLabelText(/^File size:/))).toBe(true);
+    }
+    if (mode === "hidden") {
+      expect(primary.getAttribute("data-button-actions")).toBe("[]");
+    }
+  },
+);
+
+test("reclaims a below-image action footer when its last action is removed", () => {
+  preferences.displayMode = "footer-below";
+  preferences.buttons = [{ id: "open", action: { type: "open" } }];
+  const view = render(
+    <ReviewDecisionFilmstrip direction="right" fileIds={[42]} />,
+  );
+  expect(screen.getByTestId("file-link").getAttribute("data-width")).toBe(
+    "176",
+  );
+
+  preferences.buttons = [];
+  view.rerender(<ReviewDecisionFilmstrip direction="right" fileIds={[42]} />);
+  expect(screen.getByTestId("file-link").getAttribute("data-width")).toBe(
+    "235",
+  );
+  expect(
+    screen.getByTestId("content").getAttribute("data-actions-footer-height"),
+  ).toBe("0");
 });
 
 test("updates a tile width when its current metadata dimensions change", () => {
