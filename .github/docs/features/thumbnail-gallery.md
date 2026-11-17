@@ -377,6 +377,8 @@ The Hover overlay fade uses the hover zoom duration setting and the same ease-ou
 Footer and Footer strip controls are flat at rest and use the sidebar buttons'
 solid theme highlight on hover, keyboard focus, press, and while expanded,
 without opacity-based color adjustments.
+At rest, Footer strip matches the non-interactive metadata strip's muted
+background, text color, and normal font weight.
 The interactive strip renders its metadata inside the button so its background
 does not cover the text. Hover overlay and Button controls
 use menu-style accent colors on hover, keyboard focus, or

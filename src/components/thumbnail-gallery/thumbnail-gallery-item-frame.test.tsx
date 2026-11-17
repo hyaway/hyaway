@@ -325,6 +325,11 @@ test.each([
     expect(button?.className).not.toContain("dark:hover:bg-muted/50");
     expect(button?.className).not.toContain("bg-foreground/10");
     expect(row?.className).not.toContain("pointer-hover:opacity-0");
+    if (displayMode === "footer-strip-combined") {
+      expect(row?.classList.contains("bg-muted")).toBe(true);
+      expect(row?.classList.contains("text-muted-foreground")).toBe(true);
+      expect(button?.classList.contains("font-normal")).toBe(true);
+    }
   },
 );
 
