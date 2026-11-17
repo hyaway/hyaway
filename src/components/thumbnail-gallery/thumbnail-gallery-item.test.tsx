@@ -111,7 +111,6 @@ function renderItem(
       item={item}
       virtualRow={{ lane: 0, index: 0, start: 0 }}
       lanes={3}
-      totalItemsCount={9}
       width={200}
       height={150}
       scrollMargin={0}
@@ -160,7 +159,7 @@ test.each(["footer-below", "footer-overlay"] as const)(
       screen
         .getByTestId("pixels")
         .parentElement?.getAttribute("data-hover-zoom"),
-    ).toBe("surface");
+    ).toBe("image");
 
     act(() => interactions.addButton({ type: "archive" }));
     expect(
@@ -192,9 +191,19 @@ test.each(["footer-below", "footer-overlay"] as const)(
       screen
         .getByTestId("pixels")
         .parentElement?.getAttribute("data-hover-zoom"),
-    ).toBe("surface");
+    ).toBe("image");
   },
 );
+
+test("disables image hover zoom when the gallery setting is off", () => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  act(() => actions.setEnableHoverZoom(false));
+  renderItem();
+
+  expect(
+    screen.getByTestId("pixels").parentElement?.hasAttribute("data-hover-zoom"),
+  ).toBe(false);
+});
 
 test("opens actions from the thumbnail without relying on right-click", async () => {
   const actions = renderHook(useThumbnailInteractionSettingsActions).result

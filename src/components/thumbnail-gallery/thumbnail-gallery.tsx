@@ -391,7 +391,6 @@ function PureThumbnailGallery({
                   key={virtualRow.key}
                   virtualRow={virtualRow}
                   lanes={effectiveLanes}
-                  totalItemsCount={renderedItems.length}
                   item={item}
                   width={width}
                   height={itemHeight}

@@ -12,7 +12,7 @@ The thumbnail gallery displays file thumbnails in a responsive masonry grid with
 - **Window virtualization** - Only renders visible items (TanStack Virtual)
 - **Infinite scroll** - Fetches more items as you scroll
 - **Keyboard navigation** - Arrow keys navigate the grid logically
-- **Hover zoom** - Fine-pointer hover scales cards with smart origin positioning
+- **Hover zoom** - Fine-pointer hover subtly zooms images within fixed-size cards
 - **Context menu** - Right-click for file actions
 - **Scroll restoration** - Returns to previous position on back navigation
 
@@ -120,7 +120,7 @@ Individual item component (memoized). Renders thumbnail, blurhash placeholder, s
 
 - Blurhash placeholder while image loads
 - Status badges (inbox, trash, video, audio indicators)
-- Smart hover scale origin based on position in grid
+- Subtle image-only hover zoom, matching review filmstrip cards
 - Context menu with file actions
 
 The thumbnail context menu groups file-page, original-file, thumbnail, and
@@ -375,9 +375,9 @@ keyboard-focus indicators are retained. Focused actions get a solid 3 px
 inset ring (black in light theme, white in dark) so all four sides stay visible
 without clipping. The whole-card
 focus ring is reserved for its primary target, not quick-action focus.
-Visible quick-action modes use
-image-only hover zoom so their controls and file info stay stationary
-instead of the image surface growing wider than the footer.
+All gallery cards use 5% image-only hover zoom, matching review filmstrip cards.
+Card dimensions, controls, and file info stay stationary, including while menus
+are open and when no quick actions are configured.
 The below-image footer keeps its solid surface. Hover zoom remains guarded by `pointer-hover`, so touch press
 never enlarges a tile.
 
@@ -428,7 +428,7 @@ source hiding await the request directly rather than relying on a per-call
 mutation observer callback that can disappear when the popup unmounts.
 
 Quick actions live in the interaction layer as siblings of the primary action,
-never as descendants of its link or inside the scaled visual. Keyboard focus
+never as descendants of its link or inside the visual. Keyboard focus
 identifies the current positional navigation target. Future selection is a
 separate file-ID-based state and is not implemented by the frame.
 

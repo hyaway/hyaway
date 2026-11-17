@@ -34,8 +34,7 @@ interface ThumbnailGalleryItemInteractionsProps {
   "aria-label": string;
   className?: string;
   hideReviewActions?: boolean;
-  hoverZoom?: "surface" | "image";
-  visualClassName?: string;
+  hoverZoom?: "image";
   showFooter?: boolean;
   children: ReactNode;
   onActiveChange?: (active: boolean) => void;
@@ -87,7 +86,6 @@ function ThumbnailItemInteractions({
   className,
   hideReviewActions = false,
   hoverZoom,
-  visualClassName,
   showFooter = true,
   children,
   onActiveChange,
@@ -173,13 +171,7 @@ function ThumbnailItemInteractions({
         }
         onMenuOpenChange={setMenuState}
       />
-      <ThumbnailGalleryItemVisual
-        hoverZoom={
-          hoverZoom && displayedButtons.length > 0 ? "image" : hoverZoom
-        }
-        menuOpen={active}
-        className={visualClassName}
-      >
+      <ThumbnailGalleryItemVisual hoverZoom={hoverZoom} menuOpen={active}>
         {children}
       </ThumbnailGalleryItemVisual>
     </ThumbnailGalleryItemFrame>

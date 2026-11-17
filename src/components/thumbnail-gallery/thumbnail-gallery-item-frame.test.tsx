@@ -112,13 +112,9 @@ test("composes context-menu content outside the primary link", () => {
   expect(link.contains(screen.getByTestId("visual"))).toBe(false);
 });
 
-test("keeps visual content pointer-inert and guards zoom by pointer capability", () => {
+test("keeps the card fixed and zooms only its image while a menu is open", () => {
   render(
-    <ThumbnailGalleryItemVisual
-      data-testid="visual"
-      hoverZoom="surface"
-      menuOpen
-    >
+    <ThumbnailGalleryItemVisual data-testid="visual" hoverZoom="image" menuOpen>
       Visual content
     </ThumbnailGalleryItemVisual>,
   );
@@ -126,13 +122,12 @@ test("keeps visual content pointer-inert and guards zoom by pointer capability",
   const visual = screen.getByTestId("visual");
   expect(visual.className).toContain("pointer-events-none");
   expect(visual.className).toContain(
-    "pointer-hover:group-hover:scale-(--thumbnail-hover-scale)",
+    "pointer-hover:group-hover:[&_img]:scale-105",
   );
-  expect(visual.className).toContain(
-    "pointer-hover:scale-(--thumbnail-hover-scale)",
-  );
+  expect(visual.className).not.toContain("group-hover:scale-");
+  expect(visual.className).not.toContain("pointer-hover:scale-");
   expect(visual.className).not.toContain("group-active:");
-  expect(visual.getAttribute("data-hover-zoom")).toBe("surface");
+  expect(visual.getAttribute("data-hover-zoom")).toBe("image");
 });
 
 test("guards filmstrip image zoom by pointer capability", () => {

@@ -558,10 +558,8 @@ function getFileCommand(
   return commands.getCommand(action);
 }
 
-type ThumbnailGalleryItemHoverZoom = "surface" | "image";
-
 interface ThumbnailGalleryItemVisualProps extends ComponentProps<"div"> {
-  hoverZoom?: ThumbnailGalleryItemHoverZoom;
+  hoverZoom?: "image";
   menuOpen?: boolean;
 }
 
@@ -576,14 +574,9 @@ export function ThumbnailGalleryItemVisual({
       data-hover-zoom={hoverZoom}
       className={cn(
         "pointer-events-none h-full w-full",
-        hoverZoom === "surface" &&
-          "pointer-hover:group-hover:scale-(--thumbnail-hover-scale) pointer-hover:group-hover:shadow origin-center transition-[scale] duration-(--gallery-hover-zoom-duration) ease-in-out",
         hoverZoom === "image" &&
           "pointer-hover:group-hover:[&_img]:scale-105 [&_img]:transition-transform [&_img]:duration-(--gallery-hover-zoom-duration) [&_img]:ease-out",
         "group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-black group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-white dark:group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-white dark:group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-black",
-        menuOpen &&
-          hoverZoom === "surface" &&
-          "pointer-hover:scale-(--thumbnail-hover-scale)",
         menuOpen &&
           "ring-primary-foreground ring-offset-primary ring-0 ring-offset-3",
         className,

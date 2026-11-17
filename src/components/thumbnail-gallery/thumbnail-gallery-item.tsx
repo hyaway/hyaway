@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { linkOptions } from "@tanstack/react-router";
 
 import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
@@ -9,7 +9,6 @@ import { ThumbnailGalleryItemInteractions } from "./thumbnail-gallery-item-inter
 import { getThumbnailActionFooterHeight } from "./thumbnail-action-layout";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import { isStaticImage } from "@/lib/mime-utils";
 import { cn } from "@/lib/utils";
 import {
   useGalleryEnableHoverZoom,
@@ -42,7 +41,6 @@ export const defaultFileLinkBuilder: FileLinkBuilder = (fileId) =>
 export interface ThumbnailGalleryItemProps extends React.HTMLAttributes<HTMLLIElement> {
   virtualRow: { lane: number; index: number; start: number };
   lanes: number;
-  totalItemsCount: number;
   item: FileMetadata;
   width: number;
   height: number;
@@ -61,7 +59,6 @@ export interface ThumbnailGalleryItemProps extends React.HTMLAttributes<HTMLLIEl
 export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   virtualRow,
   lanes,
-  totalItemsCount,
   className,
   item,
   width,
@@ -104,78 +101,6 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   // Scale multiplier: sqrt for diminishing returns - 4 lanes = 2x duration, not 4x
   const durationMultiplier = laneDistance > 0 ? Math.sqrt(laneDistance) : 1;
 
-  const isTopRow = virtualRow.index < lanes;
-  const lastRowStart = totalItemsCount - 2 * lanes;
-  const isBottomRow = virtualRow.index >= lastRowStart;
-
-  const { scale, horizontalOrigin } = useMemo(() => {
-    // Base scale from thumbnail size (clamped between 1.05 and 3)
-    const sourceWidth =
-      imageLoadMode !== "thumbnail" && isStaticImage(item.mime)
-        ? item.width
-        : item.thumbnail_width;
-    const baseScale = Math.min(
-      Math.max(
-        Math.min(lanes * width, (sourceWidth ?? width) * 1.1) / width,
-        1.05,
-      ),
-      2.5,
-    );
-
-    // Calculate max scale for each horizontal origin type
-    const spaceLeft = virtualRow.lane;
-    const spaceRight = lanes - 1 - virtualRow.lane;
-
-    const maxScaleLeft = spaceRight + 1; // origin-left: expands right
-    const maxScaleRight = spaceLeft + 1; // origin-right: expands left
-    const maxScaleCenter = 1 + 2 * Math.min(spaceLeft, spaceRight); // origin-center: both ways
-
-    // Pick the origin that allows the largest scale (up to baseScale)
-    const options = [
-      { origin: "left" as const, maxScale: maxScaleLeft },
-      { origin: "right" as const, maxScale: maxScaleRight },
-      { origin: "center" as const, maxScale: maxScaleCenter },
-    ];
-
-    // Sort by maxScale descending, prefer center if tied
-    options.sort((a, b) => {
-      if (b.maxScale !== a.maxScale) return b.maxScale - a.maxScale;
-      if (a.origin === "center") return -1;
-      if (b.origin === "center") return 1;
-      return 0;
-    });
-
-    const best = options[0];
-    return {
-      scale: Math.min(baseScale, best.maxScale),
-      horizontalOrigin: best.origin,
-    };
-  }, [
-    lanes,
-    width,
-    item.mime,
-    item.width,
-    item.thumbnail_width,
-    imageLoadMode,
-    virtualRow.lane,
-  ]);
-
-  const originClass = useMemo(() => {
-    if (isTopRow) {
-      if (horizontalOrigin === "left") return "origin-top-left";
-      if (horizontalOrigin === "right") return "origin-top-right";
-      return "origin-top";
-    }
-    if (isBottomRow) {
-      if (horizontalOrigin === "left") return "origin-bottom-left";
-      if (horizontalOrigin === "right") return "origin-bottom-right";
-      return "origin-bottom";
-    }
-    if (horizontalOrigin === "left") return "origin-left";
-    if (horizontalOrigin === "right") return "origin-right";
-    return "origin-center";
-  }, [isTopRow, isBottomRow, horizontalOrigin]);
-
   return (
     <li
       style={{
@@ -183,9 +108,6 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         height: `round(nearest, ${height}px, ${pixelStep})`,
         transform: `translate(round(nearest, ${(virtualRow.lane * 100) / lanes}cqw, ${pixelStep}), calc(round(nearest, ${virtualRow.start}px, ${pixelStep}) - ${scrollMargin}px))`,
         containIntrinsicSize: `${width}px ${height}px`,
-        [`--thumbnail-hover-scale`]: `${scale}`,
-        [`--thumbnail-hover-reverse-scale`]: `${1 / scale}`,
-        [`--badge-offset-scaled`]: `calc(0.25rem / ${scale})`,
         [`--reflow-duration-multiplier`]: durationMultiplier,
       }}
       className={cn(
@@ -211,8 +133,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         onFocus={onItemFocus}
         className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
         aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
-        hoverZoom={enableHoverZoom ? "surface" : undefined}
-        visualClassName={enableHoverZoom ? originClass : undefined}
+        hoverZoom={enableHoverZoom ? "image" : undefined}
         showFooter={showFooter}
         onActiveChange={setActive}
       >
