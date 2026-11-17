@@ -47,7 +47,10 @@ The shared Results layout requires a completed queue; starting a new review or c
   on thumbnail components, gallery context, or thumbnail click settings.
   Video and audio players in both file details and active Review cards also
   expose this menu before Vidstack's settings button, with matching player
-  styling. Video players share the same layout: Zoom/Fit and Theater appear
+  styling.
+  Button-triggered quick actions use a dropdown root, not a context-menu root,
+  so the modal backdrop leaves the trigger uncovered during held clicks.
+  Video players share the same layout: Zoom/Fit and Theater appear
   immediately before Fullscreen, with the same initial sizing preference.
   Audio retains its audio-specific controls. Review players include a theater toggle to expand/collapse Review;
   it exits native fullscreen first when necessary. Exiting and inactive Review

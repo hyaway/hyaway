@@ -29,6 +29,30 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+test("keeps the player quick actions menu open on release and executes a selected action", async () => {
+  render(
+    <FileQuickActionsMenu
+      data={{
+        file_id: 42,
+        mime: "video/mp4",
+        ext: "mp4",
+        filetype_human: "Video",
+      }}
+      buttons={[{ id: "archive", action: { type: "archive" } }]}
+      variant="vidstack"
+    />,
+  );
+  const trigger = screen.getByRole("button", { name: "Quick actions" });
+  fireEvent.mouseDown(trigger, { button: 0 });
+  await screen.findByRole("menuitem", { name: "Archive" });
+  fireEvent.pointerUp(trigger);
+  fireEvent.mouseUp(trigger, { button: 0 });
+  expect(screen.getByRole("menuitem", { name: "Archive" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+  expect(execute).toHaveBeenCalledOnce();
+  expect(trigger.getAttribute("aria-expanded")).toBe("false");
+});
+
 test("keeps muted toolbar and portal menu interactions out of image gestures", async () => {
   const pointerDown = vi.fn();
   const pointerUp = vi.fn();

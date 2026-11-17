@@ -8,11 +8,11 @@ import { FileQuickActionItem } from "./file-quick-action-item";
 import type { FileItemActionData } from "./file-action-executor";
 import type { QuickActionButton } from "@/lib/quick-actions";
 import type { LinkOptions } from "@tanstack/react-router";
+import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
 import {
-  ContextMenu,
-  ContextMenuButtonTrigger,
-  ContextMenuContent,
-} from "@/components/ui-primitives/context-menu";
+  DropdownMenu,
+  DropdownMenuTrigger,
+} from "@/components/ui-primitives/dropdown-menu";
 import { Button } from "@/components/ui-primitives/button";
 import { toggleVariants } from "@/components/ui-primitives/toggle";
 import { cn } from "@/lib/utils";
@@ -74,8 +74,8 @@ export function FileQuickActionsMenu({
 
   const Icon = open ? IconBoltFilled : IconBolt;
   return (
-    <ContextMenu open={open} onOpenChange={setOpen}>
-      <ContextMenuButtonTrigger
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger
         ref={triggerRef}
         aria-label="Quick actions"
         title="Quick actions"
@@ -106,7 +106,7 @@ export function FileQuickActionsMenu({
           aria-hidden="true"
           className={variant === "vidstack" ? "size-6.5" : "size-4"}
         />
-      </ContextMenuButtonTrigger>
+      </DropdownMenuTrigger>
       <ContextMenuContent
         anchor={triggerRef}
         side="top"
@@ -126,6 +126,6 @@ export function FileQuickActionsMenu({
           />
         )}
       </ContextMenuContent>
-    </ContextMenu>
+    </DropdownMenu>
   );
 }
