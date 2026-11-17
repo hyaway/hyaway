@@ -81,48 +81,58 @@ export function FileQuickActionsMenu({
 }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const playerAnchorRef = useRef<HTMLSpanElement>(null);
   if (buttons.length === 0) return null;
 
   const Icon = open ? IconBoltFilled : IconBolt;
+  const trigger = (
+    <DropdownMenuTrigger
+      ref={triggerRef}
+      aria-label="Quick actions"
+      title="Quick actions"
+      onPointerDown={(event) => event.stopPropagation()}
+      onPointerUp={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+      render={
+        variant === "vidstack" ? (
+          <button type="button" className={cn("vds-button", className)} />
+        ) : (
+          <Button
+            variant={variant === "outline" ? "outline" : "ghost"}
+            className={toggleVariants({
+              variant,
+              size: "sm",
+              className: cn(
+                variant === "outline"
+                  ? "hover:bg-accent hover:text-accent-foreground"
+                  : "border-0",
+                className,
+              ),
+            })}
+          />
+        )
+      }
+    >
+      <Icon
+        aria-hidden="true"
+        className={variant === "vidstack" ? "size-6.5" : "size-4"}
+      />
+    </DropdownMenuTrigger>
+  );
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      {variant === "vidstack" && (
-        <KeepVidstackControlsVisible menuOpen={open} />
+      {variant === "vidstack" ? (
+        <>
+          <KeepVidstackControlsVisible menuOpen={open} />
+          <span ref={playerAnchorRef} className="inline-flex">
+            {trigger}
+          </span>
+        </>
+      ) : (
+        trigger
       )}
-      <DropdownMenuTrigger
-        ref={triggerRef}
-        aria-label="Quick actions"
-        title="Quick actions"
-        onPointerDown={(event) => event.stopPropagation()}
-        onPointerUp={(event) => event.stopPropagation()}
-        onClick={(event) => event.stopPropagation()}
-        render={
-          variant === "vidstack" ? (
-            <button type="button" className={cn("vds-button", className)} />
-          ) : (
-            <Button
-              variant={variant === "outline" ? "outline" : "ghost"}
-              className={toggleVariants({
-                variant,
-                size: "sm",
-                className: cn(
-                  variant === "outline"
-                    ? "hover:bg-accent hover:text-accent-foreground"
-                    : "border-0",
-                  className,
-                ),
-              })}
-            />
-          )
-        }
-      >
-        <Icon
-          aria-hidden="true"
-          className={variant === "vidstack" ? "size-6.5" : "size-4"}
-        />
-      </DropdownMenuTrigger>
       <ContextMenuContent
-        anchor={triggerRef}
+        anchor={variant === "vidstack" ? playerAnchorRef : triggerRef}
         side="top"
         align="end"
         className="bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"

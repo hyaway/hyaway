@@ -49,6 +49,8 @@ The shared Results layout requires a completed queue; starting a new review or c
   expose this menu before Vidstack's settings button, with matching player
   styling. Player controls stay visible while the menu is open; closing or
   unmounting the menu restores normal auto-hide behavior.
+  Player menus anchor to a stationary wrapper so button hover scaling does not
+  nudge the popup when it opens.
   Button-triggered quick actions use a dropdown root, not a context-menu root,
   so the modal backdrop leaves the trigger uncovered during held clicks.
   Video players share the same layout: Zoom/Fit and Theater appear
