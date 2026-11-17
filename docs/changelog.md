@@ -19,6 +19,7 @@ All notable changes to hyAway are documented here.
 
 ### Changed
 
+- Gallery hover zoom now subtly enlarges only the image inside each card, matching the review filmstrip while keeping cards, footers, and controls fixed in size
 - Show file tags opens the existing tags sidebar, using its mobile drawer in theater and fullscreen modes
 - Compact video controls keep Quick actions at the bottom right beside the display-mode controls
 - File-opening actions use clearer labels to distinguish opening details, opening details in a new tab, and opening the original file or thumbnail
