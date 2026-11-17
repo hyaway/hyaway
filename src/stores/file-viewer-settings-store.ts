@@ -45,7 +45,7 @@ const useFileViewerSettingsStore = create<FileViewerSettingsState>()(
       // Image settings
       startExpanded: false,
       imageBackground: "average",
-      fillCanvasBackground: false,
+      fillCanvasBackground: true,
       resizeInitialImage: true,
       initialPreviewQuality: DEFAULT_INITIAL_PREVIEW_QUALITY,
       // Video settings

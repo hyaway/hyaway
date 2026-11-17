@@ -257,6 +257,7 @@ function mouseDrag(target: Element, end = false) {
 }
 
 test("does not downgrade a decoded neighbor to its thumbnail when it becomes the active card", async () => {
+  act(() => viewerSettings.setFillCanvasBackground(false));
   const finishDecodes: Array<() => void> = [];
   const decodes: Array<Promise<void>> = [];
   Object.defineProperty(HTMLImageElement.prototype, "decode", {
@@ -515,6 +516,7 @@ test("updates viewport color on metadata arrival, reversal, cancellation, settin
 test.each(["inline", "theater"])(
   "keeps the %s backing viewport neutral with image-only backgrounds during a swipe",
   async (mode) => {
+    act(() => viewerSettings.setFillCanvasBackground(false));
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
     const current = { ...previewMetadata, file_id: 42 };

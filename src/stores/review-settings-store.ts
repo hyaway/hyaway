@@ -184,7 +184,7 @@ export type ReviewBindingProfiles = Record<string, ReviewBindingProfile>;
 export const DEFAULT_HORIZONTAL_THRESHOLD =
   SWIPE_CARD_HORIZONTAL_THRESHOLD_PERCENT;
 /** Default threshold as percentage of card dimension for up/down swipe */
-export const DEFAULT_VERTICAL_THRESHOLD = 15;
+export const DEFAULT_VERTICAL_THRESHOLD = 7.5;
 /** Minimum threshold percentage for swipe gestures */
 export const MIN_SWIPE_THRESHOLD = 0.5;
 /** Maximum threshold percentage for swipe gestures (from center, so 45% is near edge) */

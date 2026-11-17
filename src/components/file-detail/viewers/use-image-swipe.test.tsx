@@ -588,8 +588,8 @@ test("uses the review-card distance threshold instead of a short flick shortcut"
   const { viewport, navigate } = setup();
   start(viewport);
   await act(() => vi.advanceTimersByTimeAsync(40));
-  move(viewport, 205);
-  end(viewport, 205);
+  move(viewport, 215);
+  end(viewport, 215);
   await act(() => vi.advanceTimersByTimeAsync(250));
   expect(navigate).not.toHaveBeenCalled();
 });
@@ -1135,8 +1135,8 @@ test("vertical movement after horizontal intent cannot trigger navigation", asyn
 });
 
 test.each([
-  { distance: 88, commits: false },
-  { distance: 90, commits: true },
+  { distance: 44, commits: false },
+  { distance: 45, commits: true },
 ])(
   "checks the visual horizontal threshold at $distance pixels",
   async ({ distance, commits }) => {

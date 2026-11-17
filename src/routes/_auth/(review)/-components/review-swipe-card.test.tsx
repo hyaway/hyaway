@@ -160,10 +160,10 @@ afterEach(async () => {
 });
 
 test.each([
-  { direction: "left", x: -180, y: 0 },
-  { direction: "right", x: 180, y: 0 },
-  { direction: "up", x: 0, y: -100 },
-  { direction: "down", x: 0, y: 100 },
+  { direction: "left", x: -90, y: 0 },
+  { direction: "right", x: 90, y: 0 },
+  { direction: "up", x: 0, y: -50 },
+  { direction: "down", x: 0, y: 50 },
 ] as const)(
   "keeps the half-strength $direction overlay stable on release",
   async ({ direction, x: dx, y: dy }) => {

@@ -126,6 +126,7 @@ function setup() {
 }
 
 test("keeps the stationary canvas neutral for image-only backgrounds", () => {
+  act(() => actions.setFillCanvasBackground(false));
   const { viewport, drag } = setup();
   expect(viewport.style.backgroundColor).toBe("");
   drag(42, true);
