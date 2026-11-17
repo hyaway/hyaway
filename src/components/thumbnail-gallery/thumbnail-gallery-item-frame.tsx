@@ -56,10 +56,22 @@ const quickActionRowVariants = cva("absolute flex", {
         "text-card-foreground bg-card/95 inset-x-0 bottom-0 h-11",
       "footer-overlay": "inset-x-0 bottom-0 h-11",
       "footer-overlay-combined": "inset-x-0 bottom-0 h-11",
-      "footer-strip-combined": "text-card-foreground inset-x-0 bottom-0 h-6",
+      "footer-strip-combined":
+        "text-card-foreground bg-card inset-x-0 bottom-0 h-6",
       hidden: null,
     },
   },
+  compoundVariants: [
+    {
+      displayMode: [
+        "button-combined",
+        "footer-overlay",
+        "footer-overlay-combined",
+      ],
+      className:
+        "pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 opacity-100 group-data-[menu-open]:opacity-100 focus-within:opacity-100",
+    },
+  ],
 });
 
 const quickActionButtonVariants = cva(
@@ -73,16 +85,23 @@ const quickActionButtonVariants = cva(
         "footer-overlay": "h-11 w-auto min-w-11 flex-1",
         "footer-overlay-combined": "h-11 w-auto min-w-11 flex-1",
         "footer-strip-combined":
-          "group/quick-actions hover:bg-foreground/10 dark:hover:bg-foreground/10 focus-visible:bg-foreground/10 aria-expanded:bg-foreground/10 h-6 w-auto min-w-0 flex-1 justify-end bg-transparent pr-1 [&>svg]:size-4",
+          "group/quick-actions @container h-6 w-auto min-w-0 flex-1 justify-end pr-1 [&>svg]:size-4",
         hidden: null,
       },
     },
     compoundVariants: [
       {
         displayMode: [
-          "button-combined",
           "footer-below",
           "footer-below-combined",
+          "footer-strip-combined",
+        ],
+        className:
+          "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent active:bg-sidebar-accent active:text-sidebar-accent-foreground focus-visible:bg-sidebar-accent focus-visible:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground",
+      },
+      {
+        displayMode: [
+          "button-combined",
           "footer-overlay",
           "footer-overlay-combined",
         ],
@@ -141,6 +160,7 @@ interface ThumbnailGalleryItemPrimaryActionProps {
     VariantProps<typeof quickActionRowVariants>["displayMode"]
   >;
   buttonsClassName?: string;
+  stripContent?: ReactNode;
   secondaryAction?: ThumbnailAction;
   onMenuOpenChange?: (open: boolean) => void;
 }
@@ -160,6 +180,7 @@ export function ThumbnailGalleryItemPrimaryAction({
   buttons = EMPTY_BUTTONS,
   displayMode = "footer-overlay",
   buttonsClassName,
+  stripContent,
   secondaryAction = DEFAULT_SECONDARY_ACTION,
   onMenuOpenChange,
   "aria-label": ariaLabel,
@@ -302,6 +323,7 @@ export function ThumbnailGalleryItemPrimaryAction({
                   tabIndex={tabIndex}
                   onFocus={() => onFocus?.(itemIndex)}
                 >
+                  {isStrip && stripContent}
                   {isCombined ? combinedIcon : <IconDots className="size-5" />}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent

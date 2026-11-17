@@ -5,6 +5,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { linkOptions } from "@tanstack/react-router";
 
 import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
+import { ThumbnailGalleryItemFooter } from "./thumbnail-gallery-item-footer";
 import { ThumbnailGalleryItemInteractions } from "./thumbnail-gallery-item-interactions";
 import { getThumbnailActionFooterHeight } from "./thumbnail-action-layout";
 import type { LinkOptions } from "@tanstack/react-router";
@@ -78,6 +79,10 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   const showFooter = useGalleryShowFooter();
   const quickActionButtons = useQuickActionButtons();
   const quickActionsDisplayMode = useGalleryQuickActionsDisplayMode();
+  const hasInteractiveStrip =
+    showFooter &&
+    quickActionsDisplayMode === "footer-strip-combined" &&
+    quickActionButtons.length > 0;
   const fileLink = getFileLink(item.file_id);
   const pixelRatio =
     Number.isFinite(window.devicePixelRatio) && window.devicePixelRatio > 0
@@ -135,6 +140,14 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
         hoverZoom={enableHoverZoom}
         showFooter={showFooter}
+        stripContent={
+          hasInteractiveStrip ? (
+            <ThumbnailGalleryItemFooter
+              item={item}
+              className="w-full min-w-0 shrink bg-transparent text-inherit"
+            />
+          ) : undefined
+        }
         onActiveChange={setActive}
       >
         <ThumbnailGalleryItemContent
@@ -142,16 +155,14 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
           imageLoadMode={imageLoadMode}
           renderQuality={renderQuality}
           optimizeSizeThresholdMB={optimizeSizeThresholdMB}
-          showFooter={showFooter}
-          reserveActionIcon={
-            quickActionsDisplayMode === "footer-strip-combined" &&
-            quickActionButtons.length > 0
+          showFooter={showFooter && !hasInteractiveStrip}
+          actionsFooterHeight={
+            getThumbnailActionFooterHeight(
+              quickActionButtons,
+              width,
+              quickActionsDisplayMode,
+            ) + (hasInteractiveStrip ? ITEM_FOOTER_HEIGHT : 0)
           }
-          actionsFooterHeight={getThumbnailActionFooterHeight(
-            quickActionButtons,
-            width,
-            quickActionsDisplayMode,
-          )}
         />
       </ThumbnailGalleryItemInteractions>
     </li>

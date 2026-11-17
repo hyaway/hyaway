@@ -24,13 +24,13 @@ import { cn } from "@/lib/utils";
 
 interface ThumbnailGalleryItemFooterProps {
   item: FileMetadata;
-  reserveActionIcon?: boolean;
+  className?: string;
   sizing?: "responsive" | "fixed";
 }
 
 export function ThumbnailGalleryItemFooter({
   item,
-  reserveActionIcon = false,
+  className,
   sizing = "responsive",
 }: ThumbnailGalleryItemFooterProps) {
   const { infoMode, localHistoryEntries } = useThumbnailGalleryItemContext();
@@ -42,12 +42,13 @@ export function ThumbnailGalleryItemFooter({
   );
 
   return (
-    <div
+    <span
       className={cn(
         "bg-muted text-muted-foreground flex h-6 shrink-0 items-center overflow-hidden [&_svg]:shrink-0",
         sizing === "responsive"
           ? "gap-0.5 px-0.5 text-[8px] @[150px]:gap-1 @[150px]:px-1 @[150px]:text-xs"
           : "gap-1 px-1 text-xs [&_svg]:size-3",
+        className,
       )}
     >
       {item.mime.startsWith("video/") && (
@@ -62,7 +63,7 @@ export function ThumbnailGalleryItemFooter({
           aria-label="Has audio"
         />
       )}
-      <div className="min-w-0 truncate">{infoContent}</div>
+      <span className="min-w-0 truncate">{infoContent}</span>
       <span className="flex-1" />
       {item.notes && Object.keys(item.notes).length > 0 && (
         <IconNotes
@@ -88,10 +89,7 @@ export function ThumbnailGalleryItemFooter({
           aria-label="Permanently deleted"
         />
       )}
-      {reserveActionIcon && (
-        <span aria-hidden="true" className="w-6 shrink-0" />
-      )}
-    </div>
+    </span>
   );
 }
 

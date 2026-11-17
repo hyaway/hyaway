@@ -36,6 +36,7 @@ interface ThumbnailGalleryItemInteractionsProps {
   hideReviewActions?: boolean;
   hoverZoom?: boolean;
   showFooter?: boolean;
+  stripContent?: ReactNode;
   children: ReactNode;
   onActiveChange?: (active: boolean) => void;
 }
@@ -87,6 +88,7 @@ function ThumbnailItemInteractions({
   hideReviewActions = false,
   hoverZoom,
   showFooter = true,
+  stripContent,
   children,
   onActiveChange,
   primaryAction,
@@ -146,6 +148,7 @@ function ThumbnailItemInteractions({
         )}
         buttons={displayedButtons}
         displayMode={displayMode}
+        stripContent={stripContent}
         buttonsClassName={
           showFooter && displayMode !== "footer-strip-combined"
             ? displayMode === "button-combined"

@@ -47,9 +47,24 @@ vi.mock("@tanstack/react-router", async (original) => ({
   ),
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("./thumbnail-gallery-context", () => ({
+  useThumbnailGalleryItemContext: () => ({ infoMode: "filesize" }),
+}));
 
 vi.mock("./thumbnail-gallery-item-content", () => ({
-  ThumbnailGalleryItemContent: () => <div data-testid="pixels" />,
+  ThumbnailGalleryItemContent: ({
+    showFooter,
+    actionsFooterHeight,
+  }: {
+    showFooter: boolean;
+    actionsFooterHeight: number;
+  }) => (
+    <div
+      data-testid="pixels"
+      data-show-footer={showFooter}
+      data-actions-footer-height={actionsFooterHeight}
+    />
+  ),
 }));
 vi.mock("@/components/file-actions/file-action-executor", () => ({
   useFileItemActions: () => ({
@@ -203,6 +218,32 @@ test("disables image hover zoom when the gallery setting is off", () => {
   expect(
     screen.getByTestId("pixels").parentElement?.hasAttribute("data-hover-zoom"),
   ).toBe(false);
+});
+
+test("puts strip metadata inside its button and reserves the same footer height", async () => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  const quick = renderHook(useQuickActions).result.current;
+  act(() => {
+    actions.setQuickActionsDisplayMode("footer-strip-combined");
+    quick.addButton({ type: "archive" });
+  });
+  renderItem();
+
+  const button = screen.getByRole("button", {
+    name: "More actions for File 42, image",
+  });
+  expect(button.contains(screen.getByLabelText(/^File size:/))).toBe(true);
+  expect(screen.getByTestId("pixels").getAttribute("data-show-footer")).toBe(
+    "false",
+  );
+  expect(
+    screen.getByTestId("pixels").getAttribute("data-actions-footer-height"),
+  ).toBe("24");
+  fireEvent.click(button);
+  expect(
+    await screen.findByRole("menuitem", { name: "Archive / Unarchive" }),
+  ).toBeTruthy();
+  expect(button.contains(screen.getByLabelText(/^File size:/))).toBe(true);
 });
 
 test("opens actions from the thumbnail without relying on right-click", async () => {

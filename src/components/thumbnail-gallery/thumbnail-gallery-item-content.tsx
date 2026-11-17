@@ -17,7 +17,6 @@ interface ThumbnailGalleryItemContentProps {
   renderQuality?: number;
   optimizeSizeThresholdMB?: number;
   showFooter?: boolean;
-  reserveActionIcon?: boolean;
   footerSizing?: "responsive" | "fixed";
   actionsFooterHeight?: number;
   /** Image loading strategy passed to thumbnail. Defaults to "lazy". */
@@ -30,7 +29,6 @@ export function ThumbnailGalleryItemContent({
   renderQuality,
   optimizeSizeThresholdMB,
   showFooter = true,
-  reserveActionIcon = false,
   footerSizing,
   actionsFooterHeight = 0,
   imageLoading,
@@ -86,11 +84,7 @@ export function ThumbnailGalleryItemContent({
         <div className="shrink-0" style={{ height: actionsFooterHeight }} />
       )}
       {showFooter && (
-        <ThumbnailGalleryItemFooter
-          item={item}
-          reserveActionIcon={reserveActionIcon}
-          sizing={footerSizing}
-        />
+        <ThumbnailGalleryItemFooter item={item} sizing={footerSizing} />
       )}
     </div>
   );

@@ -301,6 +301,50 @@ test("places custom action buttons outside the real link", () => {
   expect(renderMenu).toHaveBeenCalledWith(undefined, false, undefined);
 });
 
+test.each([
+  "footer-below",
+  "footer-below-combined",
+  "footer-strip-combined",
+] as const)(
+  "uses the sidebar's flat highlight for %s and keeps it visible",
+  (displayMode) => {
+    renderInteractiveItem({
+      displayMode,
+      buttons: [{ id: "archive", action: { type: "archive" } }],
+    });
+    const row = document.querySelector('[data-slot="thumbnail-quick-actions"]');
+    const button = row?.querySelector("button");
+    expect(button?.className).not.toContain("bg-accent");
+    expect(button?.className).not.toContain("--accent:var(--primary)");
+    expect(button?.className).not.toContain("bg-secondary");
+    expect(button?.className).toContain("hover:bg-sidebar-accent");
+    expect(button?.className).toContain("dark:hover:bg-sidebar-accent");
+    expect(button?.className).toContain("aria-expanded:bg-sidebar-accent");
+    expect(button?.className).not.toContain("dark:hover:bg-muted/50");
+    expect(button?.className).not.toContain("bg-foreground/10");
+    expect(row?.className).not.toContain("pointer-hover:opacity-0");
+  },
+);
+
+test.each([
+  "button-combined",
+  "footer-overlay",
+  "footer-overlay-combined",
+] as const)(
+  "reveals %s on fine-pointer hover, focus, or an open menu",
+  (displayMode) => {
+    renderInteractiveItem({
+      displayMode,
+      buttons: [{ id: "archive", action: { type: "archive" } }],
+    });
+    const row = document.querySelector('[data-slot="thumbnail-quick-actions"]');
+    expect(row?.className).toContain("pointer-hover:opacity-0");
+    expect(row?.className).toContain("pointer-hover:group-hover:opacity-100");
+    expect(row?.className).toContain("focus-within:opacity-100");
+    expect(row?.className).toContain("group-data-[menu-open]:opacity-100");
+  },
+);
+
 test("keeps destructive action color without a separate resting background", () => {
   renderInteractiveItem({
     buttons: [{ id: "trash", action: { type: "trash" } }],
