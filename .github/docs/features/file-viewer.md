@@ -138,6 +138,9 @@ An eligible progressive viewer also uses the existing active-preview path on fir
 
 **Stationary toolbars:** Image-viewer menus are viewport-anchored siblings of the swipe cards in inline, theater, and fullscreen modes. They stay mounted above active and retiring cards instead of translating, rotating, or scaling with an image. Ratings still move with the card, and audio/video player controls are unchanged. Fit and 1x stay disabled while the logically selected image is still showing a loading preview; background and mode controls remain available.
 
+Inline double-tap theater entry ignores toolbar controls and portaled overlays.
+Those interactions also clear any pending image tap.
+
 Zoom-level badges are enabled by explicit wheel, pinch, double-click, keyboard, or toolbar zoom actions for the current image, swipe card, and viewer mode. Automatic fitting on entry or image navigation stays silent, and feedback from the previous image is not carried onto its replacement.
 
 Viewer navigation keeps Review's left/right sensitivities and horizontal elasticity. Horizontal tilt supplies a shallow downward arc around a virtual pivot 1.5 viewer-heights below the card's center; vertical pointer movement does not move the card after horizontal intent locks. Horizontal pivot travel is compensated to preserve pointer tracking, and the scale origin stays centered so incoming growth does not shift. Tilt progresses over the full exit distance, not the navigation threshold; outgoing cards continue rotating and descending to the end of the exit on the same native animation as their horizontal movement. Reduced motion disables the arc and tilt. Review uses horizontal-only rotation up to 12 degrees, reaching its maximum over `max(200px, deck width / 2)`. This preserves phone behavior while slowing rotation on wide decks; measured deck width reflects sidebars and immersive mode. Decision thresholds remain separate.

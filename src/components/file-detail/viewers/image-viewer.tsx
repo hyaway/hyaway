@@ -1086,6 +1086,15 @@ function InlineViewer({
 
   const handleInlineDoubleTap = useCallback(
     (event: React.TouchEvent<HTMLDivElement>) => {
+      const target = event.target;
+      if (
+        !(target instanceof Element) ||
+        !event.currentTarget.contains(target) ||
+        target.closest("[data-viewer-controls]")
+      ) {
+        lastTapRef.current = null;
+        return;
+      }
       if (event.changedTouches.length !== 1) return;
 
       const touch = event.changedTouches[0];

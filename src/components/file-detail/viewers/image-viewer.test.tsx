@@ -11,11 +11,13 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { IconTags } from "@tabler/icons-react";
 import { ImageViewer } from "./image-viewer";
 import type { ImageSwipeNavigation } from "./use-image-swipe";
 import type { ImageDetailCheckpoint } from "@/hooks/use-progressive-image-source";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { MEDIA_SWIPE_TINT_MAX_OPACITY } from "@/lib/swipe-card-constants";
+import { FileQuickActionsMenu } from "@/components/file-actions/file-quick-actions-menu";
 import {
   ContextMenu,
   ContextMenuButtonTrigger,
@@ -23,7 +25,8 @@ import {
   ContextMenuItem,
 } from "@/components/ui-primitives/context-menu";
 
-const { notifyError } = vi.hoisted(() => ({
+const { notifyError, openTags } = vi.hoisted(() => ({
+  openTags: vi.fn(),
   notifyError: vi.fn<
     (
       message: string,
@@ -34,8 +37,22 @@ const { notifyError } = vi.hoisted(() => ({
   >(),
 }));
 vi.mock("sonner", () => ({ toast: { error: notifyError } }));
+vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/components/file-actions/file-ratings-menu-content", () => ({
+  FileRatingsMenuContent: () => null,
+}));
 vi.mock("@/components/file-detail/ratings-overlay", () => ({
   RatingsOverlay: () => null,
+}));
+vi.mock("@/components/file-actions/file-action-executor", () => ({
+  useFileItemActions: () => ({
+    getCommand: () => ({
+      id: "showTags",
+      label: "Show file tags",
+      icon: IconTags,
+      onClick: openTags,
+    }),
+  }),
 }));
 vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
   useGetSingleFileMetadata: () => ({ data: undefined, isError: false }),
@@ -159,6 +176,83 @@ test.each(["inline", "theater", "fullscreen"] as const)(
     expect(quickAction?.closest("[data-swipe-card]")).toBeNull();
   },
 );
+
+test("tapping quick actions then its tag item does not double-tap the image", async () => {
+  const { container } = render(
+    <ImageViewer
+      fileId={42}
+      fileUrl="/image.png"
+      onLoad={vi.fn()}
+      onError={vi.fn()}
+      quickActions={
+        <FileQuickActionsMenu
+          data={{
+            file_id: 42,
+            mime: "image/png",
+            ext: "png",
+            filetype_human: "PNG",
+          }}
+          buttons={[{ id: "tags", action: { type: "showTags" } }]}
+        />
+      }
+    />,
+  );
+  fireEvent.load(screen.getByAltText("File 42"));
+  const trigger = screen.getByRole("button", { name: "Quick actions" });
+  fireEvent.touchStart(trigger, {
+    touches: [{ clientX: 100, clientY: 100 }],
+  });
+  fireEvent.touchEnd(trigger, {
+    touches: [],
+    changedTouches: [{ clientX: 100, clientY: 100 }],
+  });
+  fireEvent.click(trigger);
+  await act(() => vi.advanceTimersByTimeAsync(50));
+  const tags = screen.getByRole("menuitem", { name: "Show file tags" });
+  fireEvent.touchStart(tags, {
+    touches: [{ clientX: 110, clientY: 90 }],
+  });
+  fireEvent.touchEnd(tags, {
+    touches: [],
+    changedTouches: [{ clientX: 110, clientY: 90 }],
+  });
+  fireEvent.click(tags);
+  expect(openTags).toHaveBeenCalledOnce();
+  expect(container.querySelector("[data-viewer-overlay]")).toBeNull();
+});
+
+test("toolbar touches reset pending taps while image double-taps still enter theater", () => {
+  const { container } = render(
+    <ImageViewer
+      fileId={42}
+      fileUrl="/image.png"
+      onLoad={vi.fn()}
+      onError={vi.fn()}
+    />,
+  );
+  const image = screen.getByAltText("File 42");
+  fireEvent.load(image);
+  const control = screen
+    .getByTitle("Cycle background (B)")
+    .querySelector("svg");
+  if (!control) throw new Error("Background control icon did not mount");
+  const tap = (target: Element) => {
+    fireEvent.touchStart(target, {
+      touches: [{ clientX: 100, clientY: 100 }],
+    });
+    fireEvent.touchEnd(target, {
+      touches: [],
+      changedTouches: [{ clientX: 100, clientY: 100 }],
+    });
+  };
+  tap(image);
+  tap(control);
+  expect(container.querySelector("[data-viewer-overlay]")).toBeNull();
+  tap(image);
+  expect(container.querySelector("[data-viewer-overlay]")).toBeNull();
+  tap(image);
+  expect(container.querySelector("[data-viewer-overlay]")).not.toBeNull();
+});
 
 test.each([
   { mode: "inline", background: "average" },
