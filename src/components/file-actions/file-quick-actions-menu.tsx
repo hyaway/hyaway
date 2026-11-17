@@ -16,17 +16,31 @@ import {
 import { Button } from "@/components/ui-primitives/button";
 import { toggleVariants } from "@/components/ui-primitives/toggle";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useSidebarStoreActions } from "@/stores/sidebar-store";
 
 function QuickActionItems({
   data,
   buttons,
   fileLink,
+  tagsPresentation,
 }: {
   data: FileItemActionData;
   buttons: ReadonlyArray<QuickActionButton>;
   fileLink?: LinkOptions;
+  tagsPresentation: "sheet" | "sidebar";
 }) {
-  const { getCommand } = useFileItemActions(data, true);
+  const isMobile = useIsMobile();
+  const { setDesktopOpen, setMobileOpen } = useSidebarStoreActions();
+  const openTagsSidebar = () => {
+    if (isMobile) setMobileOpen("right", true);
+    else setDesktopOpen("right", true);
+  };
+  const { getCommand } = useFileItemActions(
+    data,
+    true,
+    tagsPresentation === "sidebar" ? openTagsSidebar : undefined,
+  );
   return buttons.map(({ id, action }) => (
     <FileQuickActionItem
       key={id}
@@ -42,12 +56,14 @@ export function FileQuickActionsMenu({
   data,
   buttons,
   fileLink,
+  tagsPresentation = "sheet",
   variant = "outline",
   className,
 }: {
   data: FileItemActionData;
   buttons: ReadonlyArray<QuickActionButton>;
   fileLink?: LinkOptions;
+  tagsPresentation?: "sheet" | "sidebar";
   variant?: "outline" | "muted";
   className?: string;
 }) {
@@ -94,7 +110,12 @@ export function FileQuickActionsMenu({
         onDoubleClick={(event) => event.stopPropagation()}
       >
         {open && (
-          <QuickActionItems data={data} buttons={buttons} fileLink={fileLink} />
+          <QuickActionItems
+            data={data}
+            buttons={buttons}
+            fileLink={fileLink}
+            tagsPresentation={tagsPresentation}
+          />
         )}
       </ContextMenuContent>
     </ContextMenu>

@@ -59,6 +59,7 @@ import {
   useReviewQueueHistory,
 } from "@/stores/review-queue-store";
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
+import { useSidebarSide } from "@/stores/sidebar-store";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -73,9 +74,11 @@ const mocks = vi.hoisted(() => ({
   getMetadata: vi.fn(),
   warning: vi.fn(),
   canSearch: true,
+  isMobile: false,
 }));
 
 vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => mocks.isMobile }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),
   useNavigate: () => mocks.navigate,
@@ -199,6 +202,7 @@ beforeEach(() => {
   mocks.services.mockResolvedValue({ services: {} });
   mocks.setRating.mockResolvedValue(undefined);
   mocks.canSearch = true;
+  mocks.isMobile = false;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(metadataKey, {
     pages: [{ metadata: items }],
@@ -864,7 +868,7 @@ const singleFileMetadata = {
   size: 1,
 } satisfies FileMetadata;
 
-test("file-detail quick actions keep the tag sheet open after the menu closes", async () => {
+test("file-detail overlay quick actions keep the tag sheet open after the menu closes", async () => {
   const data = singleFileMetadata;
   client.setQueryData(["getSingleFileMetadata", data.file_id], data);
   const quickActions = renderHook(useQuickActions).result.current;
@@ -875,7 +879,7 @@ test("file-detail quick actions keep the tag sheet open after the menu closes", 
   render(
     <QueryClientProvider client={client}>
       <FileDetailActionsProvider>
-        <FileDetailQuickActions data={data} />
+        <FileDetailQuickActions data={data} tagsPresentation="sheet" />
       </FileDetailActionsProvider>
     </QueryClientProvider>,
   );
@@ -891,6 +895,87 @@ test("file-detail quick actions keep the tag sheet open after the menu closes", 
   await waitFor(() =>
     expect(mocks.archive).toHaveBeenCalledExactlyOnceWith({ file_id: 42 }),
   );
+});
+
+test.each([
+  { surface: "file details", mobile: false },
+  { surface: "file details", mobile: true },
+  { surface: "Review", mobile: false },
+  { surface: "Review", mobile: true },
+])(
+  "opens the existing tags sidebar in $surface (mobile=$mobile) without toggling it closed",
+  async ({ surface, mobile }) => {
+    mocks.isMobile = mobile;
+    const state = renderHook(() => ({
+      sidebar: useSidebarSide("right"),
+      settings: useReviewSettingsActions(),
+      quickActions: useQuickActions(),
+    }));
+    act(() => {
+      state.result.current.sidebar.setDesktopOpen(false);
+      state.result.current.sidebar.setMobileOpen(false);
+      state.result.current.settings.setImmersiveMode(false);
+      state.result.current.quickActions.addButton({ type: "showTags" });
+    });
+    client.setQueryData(["getSingleFileMetadata", 42], singleFileMetadata);
+    render(
+      <QueryClientProvider client={client}>
+        {surface === "Review" ? (
+          <ReviewQuickActions data={singleFileMetadata} />
+        ) : (
+          <FileDetailActionsProvider>
+            <FileDetailQuickActions data={singleFileMetadata} />
+          </FileDetailActionsProvider>
+        )}
+      </QueryClientProvider>,
+    );
+    for (let attempt = 0; attempt < 2; attempt++) {
+      fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
+      fireEvent.click(
+        await screen.findByRole("menuitem", { name: "Show file tags" }),
+      );
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      expect(state.result.current.sidebar.desktopOpen).toBe(true);
+      expect(state.result.current.sidebar.mobileOpen).toBe(mobile);
+      expect(screen.queryByRole("dialog", { name: "File tags" })).toBeNull();
+    }
+  },
+);
+
+test("Review theater quick actions use a tag sheet without opening the sidebar", async () => {
+  const state = renderHook(() => ({
+    sidebar: useSidebarSide("right"),
+    settings: useReviewSettingsActions(),
+    quickActions: useQuickActions(),
+  }));
+  act(() => {
+    state.result.current.sidebar.setDesktopOpen(false);
+    state.result.current.sidebar.setMobileOpen(false);
+    state.result.current.settings.setImmersiveMode(true);
+    state.result.current.quickActions.addButton({ type: "showTags" });
+  });
+  client.setQueryData(["getSingleFileMetadata", 42], singleFileMetadata);
+  try {
+    render(
+      <QueryClientProvider client={client}>
+        <ReviewQuickActions data={singleFileMetadata} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Show file tags" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "File tags" }),
+    ).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    expect(state.result.current.sidebar.desktopOpen).toBe(false);
+    expect(state.result.current.sidebar.mobileOpen).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Close tags" }));
+    expect(screen.queryByRole("dialog", { name: "File tags" })).toBeNull();
+  } finally {
+    act(() => state.result.current.settings.setImmersiveMode(false));
+  }
 });
 
 test("Review quick archive is independent of decisions and survives archive-swipe undo", async () => {

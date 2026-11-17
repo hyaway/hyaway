@@ -36,7 +36,19 @@ export function FileDetailActionsProvider({
   );
 }
 
-export function FileDetailQuickActions({ data }: { data: FileMetadata }) {
+export function FileDetailQuickActions({
+  data,
+  tagsPresentation = "sidebar",
+}: {
+  data: FileMetadata;
+  tagsPresentation?: "sheet" | "sidebar";
+}) {
   const buttons = useFileDetailQuickActionButtons();
-  return <FileQuickActionsMenu data={data} buttons={buttons} />;
+  return (
+    <FileQuickActionsMenu
+      data={data}
+      buttons={buttons}
+      tagsPresentation={tagsPresentation}
+    />
+  );
 }

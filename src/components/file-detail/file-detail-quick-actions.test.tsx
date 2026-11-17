@@ -30,6 +30,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/components/file-actions/file-action-executor", () => ({
   FileActionsProvider: ({ children }: { children: ReactNode }) => children,
   useFileItemActions: () => ({ getCommand: mocks.resolve }),

@@ -7,12 +7,14 @@ import { FileActionsProvider } from "@/components/file-actions/file-action-execu
 import { FileQuickActionsMenu } from "@/components/file-actions/file-quick-actions-menu";
 import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { useReviewImmersiveMode } from "@/stores/review-settings-store";
 
 const UNSUPPORTED_REVIEW_ACTIONS: ReadonlyArray<QuickAction["type"]> = [
   "hideFromView",
 ];
 
 export function ReviewQuickActions({ data }: { data: FileMetadata }) {
+  const immersiveMode = useReviewImmersiveMode();
   const buttons = useQuickActionButtons().filter(
     ({ action }) => !UNSUPPORTED_REVIEW_ACTIONS.includes(action.type),
   );
@@ -24,6 +26,7 @@ export function ReviewQuickActions({ data }: { data: FileMetadata }) {
       <FileQuickActionsMenu
         data={data}
         buttons={buttons}
+        tagsPresentation={immersiveMode ? "sheet" : "sidebar"}
         fileLink={{
           to: "/file/$fileId",
           params: { fileId: String(data.file_id) },

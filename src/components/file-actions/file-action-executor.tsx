@@ -271,6 +271,7 @@ function useFileActionExecutor(
       input: FileCommandAction | FileSimpleCommandType | FileUtilityCommandType,
       hideReviewActions: boolean,
       pending: string,
+      onShowTags?: () => void,
     ): FileCommand => {
       const action: FileCommandAction | { type: FileUtilityCommandType } =
         typeof input === "string" ? { type: input } : input;
@@ -298,11 +299,12 @@ function useFileActionExecutor(
           if (action.type === "showTags")
             return command(
               action.type,
-              () =>
-                showTags({
-                  fileId,
-                  metadata: readMetadata(client, fileId),
-                }),
+              onShowTags ??
+                (() =>
+                  showTags({
+                    fileId,
+                    metadata: readMetadata(client, fileId),
+                  })),
               reason,
               "Show file tags",
             );
@@ -642,6 +644,7 @@ function useFilePending(observer: FileMutationObserver, fileId: number) {
 export function useFileItemActions(
   item: FileItemActionData,
   hideReviewActions = false,
+  onShowTags?: () => void,
 ) {
   const executor = useExecutor();
   const tagsFileId = use(FileTagsFileIdContext);
@@ -652,13 +655,14 @@ export function useFileItemActions(
       getCommand: (
         action:
           FileCommandAction | FileSimpleCommandType | FileUtilityCommandType,
-      ) => executor.resolve(item, action, hideReviewActions, pending),
+      ) =>
+        executor.resolve(item, action, hideReviewActions, pending, onShowTags),
       reviewSource: executor.reviewSource,
       queueRemaining: executor.queueRemaining,
       getRatingService: executor.getRatingService,
       isTagsOpen,
     }),
-    [executor, item, hideReviewActions, pending, isTagsOpen],
+    [executor, item, hideReviewActions, pending, isTagsOpen, onShowTags],
   );
 }
 

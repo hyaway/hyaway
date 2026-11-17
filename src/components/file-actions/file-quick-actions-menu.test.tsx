@@ -9,6 +9,7 @@ import { FileQuickActionsMenu } from "./file-quick-actions-menu";
 
 const execute = vi.fn();
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("./file-action-executor", () => ({
   useFileItemActions: () => ({
     getCommand: () => ({

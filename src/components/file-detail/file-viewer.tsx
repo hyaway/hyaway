@@ -114,7 +114,13 @@ export function FileViewer({
         onLoad={onLoad}
         onError={onError}
         navigation={imageNavigation}
-        quickActions={<FileDetailQuickActions key={data.file_id} data={data} />}
+        quickActions={(mode) => (
+          <FileDetailQuickActions
+            key={data.file_id}
+            data={data}
+            tagsPresentation={mode === "inline" ? "sidebar" : "sheet"}
+          />
+        )}
       >
         {ratings}
       </ImageViewer>

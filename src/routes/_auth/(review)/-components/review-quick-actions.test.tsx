@@ -26,6 +26,7 @@ import { useQuickActions } from "@/stores/quick-actions-store";
 
 const execute = vi.fn();
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
 vi.mock("@/components/file-actions/file-action-executor", () => ({
   FileActionsProvider: ({ children }: { children: ReactNode }) => children,

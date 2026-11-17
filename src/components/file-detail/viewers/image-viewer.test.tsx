@@ -141,7 +141,9 @@ test.each(["inline", "theater", "fullscreen"] as const)(
         fileUrl="/image.png"
         onLoad={vi.fn()}
         onError={vi.fn()}
-        quickActions={<button>Quick actions</button>}
+        quickActions={(viewerMode) => (
+          <button>Quick actions ({viewerMode})</button>
+        )}
       />,
     );
     fireEvent.load(screen.getByAltText("File 42"));
@@ -153,7 +155,7 @@ test.each(["inline", "theater", "fullscreen"] as const)(
       `[data-viewer-controls="${mode === "inline" ? "inline" : "overlay"}"]`,
     );
     const quickAction = toolbar?.querySelector("button");
-    expect(quickAction?.textContent).toBe("Quick actions");
+    expect(quickAction?.textContent).toBe(`Quick actions (${mode})`);
     expect(quickAction?.closest("[data-swipe-card]")).toBeNull();
   },
 );

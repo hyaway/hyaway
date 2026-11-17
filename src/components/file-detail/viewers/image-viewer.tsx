@@ -70,7 +70,7 @@ interface ImageViewerProps {
   onError: () => void;
   navigation?: ImageSwipeNavigation;
   children?: React.ReactNode;
-  quickActions?: React.ReactNode;
+  quickActions?: React.ReactNode | ((mode: ViewerMode) => React.ReactNode);
 }
 
 type ViewerMode = "inline" | "theater" | "fullscreen";
@@ -157,6 +157,13 @@ function ImageViewerContent({
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
 
   const isOverlayActive = viewerMode !== "inline";
+  const quickActionControls = useMemo(
+    () =>
+      typeof quickActions === "function"
+        ? quickActions(viewerMode)
+        : quickActions,
+    [quickActions, viewerMode],
+  );
   const isTheater = viewerMode === "theater";
   const isFullscreen = viewerMode === "fullscreen";
   const zoomFeedbackSource = `${fileId}:${swipe.key}:${modeChangeToken}:${fileUrl}`;
@@ -783,7 +790,7 @@ function ImageViewerContent({
         onToggleTheater={toggleTheater}
         onToggleFullscreen={toggleFullscreen}
         onCycleBackground={cycleImageBackground}
-        quickActions={quickActions}
+        quickActions={quickActionControls}
       >
         {children}
       </InlineViewer>
@@ -977,7 +984,7 @@ function ImageViewerContent({
               />
               {isOriginalLoading && <ImageDetailLoadingIndicator />}
               <OverlayControls
-                quickActions={quickActions}
+                quickActions={quickActionControls}
                 isReady={overlayReady && loaded && !activePreview}
                 isAtFit={isAtFit}
                 isAt1x={isAt1x}
