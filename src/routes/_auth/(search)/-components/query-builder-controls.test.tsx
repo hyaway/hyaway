@@ -183,9 +183,7 @@ describe("numeric tag input", () => {
     const count = renderNamespaceInput("");
     fireEvent.focus(count.input);
     await screen.findByRole("option", { name: "character" });
-    expect(
-      screen.queryByRole("option", { name: "any namespace" }),
-    ).toBeNull();
+    expect(screen.queryByRole("option", { name: "any namespace" })).toBeNull();
   });
 
   it("selects special namespaces without changing the numeric value", async () => {
@@ -247,9 +245,7 @@ describe("numeric tag input", () => {
     await waitFor(() =>
       expect(onQueryChange).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({
-          rules: [
-            expect.objectContaining({ tagNamespace: "", value: "2" }),
-          ],
+          rules: [expect.objectContaining({ tagNamespace: "", value: "2" })],
         }),
       ),
     );
@@ -263,9 +259,7 @@ describe("numeric tag input", () => {
     fireEvent.blur(valueInput);
     expect(onQueryChange).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        rules: [
-          expect.objectContaining({ tagNamespace: "page", value: "-3" }),
-        ],
+        rules: [expect.objectContaining({ tagNamespace: "page", value: "-3" })],
       }),
     );
   });
@@ -292,5 +286,171 @@ describe("numeric tag input", () => {
     ]) {
       expect(screen.queryByRole("option", { name: label })).toBeNull();
     }
+  });
+});
+
+function renderRelationshipRule(
+  field = "num_file_relationships",
+  operator = ">",
+) {
+  const onQueryChange = vi.fn();
+  const rule = {
+    id: "file-relationships",
+    field,
+    operator,
+    value: "2",
+    ...(field === "num_file_relationships"
+      ? { relationshipType: "duplicates" }
+      : {}),
+  };
+  const query: RuleGroupType = {
+    id: "root",
+    combinator: "and",
+    rules: [rule],
+  };
+  render(
+    <QueryBuilder
+      fields={fieldGroups}
+      defaultQuery={query}
+      onQueryChange={onQueryChange}
+      controlElements={{
+        operatorSelector: QBOperatorSelect,
+        valueEditor: QBValueEditor,
+      }}
+    />,
+  );
+  onQueryChange.mockClear();
+  return { onQueryChange, rule };
+}
+
+describe("file relationship controls", () => {
+  it("offers all relationship types and preserves the count", async () => {
+    const { onQueryChange } = renderRelationshipRule();
+    fireEvent.click(
+      screen.getByRole("combobox", { name: "File relationship type" }),
+    );
+    expect(
+      await screen.findByRole("option", { name: "duplicates" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("option", { name: "alternates" })).toBeTruthy();
+    expect(
+      screen.getByRole("option", { name: "potential duplicates" }),
+    ).toBeTruthy();
+    const falsePositives = screen.getByRole("option", {
+      name: "false positives",
+    });
+    fireEvent.pointerDown(falsePositives, { pointerType: "mouse", button: 0 });
+    fireEvent.click(falsePositives);
+    await waitFor(() =>
+      expect(onQueryChange).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          rules: [
+            expect.objectContaining({
+              relationshipType: "not related/false positive",
+              operator: ">",
+              value: "2",
+            }),
+          ],
+        }),
+      ),
+    );
+  });
+
+  it("keeps the relationship count buffered until blur", () => {
+    const { onQueryChange } = renderRelationshipRule();
+    const input = screen.getByRole("spinbutton", { name: "Value" });
+    fireEvent.change(input, { target: { value: "3" } });
+    expect(onQueryChange).not.toHaveBeenCalled();
+    fireEvent.blur(input);
+    expect(onQueryChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        rules: [
+          expect.objectContaining({
+            relationshipType: "duplicates",
+            operator: ">",
+            value: "3",
+          }),
+        ],
+      }),
+    );
+  });
+
+  it("offers only Hydrus relational operators", async () => {
+    renderRelationshipRule();
+    fireEvent.click(screen.getByRole("button", { name: "Operator" }));
+    for (const label of [
+      "is equal to (=)",
+      "is greater than (>)",
+      "is less than (<)",
+      "is approximately (≈)",
+    ]) {
+      expect(await screen.findByRole("option", { name: label })).toBeTruthy();
+    }
+    expect(
+      screen.queryByRole("option", { name: "is not equal to (≠)" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("option", {
+        name: "is greater than or equal to (>=)",
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("option", {
+        name: "is less than or equal to (<=)",
+      }),
+    ).toBeNull();
+  });
+
+  it("shows an incomplete count without selecting a relationship type", () => {
+    const onQueryChange = vi.fn();
+    render(
+      <QueryBuilder
+        fields={fieldGroups}
+        defaultQuery={{
+          id: "root",
+          combinator: "and",
+          rules: [
+            {
+              id: "file-relationships",
+              field: "num_file_relationships",
+              operator: ">",
+              value: "2",
+            },
+          ],
+        }}
+        onQueryChange={onQueryChange}
+        controlElements={{
+          operatorSelector: QBOperatorSelect,
+          valueEditor: QBValueEditor,
+        }}
+      />,
+    );
+    expect(
+      screen.getByRole("combobox", { name: "File relationship type" })
+        .textContent,
+    ).toContain("Relationship type");
+  });
+
+  it("renders duplicate-group quality as a no-value toggle", () => {
+    const { onQueryChange } = renderRelationshipRule(
+      "file_relationship_quality",
+      "is",
+    );
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Negate: change to is not the best quality file in its group",
+      }),
+    );
+    expect(onQueryChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        rules: [
+          expect.objectContaining({
+            field: "file_relationship_quality",
+            operator: "is_not",
+          }),
+        ],
+      }),
+    );
   });
 });

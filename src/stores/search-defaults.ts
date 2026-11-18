@@ -179,6 +179,26 @@ type SearchNumericTagRule = SearchRuleBase<
   tagNamespace?: string;
 };
 
+export type FileRelationshipType =
+  | "duplicates"
+  | "alternates"
+  | "potential duplicates"
+  | "not related/false positive";
+
+type SearchFileRelationshipQualityRule = {
+  field: "file_relationship_quality";
+  operator: "is" | "is_not";
+  value?: string;
+};
+
+type SearchFileRelationshipCountRule = SearchRuleBase<
+  "num_file_relationships",
+  "=" | ">" | "<" | "≈",
+  number | string
+> & {
+  relationshipType?: FileRelationshipType;
+};
+
 type SearchExactComparisonRule = SearchRuleBase<
   "hash" | "file_service",
   "=" | ">" | ">=" | "<" | "<=",
@@ -225,6 +245,8 @@ export type SearchRuleInput =
   | SearchViewingStatsRule
   | SearchNamespaceTagCountRule
   | SearchNumericTagRule
+  | SearchFileRelationshipQualityRule
+  | SearchFileRelationshipCountRule
   | SearchExactComparisonRule
   | SearchTimeRule
   | SearchLimitRule

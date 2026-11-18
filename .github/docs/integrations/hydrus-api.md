@@ -487,6 +487,8 @@ The **system:tags** group includes **number of tags in namespace**, with a names
 
 It also includes **tag as number**, which compares the numeric suffix of tags in a selected namespace using `system:tag as number <namespace> <operator> <integer>`, for example `system:tag as number page > 10`. Numeric tags support only `<`, `>`, and `≈`, and the namespace picker offers `unnamespaced` and Hydrus's `any namespace` literal. The namespace is stored as `tagNamespace` on the rule, separately from its value. Incomplete numeric-tag rules remain visible in previews but are omitted from executable searches, and unsupported operators are never emitted.
 
+The **system:file relationships** group can select the best or non-best quality member of a duplicate group. It can also compare the number of `duplicates`, `alternates`, `potential duplicates`, or false-positive relationships with `=`, `>`, `<`, and `≈`. Relationship count rules store the selected `relationshipType` separately from the numeric value; incomplete rules remain visible but are not executed.
+
 The search builder exposes **views** and **viewtime**, each with a viewing-context multi-select: **media**, **preview**, and **Client API**. All three are selected by default, and at least one must remain selected. They emit `system:views in <contexts>` and `system:viewtime in <contexts>`. **All contexts** includes media, preview, and Client API activity, unlike Hydrus's legacy `system:all views` / `system:all viewtime`, which exclude Client API activity. Existing saved searches using separate media/preview/all fields are mapped to the corresponding contexts when edited or executed.
 
 Used by `searchFiles()`.

@@ -16,6 +16,7 @@ import { defaultFilter } from "cmdk";
 import { isOptionGroupArray, useValueSelector } from "react-querybuilder";
 import {
   FIELD_SEARCH_KEYWORDS,
+  FILE_RELATIONSHIP_TYPE_OPTIONS,
   buildSystemFieldOptions,
   buildSystemFieldSelectorGroups,
   buildSystemTagSuggestions,
@@ -204,10 +205,7 @@ export function QBOperatorSelect(props: VersatileSelectorProps) {
   }
 
   const rule = props.rule;
-  if (
-    rule?.field === "num_namespace_tags" ||
-    rule?.field === "tag_as_number"
-  ) {
+  if (rule?.field === "num_namespace_tags" || rule?.field === "tag_as_number") {
     return (
       <>
         <NamespaceSelect
@@ -232,6 +230,56 @@ export function QBOperatorSelect(props: VersatileSelectorProps) {
             );
           }}
         />
+        <QBSelect {...props} />
+      </>
+    );
+  }
+
+  if (rule?.field === "num_file_relationships") {
+    const relationshipType =
+      "relationshipType" in rule && typeof rule.relationshipType === "string"
+        ? rule.relationshipType
+        : undefined;
+    const selected = FILE_RELATIONSHIP_TYPE_OPTIONS.find(
+      (option) => option.value === relationshipType,
+    );
+
+    return (
+      <>
+        <Select
+          value={relationshipType}
+          onValueChange={(nextValue) => {
+            const option = FILE_RELATIONSHIP_TYPE_OPTIONS.find(
+              (candidate) => candidate.value === nextValue,
+            );
+            if (!option) return;
+            const query = props.schema.getQuery();
+            const updatedRule = {
+              ...rule,
+              relationshipType: option.value,
+            };
+            props.schema.dispatchQuery(
+              updateRuleById(query, rule.id!, updatedRule),
+            );
+          }}
+        >
+          <SelectTrigger
+            aria-label="File relationship type"
+            className={QUERY_BUILDER_VALUE_WIDTH}
+            disabled={props.disabled}
+          >
+            <span className="truncate">
+              {selected?.label ?? "Relationship type"}
+            </span>
+          </SelectTrigger>
+          <SelectContent align="start" alignItemWithTrigger={false}>
+            {FILE_RELATIONSHIP_TYPE_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <QBSelect {...props} />
       </>
     );

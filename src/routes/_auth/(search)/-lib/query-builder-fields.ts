@@ -12,7 +12,10 @@ import {
 } from "./rating-predicate-utils";
 import type { Field, OptionGroup } from "react-querybuilder";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
-import type { SearchRuleInput } from "@/stores/search-defaults";
+import type {
+  FileRelationshipType,
+  SearchRuleInput,
+} from "@/stores/search-defaults";
 import {
   HydrusFileSortType,
   ServiceType,
@@ -44,11 +47,33 @@ const exactRelationalOperators = [
   { name: "<=", label: "is less than or equal to (<=)" },
 ];
 
+const relationalOperators = [
+  { name: "=", label: "is equal to (=)" },
+  { name: "≠", label: "is not equal to (≠)" },
+  { name: ">", label: "is greater than (>)" },
+  { name: "<", label: "is less than (<)" },
+  { name: "≈", label: "is approximately (≈)" },
+];
+
 const tagRelationalOperators = [
   { name: ">", label: "is greater than (>)" },
   { name: "<", label: "is less than (<)" },
   { name: "≈", label: "is approximately (≈)" },
 ];
+
+const fileRelationshipRelationalOperators = [
+  { name: "=", label: "is equal to (=)" },
+  { name: ">", label: "is greater than (>)" },
+  { name: "<", label: "is less than (<)" },
+  { name: "≈", label: "is approximately (≈)" },
+];
+
+export const FILE_RELATIONSHIP_TYPE_OPTIONS = [
+  { value: "duplicates", label: "duplicates" },
+  { value: "alternates", label: "alternates" },
+  { value: "potential duplicates", label: "potential duplicates" },
+  { value: "not related/false positive", label: "false positives" },
+] satisfies Array<{ value: FileRelationshipType; label: string }>;
 
 function hasOps(thing: string): Array<{ name: string; label: string }> {
   return [
@@ -200,6 +225,34 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
     ],
   },
   {
+    label: "system:file relationships",
+    options: [
+      {
+        name: "file_relationship_quality",
+        label: "duplicate-group quality",
+        operators: [
+          {
+            name: "is",
+            label: "is the best quality file in its group",
+          },
+          {
+            name: "is_not",
+            label: "is not the best quality file in its group",
+          },
+        ],
+        defaultOperator: "is",
+      },
+      {
+        name: "num_file_relationships",
+        label: "number of file relationships",
+        operators: fileRelationshipRelationalOperators,
+        defaultOperator: ">",
+        inputType: "number",
+        defaultValue: "0",
+      },
+    ],
+  },
+  {
     label: "system:metadata",
     options: [
       { name: "exif", label: "exif", operators: hasOps("exif") },
@@ -329,9 +382,7 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
       {
         name: "num_namespace_tags",
         label: "number of tags in namespace",
-        operators: comparisonOperators.filter(
-          (operator) => operator.name !== ">=" && operator.name !== "<=",
-        ),
+        operators: relationalOperators,
         defaultOperator: ">",
         inputType: "number",
         defaultValue: "0",
@@ -544,7 +595,12 @@ export const FILE_SERVICE_TYPES = new Set([
 const STATUS_FIELDS = new Set(["inbox", "archive", "everything"]);
 
 /** Operators that need no value input (has/has_not toggles). */
-const NO_VALUE_OPERATORS = new Set(["has", "has_not"]);
+const NO_VALUE_OPERATORS = new Set([
+  "has",
+  "has_not",
+  "is",
+  "is_not",
+]);
 
 /** Fields that require a value even when using has/has_not operators. */
 const HAS_WITH_VALUE_FIELDS = new Set([
@@ -718,6 +774,23 @@ const SYSTEM_TAG_SEARCH_KEYWORDS: Record<string, Array<string>> = {
     "not currently in",
     "pending to",
     "not pending to",
+  ],
+  "system:is the best quality file of its duplicate group": [
+    "best quality",
+    "best duplicate",
+    "duplicate king",
+  ],
+  "system:is not the best quality file of its duplicate group": [
+    "not best quality",
+    "duplicate member",
+    "non-king duplicate",
+  ],
+  "system:number of file relationships": [
+    "duplicate count",
+    "alternates",
+    "potential duplicates",
+    "false positives",
+    "file relationships",
   ],
 
   "system:has tags": ["tagged", "with tags", "number of tags has tags"],
@@ -906,12 +979,7 @@ const SYSTEM_TAG_SEARCH_KEYWORDS: Record<string, Array<string>> = {
     "all watch time",
     "client api viewtime",
   ],
-  "system:tag as number": [
-    "numeric tag",
-    "tag number",
-    "page",
-    "chapter",
-  ],
+  "system:tag as number": ["numeric tag", "tag number", "page", "chapter"],
 };
 
 /**
@@ -957,6 +1025,9 @@ export const FIELD_HYDRUS_LABEL: Record<string, string> = {
   limit: "system:limit",
   hash: "system:hash",
   file_service: "system:file service",
+  file_relationship_quality:
+    "system:is the best quality file of its duplicate group",
+  num_file_relationships: "system:number of file relationships",
   tags_presence: "system:has tags",
   num_tags: "system:number of tags",
   num_namespace_tags: "system:number of tags in namespace",
@@ -978,6 +1049,14 @@ export const FIELD_HYDRUS_LABEL: Record<string, string> = {
 };
 
 const SYSTEM_TAG_RULE_ENTRIES = [
+  [
+    "system:is the best quality file of its duplicate group",
+    { field: "file_relationship_quality", operator: "is" },
+  ],
+  [
+    "system:is not the best quality file of its duplicate group",
+    { field: "file_relationship_quality", operator: "is_not" },
+  ],
   ["system:has audio", { field: "audio", operator: "has" }],
   ["system:no audio", { field: "audio", operator: "has_not" }],
   ["system:has transparency", { field: "transparency", operator: "has" }],

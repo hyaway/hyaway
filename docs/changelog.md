@@ -13,6 +13,7 @@ All notable changes to hyAway are documented here.
 ### Added
 
 - **Numeric tag filters** — Compare tag numbers such as page or chapter, including tags without a namespace or across any namespace, directly from the structured search builder
+- **File relationship filters** — Find duplicate-group best-quality files or search by counts of duplicates, alternates, potential duplicates, and false positives
 - **Namespace tag-count filters** — Search by how many tags a file has in a chosen namespace, with configured suggestions, custom namespaces, and unnamespaced-tag support
 - **Word and metadata filters** — Search by extracted word count or presence and filter files by XMP, IPTC, or software/source metadata
 - **File details quick actions** — A lightning menu beside the image background, theater, and fullscreen controls reuses your configured thumbnail actions, including rating pickers and tag actions. Available inline, in theater mode, and in fullscreen, without adding actions to the footer's More menu

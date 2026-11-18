@@ -9,6 +9,7 @@ import {
 } from "./rating-predicate-utils";
 import type { RuleGroupType, RuleType } from "react-querybuilder";
 import type { HydrusTagSearch } from "@/integrations/hydrus-api/models";
+import type { FileRelationshipType } from "@/stores/search-defaults";
 import {
   getSearchViewingStatsPrefix,
   isIgnorableTagRuleValue,
@@ -32,13 +33,19 @@ export const HAS_ONLY_FIELDS = new Set([
   "tags_presence",
   "urls_presence",
   "notes_presence",
+  "file_relationship_quality",
 ]);
 
-/** A `["system:has ...", "system:..."]` label pair for has/has_not toggles. */
-type HasNoLabels = [
-  `system:has ${string}`,
-  `system:no ${string}` | `system:untagged`,
-];
+/** A positive/negative system-predicate pair for a no-value operator. */
+type NoValueLabels =
+  | [
+      positive: `system:has ${string}`,
+      negative: `system:no ${string}` | `system:untagged`,
+    ]
+  | [
+      positive: `system:is ${string}`,
+      negative: `system:is not ${string}`,
+    ];
 
 function invariant(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -54,6 +61,21 @@ function getRuleTagNamespace(rule: RuleType): string {
   return "tagNamespace" in rule && typeof rule.tagNamespace === "string"
     ? rule.tagNamespace.trim()
     : "";
+}
+
+function getRuleFileRelationshipType(
+  rule: RuleType,
+): FileRelationshipType | null {
+  if (!("relationshipType" in rule)) return null;
+  switch (rule.relationshipType) {
+    case "duplicates":
+    case "alternates":
+    case "potential duplicates":
+    case "not related/false positive":
+      return rule.relationshipType;
+    default:
+      return null;
+  }
 }
 
 function incompleteRuleToSearchTag(rule: RuleType): string {
@@ -90,6 +112,8 @@ function incompleteRuleToSearchTag(rule: RuleType): string {
       return `system:number of ${getRuleTagNamespace(rule) || "(namespace)"} tags ${operator} ${hasRuleValue(rule.value) ? rule.value : EMPTY_VALUE_LABEL}`;
     case "tag_as_number":
       return `system:tag as number ${getRuleTagNamespace(rule) || "(namespace)"} ${operator} ${hasRuleValue(rule.value) ? rule.value : EMPTY_VALUE_LABEL}`;
+    case "num_file_relationships":
+      return `system:number of file relationships ${operator} ${hasRuleValue(rule.value) ? rule.value : EMPTY_VALUE_LABEL} ${getRuleFileRelationshipType(rule) ?? "(relationship)"}`;
     case "num_words":
       return `system:number of words ${operator} ${EMPTY_VALUE_LABEL}`;
     case "duration_value":
@@ -165,7 +189,7 @@ export function ruleToSearchTag(
 
   // Has / does not have fields (pure toggles — no value input)
   if (HAS_ONLY_FIELDS.has(field)) {
-    const fieldLabels: Record<string, HasNoLabels> = {
+    const fieldLabels: Record<string, NoValueLabels> = {
       audio: ["system:has audio", "system:no audio"],
       transparency: ["system:has transparency", "system:no transparency"],
       exif: ["system:has exif", "system:no exif"],
@@ -191,10 +215,16 @@ export function ruleToSearchTag(
       tags_presence: ["system:has tags", "system:untagged"],
       urls_presence: ["system:has urls", "system:no urls"],
       notes_presence: ["system:has notes", "system:no notes"],
+      file_relationship_quality: [
+        "system:is the best quality file of its duplicate group",
+        "system:is not the best quality file of its duplicate group",
+      ],
     };
 
     const [hasLabel, hasNotLabel] = fieldLabels[field];
-    return operator === "has" ? hasLabel : hasNotLabel;
+    return operator === "has" || operator === "is"
+      ? hasLabel
+      : hasNotLabel;
   }
 
   // Rating fields
@@ -217,13 +247,6 @@ export function ruleToSearchTag(
   }
 
   // Comparison / value fields
-  if (
-    (field === "num_namespace_tags" || field === "tag_as_number") &&
-    !getRuleTagNamespace(rule)
-  ) {
-    return options.allowIncomplete ? incompleteRuleToSearchTag(rule) : null;
-  }
-
   if (!hasRuleValue(value)) {
     return options.allowIncomplete ? incompleteRuleToSearchTag(rule) : null;
   }
@@ -250,10 +273,22 @@ export function ruleToSearchTag(
       return `system:filetype ${operator} ${value}`;
     case "num_tags":
       return `system:number of tags ${operator} ${value}`;
-    case "num_namespace_tags":
-      return `system:number of ${getRuleTagNamespace(rule)} tags ${operator} ${value}`;
-    case "tag_as_number":
-      return `system:tag as number ${getRuleTagNamespace(rule)} ${operator} ${value}`;
+    case "num_namespace_tags": {
+      const namespace = getRuleTagNamespace(rule);
+      return namespace
+        ? `system:number of ${namespace} tags ${operator} ${value}`
+        : options.allowIncomplete
+          ? incompleteRuleToSearchTag(rule)
+          : null;
+    }
+    case "tag_as_number": {
+      const namespace = getRuleTagNamespace(rule);
+      return namespace
+        ? `system:tag as number ${namespace} ${operator} ${value}`
+        : options.allowIncomplete
+          ? incompleteRuleToSearchTag(rule)
+          : null;
+    }
     case "num_words":
       return `system:number of words ${operator} ${value}`;
     case "duration_value":
@@ -294,6 +329,14 @@ export function ruleToSearchTag(
       return operator === "has"
         ? `system:has note with name "${value}"`
         : `system:does not have note with name "${value}"`;
+    case "num_file_relationships": {
+      const relationshipType = getRuleFileRelationshipType(rule);
+      return relationshipType === null
+        ? options.allowIncomplete
+          ? incompleteRuleToSearchTag(rule)
+          : null
+        : `system:number of file relationships ${operator} ${value} ${relationshipType}`;
+    }
     default:
       return null;
   }

@@ -24,11 +24,17 @@ const makeRule = (
 ): RuleType => ({ field, operator, value });
 
 type NamespacedRule = RuleType & { tagNamespace?: string };
+type FileRelationshipRule = RuleType & { relationshipType?: string };
 
 const withTagNamespace = (
   rule: RuleType,
   tagNamespace: string | undefined,
 ): NamespacedRule => ({ ...rule, tagNamespace });
+
+const withFileRelationshipType = (
+  rule: RuleType,
+  relationshipType: string,
+): FileRelationshipRule => ({ ...rule, relationshipType });
 
 function getOptionNames(options: unknown): Array<string> {
   if (!Array.isArray(options)) return [];
@@ -505,6 +511,117 @@ describe("numeric tag filters", () => {
           option.name === "tag_as_number",
       );
     expect(getOptionNames(field?.operators)).toEqual([">", "<", "≈"]);
+  });
+});
+
+describe("file relationship filters", () => {
+  it.each([
+    ["is", "system:is the best quality file of its duplicate group"],
+    [
+      "is_not",
+      "system:is not the best quality file of its duplicate group",
+    ],
+  ])("converts %s duplicate-group quality", (operator, tag) => {
+    expect(
+      ruleToSearchTag(makeRule("file_relationship_quality", operator, "")),
+    ).toBe(tag);
+    expect(isNoValueField("file_relationship_quality", operator)).toBe(true);
+    const suggestion = systemTagToRule(tag);
+    assert(suggestion);
+    expect(suggestion).toMatchObject({
+      field: "file_relationship_quality",
+      operator,
+    });
+  });
+
+  it.each([
+    ["duplicates", "duplicates"],
+    ["alternates", "alternates"],
+    ["potential duplicates", "potential duplicates"],
+    ["not related/false positive", "not related/false positive"],
+  ] as const)("converts %s relationship counts", (relationshipType, unit) => {
+    const rule = {
+      ...makeRule("num_file_relationships", ">", 2),
+      relationshipType,
+    };
+    expect(ruleToSearchTag(rule)).toBe(
+      `system:number of file relationships > 2 ${unit}`,
+    );
+  });
+
+  it.each(["=", ">", "<", "≈"])(
+    "supports the %s relationship-count operator",
+    (operator) => {
+      const rule = {
+        ...makeRule("num_file_relationships", operator, 0),
+        relationshipType: "duplicates",
+      };
+      expect(ruleToSearchTag(rule)).toBe(
+        `system:number of file relationships ${operator} 0 duplicates`,
+      );
+    },
+  );
+
+  it("omits incomplete relationship counts while preserving previews", () => {
+    const missingType = makeRule("num_file_relationships", ">", 2);
+    expect(ruleToSearchTag(missingType)).toBeNull();
+    expect(ruleToSearchTag(missingType, { allowIncomplete: true })).toBe(
+      "system:number of file relationships > 2 (relationship)",
+    );
+
+    const missingValue = {
+      ...makeRule("num_file_relationships", ">", ""),
+      relationshipType: "alternates",
+    };
+    expect(ruleToSearchTag(missingValue)).toBeNull();
+    expect(ruleToSearchTag(missingValue, { allowIncomplete: true })).toBe(
+      "system:number of file relationships > (empty) alternates",
+    );
+  });
+
+  it("converts complete relationship counts in OR groups", () => {
+    expect(
+      queryToHydrusSearch(
+        makeQuery("and", [
+          makeQuery("or", [
+            withFileRelationshipType(
+              makeRule("num_file_relationships", ">", 2),
+              "duplicates",
+            ),
+            makeRule("num_file_relationships", "<", 3),
+          ]),
+        ]),
+      ),
+    ).toEqual(["system:number of file relationships > 2 duplicates"]);
+  });
+
+  it("exposes relationship fields and quality suggestions", () => {
+    const relationshipGroup = buildSystemFieldOptions().find(
+      (group) => group.label === "system:file relationships",
+    );
+    expect(relationshipGroup?.options).toEqual(
+      expect.arrayContaining([
+        {
+          name: "system:is the best quality file of its duplicate group",
+          label: "system:is the best quality file of its duplicate group",
+        },
+        {
+          name: "system:is not the best quality file of its duplicate group",
+          label: "system:is not the best quality file of its duplicate group",
+        },
+        {
+          name: "system:number of file relationships",
+          label: "system:number of file relationships",
+        },
+      ]),
+    );
+    const rule = systemTagToRule("system:number of file relationships");
+    assert(rule);
+    expect(rule).toMatchObject({
+      field: "num_file_relationships",
+      operator: ">",
+      value: "0",
+    });
   });
 });
 
