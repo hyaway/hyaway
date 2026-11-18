@@ -50,8 +50,7 @@ type RuleToSearchTagOptions = {
 
 const hasRuleValue = (value: unknown) => Boolean(value || value === 0);
 const EMPTY_VALUE_LABEL = "(empty)";
-
-function getTagCountNamespace(rule: RuleType): string {
+function getRuleTagNamespace(rule: RuleType): string {
   return "tagNamespace" in rule && typeof rule.tagNamespace === "string"
     ? rule.tagNamespace.trim()
     : "";
@@ -88,7 +87,9 @@ function incompleteRuleToSearchTag(rule: RuleType): string {
     case "num_tags":
       return `system:number of tags ${operator} ${EMPTY_VALUE_LABEL}`;
     case "num_namespace_tags":
-      return `system:number of ${getTagCountNamespace(rule) || "(namespace)"} tags ${operator} ${hasRuleValue(rule.value) ? rule.value : EMPTY_VALUE_LABEL}`;
+      return `system:number of ${getRuleTagNamespace(rule) || "(namespace)"} tags ${operator} ${hasRuleValue(rule.value) ? rule.value : EMPTY_VALUE_LABEL}`;
+    case "tag_as_number":
+      return `system:tag as number ${getRuleTagNamespace(rule) || "(namespace)"} ${operator} ${hasRuleValue(rule.value) ? rule.value : EMPTY_VALUE_LABEL}`;
     case "num_words":
       return `system:number of words ${operator} ${EMPTY_VALUE_LABEL}`;
     case "duration_value":
@@ -216,7 +217,10 @@ export function ruleToSearchTag(
   }
 
   // Comparison / value fields
-  if (field === "num_namespace_tags" && !getTagCountNamespace(rule)) {
+  if (
+    (field === "num_namespace_tags" || field === "tag_as_number") &&
+    !getRuleTagNamespace(rule)
+  ) {
     return options.allowIncomplete ? incompleteRuleToSearchTag(rule) : null;
   }
 
@@ -247,7 +251,9 @@ export function ruleToSearchTag(
     case "num_tags":
       return `system:number of tags ${operator} ${value}`;
     case "num_namespace_tags":
-      return `system:number of ${getTagCountNamespace(rule)} tags ${operator} ${value}`;
+      return `system:number of ${getRuleTagNamespace(rule)} tags ${operator} ${value}`;
+    case "tag_as_number":
+      return `system:tag as number ${getRuleTagNamespace(rule)} ${operator} ${value}`;
     case "num_words":
       return `system:number of words ${operator} ${value}`;
     case "duration_value":

@@ -61,11 +61,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderNamespaceInput(tagNamespace = "character") {
+function renderNamespaceInput(
+  tagNamespace = "character",
+  field = "num_namespace_tags",
+) {
   const onQueryChange = vi.fn();
   const rule = {
     id: "namespace-count",
-    field: "num_namespace_tags",
+    field,
     operator: ">",
     value: "2",
     tagNamespace,
@@ -165,5 +168,129 @@ describe("namespace count input", () => {
         rules: [expect.objectContaining({ ...rule, value: "3" })],
       }),
     );
+  });
+});
+
+describe("numeric tag input", () => {
+  it("offers any namespace only for numeric tag filters", async () => {
+    const { input } = renderNamespaceInput("", "tag_as_number");
+    fireEvent.focus(input);
+    expect(
+      await screen.findByRole("option", { name: "any namespace" }),
+    ).toBeTruthy();
+
+    cleanup();
+    const count = renderNamespaceInput("");
+    fireEvent.focus(count.input);
+    await screen.findByRole("option", { name: "character" });
+    expect(
+      screen.queryByRole("option", { name: "any namespace" }),
+    ).toBeNull();
+  });
+
+  it("selects special namespaces without changing the numeric value", async () => {
+    const { input, onQueryChange } = renderNamespaceInput("", "tag_as_number");
+    fireEvent.focus(input);
+    fireEvent.click(
+      await screen.findByRole("option", { name: "any namespace" }),
+    );
+    expect(onQueryChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        rules: [
+          expect.objectContaining({
+            field: "tag_as_number",
+            tagNamespace: "any namespace",
+            value: "2",
+          }),
+        ],
+      }),
+    );
+  });
+
+  it.each(["Enter", "blur"])(
+    "commits a custom namespace with %s without updating while typing",
+    async (commit) => {
+      const { input, onQueryChange } = renderNamespaceInput(
+        "page",
+        "tag_as_number",
+      );
+      fireEvent.change(input, { target: { value: "chapter number" } });
+      await screen.findByRole("option", { name: /chapter number/ });
+      expect(onQueryChange).not.toHaveBeenCalled();
+      if (commit === "Enter") {
+        fireEvent.keyDown(input, { key: "Enter" });
+      } else {
+        fireEvent.blur(input);
+      }
+      await waitFor(() =>
+        expect(onQueryChange).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            rules: [
+              expect.objectContaining({
+                tagNamespace: "chapter number",
+                value: "2",
+              }),
+            ],
+          }),
+        ),
+      );
+    },
+  );
+
+  it("commits clearing the namespace", async () => {
+    const { input, onQueryChange } = renderNamespaceInput(
+      "page",
+      "tag_as_number",
+    );
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.blur(input);
+    await waitFor(() =>
+      expect(onQueryChange).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          rules: [
+            expect.objectContaining({ tagNamespace: "", value: "2" }),
+          ],
+        }),
+      ),
+    );
+  });
+
+  it("keeps the numeric value buffered until blur", () => {
+    const { onQueryChange } = renderNamespaceInput("page", "tag_as_number");
+    const valueInput = screen.getByRole("spinbutton", { name: "Value" });
+    fireEvent.change(valueInput, { target: { value: "-3" } });
+    expect(onQueryChange).not.toHaveBeenCalled();
+    fireEvent.blur(valueInput);
+    expect(onQueryChange).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        rules: [
+          expect.objectContaining({ tagNamespace: "page", value: "-3" }),
+        ],
+      }),
+    );
+  });
+
+  it("offers only the supported numeric tag comparators", async () => {
+    renderNamespaceInput("page", "tag_as_number");
+    fireEvent.click(screen.getByRole("button", { name: "Operator" }));
+    expect(
+      await screen.findByRole("option", {
+        name: "is greater than (>)",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("option", { name: "is less than (<)" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("option", { name: "is approximately (≈)" }),
+    ).toBeTruthy();
+    for (const label of [
+      "is equal to (=)",
+      "is not equal to (≠)",
+      "is greater than or equal to (>=)",
+      "is less than or equal to (<=)",
+    ]) {
+      expect(screen.queryByRole("option", { name: label })).toBeNull();
+    }
   });
 });

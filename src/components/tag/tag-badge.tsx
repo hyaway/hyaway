@@ -131,6 +131,22 @@ export function TagBadgeFromString({
 }
 
 function getSystemPredicateColorNamespace(tag: string): string | undefined {
+  const numericTagPrefix = "tag as number ";
+  if (tag.startsWith(numericTagPrefix)) {
+    const separatorIndex = [" < ", " > ", " ≈ "]
+      .map((separator) => tag.indexOf(separator, numericTagPrefix.length))
+      .filter((index) => index >= 0)
+      .reduce((earliest, index) => Math.min(earliest, index), Infinity);
+    if (separatorIndex === Infinity) return undefined;
+
+    const namespace = tag
+      .slice(numericTagPrefix.length, separatorIndex)
+      .trim()
+      .toLowerCase();
+    if (!namespace || namespace === "any namespace") return undefined;
+    return namespace === "unnamespaced" ? "" : namespace;
+  }
+
   const prefix = "number of ";
   if (!tag.startsWith(prefix)) return undefined;
 

@@ -28,6 +28,10 @@ it.each([
   ["system:number of character tags > 2", "character"],
   ["system:number of original creator tags = 1", "original creator"],
   ["system:number of unnamespaced tags > 0", ""],
+  ["system:tag as number page > 10", "page"],
+  ["system:tag as number original creator < 4", "original creator"],
+  ["system:tag as number unnamespaced ≈ 0", ""],
+  ["system:tag as number any namespace > 2", "system"],
 ])("infers color namespace from %s", (displayTag, namespace) => {
   const { container } = render(<TagBadgeFromString displayTag={displayTag} />);
   expect(mocks.namespaceColor).toHaveBeenCalledWith(namespace);

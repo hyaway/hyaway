@@ -23,6 +23,30 @@ const makeRule = (
   value: unknown,
 ): RuleType => ({ field, operator, value });
 
+type NamespacedRule = RuleType & { tagNamespace?: string };
+
+const withTagNamespace = (
+  rule: RuleType,
+  tagNamespace: string | undefined,
+): NamespacedRule => ({ ...rule, tagNamespace });
+
+function getOptionNames(options: unknown): Array<string> {
+  if (!Array.isArray(options)) return [];
+
+  return options.flatMap((option): Array<string> => {
+    if (typeof option === "string") return [option];
+    if (typeof option !== "object" || option === null) return [];
+    if ("name" in option && typeof option.name === "string") {
+      return [option.name];
+    }
+    if ("value" in option && typeof option.value === "string") {
+      return [option.value];
+    }
+    if ("options" in option) return getOptionNames(option.options);
+    return [];
+  });
+}
+
 const makeQuery = (
   combinator: "and" | "or",
   rules: RuleGroupType["rules"],
@@ -321,12 +345,12 @@ describe("namespace tag counts", () => {
     const entries = getRootSearchEntries(
       makeQuery("and", [
         {
+          ...withTagNamespace(
+            makeRule("num_namespace_tags", ">", 2),
+            " character ",
+          ),
           id: "namespace-count",
-          field: "num_namespace_tags",
-          operator: ">",
-          value: 2,
-          tagNamespace: " character ",
-        } as RuleType,
+        },
       ]),
     );
     expect(entries[0]).toMatchObject({
@@ -391,6 +415,96 @@ describe("namespace tag counts", () => {
       buildSystemFieldOptions().find((group) => group.label === "system:tags")
         ?.options,
     ).toContainEqual({ name: tag, label: tag });
+  });
+});
+
+describe("numeric tag filters", () => {
+  it.each([
+    [">", 10],
+    ["<", 0],
+    ["≈", -4],
+  ])("converts %s comparisons to integer numeric tags", (operator, value) => {
+    const rule = {
+      ...makeRule("tag_as_number", operator, value),
+      tagNamespace: " page ",
+    };
+    expect(ruleToSearchTag(rule)).toBe(
+      `system:tag as number page ${operator} ${value}`,
+    );
+  });
+
+  it.each(["unnamespaced", "any namespace", "original creator"])(
+    "supports the %s namespace",
+    (tagNamespace) => {
+      const rule = {
+        ...makeRule("tag_as_number", ">", 2),
+        tagNamespace,
+      };
+      expect(ruleToSearchTag(rule)).toBe(
+        `system:tag as number ${tagNamespace} > 2`,
+      );
+    },
+  );
+
+  it("omits incomplete rules while preserving their staged previews", () => {
+    const rule = makeRule("tag_as_number", ">", 10);
+    for (const tagNamespace of [undefined, "", "   "]) {
+      const incomplete = { ...rule, tagNamespace };
+      expect(ruleToSearchTag(incomplete)).toBeNull();
+      expect(ruleToSearchTag(incomplete, { allowIncomplete: true })).toBe(
+        "system:tag as number (namespace) > 10",
+      );
+    }
+
+    const missingValue: NamespacedRule = {
+      ...rule,
+      id: "numeric-tag",
+      tagNamespace: "page",
+      value: "",
+    };
+    expect(ruleToSearchTag(missingValue)).toBeNull();
+    expect(ruleToSearchTag(missingValue, { allowIncomplete: true })).toBe(
+      "system:tag as number page > (empty)",
+    );
+    expect(
+      getRootSearchEntries(makeQuery("and", [missingValue]))[0],
+    ).toMatchObject({
+      entry: "system:tag as number page > (empty)",
+    });
+  });
+
+  it("keeps complete and incomplete numeric tags in OR groups consistent", () => {
+    expect(
+      queryToHydrusSearch(
+        makeQuery("and", [
+          makeQuery("or", [
+            withTagNamespace(makeRule("tag_as_number", ">", 10), "page"),
+            makeRule("tag_as_number", "<", 3),
+          ]),
+        ]),
+      ),
+    ).toEqual(["system:tag as number page > 10"]);
+  });
+
+  it("resolves the suggestion to the restricted numeric field", () => {
+    const tag = "system:tag as number";
+    expect(buildSystemTags()).toContain(tag);
+    const rule = systemTagToRule(tag);
+    assert(rule);
+    expect(rule).toMatchObject({
+      field: "tag_as_number",
+      operator: ">",
+      value: "0",
+    });
+    const field = buildSystemFieldSelectorGroups()
+      .flatMap((group) => group.options)
+      .find(
+        (option) =>
+          typeof option !== "string" &&
+          "name" in option &&
+          option.name === "tag_as_number",
+      );
+    expect(getOptionNames(field?.operators)).toEqual([">", "<", "≈"]);
   });
 });
 

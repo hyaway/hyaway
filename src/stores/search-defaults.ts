@@ -171,6 +171,14 @@ type SearchNamespaceTagCountRule = SearchRuleBase<
   tagNamespace?: string;
 };
 
+type SearchNumericTagRule = SearchRuleBase<
+  "tag_as_number",
+  ">" | "<" | "≈",
+  number | string
+> & {
+  tagNamespace?: string;
+};
+
 type SearchExactComparisonRule = SearchRuleBase<
   "hash" | "file_service",
   "=" | ">" | ">=" | "<" | "<=",
@@ -216,6 +224,7 @@ export type SearchRuleInput =
   | SearchComparisonRule
   | SearchViewingStatsRule
   | SearchNamespaceTagCountRule
+  | SearchNumericTagRule
   | SearchExactComparisonRule
   | SearchTimeRule
   | SearchLimitRule

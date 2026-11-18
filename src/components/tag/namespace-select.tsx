@@ -22,6 +22,7 @@ export function NamespaceSelect({
   onChange,
   ariaLabel = "Namespace",
   includeUnnamespaced = false,
+  includeAnyNamespace = false,
   disabled,
   className,
 }: {
@@ -29,6 +30,7 @@ export function NamespaceSelect({
   onChange: (namespace: string) => void;
   ariaLabel?: string;
   includeUnnamespaced?: boolean;
+  includeAnyNamespace?: boolean;
   disabled?: boolean;
   className?: string;
 }) {
@@ -45,6 +47,7 @@ export function NamespaceSelect({
     ...new Set([
       ...(namespaces.data ?? []),
       ...(includeUnnamespaced ? ["unnamespaced"] : []),
+      ...(includeAnyNamespace ? ["any namespace"] : []),
     ]),
   ];
   const normalizedInput = inputValue.trim().toLowerCase();
@@ -65,9 +68,11 @@ export function NamespaceSelect({
       normalizedInput.includes(":") ||
       namespaces.isError);
   const colorForNamespace = (namespace: string) =>
-    colors[
-      includeUnnamespaced && namespace === "unnamespaced" ? "" : namespace
-    ] ||
+    (includeAnyNamespace && namespace === "any namespace"
+      ? undefined
+      : includeUnnamespaced && namespace === "unnamespaced"
+        ? colors[""]
+        : colors[namespace]) ||
     colors.null ||
     "var(--foreground)";
   const selectedStyle: CSSProperties | undefined = normalizedInput

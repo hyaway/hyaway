@@ -204,12 +204,16 @@ export function QBOperatorSelect(props: VersatileSelectorProps) {
   }
 
   const rule = props.rule;
-  if (rule?.field === "num_namespace_tags") {
+  if (
+    rule?.field === "num_namespace_tags" ||
+    rule?.field === "tag_as_number"
+  ) {
     return (
       <>
         <NamespaceSelect
           ariaLabel="Tag namespace"
           includeUnnamespaced
+          includeAnyNamespace={rule.field === "tag_as_number"}
           className={QUERY_BUILDER_VALUE_WIDTH}
           disabled={props.disabled}
           value={

@@ -12,6 +12,9 @@ All notable changes to hyAway are documented here.
 
 ### Added
 
+- **Numeric tag filters** — Compare tag numbers such as page or chapter, including tags without a namespace or across any namespace, directly from the structured search builder
+- **Namespace tag-count filters** — Search by how many tags a file has in a chosen namespace, with configured suggestions, custom namespaces, and unnamespaced-tag support
+- **Word and metadata filters** — Search by extracted word count or presence and filter files by XMP, IPTC, or software/source metadata
 - **File details quick actions** — A lightning menu beside the image background, theater, and fullscreen controls reuses your configured thumbnail actions, including rating pickers and tag actions. Available inline, in theater mode, and in fullscreen, without adding actions to the footer's More menu
 - **Review quick actions** — Access configured actions from active Review images, including Open details. File changes do not advance the queue or enter decision history; subsequent swipes use the updated file state
 - **Audio and video quick actions** — The same lightning menu is available in player controls in both file details and Review, styled to match the player

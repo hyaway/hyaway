@@ -36,12 +36,18 @@ export const comparisonOperators = [
   { name: "≈", label: "is approximately (≈)" },
 ];
 
-const exactComparisonOperators = [
+const exactRelationalOperators = [
   { name: "=", label: "is equal to (=)" },
   { name: ">", label: "is greater than (>)" },
   { name: ">=", label: "is greater than or equal to (>=)" },
   { name: "<", label: "is less than (<)" },
   { name: "<=", label: "is less than or equal to (<=)" },
+];
+
+const tagRelationalOperators = [
+  { name: ">", label: "is greater than (>)" },
+  { name: "<", label: "is less than (<)" },
+  { name: "≈", label: "is approximately (≈)" },
 ];
 
 function hasOps(thing: string): Array<{ name: string; label: string }> {
@@ -330,6 +336,14 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
         inputType: "number",
         defaultValue: "0",
       },
+      {
+        name: "tag_as_number",
+        label: "tag as number",
+        operators: tagRelationalOperators,
+        defaultOperator: ">",
+        inputType: "number",
+        defaultValue: "0",
+      },
     ],
   },
   {
@@ -414,7 +428,7 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
       {
         name: "num_notes",
         label: "number of notes",
-        operators: exactComparisonOperators,
+        operators: exactRelationalOperators,
         defaultOperator: ">",
         inputType: "number",
         defaultValue: "0",
@@ -892,6 +906,12 @@ const SYSTEM_TAG_SEARCH_KEYWORDS: Record<string, Array<string>> = {
     "all watch time",
     "client api viewtime",
   ],
+  "system:tag as number": [
+    "numeric tag",
+    "tag number",
+    "page",
+    "chapter",
+  ],
 };
 
 /**
@@ -940,6 +960,7 @@ export const FIELD_HYDRUS_LABEL: Record<string, string> = {
   tags_presence: "system:has tags",
   num_tags: "system:number of tags",
   num_namespace_tags: "system:number of tags in namespace",
+  tag_as_number: "system:tag as number",
   urls_presence: "system:has urls",
   num_urls: "system:number of urls",
   notes_presence: "system:has notes",
