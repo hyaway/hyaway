@@ -53,7 +53,14 @@ const GROUPS = [
   {
     label: "Ratings & tags",
     icon: IconTag,
-    actions: ["rating", "ratingMenu", "tag", "showTags", "tagSearch"],
+    actions: [
+      "rating",
+      "ratingMenu",
+      "tag",
+      "showTags",
+      "tagSearch",
+      "similarSearch",
+    ],
   },
   {
     label: "File management",
@@ -116,7 +123,9 @@ export function FileActionPicker({
       onChange(
         value === "tagSearch"
           ? { type: value, combinator: "or" }
-          : { type: value },
+          : value === "similarSearch"
+            ? { type: value, distance: 4 }
+            : { type: value },
       );
     }
   };

@@ -302,6 +302,7 @@ function Menus({
                 hideReviewActions={hideReviewActions}
                 item={{
                   file_id: 42 + index,
+                  hash: "a".repeat(64),
                   is_inbox: true,
                   is_trashed: false,
                   is_deleted: false,

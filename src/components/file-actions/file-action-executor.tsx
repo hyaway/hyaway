@@ -67,6 +67,7 @@ import { FileTagsSheet } from "@/components/tag/file-tags-sheet";
 export type FileItemActionData = Pick<
   FileMetadata,
   | "file_id"
+  | "hash"
   | "is_inbox"
   | "is_trashed"
   | "is_deleted"
@@ -236,7 +237,7 @@ function useFileActionExecutor(
   const client = useQueryClient();
   const navigate = useNavigate();
   const { createOrReuseSearchFromTags } = useSearchQueriesActions();
-  const tagSearchPending = useRef(new Set<number>());
+  const searchPending = useRef(new Set<number>());
   const { forFile: management } = useFileManagementActionFactory(readMetadata);
   const opening = useFileOpeningActionFactory();
   const scratchpad = useFilePageActionFactory();
@@ -309,13 +310,13 @@ function useFileActionExecutor(
               "Show file tags",
             );
           const search = async () => {
-            if (tagSearchPending.current.has(fileId)) {
+            if (searchPending.current.has(fileId)) {
               toast.warning(
                 "A tag search is already being prepared for this file.",
               );
               return;
             }
-            tagSearchPending.current.add(fileId);
+            searchPending.current.add(fileId);
             try {
               const cached = readMetadata(client, fileId);
               const known =
@@ -357,7 +358,7 @@ function useFileActionExecutor(
             } catch (error) {
               notifyFileOperationFailure("Could not open a tag search.", error);
             } finally {
-              tagSearchPending.current.delete(fileId);
+              searchPending.current.delete(fileId);
             }
           };
           return command(
@@ -367,6 +368,48 @@ function useFileActionExecutor(
             },
             reason,
             `Search ${action.combinator === "and" ? "all" : "any"} matching ${namespace || "namespace"}`,
+          );
+        }
+        case "similarSearch": {
+          const distance = action.distance ?? 4;
+          const reason =
+            !isFetched || !hasPermission(Permission.SEARCH_FOR_AND_FETCH_FILES)
+              ? "No permission to search for and fetch files."
+              : !Number.isInteger(distance) || distance < 0
+                ? "Search distance must be a non-negative whole number."
+                : undefined;
+          const search = async () => {
+            if (searchPending.current.has(fileId)) {
+              toast.warning(
+                "A similarity search is already being prepared for this file.",
+              );
+              return;
+            }
+            searchPending.current.add(fileId);
+            try {
+              const searchId = createOrReuseSearchFromTags(
+                [
+                  `system:similar to ${item.hash.toLowerCase()} with distance ${distance}`,
+                ],
+                "or",
+                "Similar files",
+              );
+              await navigate({ to: "/search/$searchId", params: { searchId } });
+            } catch (error) {
+              notifyFileOperationFailure(
+                "Could not open a similarity search.",
+                error,
+              );
+            } finally {
+              searchPending.current.delete(fileId);
+            }
+          };
+          return command(
+            action.type,
+            () => {
+              void search();
+            },
+            reason,
           );
         }
         case "archive":

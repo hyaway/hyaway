@@ -16,6 +16,7 @@ import type { RatingOperationDraft } from "@/lib/file-rating-operations";
 import type {
   QuickRatingAction,
   QuickRatingMenuAction,
+  QuickSimilaritySearchAction,
   QuickTagAction,
   QuickTagSearchAction,
 } from "@/lib/quick-actions";
@@ -33,6 +34,7 @@ import {
 } from "@/lib/file-rating-operations";
 import { getConfiguredTagOperation } from "@/lib/file-tag-operations";
 import { NamespaceSelect } from "@/components/tag/namespace-select";
+import { SimilarityDistanceSelect } from "@/components/file-actions/similarity-distance-select";
 import { Label } from "@/components/ui-primitives/label";
 import {
   ToggleGroup,
@@ -40,6 +42,28 @@ import {
 } from "@/components/ui-primitives/toggle-group";
 
 const NO_USED_SERVICES = new Set<string>();
+
+export function FileSimilarSearchActionEditor({
+  action,
+  onChange,
+}: {
+  action: QuickSimilaritySearchAction;
+  onChange: (action: QuickSimilaritySearchAction) => void;
+}) {
+  return (
+    <div className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2">
+      <SimilarityDistanceSelect
+        value={String(action.distance ?? 4)}
+        onChange={(distance) =>
+          onChange({
+            ...action,
+            distance: distance === "" ? undefined : Number(distance),
+          })
+        }
+      />
+    </div>
+  );
+}
 
 export function FileTagSearchActionEditor({
   action,

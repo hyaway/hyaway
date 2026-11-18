@@ -492,7 +492,7 @@ export function RatingActionEditor({
                     />
                   )}
                   <span className="truncate">
-                    {selectedService?.name ?? "Select rating service..."}
+                    {selectedService?.name ?? "Select rating service…"}
                   </span>
                 </Button>
               )}

@@ -118,6 +118,7 @@ const services: Record<string, RatingServiceInfo> = {
 
 const item: FileItemActionData = {
   file_id: 42,
+  hash: "a".repeat(64),
   mime: "image/png",
   ext: "png",
   filetype_human: "PNG",

@@ -229,7 +229,7 @@ export function useHydrusSearchPageActions({
       },
       {
         id: "create-hydrus-page-in-group",
-        label: "Save as page in...",
+        label: "Save as page in…",
         icon: IconFolder,
         onClick: () => undefined,
         disabled: createHydrusPageDisabled,

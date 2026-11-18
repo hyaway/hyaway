@@ -333,7 +333,7 @@ export function RatingsSettings({
               className="flex items-center justify-between gap-2 opacity-60"
             >
               <span className="text-sm line-through">
-                {serviceKey.slice(0, 8)}...
+                {serviceKey.slice(0, 8)}…
               </span>
               <Button
                 variant="destructive"

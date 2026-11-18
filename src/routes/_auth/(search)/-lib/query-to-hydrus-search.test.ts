@@ -62,6 +62,40 @@ const makeQuery = (
 ): RuleGroupType => ({ combinator, rules });
 
 describe("ruleToSearchTag", () => {
+  it("round-trips similarity searches as editable hash and distance fields", () => {
+    const hash = "a".repeat(64);
+    const tag = `system:similar to ${hash} with distance 4`;
+    const rule = systemTagToRule(tag);
+    expect(rule).toEqual({
+      field: "similar_to",
+      operator: "=",
+      similarHash: hash,
+      value: "4",
+    });
+    assert(rule?.field === "similar_to");
+    expect(ruleToSearchTag(rule)).toBe(tag);
+    const edited = { ...rule, similarHash: "b".repeat(64), value: "0" };
+    expect(ruleToSearchTag(edited)).toBe(
+      `system:similar to ${"b".repeat(64)} with distance 0`,
+    );
+    expect(systemTagToRule(`system:similar to ${hash}`)?.value).toBe("4");
+  });
+
+  it("keeps incomplete similarity rules visible without executing them", () => {
+    const rule = {
+      field: "similar_to",
+      operator: "=",
+      value: "4",
+      similarHash: "",
+    };
+    expect(ruleToSearchTag(rule)).toBeNull();
+    expect(ruleToSearchTag(rule, { allowIncomplete: true })).toBe(
+      "system:similar to (hash) with distance 4",
+    );
+    const incomplete = { ...rule, similarHash: "a".repeat(64), value: "" };
+    expect(ruleToSearchTag(incomplete)).toBeNull();
+  });
+
   it.each([
     [
       makeRule("tag", "=", "copyright: public domain"),

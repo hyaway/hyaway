@@ -130,7 +130,7 @@ export function AccessKeyField() {
       {isLoading ? (
         <Alert>
           <Spinner />
-          <AlertTitle>Checking API access key...</AlertTitle>
+          <AlertTitle>Checking API access key…</AlertTitle>
           <AlertDescription>
             Calling <b>{apiEndpoint}</b> with provided access key
           </AlertDescription>

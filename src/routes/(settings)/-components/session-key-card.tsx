@@ -104,7 +104,7 @@ export function SessionKeyCard() {
             !persistentAccessQuery.isSuccess
           }
         >
-          {isFetching ? "Refreshing..." : "Refresh session key"}
+          {isFetching ? "Refreshing…" : "Refresh session key"}
         </Button>
         {!sessionKey ? (
           <Alert>
@@ -114,7 +114,7 @@ export function SessionKeyCard() {
         ) : isLoading ? (
           <Alert>
             <Spinner />
-            <AlertTitle>Checking session key...</AlertTitle>
+            <AlertTitle>Checking session key…</AlertTitle>
             <AlertDescription>
               Getting new session key from <b>{apiEndpoint}</b>
             </AlertDescription>

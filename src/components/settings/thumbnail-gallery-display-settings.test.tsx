@@ -547,6 +547,7 @@ test("groups all rating and tag quick actions inside Ratings & tags", async () =
     "Quick tag",
     "Show file tags",
     "Search by namespace",
+    "Find similar files",
   ]);
   fireEvent.click(submenu.getByRole("menuitemradio", { name: "Quick rate" }));
   await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());

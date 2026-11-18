@@ -12,6 +12,7 @@ import {
 import { QueryBuilder } from "react-querybuilder";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fieldGroups } from "../-lib/query-builder-fields";
+import { queryToHydrusSearch } from "../-lib/query-to-hydrus-search";
 import { QBOperatorSelect, QBValueEditor } from "./query-builder-controls";
 import type { RuleGroupType } from "react-querybuilder";
 import type { GetClientOptionsResponse } from "@/integrations/hydrus-api/models";
@@ -96,6 +97,40 @@ function renderNamespaceInput(
     input: screen.getByRole("textbox", { name: "Tag namespace" }),
   };
 }
+
+it("edits a similarity reference hash and custom distance in the search query", () => {
+  const onQueryChange = vi.fn();
+  render(
+    <QueryBuilder
+      fields={fieldGroups}
+      defaultQuery={{
+        combinator: "and",
+        rules: [
+          {
+            id: "similarity",
+            field: "similar_to",
+            operator: "=",
+            value: "4",
+            similarHash: "a".repeat(64),
+          },
+        ],
+      }}
+      onQueryChange={onQueryChange}
+      controlElements={{ valueEditor: QBValueEditor }}
+    />,
+  );
+  onQueryChange.mockClear();
+  const hash = screen.getByTitle("Reference hash");
+  fireEvent.change(hash, { target: { value: "b".repeat(64) } });
+  fireEvent.blur(hash);
+  const distance = screen.getByRole("combobox", { name: "Search distance" });
+  fireEvent.change(distance, { target: { value: "6" } });
+  fireEvent.blur(distance);
+  const query = onQueryChange.mock.lastCall![0];
+  expect(queryToHydrusSearch(query)).toEqual([
+    `system:similar to ${"b".repeat(64)} with distance 6`,
+  ]);
+});
 
 describe("namespace count input", () => {
   it("filters configured namespaces without updating the query until selected", async () => {

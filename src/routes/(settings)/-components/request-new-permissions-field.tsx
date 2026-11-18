@@ -108,7 +108,7 @@ export function RequestNewPermissionsField() {
       >
         <span>
           {isPending
-            ? `Requesting new API access key for ${apiEndpoint}...`
+            ? `Requesting new API access key for ${apiEndpoint}…`
             : apiEndpoint
               ? `Request new API access key for ${apiEndpoint}`
               : "Request new API access key"}
@@ -118,7 +118,7 @@ export function RequestNewPermissionsField() {
       {!apiEndpoint ? null : isPending ? (
         <Alert>
           <Spinner />
-          <AlertTitle>Requesting new API access key...</AlertTitle>
+          <AlertTitle>Requesting new API access key…</AlertTitle>
         </Alert>
       ) : isSuccess ? (
         <Alert>

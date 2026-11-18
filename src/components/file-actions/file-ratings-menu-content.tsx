@@ -60,7 +60,7 @@ export function FileRatingsMenuContent({
   const { hasPermission, isPending: permissionsPending } = usePermissions();
 
   if (permissionsPending) {
-    return <ContextMenuItem disabled>Loading ratings...</ContextMenuItem>;
+    return <ContextMenuItem disabled>Loading ratings…</ContextMenuItem>;
   }
 
   if (!hasPermission(Permission.EDIT_FILE_RATINGS)) {
@@ -86,7 +86,7 @@ export function FileRatingsMenuContent({
   }
 
   if (services.isLoading) {
-    return <ContextMenuItem disabled>Loading ratings...</ContextMenuItem>;
+    return <ContextMenuItem disabled>Loading ratings…</ContextMenuItem>;
   }
 
   if (ratings === undefined) {

@@ -127,7 +127,7 @@ function SearchIndex() {
                 <br />
                 <br />
                 Use "Save as page" to create one in default location, or "Save
-                as page in..." to choose where to save it.
+                as page in…" to choose where to save it.
               </AlertDescription>
             </Alert>
           </>

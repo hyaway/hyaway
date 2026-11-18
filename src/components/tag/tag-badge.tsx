@@ -35,6 +35,7 @@ export function TagBadge({
   tag,
   namespace,
   colorNamespace,
+  tagLabel = tag,
   negated,
   variant,
   children,
@@ -46,6 +47,7 @@ export function TagBadge({
   tag: string;
   namespace?: string;
   colorNamespace?: string;
+  tagLabel?: string;
   negated?: boolean;
   children?: ReactNode;
   labelClassName?: string;
@@ -61,6 +63,7 @@ export function TagBadge({
       variant={"overlay"}
       className={cn("select-auto", className)}
       style={combinedStyle}
+      title={tagLabel !== tag ? fullTag : undefined}
       {...props}
     >
       <TouchTarget>
@@ -71,7 +74,7 @@ export function TagBadge({
               <span className="whitespace-nowrap">{namespace}:</span>{" "}
             </>
           ) : null}
-          {tag}
+          {tagLabel}
         </span>
       </TouchTarget>
       <div className="flex flex-wrap items-center gap-1">
@@ -119,15 +122,38 @@ export function TagBadgeFromString({
   const { namespace, tag, negated } = parseTag(displayTag);
   const colorNamespace =
     namespace === "system" ? getSystemPredicateColorNamespace(tag) : undefined;
+  const tagLabel =
+    namespace === "system" ? getSystemPredicateLabel(tag) : undefined;
   return (
     <TagBadge
       tag={tag}
       namespace={namespace}
       colorNamespace={colorNamespace}
+      tagLabel={tagLabel}
       negated={negated}
       {...props}
     />
   );
+}
+
+function getSystemPredicateLabel(tag: string): string {
+  const prefix = "similar to ";
+  if (!tag.startsWith(prefix)) return tag;
+
+  const distanceIndex = tag.indexOf(" with distance ", prefix.length);
+  const hashesEnd = distanceIndex < 0 ? tag.length : distanceIndex;
+  const hashes = tag
+    .slice(prefix.length, hashesEnd)
+    .split(",")
+    .map((value) => {
+      const hash = value.trim();
+      return hash.length < 32
+        ? value
+        : value.replace(hash, `${hash.slice(0, 2)}…${hash.slice(-2)}`);
+    })
+    .join(",");
+
+  return prefix + hashes + tag.slice(hashesEnd);
 }
 
 function getSystemPredicateColorNamespace(tag: string): string | undefined {

@@ -177,7 +177,7 @@ export const TagsSidebar = memo(function TagsSidebarMemo({
         </Heading>
         <SidebarInput
           type="search"
-          placeholder="Filter tags..."
+          placeholder="Filter tags…"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}

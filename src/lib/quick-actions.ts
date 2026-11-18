@@ -36,6 +36,10 @@ export type QuickTagSearchAction = {
   namespace?: string;
   combinator?: "and" | "or";
 };
+export type QuickSimilaritySearchAction = {
+  type: "similarSearch";
+  distance?: number;
+};
 export type QuickAction =
   | { type: "open" }
   | {
@@ -53,6 +57,7 @@ export type QuickAction =
   | QuickRatingMenuAction
   | QuickTagsAction
   | QuickTagSearchAction
+  | QuickSimilaritySearchAction
   | QuickTagAction;
 
 export interface QuickActionButton {
@@ -67,6 +72,7 @@ export const QUICK_ACTION_DEFINITIONS = {
   tag: { label: "Quick tag", icon: IconTagBolt },
   showTags: { label: "Show file tags", icon: IconTags },
   tagSearch: { label: "Search by namespace", icon: IconSearch },
+  similarSearch: { label: "Find similar files", icon: IconSearch },
   openInNewTab: {
     label: "Open details in new tab",
     icon: IconFileTextShare,

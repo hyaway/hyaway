@@ -8,11 +8,20 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-18
+
+### Changed
+
+- Similarity searches now have editable reference hashes and distances in the search builder, with presets and custom distances in one field
+
+---
+
 ## 2026-11-17
 
 ### Added
 
 - **Numeric tag filters** — Compare tag numbers such as page or chapter, including tags without a namespace or across any namespace, directly from the structured search builder
+- **Find similar files** — Open a reusable similarity search from file actions, with Hydrus distance presets and custom search distance
 - **File relationship filters** — Find duplicate-group best-quality files or search by counts of duplicates, alternates, potential duplicates, and false positives
 - **Namespace tag-count filters** — Search by how many tags a file has in a chosen namespace, with configured suggestions, custom namespaces, and unnamespaced-tag support
 - **Word and metadata filters** — Search by extracted word count or presence and filter files by XMP, IPTC, or software/source metadata

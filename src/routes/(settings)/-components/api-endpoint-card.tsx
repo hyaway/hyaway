@@ -170,14 +170,14 @@ export function ApiEndpointCard() {
                 type="submit"
                 disabled={isFetching || !canSubmit || !host.trim()}
               >
-                {isFetching ? "Checking endpoint..." : "Check endpoint"}
+                {isFetching ? "Checking endpoint…" : "Check endpoint"}
               </Button>
             )}
           </form.Subscribe>
           {isLoading ? (
             <Alert>
               <Spinner />
-              <AlertTitle>Checking endpoint...</AlertTitle>
+              <AlertTitle>Checking endpoint…</AlertTitle>
               <AlertDescription>
                 Calling <b>{apiEndpoint}</b>
               </AlertDescription>

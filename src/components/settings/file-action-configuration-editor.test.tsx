@@ -13,6 +13,7 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   FileRatingActionEditor,
+  FileSimilarSearchActionEditor,
   FileTagActionEditor,
   FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
@@ -20,6 +21,7 @@ import { FileActionPicker } from "./file-action-picker";
 import type {
   QuickRatingAction,
   QuickRatingMenuAction,
+  QuickSimilaritySearchAction,
   QuickTagAction,
   QuickTagSearchAction,
 } from "@/lib/quick-actions";
@@ -237,6 +239,60 @@ function SearchHarness() {
   );
 }
 
+function SimilarSearchHarness({
+  initial = { type: "similarSearch", distance: 4 },
+}: {
+  initial?: QuickSimilaritySearchAction;
+}) {
+  const [action, setAction] = useState(initial);
+  return (
+    <>
+      <FileSimilarSearchActionEditor action={action} onChange={setAction} />
+      <output>{JSON.stringify(action)}</output>
+    </>
+  );
+}
+
+test("offers Hydrus similarity presets and defaults to similar", async () => {
+  render(<SimilarSearchHarness initial={{ type: "similarSearch" }} />);
+  const selector = screen.getByRole("combobox", { name: "Search distance" });
+  expect((selector as HTMLInputElement).value).toBe("4");
+  fireEvent.focus(selector);
+  for (const label of [
+    "Exact match (0)",
+    "Very similar (2)",
+    "Similar (4)",
+    "Speculative (8)",
+  ]) {
+    expect(await screen.findByRole("option", { name: label })).toBeTruthy();
+  }
+  const exact = screen.getByRole("option", { name: "Exact match (0)" });
+  fireEvent.pointerDown(exact, { pointerType: "mouse", button: 0 });
+  fireEvent.click(exact);
+  expect(saved()).toEqual({ type: "similarSearch", distance: 0 });
+});
+
+test("allows a custom similarity distance", () => {
+  render(<SimilarSearchHarness />);
+  const input = screen.getByRole("combobox", {
+    name: "Search distance",
+  });
+  expect((input as HTMLInputElement).value).toBe("4");
+  fireEvent.change(input, { target: { value: "6" } });
+  expect(saved().distance).toBe(4);
+  fireEvent.blur(input);
+  expect(saved().distance).toBe(6);
+});
+
+test("reports invalid custom distances without saving them", () => {
+  render(<SimilarSearchHarness />);
+  const input = screen.getByRole("combobox", { name: "Search distance" });
+  fireEvent.change(input, { target: { value: "-1" } });
+  fireEvent.blur(input);
+  expect(saved().distance).toBe(4);
+  expect(screen.getByRole("alert").textContent).toContain("whole number");
+});
+
 test("chooses a namespace from colors and sort presets, excluding special color keys and duplicates", async () => {
   render(<SearchHarness />);
   const input = screen.getByRole("textbox", { name: "Namespace" });
@@ -312,6 +368,28 @@ test("allows a new search-by-namespace action to start without a namespace", () 
   expect(onChange).toHaveBeenCalledExactlyOnceWith({
     type: "tagSearch",
     combinator: "or",
+  });
+});
+
+test("defaults new find-similar actions to the similar preset", () => {
+  const onChange = vi.fn();
+  render(
+    <FileActionPicker
+      id="quick-action-similar-test"
+      mode="quick"
+      label="Quick action"
+      action={null}
+      onChange={onChange}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Quick action" }));
+  fireEvent.click(screen.getByText("Ratings & tags"));
+  fireEvent.click(
+    screen.getByRole("menuitemradio", { name: "Find similar files" }),
+  );
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({
+    type: "similarSearch",
+    distance: 4,
   });
 });
 

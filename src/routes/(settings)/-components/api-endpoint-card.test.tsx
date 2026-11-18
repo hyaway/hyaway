@@ -301,7 +301,7 @@ test("does not show a version warning before the endpoint responds", () => {
   renderCard();
 
   expect(
-    screen.getByRole("button", { name: "Checking endpoint..." }),
+    screen.getByRole("button", { name: "Checking endpoint…" }),
   ).toBeTruthy();
   expect(screen.queryByText("Hydrus security update required")).toBeNull();
 });

@@ -81,6 +81,7 @@ import { useActiveTheme } from "@/stores/theme-store";
 import { TagAutocompleteInput } from "@/components/tag/tag-autocomplete-input";
 import { useTagColor } from "@/integrations/hydrus-api/queries/options";
 import { NamespaceSelect } from "@/components/tag/namespace-select";
+import { SimilarityDistanceSelect } from "@/components/file-actions/similarity-distance-select";
 import { getSearchViewingContexts } from "@/lib/search-rule-utils";
 import {
   Select,
@@ -235,7 +236,7 @@ export function QBOperatorSelect(props: VersatileSelectorProps) {
 }
 
 function updateRuleMetadata(
-  props: VersatileSelectorProps,
+  props: Pick<VersatileSelectorProps, "schema">,
   rule: RuleType,
   metadata: Record<string, unknown>,
 ) {
@@ -934,6 +935,34 @@ export function QBValueEditor(props: ValueEditorProps) {
   // Has/does-not-have fields and no-value operators need no value input
   if (isNoValueField(field, operator)) {
     return null;
+  }
+
+  if (field === "similar_to") {
+    const rule = props.rule;
+    return (
+      <>
+        <TextValueEditor
+          type="text"
+          value={
+            "similarHash" in rule && typeof rule.similarHash === "string"
+              ? rule.similarHash
+              : ""
+          }
+          onChange={(similarHash) =>
+            updateRuleMetadata(props, rule, { similarHash })
+          }
+          disabled={disabled}
+          title="Reference hash"
+          name="hyaway-spb-similar-hash"
+        />
+        <SimilarityDistanceSelect
+          value={String(value ?? "")}
+          onChange={handleOnChange}
+          disabled={disabled}
+          className={QUERY_BUILDER_VALUE_WIDTH}
+        />
+      </>
+    );
   }
 
   // Rating fields — render type-specific value editors with icons

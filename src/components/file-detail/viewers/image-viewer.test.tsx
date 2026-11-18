@@ -188,6 +188,7 @@ test("tapping quick actions then its tag item does not double-tap the image", as
         <FileQuickActionsMenu
           data={{
             file_id: 42,
+            hash: "a".repeat(64),
             mime: "image/png",
             ext: "png",
             filetype_human: "PNG",

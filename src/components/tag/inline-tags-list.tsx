@@ -75,7 +75,7 @@ export function InlineTagsList({ data }: { data: FileMetadata }) {
         right={
           <Input
             type="search"
-            placeholder="Filter tags..."
+            placeholder="Filter tags…"
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}

@@ -5,6 +5,7 @@ import { IconBolt, IconX } from "@tabler/icons-react";
 import { FileActionPicker } from "./file-action-picker";
 import {
   FileRatingActionEditor,
+  FileSimilarSearchActionEditor,
   FileTagActionEditor,
   FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
@@ -61,7 +62,8 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
                 {(button.action.type === "rating" ||
                   button.action.type === "ratingMenu" ||
                   button.action.type === "tag" ||
-                  button.action.type === "tagSearch") && (
+                  button.action.type === "tagSearch" ||
+                  button.action.type === "similarSearch") && (
                   <div className="col-span-2 min-w-0">
                     {button.action.type === "rating" ||
                     button.action.type === "ratingMenu" ? (
@@ -78,8 +80,15 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
                           setButtonAction(button.id, action)
                         }
                       />
-                    ) : (
+                    ) : button.action.type === "tagSearch" ? (
                       <FileTagSearchActionEditor
+                        action={button.action}
+                        onChange={(action) =>
+                          setButtonAction(button.id, action)
+                        }
+                      />
+                    ) : (
+                      <FileSimilarSearchActionEditor
                         action={button.action}
                         onChange={(action) =>
                           setButtonAction(button.id, action)

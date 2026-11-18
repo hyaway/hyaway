@@ -24,6 +24,40 @@ afterEach(() => {
   mocks.namespaceColor.mockClear();
 });
 
+it("shortens similarity hashes visually and keeps the full predicate in the tooltip", () => {
+  const hash = `abcdef${"0".repeat(52)}123456`;
+  const displayTag = `system:similar to ${hash} with distance 4`;
+  const { container } = render(<TagBadgeFromString displayTag={displayTag} />);
+  expect(container.textContent).toContain(
+    "similar to ab…56 with distance 4",
+  );
+  expect(container.textContent).not.toContain(hash);
+  expect(container.firstElementChild?.getAttribute("title")).toBe(displayTag);
+});
+
+it("shortens multiple reference hashes without changing their case", () => {
+  const hash = `abcdef${"0".repeat(52)}123456`;
+  const { container } = render(
+    <TagBadgeFromString
+      displayTag={`system:similar to ${hash}, ${hash.toUpperCase()}`}
+    />,
+  );
+  expect(container.textContent).toContain(
+    "similar to ab…56, AB…56",
+  );
+});
+
+it.each([`tag:${"a".repeat(64)}`, "system:similar to abcd with distance 4"])(
+  "preserves ordinary tags and incomplete hashes: %s",
+  (displayTag) => {
+    const { container } = render(
+      <TagBadgeFromString displayTag={displayTag} />,
+    );
+    expect(container.textContent.replace(": ", ":")).toBe(displayTag);
+    expect(container.firstElementChild?.getAttribute("title")).toBeNull();
+  },
+);
+
 it.each([
   ["system:number of character tags > 2", "character"],
   ["system:number of original creator tags = 1", "original creator"],

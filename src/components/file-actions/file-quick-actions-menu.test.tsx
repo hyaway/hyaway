@@ -40,6 +40,7 @@ test("keeps the player quick actions menu open on release and executes a selecte
     <FileQuickActionsMenu
       data={{
         file_id: 42,
+        hash: "a".repeat(64),
         mime: "video/mp4",
         ext: "mp4",
         filetype_human: "Video",
@@ -64,6 +65,7 @@ test("suspends player control auto-hide while open and restores it on close or u
     <FileQuickActionsMenu
       data={{
         file_id: 42,
+        hash: "a".repeat(64),
         mime: "video/mp4",
         ext: "mp4",
         filetype_human: "Video",
@@ -102,6 +104,7 @@ test("keeps muted toolbar and portal menu interactions out of image gestures", a
       <FileQuickActionsMenu
         data={{
           file_id: 42,
+          hash: "a".repeat(64),
           mime: "image/png",
           ext: "png",
           filetype_human: "PNG",

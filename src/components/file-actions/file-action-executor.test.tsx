@@ -35,7 +35,10 @@ import {
   ServiceType,
   TagStatus,
 } from "@/integrations/hydrus-api/models";
-import { useSearchQueryEntry } from "@/stores/search-queries-store";
+import {
+  useSearchQueriesActions,
+  useSearchQueryEntry,
+} from "@/stores/search-queries-store";
 import { queryToHydrusSearch } from "@/routes/_auth/(search)/-lib/query-to-hydrus-search";
 import {
   getCachedInfiniteFileMetadata,
@@ -180,6 +183,7 @@ const items: Array<FileItemActionData> = Array.from(
   { length: 25 },
   (_, index) => ({
     file_id: index + 1,
+    hash: (index + 1).toString(16).padStart(64, "0"),
     is_inbox: true,
     is_trashed: false,
     is_deleted: false,
@@ -293,20 +297,99 @@ function TagCommand({
   );
 }
 
-function renderTagCommand(action: FileCommandAction, tags = true) {
+function renderTagCommand(
+  action: FileCommandAction,
+  tags = true,
+  hash?: string,
+) {
   return render(
     <QueryClientProvider client={client}>
       <ThumbnailGalleryItemContextRoot readMetadata={readMetadata}>
         <ThumbnailActionsProvider surface="gallery">
           <TagCommand
             action={action}
-            item={{ ...items[0], ...(tags ? { tags: discoveryTags } : {}) }}
+            item={{
+              ...items[0],
+              ...(tags ? { tags: discoveryTags } : {}),
+              ...(hash ? { hash } : {}),
+            }}
           />
         </ThumbnailActionsProvider>
       </ThumbnailGalleryItemContextRoot>
     </QueryClientProvider>,
   );
 }
+
+test.each([
+  [undefined, 4],
+  [0, 0],
+  [8, 8],
+] as const)(
+  "creates a similarity search with distance %s",
+  async (distance, expectedDistance) => {
+    const hash = "a".repeat(64);
+    renderTagCommand({ type: "similarSearch", distance }, true, hash);
+    fireEvent.click(screen.getByRole("button", { name: "Find similar files" }));
+    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledOnce());
+    const [
+      {
+        params: { searchId },
+      },
+    ] = mocks.navigate.mock.calls[0];
+    const entry = renderHook(() => useSearchQueryEntry(searchId)).result
+      .current;
+    expect(entry.staged.query.rules[0]).toMatchObject({
+      field: "similar_to",
+      similarHash: hash,
+      value: String(expectedDistance),
+    });
+    expect(entry.displayName).toMatch(/^Similar files(?: \(\d+\))?$/);
+    expect(queryToHydrusSearch(entry.staged.query)).toEqual([
+      `system:similar to ${hash} with distance ${expectedDistance}`,
+      "system:limit = 256",
+    ]);
+    expect(mocks.getMetadata).not.toHaveBeenCalled();
+  },
+);
+
+test("reuses a renamed similarity search without changing its name", async () => {
+  renderTagCommand({ type: "similarSearch" }, true, "e".repeat(64));
+  const button = screen.getByRole("button", { name: "Find similar files" });
+  fireEvent.click(button);
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledOnce());
+  const searchId: string = mocks.navigate.mock.calls[0][0].params.searchId;
+  const { result } = renderHook(() => useSearchQueriesActions());
+  act(() => result.current.setSearchDisplayName(searchId, "My similar files"));
+  fireEvent.click(button);
+  await waitFor(() => expect(mocks.navigate).toHaveBeenCalledTimes(2));
+  expect(mocks.navigate.mock.calls[1][0].params.searchId).toBe(searchId);
+  expect(
+    renderHook(() => useSearchQueryEntry(searchId)).result.current.displayName,
+  ).toBe("My similar files");
+});
+
+test("rejects invalid similarity configuration", () => {
+  renderTagCommand(
+    { type: "similarSearch", distance: -1 },
+    true,
+    "c".repeat(64),
+  );
+  const invalidDistance = screen.getByRole("button", {
+    name: "Find similar files",
+  });
+  expect((invalidDistance as HTMLButtonElement).disabled).toBe(true);
+  expect(mocks.navigate).not.toHaveBeenCalled();
+});
+
+test("disables similarity search without search permission", () => {
+  mocks.canSearch = false;
+  renderTagCommand({ type: "similarSearch" }, true, "d".repeat(64));
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", {
+      name: "Find similar files",
+    }).disabled,
+  ).toBe(true);
+});
 
 test.each(["and", "or"] as const)(
   "searches the clicked file's current displayed namespace tags with %s",

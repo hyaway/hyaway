@@ -242,6 +242,7 @@ type SearchQueriesState = {
     createOrReuseSearchFromTags: (
       tags: Array<string>,
       combinator: "and" | "or",
+      displayName?: string,
     ) => string;
   };
 };
@@ -493,7 +494,7 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
           return targetKey;
         },
 
-        createOrReuseSearchFromTags: (tags, combinator) => {
+        createOrReuseSearchFromTags: (tags, combinator, displayName) => {
           const uniqueTags = [...new Set(tags.filter((tag) => tag.trim()))];
           if (uniqueTags.length === 0)
             throw new Error("At least one tag is required to create a search.");
@@ -547,7 +548,8 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
           if (match) return match[0];
           return get().actions.createSearchEntry(
             nextUniqueName(
-              uniqueTags.join(combinator === "or" ? " OR " : " AND "),
+              displayName ??
+                uniqueTags.join(combinator === "or" ? " OR " : " AND "),
             ),
             state,
             { commit: getSearchResultsInstantDefault() },

@@ -10,6 +10,7 @@ import {
   SwitchField,
 } from "./setting-fields";
 import {
+  FileSimilarSearchActionEditor,
   FileTagSearchActionEditor,
   FileRatingActionEditor as RatingEditor,
   FileTagActionEditor as TagEditor,
@@ -589,6 +590,11 @@ export function ThumbnailGalleryDisplaySettings({
                   />
                 ) : binding.action.type === "tagSearch" ? (
                   <FileTagSearchActionEditor
+                    action={binding.action}
+                    onChange={binding.onChange}
+                  />
+                ) : binding.action.type === "similarSearch" ? (
+                  <FileSimilarSearchActionEditor
                     action={binding.action}
                     onChange={binding.onChange}
                   />

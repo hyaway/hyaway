@@ -229,7 +229,7 @@ function PagesIndexContent() {
   const emptyPagesMessage =
     "No media pages found. Open some file search pages in Hydrus Client.";
   const treeSidebarEmptyMessage = isPending
-    ? "Loading pages..."
+    ? "Loading pages…"
     : normalizedQuery
       ? emptySearchMessage
       : "No pages found.";

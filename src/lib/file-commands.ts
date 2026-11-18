@@ -6,6 +6,7 @@ import { QUICK_ACTION_DEFINITIONS } from "./quick-actions";
 import type { Icon } from "@tabler/icons-react";
 import type {
   QuickRatingAction,
+  QuickSimilaritySearchAction,
   QuickTagAction,
   QuickTagSearchAction,
   QuickTagsAction,
@@ -28,7 +29,8 @@ export type FileCommandAction =
   | QuickRatingAction
   | QuickTagAction
   | QuickTagsAction
-  | QuickTagSearchAction;
+  | QuickTagSearchAction
+  | QuickSimilaritySearchAction;
 
 export const FILE_COMMAND_DEFINITIONS = {
   ...QUICK_ACTION_DEFINITIONS,

@@ -175,6 +175,7 @@ vi.mock("@/components/file-actions/file-ratings-menu-content", () => ({
 
 const item = {
   file_id: 42,
+  hash: "a".repeat(64),
   is_inbox: true,
   is_trashed: false,
   is_deleted: false,

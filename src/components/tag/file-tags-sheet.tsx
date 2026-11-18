@@ -100,7 +100,7 @@ export function FileTagsSheet({
         </SheetDescription>
         {loading ? (
           <p role="status" className="text-muted-foreground p-2">
-            Loading tags...
+            Loading tags…
           </p>
         ) : error ? (
           <div className="flex flex-col items-start gap-3 p-2">

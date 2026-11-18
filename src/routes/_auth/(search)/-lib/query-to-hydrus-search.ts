@@ -60,6 +60,12 @@ function getRuleTagNamespace(rule: RuleType): string {
     : "";
 }
 
+function getRuleSimilarHash(rule: RuleType): string {
+  return "similarHash" in rule && typeof rule.similarHash === "string"
+    ? rule.similarHash.trim()
+    : "";
+}
+
 function getRuleFileRelationshipType(
   rule: RuleType,
 ): FileRelationshipType | null {
@@ -135,6 +141,8 @@ function incompleteRuleToSearchTag(rule: RuleType): string {
       return `system:last viewed time ${operator} ${EMPTY_VALUE_LABEL}`;
     case "hash":
       return `system:hash ${operator} ${EMPTY_VALUE_LABEL}`;
+    case "similar_to":
+      return `system:similar to ${getRuleSimilarHash(rule) || "(hash)"} with distance ${hasRuleValue(rule.value) ? rule.value : EMPTY_VALUE_LABEL}`;
     case "url_exact":
       return operator === "has"
         ? `system:has url ${EMPTY_VALUE_LABEL}`
@@ -308,6 +316,14 @@ export function ruleToSearchTag(
       return `system:last viewed time ${operator} ${value}`;
     case "hash":
       return `system:hash ${operator} ${value}`;
+    case "similar_to": {
+      const hash = getRuleSimilarHash(rule);
+      return hash && /^\d+$/.test(String(value))
+        ? `system:similar to ${hash} with distance ${value}`
+        : options.allowIncomplete
+          ? incompleteRuleToSearchTag(rule)
+          : null;
+    }
     case "url_exact":
       return operator === "has"
         ? `system:has url ${value}`

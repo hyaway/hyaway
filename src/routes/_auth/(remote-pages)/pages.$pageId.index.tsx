@@ -47,7 +47,7 @@ function RouteComponent() {
   if (resolved.status === "loading") {
     return (
       <>
-        <PageLoading title={`Page: ${pageId.slice(0, 8)}...`} />
+        <PageLoading title={`Page: ${pageId.slice(0, 8)}…`} />
         <PageHeaderActions>
           <ThumbnailGalleryDisplaySettingsPopover />
         </PageHeaderActions>

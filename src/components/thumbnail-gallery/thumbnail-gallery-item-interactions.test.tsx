@@ -141,6 +141,7 @@ function TestTile({
     <Interactions
       item={{
         file_id: 42,
+        hash: "a".repeat(64),
         mime: "image/png",
         ext: "png",
         filetype_human: "PNG",

@@ -115,7 +115,7 @@ are disabled and expose their reason.
 
 **Show file tags** needs no configuration and displays all tags.
 **Search by namespace** uses `FileTagSearchActionEditor` for quick actions and
-click bindings. It defaults to `creator` and Any (OR), with All (AND) also
+click bindings. It starts without a namespace and defaults to Any (OR), with All (AND) also
 available. Its searchable namespace picker combines Hydrus namespace colors
 and default namespace sort presets, excluding special color keys. Custom entry
 remains available for unlisted namespaces or without client-options permission.
@@ -125,6 +125,14 @@ These browse displayed tags and create searches, not
 tag mappings, so they require fetch/search permission rather than tag-editing
 permission. Namespace drafts with colons are invalid; namespace searches also
 require a nonempty value.
+**Find similar files** uses `FileSimilarSearchActionEditor` for quick actions
+and click bindings. It offers Hydrus's exact, very similar, similar, and
+speculative distance presets in a single editable distance field, shared with
+the search builder. Custom non-negative distances commit on blur or Enter;
+there is no separate custom mode or extra input. The resulting search has an
+editable reference hash and distance.
+Matching preset distances show their label beside the editable number; other
+valid distances show **Custom**.
 
 The quick-action list is unlimited. Its "Add quick action" picker appends the
 chosen action directly, then resets for another selection; opening or dismissing

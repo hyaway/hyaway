@@ -58,6 +58,11 @@ import { TagBadge } from "@/components/tag/tag-badge";
 ### `TagBadgeFromString`
 
 Convenience wrapper that parses a raw tag string.
+Similarity predicate badges shorten reference hashes to the first and last two
+characters (`ab…56`), with the full predicate available in the tooltip.
+The badge's system-predicate label and color-namespace helpers live together in
+`tag-badge.tsx`; `TagBadgeFromString` resolves both before rendering `TagBadge`.
+Editable fields and tag actions retain the full hash.
 
 ```tsx
 import { TagBadgeFromString } from "@/components/tag/tag-badge";

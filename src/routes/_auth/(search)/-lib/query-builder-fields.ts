@@ -209,6 +209,13 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
         defaultValue: "",
       },
       {
+        name: "similar_to",
+        label: "similar to",
+        operators: [{ name: "=", label: "is" }],
+        defaultValue: "4",
+        defaultMetadata: { similarHash: "" },
+      },
+      {
         name: "file_service",
         label: "file service",
         operators: [
@@ -1022,6 +1029,7 @@ export const FIELD_HYDRUS_LABEL: Record<string, string> = {
   filesize: "system:filesize",
   limit: "system:limit",
   hash: "system:hash",
+  similar_to: "system:similar to",
   file_service: "system:file service",
   file_relationship_quality:
     "system:is the best quality file of its duplicate group",
@@ -1311,6 +1319,18 @@ export function systemTagToRule(
   systemTag: string,
   groups: Array<OptionGroup<Field>> = fieldGroups,
 ): SearchRuleInput | undefined {
+  const similarity =
+    /^system:similar to ([0-9a-f]+(?:,\s*[0-9a-f]+)*)(?: with distance (\d+))?$/i.exec(
+      systemTag.trim(),
+    );
+  if (similarity) {
+    return {
+      field: "similar_to",
+      operator: "=",
+      similarHash: similarity[1],
+      value: similarity.at(2) ?? "4",
+    };
+  }
   const explicitRule = SYSTEM_TAG_TO_RULE[systemTag];
   if (explicitRule) {
     return explicitRule;

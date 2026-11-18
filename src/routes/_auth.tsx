@@ -110,11 +110,11 @@ function AuthLoadingScreen({
   sessionPending: boolean;
 }) {
   const status = versionPending
-    ? "Verifying Hydrus endpoint..."
+    ? "Verifying Hydrus endpoint…"
     : persistentPending
-      ? "Verifying access key..."
+      ? "Verifying access key…"
       : sessionPending
-        ? "Establishing session..."
+        ? "Establishing session…"
         : "Checking permissions with Hydrus";
 
   return (
@@ -123,7 +123,7 @@ function AuthLoadingScreen({
         <Spinner className="text-muted-foreground size-8" />
         <div className="flex flex-col gap-1">
           <p className="text-foreground text-sm font-medium">
-            Verifying access...
+            Verifying access…
           </p>
           <p className="text-muted-foreground text-xs">{status}</p>
         </div>

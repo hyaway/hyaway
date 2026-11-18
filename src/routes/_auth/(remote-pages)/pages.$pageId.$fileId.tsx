@@ -36,7 +36,7 @@ function RouteComponent() {
   });
 
   if (resolved.status === "loading") {
-    return <PageLoading title="Loading..." />;
+    return <PageLoading title="Loading…" />;
   }
 
   if (resolved.status === "not-found") {

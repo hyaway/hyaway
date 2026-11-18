@@ -43,7 +43,7 @@ export function HistorySettings({ idPrefix = "" }: HistorySettingsProps) {
     : !hasDatabasePermission
       ? "Disabled: missing 'Manage database' permission to check Hydrus settings"
       : !hydrusOptionsFetched
-        ? "Checking Hydrus settings..."
+        ? "Checking Hydrus settings…"
         : !hydrusStatsActive
           ? "Disabled: file viewing statistics are turned off in Hydrus"
           : "Send views and viewing time to Hydrus";

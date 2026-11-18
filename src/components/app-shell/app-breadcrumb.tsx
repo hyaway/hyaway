@@ -24,7 +24,7 @@ import {
 
 function formatBreadcrumbTitle(title: string) {
   return title.length === 64
-    ? title.slice(0, 3) + "..." + title.slice(-4)
+    ? title.slice(0, 3) + "…" + title.slice(-4)
     : title;
 }
 

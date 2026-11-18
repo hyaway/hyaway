@@ -199,6 +199,14 @@ type SearchFileRelationshipCountRule = SearchRuleBase<
   relationshipType?: FileRelationshipType;
 };
 
+type SearchSimilarFilesRule = SearchRuleBase<
+  "similar_to",
+  "=",
+  number | string
+> & {
+  similarHash?: string;
+};
+
 type SearchExactComparisonRule = SearchRuleBase<
   "hash" | "file_service",
   "=" | ">" | ">=" | "<" | "<=",
@@ -247,6 +255,7 @@ export type SearchRuleInput =
   | SearchNumericTagRule
   | SearchFileRelationshipQualityRule
   | SearchFileRelationshipCountRule
+  | SearchSimilarFilesRule
   | SearchExactComparisonRule
   | SearchTimeRule
   | SearchLimitRule

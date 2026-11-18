@@ -200,7 +200,7 @@ export function TagActionEditor({
                 >
                   <IconTag className="text-muted-foreground size-4 shrink-0" />
                   <span className="truncate">
-                    {selectedTagService?.name ?? "Select tag domain..."}
+                    {selectedTagService?.name ?? "Select tag domain…"}
                   </span>
                 </Button>
               )}
