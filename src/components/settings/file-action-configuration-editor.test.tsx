@@ -16,6 +16,7 @@ import {
   FileTagActionEditor,
   FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
+import { FileActionPicker } from "./file-action-picker";
 import type {
   QuickRatingAction,
   QuickRatingMenuAction,
@@ -274,6 +275,7 @@ test("filters namespaces and allows custom entry when client options are unavail
   fireEvent.change(input, {
     target: { value: "ser" },
   });
+
   expect(screen.getAllByRole("option")[1].textContent).toBe("series");
   expect(screen.getByRole("option", { name: "creator" })).toBeTruthy();
   fireEvent.click(screen.getByRole("option", { name: "series" }));
@@ -287,6 +289,28 @@ test("filters namespaces and allows custom entry when client options are unavail
   expect(saved()).toEqual({
     type: "tagSearch",
     namespace: "custom",
+    combinator: "or",
+  });
+});
+
+test("allows a new search-by-namespace action to start without a namespace", () => {
+  const onChange = vi.fn();
+  render(
+    <FileActionPicker
+      id="quick-action-test"
+      mode="quick"
+      label="Quick action"
+      action={null}
+      onChange={onChange}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Quick action" }));
+  fireEvent.click(screen.getByText("Ratings & tags"));
+  fireEvent.click(
+    screen.getByRole("menuitemradio", { name: "Search by namespace" }),
+  );
+  expect(onChange).toHaveBeenCalledExactlyOnceWith({
+    type: "tagSearch",
     combinator: "or",
   });
 });

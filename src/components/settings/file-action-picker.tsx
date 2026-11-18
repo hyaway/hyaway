@@ -115,7 +115,7 @@ export function FileActionPicker({
     ) {
       onChange(
         value === "tagSearch"
-          ? { type: value, namespace: "creator", combinator: "or" }
+          ? { type: value, combinator: "or" }
           : { type: value },
       );
     }
