@@ -42,10 +42,7 @@ type NoValueLabels =
       positive: `system:has ${string}`,
       negative: `system:no ${string}` | `system:untagged`,
     ]
-  | [
-      positive: `system:is ${string}`,
-      negative: `system:is not ${string}`,
-    ];
+  | [positive: `system:is ${string}`, negative: `system:is not ${string}`];
 
 function invariant(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -222,9 +219,7 @@ export function ruleToSearchTag(
     };
 
     const [hasLabel, hasNotLabel] = fieldLabels[field];
-    return operator === "has" || operator === "is"
-      ? hasLabel
-      : hasNotLabel;
+    return operator === "has" || operator === "is" ? hasLabel : hasNotLabel;
   }
 
   // Rating fields
