@@ -12,7 +12,10 @@ import {
   isNoValueField,
   systemTagToRule,
 } from "./query-builder-fields";
-import { getRootSearchEntries } from "./system-predicate-builder-helpers";
+import {
+  getRootSearchEntries,
+  handleAddRule,
+} from "./system-predicate-builder-helpers";
 import type { RuleGroupType, RuleType } from "react-querybuilder";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import { ServiceType } from "@/integrations/hydrus-api/models";
@@ -414,7 +417,8 @@ describe("namespace tag counts", () => {
     expect(rule).toMatchObject({
       field: "num_namespace_tags",
       operator: ">",
-      value: "0",
+      value: "2",
+      tagNamespace: "unnamespaced",
     });
     expect(isNoValueField(rule.field, rule.operator)).toBe(false);
     expect(
@@ -425,6 +429,12 @@ describe("namespace tag counts", () => {
 });
 
 describe("numeric tag filters", () => {
+  it("defaults numeric tags to any namespace", () => {
+    const rule = systemTagToRule("system:tag as number");
+    assert(rule);
+    expect(rule).toMatchObject({ tagNamespace: "any namespace" });
+  });
+
   it.each([
     [">", 10],
     ["<", 0],
@@ -515,12 +525,24 @@ describe("numeric tag filters", () => {
 });
 
 describe("file relationship filters", () => {
+  it("defaults new relationship counts to potential duplicates above two", () => {
+    const rule = handleAddRule(
+      makeRule("tag", "=", ""),
+      [],
+      makeQuery("and", []),
+      { addSystem: true, systemField: "num_file_relationships" },
+    );
+    expect(rule).toMatchObject({
+      field: "num_file_relationships",
+      operator: ">",
+      value: "2",
+      relationshipType: "potential duplicates",
+    });
+  });
+
   it.each([
     ["is", "system:is the best quality file of its duplicate group"],
-    [
-      "is_not",
-      "system:is not the best quality file of its duplicate group",
-    ],
+    ["is_not", "system:is not the best quality file of its duplicate group"],
   ])("converts %s duplicate-group quality", (operator, tag) => {
     expect(
       ruleToSearchTag(makeRule("file_relationship_quality", operator, "")),
@@ -620,7 +642,8 @@ describe("file relationship filters", () => {
     expect(rule).toMatchObject({
       field: "num_file_relationships",
       operator: ">",
-      value: "0",
+      value: "2",
+      relationshipType: "potential duplicates",
     });
   });
 });

@@ -99,6 +99,7 @@ export const handleAddRule = (
           operator:
             (field as { defaultOperator?: string }).defaultOperator ?? "=",
           value: field.defaultValue ?? "",
+          ...(field as { defaultMetadata?: object }).defaultMetadata,
         };
       }
     }

@@ -248,7 +248,8 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
         operators: fileRelationshipRelationalOperators,
         defaultOperator: ">",
         inputType: "number",
-        defaultValue: "0",
+        defaultValue: "2",
+        defaultMetadata: { relationshipType: "potential duplicates" },
       },
     ],
   },
@@ -377,7 +378,7 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
         operators: comparisonOperators,
         defaultOperator: ">",
         inputType: "number",
-        defaultValue: "4",
+        defaultValue: "2",
       },
       {
         name: "num_namespace_tags",
@@ -385,7 +386,8 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
         operators: relationalOperators,
         defaultOperator: ">",
         inputType: "number",
-        defaultValue: "0",
+        defaultValue: "2",
+        defaultMetadata: { tagNamespace: "unnamespaced" },
       },
       {
         name: "tag_as_number",
@@ -394,6 +396,7 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
         defaultOperator: ">",
         inputType: "number",
         defaultValue: "0",
+        defaultMetadata: { tagNamespace: "any namespace" },
       },
     ],
   },
@@ -595,12 +598,7 @@ export const FILE_SERVICE_TYPES = new Set([
 const STATUS_FIELDS = new Set(["inbox", "archive", "everything"]);
 
 /** Operators that need no value input (has/has_not toggles). */
-const NO_VALUE_OPERATORS = new Set([
-  "has",
-  "has_not",
-  "is",
-  "is_not",
-]);
+const NO_VALUE_OPERATORS = new Set(["has", "has_not", "is", "is_not"]);
 
 /** Fields that require a value even when using has/has_not operators. */
 const HAS_WITH_VALUE_FIELDS = new Set([
@@ -1284,6 +1282,7 @@ function getFieldDefaultRule(
         operator:
           (field as { defaultOperator?: string }).defaultOperator ?? "=",
         value: String(field.defaultValue ?? ""),
+        ...(field as { defaultMetadata?: object }).defaultMetadata,
       } as SearchRuleInput;
     }
   }
