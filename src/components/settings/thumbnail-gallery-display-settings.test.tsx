@@ -93,10 +93,7 @@ test("shows configuration only for namespace searches, not tag browsing", async 
     renderHook(useQuickActionButtons).result.current.map(
       ({ action }) => action,
     ),
-  ).toEqual([
-    { type: "showTags" },
-    { type: "tagSearch", namespace: "creator", combinator: "or" },
-  ]);
+  ).toEqual([{ type: "showTags" }, { type: "tagSearch", combinator: "or" }]);
   expect(screen.getAllByText("Tag search configuration")).toHaveLength(1);
   const entries = within(
     screen.getByRole("list", { name: "Quick actions" }),

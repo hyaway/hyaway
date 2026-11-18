@@ -12,6 +12,7 @@ import {
   isNoValueField,
   systemTagToRule,
 } from "./query-builder-fields";
+import { getRootSearchEntries } from "./system-predicate-builder-helpers";
 import type { RuleGroupType, RuleType } from "react-querybuilder";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import { ServiceType } from "@/integrations/hydrus-api/models";
@@ -316,6 +317,24 @@ describe("word count and metadata predicates", () => {
 });
 
 describe("namespace tag counts", () => {
+  it("keeps namespace color out of staged search entry data", () => {
+    const entries = getRootSearchEntries(
+      makeQuery("and", [
+        {
+          id: "namespace-count",
+          field: "num_namespace_tags",
+          operator: ">",
+          value: 2,
+          tagNamespace: " character ",
+        } as RuleType,
+      ]),
+    );
+    expect(entries[0]).toMatchObject({
+      entry: "system:number of character tags > 2",
+    });
+    expect("colorNamespace" in entries[0]).toBe(false);
+  });
+
   it.each(["=", "≠", ">", "<", "≈"])(
     "converts namespace counts with %s",
     (operator) => {

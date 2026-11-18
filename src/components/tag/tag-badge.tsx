@@ -34,6 +34,7 @@ type BadgeSize = NonNullable<BadgeProps["size"]>;
 export function TagBadge({
   tag,
   namespace,
+  colorNamespace,
   negated,
   variant,
   children,
@@ -44,11 +45,12 @@ export function TagBadge({
 }: {
   tag: string;
   namespace?: string;
+  colorNamespace?: string;
   negated?: boolean;
   children?: ReactNode;
   labelClassName?: string;
 } & BadgeProps) {
-  const color = useNamespaceColor(namespace);
+  const color = useNamespaceColor(colorNamespace ?? namespace);
   const combinedStyle = { "--badge-overlay": color, ...style };
 
   const fullTag = namespace ? `${namespace}:${tag}` : tag;
@@ -115,9 +117,33 @@ export function TagBadgeFromString({
   displayTag: string;
 } & Omit<BadgeProps, "tag" | "namespace">) {
   const { namespace, tag, negated } = parseTag(displayTag);
+  const colorNamespace =
+    namespace === "system" ? getSystemPredicateColorNamespace(tag) : undefined;
   return (
-    <TagBadge tag={tag} namespace={namespace} negated={negated} {...props} />
+    <TagBadge
+      tag={tag}
+      namespace={namespace}
+      colorNamespace={colorNamespace}
+      negated={negated}
+      {...props}
+    />
   );
+}
+
+function getSystemPredicateColorNamespace(tag: string): string | undefined {
+  const prefix = "number of ";
+  if (!tag.startsWith(prefix)) return undefined;
+
+  const separatorIndex = tag.indexOf(" tags ", prefix.length);
+  if (separatorIndex < 0) return undefined;
+
+  const namespace = tag
+    .slice(prefix.length, separatorIndex)
+    .trim()
+    .toLowerCase();
+  if (!namespace) return undefined;
+
+  return namespace === "unnamespaced" ? "" : namespace;
 }
 
 export function TagActionBadge({
