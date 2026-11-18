@@ -19,9 +19,13 @@ export const HAS_ONLY_FIELDS = new Set([
   "audio",
   "transparency",
   "exif",
+  "xmp",
+  "iptc",
   "icc_profile",
   "embedded_metadata",
+  "software_source",
   "forced_filetype",
+  "words_presence",
   "duration_presence",
   "framerate_presence",
   "frames_presence",
@@ -77,6 +81,8 @@ function incompleteRuleToSearchTag(rule: RuleType): string {
       return `system:filetype ${operator} ${EMPTY_VALUE_LABEL}`;
     case "num_tags":
       return `system:number of tags ${operator} ${EMPTY_VALUE_LABEL}`;
+    case "num_words":
+      return `system:number of words ${operator} ${EMPTY_VALUE_LABEL}`;
     case "duration_value":
       return `system:duration ${operator} ${EMPTY_VALUE_LABEL}`;
     case "framerate":
@@ -154,15 +160,22 @@ export function ruleToSearchTag(
       audio: ["system:has audio", "system:no audio"],
       transparency: ["system:has transparency", "system:no transparency"],
       exif: ["system:has exif", "system:no exif"],
+      xmp: ["system:has xmp", "system:no xmp"],
+      iptc: ["system:has iptc", "system:no iptc"],
       icc_profile: ["system:has icc profile", "system:no icc profile"],
       embedded_metadata: [
         "system:has embedded metadata",
         "system:no embedded metadata",
       ],
+      software_source: [
+        "system:has software/source metadata",
+        "system:no software/source metadata",
+      ],
       forced_filetype: [
         "system:has forced filetype",
         "system:no forced filetype",
       ],
+      words_presence: ["system:has words", "system:no words"],
       duration_presence: ["system:has duration", "system:no duration"],
       framerate_presence: ["system:has framerate", "system:no framerate"],
       frames_presence: ["system:has frames", "system:no frames"],
@@ -221,6 +234,8 @@ export function ruleToSearchTag(
       return `system:filetype ${operator} ${value}`;
     case "num_tags":
       return `system:number of tags ${operator} ${value}`;
+    case "num_words":
+      return `system:number of words ${operator} ${value}`;
     case "duration_value":
       return `system:duration ${operator} ${value}`;
     case "framerate":

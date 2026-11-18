@@ -481,6 +481,8 @@ Search for files matching given criteria. Returns file IDs, not full metadata.
 
 Tags support system predicates like `system:inbox`, `system:limit=16`, `system:height > 2000`. OR predicates use nested arrays: `["bird", ["cat", "dog"]]`.
 
+The search builder separates core file properties (**system:file**), metadata flags (**system:metadata**), and document word counts (**system:words**). The words group includes word-count comparisons (`system:number of words`) and word-presence toggles (`system:has words` / `system:no words`), which describe the file itself, not its Hydrus notes. Metadata-presence toggles include EXIF, XMP, IPTC, ICC profiles, embedded metadata, and software/source metadata (`system:has xmp`, `system:has iptc`, `system:has software/source metadata`, and their `system:no ...` counterparts). These are available in both the field selector and system-predicate suggestions.
+
 The search builder exposes **views** and **viewtime**, each with a viewing-context multi-select: **media**, **preview**, and **Client API**. All three are selected by default, and at least one must remain selected. They emit `system:views in <contexts>` and `system:viewtime in <contexts>`. **All contexts** includes media, preview, and Client API activity, unlike Hydrus's legacy `system:all views` / `system:all viewtime`, which exclude Client API activity. Existing saved searches using separate media/preview/all fields are mapped to the corresponding contexts when edited or executed.
 
 Used by `searchFiles()`.

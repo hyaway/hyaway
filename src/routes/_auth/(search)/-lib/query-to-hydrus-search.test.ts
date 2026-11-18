@@ -9,6 +9,7 @@ import {
   buildSystemFieldSelectorGroups,
   buildSystemTags,
   getSelectedSystemTagForRule,
+  isNoValueField,
   systemTagToRule,
 } from "./query-builder-fields";
 import type { RuleGroupType, RuleType } from "react-querybuilder";
@@ -57,11 +58,18 @@ describe("ruleToSearchTag", () => {
     ["audio", "system:has audio", "system:no audio"],
     ["transparency", "system:has transparency", "system:no transparency"],
     ["exif", "system:has exif", "system:no exif"],
+    ["xmp", "system:has xmp", "system:no xmp"],
+    ["iptc", "system:has iptc", "system:no iptc"],
     ["icc_profile", "system:has icc profile", "system:no icc profile"],
     [
       "embedded_metadata",
       "system:has embedded metadata",
       "system:no embedded metadata",
+    ],
+    [
+      "software_source",
+      "system:has software/source metadata",
+      "system:no software/source metadata",
     ],
     [
       "forced_filetype",
@@ -74,6 +82,7 @@ describe("ruleToSearchTag", () => {
     ["tags_presence", "system:has tags", "system:untagged"],
     ["urls_presence", "system:has urls", "system:no urls"],
     ["notes_presence", "system:has notes", "system:no notes"],
+    ["words_presence", "system:has words", "system:no words"],
   ])("converts has-only field %s", (field, hasLabel, hasNotLabel) => {
     expect(ruleToSearchTag(makeRule(field, "has", ""))).toBe(hasLabel);
     expect(ruleToSearchTag(makeRule(field, "has_not", ""))).toBe(hasNotLabel);
@@ -108,6 +117,8 @@ describe("ruleToSearchTag", () => {
     ["limit", "=", 50, "system:limit = 50"],
     ["filetype", "=", "image/jpeg", "system:filetype = image/jpeg"],
     ["num_tags", ">", 12, "system:number of tags > 12"],
+    ["num_words", ">", 100, "system:number of words > 100"],
+    ["num_words", "=", 0, "system:number of words = 0"],
     ["duration_value", ">", "5s", "system:duration > 5s"],
     ["framerate", ">", 24, "system:framerate > 24"],
     [
@@ -255,6 +266,52 @@ describe("ruleToSearchTag", () => {
     makeRule("width", "=", undefined),
   ])("returns null for unsupported or empty value rule %#", (rule) => {
     expect(ruleToSearchTag(rule)).toBeNull();
+  });
+});
+
+describe("word count and metadata predicates", () => {
+  it.each([
+    ["xmp", "system:has xmp", "system:no xmp"],
+    ["iptc", "system:has iptc", "system:no iptc"],
+    [
+      "software_source",
+      "system:has software/source metadata",
+      "system:no software/source metadata",
+    ],
+    ["words_presence", "system:has words", "system:no words"],
+  ])("exposes both %s choices without a value input", (field, has, hasNot) => {
+    const options = buildSystemFieldOptions().flatMap((group) => group.options);
+    for (const [tag, operator] of [
+      [has, "has"],
+      [hasNot, "has_not"],
+    ]) {
+      expect(buildSystemTags()).toContain(tag);
+      expect(options).toContainEqual({ name: tag, label: tag });
+      const rule = systemTagToRule(tag);
+      assert(rule);
+      expect(rule).toMatchObject({ field, operator });
+      expect(isNoValueField(rule.field, rule.operator)).toBe(true);
+      expect(ruleToSearchTag(makeRule(rule.field, rule.operator, ""))).toBe(
+        tag,
+      );
+      expect(getSelectedSystemTagForRule(field, operator)).toBe(tag);
+    }
+  });
+
+  it("resolves word count to an editable numeric filter", () => {
+    const rule = systemTagToRule("system:number of words");
+    assert(rule);
+    expect(rule).toMatchObject({ field: "num_words", operator: ">" });
+    expect(isNoValueField(rule.field, rule.operator)).toBe(false);
+    for (const operator of ["=", "≠", ">", ">=", "<", "<=", "≈"]) {
+      expect(ruleToSearchTag(makeRule(rule.field, operator, 25))).toBe(
+        `system:number of words ${operator} 25`,
+      );
+    }
+    expect(ruleToSearchTag(makeRule(rule.field, ">", ""))).toBeNull();
+    expect(
+      ruleToSearchTag(makeRule(rule.field, ">", ""), { allowIncomplete: true }),
+    ).toBe("system:number of words > (empty)");
   });
 });
 
