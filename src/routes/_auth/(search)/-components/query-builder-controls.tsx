@@ -110,9 +110,17 @@ const QUERY_BUILDER_DROPDOWN_COMMAND_CLASSNAME = cn(
 const QUERY_BUILDER_DROPDOWN_LIST_CLASSNAME = cn(
   "max-h-(--qb-dropdown-list-max-height) min-h-0 flex-1",
 );
+const QUERY_BUILDER_SELECT_CONTENT_CLASSNAME =
+  "p-1 rounded-4xl ring-foreground/10";
+const QUERY_BUILDER_SELECT_ITEM_CLASSNAME = "rounded-lg";
 
 type QueryBuilderFieldContext = {
   fieldGroups?: Array<OptionGroup<Field>>;
+};
+
+type MetadataOption<T extends string> = {
+  value: T;
+  label: string;
 };
 
 function getFieldContext(context: unknown): QueryBuilderFieldContext {
@@ -207,144 +215,204 @@ export function QBOperatorSelect(props: VersatileSelectorProps) {
   const rule = props.rule;
   if (rule?.field === "num_namespace_tags" || rule?.field === "tag_as_number") {
     return (
-      <>
-        <NamespaceSelect
-          ariaLabel="Tag namespace"
-          includeUnnamespaced
-          includeAnyNamespace={rule.field === "tag_as_number"}
-          className={QUERY_BUILDER_VALUE_WIDTH}
-          disabled={props.disabled}
-          value={
-            "tagNamespace" in rule && typeof rule.tagNamespace === "string"
-              ? rule.tagNamespace
-              : ""
-          }
-          onChange={(tagNamespace) => {
-            const query = props.schema.getQuery();
-            const updatedRule = {
-              ...rule,
-              tagNamespace,
-            };
-            props.schema.dispatchQuery(
-              updateRuleById(query, rule.id!, updatedRule),
-            );
-          }}
-        />
-        <QBSelect {...props} />
-      </>
+      <NamespaceOperatorSelect
+        {...props}
+        rule={rule}
+        includeAnyNamespace={rule.field === "tag_as_number"}
+      />
     );
   }
 
   if (rule?.field === "num_file_relationships") {
-    const relationshipType =
-      "relationshipType" in rule && typeof rule.relationshipType === "string"
-        ? rule.relationshipType
-        : undefined;
-    const selected = FILE_RELATIONSHIP_TYPE_OPTIONS.find(
-      (option) => option.value === relationshipType,
-    );
+    return <RelationshipTypeOperatorSelect {...props} rule={rule} />;
+  }
 
-    return (
-      <>
+  if (rule && (rule.field === "views" || rule.field === "viewtime")) {
+    return <ViewingContextOperatorSelect {...props} rule={rule} />;
+  }
+
+  return <QBSelect {...props} />;
+}
+
+function updateRuleMetadata(
+  props: VersatileSelectorProps,
+  rule: RuleType,
+  metadata: Record<string, unknown>,
+) {
+  const query = props.schema.getQuery();
+  props.schema.dispatchQuery(
+    updateRuleById(query, rule.id!, { ...rule, ...metadata }),
+  );
+}
+
+function NamespaceOperatorSelect({
+  rule,
+  includeAnyNamespace,
+  ...props
+}: VersatileSelectorProps & {
+  rule: RuleType;
+  includeAnyNamespace: boolean;
+}) {
+  return (
+    <>
+      <NamespaceSelect
+        ariaLabel="Tag namespace"
+        includeUnnamespaced
+        includeAnyNamespace={includeAnyNamespace}
+        className={QUERY_BUILDER_VALUE_WIDTH}
+        disabled={props.disabled}
+        value={
+          "tagNamespace" in rule && typeof rule.tagNamespace === "string"
+            ? rule.tagNamespace
+            : ""
+        }
+        onChange={(tagNamespace) =>
+          updateRuleMetadata(props, rule, { tagNamespace })
+        }
+      />
+      <QBSelect {...props} rule={rule} />
+    </>
+  );
+}
+
+function MetadataSelect<T extends string>({
+  value,
+  options,
+  ariaLabel,
+  placeholder,
+  disabled,
+  onChange,
+}: {
+  value: T | undefined;
+  options: ReadonlyArray<MetadataOption<T>>;
+  ariaLabel: string;
+  placeholder: string;
+  disabled?: boolean;
+  onChange: (value: T) => void;
+}) {
+  const selected = options.find((option) => option.value === value);
+  return (
+    <Select
+      value={value}
+      onValueChange={(nextValue) => {
+        const option = options.find(
+          (candidate) => candidate.value === nextValue,
+        );
+        if (option) onChange(option.value);
+      }}
+    >
+      <SelectTrigger
+        aria-label={ariaLabel}
+        className={QUERY_BUILDER_VALUE_WIDTH}
+        disabled={disabled}
+      >
+        <span className="truncate">{selected?.label ?? placeholder}</span>
+      </SelectTrigger>
+      <SelectContent
+        align="start"
+        alignItemWithTrigger={false}
+        className={QUERY_BUILDER_SELECT_CONTENT_CLASSNAME}
+      >
+        {options.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            className={QUERY_BUILDER_SELECT_ITEM_CLASSNAME}
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function RelationshipTypeOperatorSelect({
+  rule,
+  ...props
+}: VersatileSelectorProps & { rule: RuleType }) {
+  const relationshipType =
+    "relationshipType" in rule && typeof rule.relationshipType === "string"
+      ? rule.relationshipType
+      : undefined;
+  return (
+    <>
+      <MetadataSelect
+        value={relationshipType}
+        options={FILE_RELATIONSHIP_TYPE_OPTIONS}
+        ariaLabel="File relationship type"
+        placeholder="Relationship type"
+        disabled={props.disabled}
+        onChange={(nextRelationshipType) =>
+          updateRuleMetadata(props, rule, {
+            relationshipType: nextRelationshipType,
+          })
+        }
+      />
+      <QBSelect {...props} rule={rule} />
+    </>
+  );
+}
+
+function ViewingContextOperatorSelect({
+  rule,
+  ...props
+}: VersatileSelectorProps & { rule: RuleType }) {
+  const viewingContexts = getSearchViewingContexts(rule);
+  return (
+    <>
+      <div className={cn("flex items-center gap-2", QUERY_BUILDER_VALUE_WIDTH)}>
+        <span aria-hidden="true" className="text-muted-foreground text-sm">
+          in
+        </span>
         <Select
-          value={relationshipType}
-          onValueChange={(nextValue) => {
-            const option = FILE_RELATIONSHIP_TYPE_OPTIONS.find(
-              (candidate) => candidate.value === nextValue,
-            );
-            if (!option) return;
-            const query = props.schema.getQuery();
-            const updatedRule = {
-              ...rule,
-              relationshipType: option.value,
-            };
-            props.schema.dispatchQuery(
-              updateRuleById(query, rule.id!, updatedRule),
-            );
-          }}
+          multiple
+          disabled={props.disabled}
+          value={viewingContexts}
+          onValueChange={(nextViewingContexts) =>
+            updateRuleMetadata(props, rule, {
+              viewingContexts: nextViewingContexts,
+            })
+          }
         >
           <SelectTrigger
-            aria-label="File relationship type"
-            className={QUERY_BUILDER_VALUE_WIDTH}
-            disabled={props.disabled}
+            aria-label="Viewing contexts"
+            className="min-w-0 flex-1"
           >
             <span className="truncate">
-              {selected?.label ?? "Relationship type"}
+              {viewingContexts.length === VIEWING_CONTEXT_OPTIONS.length
+                ? "all contexts"
+                : VIEWING_CONTEXT_OPTIONS.filter((option) =>
+                    viewingContexts.includes(option.value),
+                  )
+                    .map((option) => option.label)
+                    .join(", ")}
             </span>
           </SelectTrigger>
-          <SelectContent align="start" alignItemWithTrigger={false}>
-            {FILE_RELATIONSHIP_TYPE_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
+          <SelectContent
+            align="start"
+            alignItemWithTrigger={false}
+            className={QUERY_BUILDER_SELECT_CONTENT_CLASSNAME}
+          >
+            {VIEWING_CONTEXT_OPTIONS.map((option) => (
+              <SelectItem
+                key={option.value}
+                value={option.value}
+                className={QUERY_BUILDER_SELECT_ITEM_CLASSNAME}
+                disabled={
+                  viewingContexts.length === 1 &&
+                  viewingContexts.includes(option.value)
+                }
+              >
                 {option.label}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <QBSelect {...props} />
-      </>
-    );
-  }
-
-  if (rule && (rule.field === "views" || rule.field === "viewtime")) {
-    const viewingContexts = getSearchViewingContexts(rule);
-    return (
-      <>
-        <div
-          className={cn("flex items-center gap-2", QUERY_BUILDER_VALUE_WIDTH)}
-        >
-          <span aria-hidden="true" className="text-muted-foreground text-sm">
-            in
-          </span>
-          <Select
-            multiple
-            disabled={props.disabled}
-            value={viewingContexts}
-            onValueChange={(nextContexts) => {
-              const query = props.schema.getQuery();
-              const updatedRule = {
-                ...rule,
-                viewingContexts: nextContexts,
-              };
-              const updated = updateRuleById(query, rule.id!, updatedRule);
-              props.schema.dispatchQuery(updated);
-            }}
-          >
-            <SelectTrigger
-              aria-label="Viewing contexts"
-              className="min-w-0 flex-1"
-            >
-              <span className="truncate">
-                {viewingContexts.length === VIEWING_CONTEXT_OPTIONS.length
-                  ? "all contexts"
-                  : VIEWING_CONTEXT_OPTIONS.filter((option) =>
-                      viewingContexts.includes(option.value),
-                    )
-                      .map((option) => option.label)
-                      .join(", ")}
-              </span>
-            </SelectTrigger>
-            <SelectContent align="start" alignItemWithTrigger={false}>
-              {VIEWING_CONTEXT_OPTIONS.map((option) => (
-                <SelectItem
-                  key={option.value}
-                  value={option.value}
-                  disabled={
-                    viewingContexts.length === 1 &&
-                    viewingContexts.includes(option.value)
-                  }
-                >
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <QBSelect {...props} />
-      </>
-    );
-  }
-
-  return <QBSelect {...props} />;
+      </div>
+      <QBSelect {...props} rule={rule} />
+    </>
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -501,17 +569,19 @@ function DrillDownCommandContent({
             </>
           )
         ) : flatOptions ? (
-          flatOptions.map((opt) => (
-            <CommandItem
-              key={opt.name}
-              value={opt.name}
-              keywords={[opt.label]}
-              data-checked={selectedValue === opt.name || undefined}
-              onSelect={() => onSelect(opt.name)}
-            >
-              {opt.label}
-            </CommandItem>
-          ))
+          <CommandGroup>
+            {flatOptions.map((opt) => (
+              <CommandItem
+                key={opt.name}
+                value={opt.name}
+                keywords={[opt.label]}
+                data-checked={selectedValue === opt.name || undefined}
+                onSelect={() => onSelect(opt.name)}
+              >
+                {opt.label}
+              </CommandItem>
+            ))}
+          </CommandGroup>
         ) : null}
       </CommandList>
     </Command>
@@ -634,12 +704,15 @@ export function QBSelect({
       </PopoverTrigger>
       <PopoverContent
         className={cn(
-          "w-96 max-w-[calc(100dvw-1rem)]",
+          flatOptions
+            ? "w-(--anchor-width) max-w-[calc(100dvw-1rem)]"
+            : "w-96 max-w-[calc(100dvw-1rem)]",
           QUERY_BUILDER_DROPDOWN_CONTENT_CLASSNAME,
         )}
         style={QUERY_BUILDER_DROPDOWN_HEIGHT_STYLE}
-        align="end"
+        align={flatOptions ? "start" : "end"}
         side="bottom"
+        sideOffset={flatOptions ? 8 : 4}
         positionMethod="fixed"
       >
         <DrillDownCommandContent
