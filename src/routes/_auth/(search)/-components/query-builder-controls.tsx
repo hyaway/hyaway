@@ -79,6 +79,7 @@ import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { useActiveTheme } from "@/stores/theme-store";
 import { TagAutocompleteInput } from "@/components/tag/tag-autocomplete-input";
 import { useTagColor } from "@/integrations/hydrus-api/queries/options";
+import { NamespaceSelect } from "@/components/tag/namespace-select";
 import { getSearchViewingContexts } from "@/lib/search-rule-utils";
 import {
   Select,
@@ -203,6 +204,35 @@ export function QBOperatorSelect(props: VersatileSelectorProps) {
   }
 
   const rule = props.rule;
+  if (rule?.field === "num_namespace_tags") {
+    return (
+      <>
+        <NamespaceSelect
+          ariaLabel="Tag namespace"
+          includeUnnamespaced
+          className={QUERY_BUILDER_VALUE_WIDTH}
+          disabled={props.disabled}
+          value={
+            "tagNamespace" in rule && typeof rule.tagNamespace === "string"
+              ? rule.tagNamespace
+              : ""
+          }
+          onChange={(tagNamespace) => {
+            const query = props.schema.getQuery();
+            const updatedRule = {
+              ...rule,
+              tagNamespace,
+            };
+            props.schema.dispatchQuery(
+              updateRuleById(query, rule.id!, updatedRule),
+            );
+          }}
+        />
+        <QBSelect {...props} />
+      </>
+    );
+  }
+
   if (rule && (rule.field === "views" || rule.field === "viewtime")) {
     const viewingContexts = getSearchViewingContexts(rule);
     return (

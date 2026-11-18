@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useId, useState } from "react";
-import { IconSelector } from "@tabler/icons-react";
 import {
   RatingActionEditor,
   getEmptyRatingAction,
@@ -11,7 +10,6 @@ import {
   TagActionEditor,
   getDefaultLocalTagServiceKey,
 } from "./swipe-bindings/swipe-tag-actions-editor";
-import type { CSSProperties } from "react";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
 import type { LooseRatingSwipeAction } from "@/stores/review-settings-store";
 import type { RatingOperationDraft } from "@/lib/file-rating-operations";
@@ -30,29 +28,11 @@ import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
 import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
 import {
-  useGetClientOptionsQuery,
-  useNamespaceColors,
-} from "@/integrations/hydrus-api/queries/options";
-import {
   getConfiguredRatingOperation,
   isValidRatingValue,
 } from "@/lib/file-rating-operations";
 import { getConfiguredTagOperation } from "@/lib/file-tag-operations";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui-primitives/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui-primitives/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui-primitives/popover";
+import { NamespaceSelect } from "@/components/tag/namespace-select";
 import { Label } from "@/components/ui-primitives/label";
 import {
   ToggleGroup,
@@ -69,163 +49,12 @@ export function FileTagSearchActionEditor({
   onChange: (action: QuickTagSearchAction) => void;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const namespaceColors = useNamespaceColors();
-  const namespaces = useGetClientOptionsQuery((response) =>
-    Array.from(
-      new Set(
-        [
-          ...Object.keys(response.old_options?.namespace_colours ?? {}),
-          ...(response.options?.default_namespace_sorts ?? []).flatMap(
-            (sort) => sort.namespaces,
-          ),
-        ]
-          .map((value) => value.trim().toLowerCase())
-          .filter((value) => value && value !== "null" && !value.includes(":")),
-      ),
-    ).sort((a, b) => a.localeCompare(b)),
-  );
-  const options = namespaces.data ?? [];
-  const customNamespace = search.trim().toLowerCase();
-  const selectNamespace = (value: string) => {
-    onChange({ ...action, namespace: value });
-    setOpen(false);
-  };
-  const namespace = action.namespace ?? "";
-  const selectedStyle: CSSProperties | undefined = namespace
-    ? {
-        "--badge-overlay":
-          namespaceColors[namespace] ||
-          namespaceColors.null ||
-          "var(--foreground)",
-      }
-    : undefined;
-  const error = namespace.includes(":")
-    ? "Enter the namespace without a colon."
-    : !namespace.trim()
-      ? "Choose a namespace."
-      : undefined;
-  const message =
-    error ??
-    (namespaces.isError
-      ? "Could not load namespaces. You can still enter a custom namespace."
-      : undefined);
   return (
     <div className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2">
-      <div className="flex flex-col gap-2">
-        <Popover
-          open={open}
-          onOpenChange={(nextOpen) => {
-            setOpen(nextOpen);
-            if (nextOpen) setSearch("");
-          }}
-        >
-          <PopoverTrigger
-            render={
-              <Button
-                id={id}
-                aria-label="Namespace"
-                variant="outline"
-                className={cn(
-                  "bg-input/30 w-full justify-between font-normal",
-                  selectedStyle &&
-                    "border-(--badge-overlay)/30 bg-[color-mix(in_srgb,var(--badge-overlay)_20%,transparent)] text-(--badge-overlay) hover:border-(--badge-overlay)/30 hover:bg-[color-mix(in_srgb,var(--badge-overlay)_25%,transparent)] hover:text-(--badge-overlay) aria-expanded:bg-[color-mix(in_srgb,var(--badge-overlay)_25%,transparent)] aria-expanded:text-(--badge-overlay)",
-                )}
-                style={selectedStyle}
-                aria-invalid={Boolean(error)}
-                aria-describedby={message ? `${id}-hint` : undefined}
-              />
-            }
-          >
-            <span className="truncate">
-              {namespace || "Choose a namespace"}
-            </span>
-            <IconSelector className="size-4 shrink-0" />
-          </PopoverTrigger>
-          <PopoverContent
-            align="start"
-            className="w-(--anchor-width) max-w-[calc(100dvw-1rem)] p-0"
-          >
-            <Command shouldFilter={false}>
-              <CommandInput
-                aria-label="Search namespaces"
-                placeholder="Search namespace..."
-                value={search}
-                onValueChange={setSearch}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-              />
-              <CommandList>
-                <CommandEmpty>
-                  {customNamespace.includes(":")
-                    ? "Enter the namespace without a colon."
-                    : namespaces.isLoading
-                      ? "Loading namespaces..."
-                      : "No configured namespaces. Enter a custom namespace."}
-                </CommandEmpty>
-                <CommandGroup>
-                  {options
-                    .filter((value) => value.includes(customNamespace))
-                    .map((value) => (
-                      <CommandItem
-                        key={value}
-                        value={value}
-                        data-checked={namespace === value || undefined}
-                        onSelect={() => selectNamespace(value)}
-                      >
-                        <span
-                          style={{
-                            color:
-                              namespaceColors[value] ||
-                              namespaceColors.null ||
-                              "var(--foreground)",
-                          }}
-                        >
-                          {value}
-                        </span>
-                      </CommandItem>
-                    ))}
-                  {customNamespace &&
-                    !customNamespace.includes(":") &&
-                    !options.includes(customNamespace) && (
-                      <CommandItem
-                        value={customNamespace}
-                        onSelect={() => selectNamespace(customNamespace)}
-                      >
-                        Use "
-                        <span
-                          style={{
-                            color:
-                              namespaceColors[customNamespace] ||
-                              namespaceColors.null ||
-                              "var(--foreground)",
-                          }}
-                        >
-                          {customNamespace}
-                        </span>
-                        "
-                      </CommandItem>
-                    )}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-        {message && (
-          <p
-            id={`${id}-hint`}
-            className={
-              error
-                ? "text-destructive text-xs"
-                : "text-muted-foreground text-xs"
-            }
-          >
-            {message}
-          </p>
-        )}
-      </div>
+      <NamespaceSelect
+        value={action.namespace ?? ""}
+        onChange={(namespace) => onChange({ ...action, namespace })}
+      />
       <div className="flex flex-col gap-2">
         <Label id={`${id}-match`}>Match tags</Label>
         <ToggleGroup

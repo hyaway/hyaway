@@ -163,6 +163,14 @@ type SearchViewingStatsRule = SearchRuleBase<
   viewingContexts?: Array<SearchViewingContext>;
 };
 
+type SearchNamespaceTagCountRule = SearchRuleBase<
+  "num_namespace_tags",
+  "=" | "≠" | ">" | "<" | "≈",
+  number | string
+> & {
+  tagNamespace?: string;
+};
+
 type SearchExactComparisonRule = SearchRuleBase<
   "hash" | "file_service",
   "=" | ">" | ">=" | "<" | "<=",
@@ -207,6 +215,7 @@ export type SearchRuleInput =
   | SearchPresenceRule
   | SearchComparisonRule
   | SearchViewingStatsRule
+  | SearchNamespaceTagCountRule
   | SearchExactComparisonRule
   | SearchTimeRule
   | SearchLimitRule

@@ -2,6 +2,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /**
+ * Gather selectable namespaces from Hydrus colors and sort presets.
+ */
+export function getConfiguredNamespaces(
+  namespaceColors: Record<string, unknown>,
+  namespaceSorts: ReadonlyArray<{ namespaces: ReadonlyArray<string> }>,
+): Array<string> {
+  return Array.from(
+    new Set(
+      [
+        ...Object.keys(namespaceColors),
+        ...namespaceSorts.flatMap((sort) => sort.namespaces),
+      ]
+        .map((value) => value.trim().toLowerCase())
+        .filter((value) => value && value !== "null" && !value.includes(":")),
+    ),
+  ).sort((a, b) => a.localeCompare(b));
+}
+
+/**
  * Parse a display tag into namespace and tag parts.
  */
 export function parseTag(displayTag: string): {

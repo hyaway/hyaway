@@ -238,7 +238,12 @@ function SearchHarness() {
 
 test("chooses a namespace from colors and sort presets, excluding special color keys and duplicates", async () => {
   render(<SearchHarness />);
-  fireEvent.click(screen.getByRole("button", { name: "Namespace" }));
+  const input = screen.getByRole("textbox", { name: "Namespace" });
+  expect(input.style.getPropertyValue("--badge-overlay")).toBe(
+    "rgb(100, 150, 200)",
+  );
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "" } });
   expect(
     (await screen.findAllByRole("option")).map((option) =>
       option.textContent.trim(),
@@ -248,11 +253,6 @@ test("chooses a namespace from colors and sort presets, excluding special color 
     screen.getByRole("option", { name: "creator" }).querySelector("span")?.style
       .color,
   ).toBe("rgb(100, 150, 200)");
-  expect(
-    screen
-      .getByRole("button", { name: "Namespace" })
-      .style.getPropertyValue("--badge-overlay"),
-  ).toBe("rgb(100, 150, 200)");
   fireEvent.click(screen.getByRole("option", { name: "character" }));
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   expect(saved()).toEqual({
@@ -260,35 +260,30 @@ test("chooses a namespace from colors and sort presets, excluding special color 
     namespace: "character",
     combinator: "or",
   });
-  expect(
-    screen
-      .getByRole("button", { name: "Namespace" })
-      .style.getPropertyValue("--badge-overlay"),
-  ).toBe("rgb(120, 130, 140)");
+  expect(input.style.getPropertyValue("--badge-overlay")).toBe(
+    "rgb(120, 130, 140)",
+  );
   fireEvent.click(screen.getByRole("button", { name: "All (AND)" }));
   expect(saved().combinator).toBe("and");
 });
 
 test("filters namespaces and allows custom entry when client options are unavailable", async () => {
   render(<SearchHarness />);
-  fireEvent.click(screen.getByRole("button", { name: "Namespace" }));
-  fireEvent.change(await screen.findByRole("combobox"), {
+  const input = screen.getByRole("textbox", { name: "Namespace" });
+  fireEvent.focus(input);
+  fireEvent.change(input, {
     target: { value: "ser" },
   });
-  expect(screen.queryByRole("option", { name: "creator" })).toBeNull();
+  expect(screen.getAllByRole("option")[1].textContent).toBe("series");
+  expect(screen.getByRole("option", { name: "creator" })).toBeTruthy();
   fireEvent.click(screen.getByRole("option", { name: "series" }));
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   mocks.namespaceError = true;
-  fireEvent.click(screen.getByRole("button", { name: "Namespace" }));
-  expect(
-    screen.getByText(
-      "Could not load namespaces. You can still enter a custom namespace.",
-    ),
-  ).toBeTruthy();
-  fireEvent.change(await screen.findByRole("combobox"), {
+  fireEvent.focus(input);
+  fireEvent.change(input, {
     target: { value: " Custom " },
   });
-  fireEvent.click(screen.getByRole("option", { name: 'Use "custom"' }));
+  fireEvent.click(screen.getByRole("option", { name: /custom/ }));
   expect(saved()).toEqual({
     type: "tagSearch",
     namespace: "custom",
@@ -296,31 +291,13 @@ test("filters namespaces and allows custom entry when client options are unavail
   });
 });
 
-test("explains incomplete or invalid namespace search configuration", () => {
-  const onChange = vi.fn();
-  const view = render(
-    <FileTagSearchActionEditor
-      action={{ type: "tagSearch" }}
-      onChange={onChange}
-    />,
-  );
-  expect(screen.getByText("Choose a namespace.")).toBeTruthy();
-  view.rerender(
-    <FileTagSearchActionEditor
-      action={{ type: "tagSearch", namespace: "creator:" }}
-      onChange={onChange}
-    />,
-  );
-  expect(screen.getByText("Enter the namespace without a colon.")).toBeTruthy();
-});
-
-test("does not offer invalid custom namespaces containing a colon", async () => {
+test("does not offer invalid custom namespaces containing a colon", () => {
   render(<SearchHarness />);
-  fireEvent.click(screen.getByRole("button", { name: "Namespace" }));
-  fireEvent.change(await screen.findByRole("combobox"), {
+  const input = screen.getByRole("textbox", { name: "Namespace" });
+  fireEvent.change(input, {
     target: { value: "creator:" },
   });
-  expect(screen.queryByRole("option")).toBeNull();
+  expect(screen.queryByRole("option", { name: /custom creator:/i })).toBeNull();
   expect(screen.getByText("Enter the namespace without a colon.")).toBeTruthy();
   expect(saved().namespace).toBe("creator");
 });

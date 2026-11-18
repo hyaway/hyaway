@@ -315,6 +315,66 @@ describe("word count and metadata predicates", () => {
   });
 });
 
+describe("namespace tag counts", () => {
+  it.each(["=", "≠", ">", "<", "≈"])(
+    "converts namespace counts with %s",
+    (operator) => {
+      const rule = {
+        ...makeRule("num_namespace_tags", operator, 0),
+        tagNamespace: " character ",
+      };
+      expect(ruleToSearchTag(rule)).toBe(
+        `system:number of character tags ${operator} 0`,
+      );
+    },
+  );
+
+  it("supports unnamespaced tags and namespaces containing spaces", () => {
+    for (const tagNamespace of ["unnamespaced", "original creator"]) {
+      const rule = {
+        ...makeRule("num_namespace_tags", ">", 2),
+        tagNamespace,
+      };
+      expect(queryToHydrusSearch(makeQuery("and", [rule]))).toEqual([
+        `system:number of ${tagNamespace} tags > 2`,
+      ]);
+    }
+  });
+
+  it("keeps incomplete namespace counts out of executable searches", () => {
+    const rule = makeRule("num_namespace_tags", ">", 2);
+    for (const tagNamespace of [undefined, "", "   "]) {
+      const incomplete = { ...rule, tagNamespace };
+      expect(ruleToSearchTag(incomplete)).toBeNull();
+      expect(ruleToSearchTag(incomplete, { allowIncomplete: true })).toBe(
+        "system:number of (namespace) tags > 2",
+      );
+    }
+    const missingCount = { ...rule, tagNamespace: "character", value: "" };
+    expect(ruleToSearchTag(missingCount)).toBeNull();
+    expect(ruleToSearchTag(missingCount, { allowIncomplete: true })).toBe(
+      "system:number of character tags > (empty)",
+    );
+  });
+
+  it("resolves the namespace count suggestion to a numeric rule", () => {
+    const tag = "system:number of tags in namespace";
+    expect(buildSystemTags()).toContain(tag);
+    const rule = systemTagToRule(tag);
+    assert(rule);
+    expect(rule).toMatchObject({
+      field: "num_namespace_tags",
+      operator: ">",
+      value: "0",
+    });
+    expect(isNoValueField(rule.field, rule.operator)).toBe(false);
+    expect(
+      buildSystemFieldOptions().find((group) => group.label === "system:tags")
+        ?.options,
+    ).toContainEqual({ name: tag, label: tag });
+  });
+});
+
 describe("queryToHydrusSearch", () => {
   it("returns an empty search for empty or fully ignored queries", () => {
     expect(queryToHydrusSearch(makeQuery("and", []))).toEqual([]);

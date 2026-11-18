@@ -51,6 +51,12 @@ type RuleToSearchTagOptions = {
 const hasRuleValue = (value: unknown) => Boolean(value || value === 0);
 const EMPTY_VALUE_LABEL = "(empty)";
 
+function getTagCountNamespace(rule: RuleType): string {
+  return "tagNamespace" in rule && typeof rule.tagNamespace === "string"
+    ? rule.tagNamespace.trim()
+    : "";
+}
+
 function incompleteRuleToSearchTag(rule: RuleType): string {
   const { field, operator } = rule;
 
@@ -81,6 +87,8 @@ function incompleteRuleToSearchTag(rule: RuleType): string {
       return `system:filetype ${operator} ${EMPTY_VALUE_LABEL}`;
     case "num_tags":
       return `system:number of tags ${operator} ${EMPTY_VALUE_LABEL}`;
+    case "num_namespace_tags":
+      return `system:number of ${getTagCountNamespace(rule) || "(namespace)"} tags ${operator} ${hasRuleValue(rule.value) ? rule.value : EMPTY_VALUE_LABEL}`;
     case "num_words":
       return `system:number of words ${operator} ${EMPTY_VALUE_LABEL}`;
     case "duration_value":
@@ -208,6 +216,10 @@ export function ruleToSearchTag(
   }
 
   // Comparison / value fields
+  if (field === "num_namespace_tags" && !getTagCountNamespace(rule)) {
+    return options.allowIncomplete ? incompleteRuleToSearchTag(rule) : null;
+  }
+
   if (!hasRuleValue(value)) {
     return options.allowIncomplete ? incompleteRuleToSearchTag(rule) : null;
   }
@@ -234,6 +246,8 @@ export function ruleToSearchTag(
       return `system:filetype ${operator} ${value}`;
     case "num_tags":
       return `system:number of tags ${operator} ${value}`;
+    case "num_namespace_tags":
+      return `system:number of ${getTagCountNamespace(rule)} tags ${operator} ${value}`;
     case "num_words":
       return `system:number of words ${operator} ${value}`;
     case "duration_value":

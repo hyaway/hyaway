@@ -320,6 +320,16 @@ export const fieldGroups: Array<DisplayOptionGroup> = [
         inputType: "number",
         defaultValue: "4",
       },
+      {
+        name: "num_namespace_tags",
+        label: "number of tags in namespace",
+        operators: comparisonOperators.filter(
+          (operator) => operator.name !== ">=" && operator.name !== "<=",
+        ),
+        defaultOperator: ">",
+        inputType: "number",
+        defaultValue: "0",
+      },
     ],
   },
   {
@@ -711,6 +721,13 @@ const SYSTEM_TAG_SEARCH_KEYWORDS: Record<string, Array<string>> = {
     "number tags",
     "num of tags",
   ],
+  "system:number of tags in namespace": [
+    "namespace",
+    "namespace tag count",
+    "character tags",
+    "creator tags",
+    "unnamespaced tags",
+  ],
 
   "system:has urls": [
     "url",
@@ -922,6 +939,7 @@ export const FIELD_HYDRUS_LABEL: Record<string, string> = {
   file_service: "system:file service",
   tags_presence: "system:has tags",
   num_tags: "system:number of tags",
+  num_namespace_tags: "system:number of tags in namespace",
   urls_presence: "system:has urls",
   num_urls: "system:number of urls",
   notes_presence: "system:has notes",

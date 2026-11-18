@@ -21,6 +21,16 @@ The colon (`:`) separates namespace from tag value.
 
 Tag colors come from Hydrus client options (`/get_client_options`). The `useNamespaceColors()` hook provides a mapping of namespace → color. Special key `"null"` provides the default color for unnamespaced tags.
 
+For a bare namespace, use `useNamespaceColor(namespace)` rather than `useTagColor`, which expects a full tag string. Colors are theme-adjusted; missing namespace colors fall back to `"null"`, then the foreground color. An empty namespace uses the `""` color when available.
+
+### `NamespaceSelect`
+
+The shared editable namespace autosuggest is used by quick-action configuration and the search builder's namespace-count filter. It follows the direct-input behavior of tag/system-predicate autocomplete and namespace sorting: Hydrus namespace colors and default namespace sort presets provide suggestions, while typing permits custom values. `getConfiguredNamespaces` normalizes and deduplicates those suggestions, excluding empty/default color keys and full tags.
+
+Custom namespaces appear as a **Use ...** option in a flat list. Typing does not commit; blur or Enter commits the typed value, and selecting a suggestion commits immediately. Clearing commits an empty namespace instead of restoring the previous value. Values containing a colon are rejected with an explanation. If suggestions cannot load, custom entry remains available.
+
+The search builder enables `includeUnnamespaced` to offer `unnamespaced`, which uses the `""` color. Quick-action configuration uses the same input without that option. The builder's ordinary text and numeric inputs remain buffered until blur or Enter.
+
 ## Components
 
 ### `TagBadge`
