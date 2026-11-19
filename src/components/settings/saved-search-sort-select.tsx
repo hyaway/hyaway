@@ -48,7 +48,11 @@ export function SavedSearchSortSelect({
         <IconSortDescending className="size-4" />
         <span className="truncate">{SAVED_SEARCH_SORT_LABELS[value]}</span>
       </SelectTrigger>
-      <SelectContent align="end" className="min-w-52">
+      <SelectContent
+        align="end"
+        alignItemWithTrigger={false}
+        className="min-w-52"
+      >
         <SelectGroup>
           {SAVED_SEARCH_SORT_OPTIONS.map((option) => (
             <SelectItem key={option.value} value={option.value}>
