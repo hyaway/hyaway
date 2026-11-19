@@ -7,7 +7,10 @@ import {
   AlertDescription,
   AlertTitle,
 } from "@/components/ui-primitives/alert";
-import { MIN_CREATE_PAGE_CLIENT_API_VERSION } from "@/integrations/hydrus-api/models";
+import {
+  MIN_CLOSE_PAGE_CLIENT_API_VERSION,
+  MIN_CREATE_PAGE_CLIENT_API_VERSION,
+} from "@/integrations/hydrus-api/models";
 
 const MANY_FEATURES_BROKEN_CLIENT_API_VERSION = 78;
 const MOST_FEATURES_BROKEN_CLIENT_API_VERSION = 66;
@@ -24,6 +27,12 @@ const CLIENT_API_COMPATIBILITY_WARNINGS = [
       href: "https://hydrusnetwork.github.io/hydrus/getting_started_installing.html#v691_vuln",
       label: "Read the v692 security notice",
     },
+  },
+  {
+    kind: "feature",
+    apiVersion: MIN_CLOSE_PAGE_CLIENT_API_VERSION,
+    hydrusVersion: 696,
+    label: "Closing remote Hydrus pages from hyAway will not work.",
   },
   {
     kind: "feature",

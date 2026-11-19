@@ -43,5 +43,20 @@ test("keeps feature warnings in their declared order", () => {
     screen
       .getAllByRole("listitem")
       .map((item) => item.querySelector("b")?.textContent),
-  ).toEqual(["API <93", "API <87", "API <83", "API <80", "API <78"]);
+  ).toEqual(["API <97", "API <93", "API <87", "API <83", "API <80", "API <78"]);
+});
+
+test("warns about remote page closing only below Client API 97", () => {
+  const { rerender } = render(
+    <HydrusClientApiCompatibilityAlert apiVersion={96} kind="feature" />,
+  );
+
+  expect(screen.getByRole("listitem").textContent).toContain(
+    "Closing remote Hydrus pages from hyAway will not work.",
+  );
+
+  rerender(
+    <HydrusClientApiCompatibilityAlert apiVersion={97} kind="feature" />,
+  );
+  expect(screen.queryByRole("alert")).toBeNull();
 });
