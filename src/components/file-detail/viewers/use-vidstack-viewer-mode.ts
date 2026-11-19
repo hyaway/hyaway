@@ -2,18 +2,17 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useRef } from "react";
-import { toast } from "sonner";
 import { useMediaSwipe } from "./media-swipe-card";
 import type { MediaPlayerInstance, MediaPlayerProps } from "@vidstack/react";
 
-function reportFullscreenError(action: "enter" | "exit", error: unknown) {
-  toast.error(`Could not ${action} fullscreen`, {
-    description: error instanceof Error ? error.message : String(error),
-  });
-}
-
 export function useVidstackViewerMode() {
-  const { viewerMode, setViewerMode, fullscreenRootRef } = useMediaSwipe();
+  const {
+    viewerMode,
+    fullscreenRootRef,
+    enterFullscreen,
+    exitViewerMode,
+    toggleTheater,
+  } = useMediaSwipe();
   const playerRef = useRef<Pick<MediaPlayerInstance, "dispatch"> | null>(null);
   const isTheater = viewerMode === "theater";
   const syncFullscreen = useCallback(() => {
@@ -40,30 +39,14 @@ export function useVidstackViewerMode() {
       document.removeEventListener("fullscreenchange", syncFullscreen);
   }, [syncFullscreen]);
 
-  const toggleTheater = useCallback(() => {
-    if (
-      fullscreenRootRef.current &&
-      document.fullscreenElement === fullscreenRootRef.current
-    ) {
-      // Vidstack does not own the shared fullscreen host, so exit it directly.
-      void document
-        .exitFullscreen()
-        .then(() => setViewerMode("theater"))
-        .catch((error: unknown) => reportFullscreenError("exit", error));
-    } else {
-      setViewerMode((current) =>
-        current === "theater" ? "inline" : "theater",
-      );
-    }
-  }, [fullscreenRootRef, setViewerMode]);
   useEffect(() => {
     if (!isTheater) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setViewerMode("inline");
+      if (event.key === "Escape") void exitViewerMode();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isTheater, setViewerMode]);
+  }, [exitViewerMode, isTheater]);
 
   const onMediaEnterFullscreenRequest = useCallback<
     NonNullable<MediaPlayerProps["onMediaEnterFullscreenRequest"]>
@@ -72,11 +55,9 @@ export function useVidstackViewerMode() {
       if (target === "provider") return;
       if (!fullscreenRootRef.current?.requestFullscreen) return;
       event.preventDefault();
-      void fullscreenRootRef.current
-        .requestFullscreen()
-        .catch((error: unknown) => reportFullscreenError("enter", error));
+      void enterFullscreen();
     },
-    [fullscreenRootRef],
+    [enterFullscreen, fullscreenRootRef],
   );
   const onMediaExitFullscreenRequest = useCallback<
     NonNullable<MediaPlayerProps["onMediaExitFullscreenRequest"]>
@@ -88,11 +69,9 @@ export function useVidstackViewerMode() {
       )
         return;
       event.preventDefault();
-      void document
-        .exitFullscreen()
-        .catch((error: unknown) => reportFullscreenError("exit", error));
+      void exitViewerMode();
     },
-    [fullscreenRootRef],
+    [exitViewerMode, fullscreenRootRef],
   );
 
   return {

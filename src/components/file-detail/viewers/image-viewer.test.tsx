@@ -138,6 +138,8 @@ afterEach(() => {
   cleanup();
   Reflect.deleteProperty(HTMLElement.prototype, "animate");
   Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+  Reflect.deleteProperty(document, "fullscreenElement");
+  Reflect.deleteProperty(document, "exitFullscreen");
   Reflect.deleteProperty(document, "timeline");
   act(() => viewerSettings.reset());
   vi.useRealTimers();
@@ -174,6 +176,62 @@ test.each(["inline", "theater", "fullscreen"] as const)(
     const quickAction = toolbar?.querySelector("button");
     expect(quickAction?.textContent).toBe(`Quick actions (${mode})`);
     expect(quickAction?.closest("[data-swipe-card]")).toBeNull();
+  },
+);
+
+test.each(["inline", "theater"] as const)(
+  "waits for native fullscreen to exit before switching an image to %s",
+  async (target) => {
+    let fullscreen: Element | null = null;
+    let finishExit = () => {};
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: () => fullscreen,
+    });
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value: vi.fn(function (this: HTMLElement) {
+        fullscreen = this;
+        document.dispatchEvent(new Event("fullscreenchange"));
+        return Promise.resolve();
+      }),
+    });
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      value: vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishExit = () => {
+              fullscreen = null;
+              document.dispatchEvent(new Event("fullscreenchange"));
+              resolve();
+            };
+          }),
+      ),
+    });
+    const { container } = render(
+      <ImageViewer
+        fileId={42}
+        fileUrl="/image.png"
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+        quickActions={(mode) => <span data-mode-indicator={mode} />}
+      />,
+    );
+    fireEvent.keyDown(window, { key: "f" });
+    await act(() => Promise.resolve());
+    fireEvent.keyDown(window, { key: target === "inline" ? "Escape" : "t" });
+    try {
+      expect(document.exitFullscreen).toHaveBeenCalledOnce();
+      expect(
+        container.querySelector('[data-mode-indicator="fullscreen"]'),
+      ).not.toBeNull();
+    } finally {
+      await act(() => Promise.resolve(finishExit()));
+    }
+    expect(
+      container.querySelector(`[data-mode-indicator="${target}"]`),
+    ).not.toBeNull();
   },
 );
 

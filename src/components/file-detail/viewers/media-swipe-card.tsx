@@ -5,7 +5,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -18,18 +17,13 @@ import {
 } from "motion/react";
 import { useImageSwipe } from "./use-image-swipe";
 import { ImageSwipePreview } from "./image-swipe-preview";
+import { useViewerMode } from "./use-viewer-mode";
 import type {
   ImageSwipeNavigation,
   ImageSwipeTarget,
   MediaSwipeExit,
 } from "./use-image-swipe";
-import type {
-  CSSProperties,
-  Dispatch,
-  ReactNode,
-  RefObject,
-  SetStateAction,
-} from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
@@ -49,12 +43,7 @@ const EXIT_TIMING = {
   fill: "both",
 } satisfies KeyframeAnimationOptions;
 
-export type ViewerMode = "inline" | "theater" | "fullscreen";
-
-interface MediaSwipeState {
-  viewerMode: ViewerMode;
-  setViewerMode: Dispatch<SetStateAction<ViewerMode>>;
-  fullscreenRootRef: RefObject<HTMLDivElement | null>;
+interface MediaSwipeState extends ReturnType<typeof useViewerMode> {
   swipe: ReturnType<typeof useImageSwipe>;
   navigation?: ImageSwipeNavigation;
   setViewport: (viewport: HTMLElement | null) => void;
@@ -109,21 +98,7 @@ function MediaSwipeProvider({
   initialPreview?: ImageSwipeTarget;
   children: ReactNode;
 }) {
-  const [viewerMode, setViewerMode] = useState<ViewerMode>("inline");
-  const fullscreenRootRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      const active =
-        fullscreenRootRef.current !== null &&
-        document.fullscreenElement === fullscreenRootRef.current;
-      setViewerMode((current) =>
-        active ? "fullscreen" : current === "fullscreen" ? "inline" : current,
-      );
-    };
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () =>
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, []);
+  const mode = useViewerMode();
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
   const [enabled, setEnabled] = useState(true);
   const fillCanvasBackground = useFillCanvasBackground();
@@ -179,9 +154,7 @@ function MediaSwipeProvider({
   return (
     <MediaSwipeContext
       value={{
-        viewerMode,
-        setViewerMode,
-        fullscreenRootRef,
+        ...mode,
         swipe,
         navigation,
         setViewport,
@@ -201,8 +174,8 @@ function MediaSwipeProvider({
     >
       {/* Keep the fullscreen element mounted when the media type changes. */}
       <div
-        ref={fullscreenRootRef}
-        data-media-immersive={viewerMode !== "inline" || undefined}
+        ref={mode.fullscreenRootRef}
+        data-media-immersive={mode.viewerMode !== "inline" || undefined}
         className="contents [&:fullscreen]:block [&:fullscreen]:h-dvh [&:fullscreen]:w-dvw [&:fullscreen]:bg-black"
       >
         {children}
