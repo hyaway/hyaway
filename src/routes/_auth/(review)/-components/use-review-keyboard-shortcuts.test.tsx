@@ -84,13 +84,23 @@ function Harness({ ended = false }: { ended?: boolean }) {
   return <div data-testid="card">{index}</div>;
 }
 
+test("dispatches idle separate presses immediately without throttling", () => {
+  render(<Harness />);
+  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  expect(decisions).toEqual(["0:left"]);
+  expect(frames.size).toBe(0);
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  expect(decisions).toEqual(["0:left", "1:right"]);
+  expect(frames.size).toBe(0);
+});
+
 test("presents each selected card before the next queued decision, preserving mixed action and Undo order", () => {
   render(<Harness />);
-  for (const key of ["ArrowLeft", "ArrowRight", "Backspace", "ArrowUp"]) {
-    fireEvent.keyDown(window, { key });
-  }
-  expect(decisions).toEqual([]);
-  frame();
+  act(() => {
+    for (const key of ["ArrowLeft", "ArrowRight", "Backspace", "ArrowUp"]) {
+      fireEvent.keyDown(window, { key });
+    }
+  });
   expect(decisions).toEqual(["0:left"]);
   expect(screen.getByTestId("card").textContent).toBe("1");
   frame();
@@ -106,17 +116,30 @@ test("presents each selected card before the next queued decision, preserving mi
 
 test("does not dispatch twice before a selection update commits", () => {
   render(<Harness />);
-  fireEvent.keyDown(window, { key: "ArrowLeft" });
-  fireEvent.keyDown(window, { key: "ArrowRight" });
   act(() => {
-    const first = [...frames.values()][0];
-    frames.clear();
-    first(time);
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(decisions).toEqual(["0:left"]);
     expect(frames.size).toBe(0);
   });
   frame();
   expect(decisions).toEqual(["0:left", "1:right"]);
+});
+
+test("keeps held repeats frame-scheduled after an immediate press", () => {
+  render(<Harness />);
+  fireEvent.keyDown(window, { key: "ArrowRight" });
+  fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
+  expect(decisions).toEqual(["0:right"]);
+  expect(frames.size).toBe(0);
+  time += 70;
+  fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
+  expect(decisions).toEqual(["0:right"]);
+  expect(frames.size).toBe(1);
+  frame();
+  expect(decisions).toEqual(["0:right", "1:right"]);
+  fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
+  expect(frames.size).toBe(0);
 });
 
 test("throttles held repeats and drops pending repeats on release without dropping separate presses", () => {
@@ -138,20 +161,20 @@ test("throttles held repeats and drops pending repeats on release without droppi
 test("no-op Undo does not block the following action", () => {
   render(<Harness />);
   fireEvent.keyDown(window, { key: "Backspace" });
-  fireEvent.keyDown(window, { key: "ArrowRight" });
-  frame();
   expect(decisions).toEqual([]);
-  frame();
+  fireEvent.keyDown(window, { key: "ArrowRight" });
   expect(decisions).toEqual(["0:right"]);
+  expect(frames.size).toBe(0);
 });
 
 test("queues Ctrl+Z as Undo in order and prevents the browser shortcut", () => {
   render(<Harness />);
-  fireEvent.keyDown(window, { key: "ArrowRight" });
-  const allowed = fireEvent.keyDown(window, { key: "z", ctrlKey: true });
-  fireEvent.keyDown(window, { key: "ArrowUp" });
-  expect(allowed).toBe(false);
-  frame();
+  act(() => {
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    const allowed = fireEvent.keyDown(window, { key: "z", ctrlKey: true });
+    fireEvent.keyDown(window, { key: "ArrowUp" });
+    expect(allowed).toBe(false);
+  });
   frame();
   frame();
   expect(decisions).toEqual(["0:right", "1:undo", "0:up"]);
@@ -197,8 +220,11 @@ test.each([
 
 test("completion discards remaining decisions and Undo, leaving results concluded", () => {
   render(<Harness />);
-  for (let i = 0; i < 7; i++) fireEvent.keyDown(window, { key: "ArrowRight" });
-  fireEvent.keyDown(window, { key: "Backspace" });
+  act(() => {
+    for (let i = 0; i < 7; i++)
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "Backspace" });
+  });
   for (let i = 0; i < 8; i++) frame();
   expect(decisions).toEqual([
     "0:right",
@@ -221,9 +247,10 @@ test("completion discards remaining decisions and Undo, leaving results conclude
 
 test("ending review early cancels pending actions and ignores Undo without discarding history", () => {
   const { rerender } = render(<Harness />);
-  fireEvent.keyDown(window, { key: "ArrowRight" });
-  frame();
-  fireEvent.keyDown(window, { key: "ArrowLeft" });
+  act(() => {
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+  });
   rerender(<Harness ended />);
   fireEvent.keyDown(window, { key: "z", ctrlKey: true });
   frame();
@@ -251,6 +278,7 @@ test("holds the next decision until a delayed selection commit", () => {
   }
   render(<DelayedHarness />);
   fireEvent.keyDown(window, { key: "ArrowLeft" });
+  expect(handled.mock.calls).toEqual([[0]]);
   fireEvent.keyDown(window, { key: "ArrowRight" });
   frame();
   frame();
@@ -266,7 +294,10 @@ test.each(["blur", "disabled", "unmount", "hidden"])(
   "clears queued actions on %s",
   (reason) => {
     const rendered = render(<Harness />);
-    fireEvent.keyDown(window, { key: "ArrowRight" });
+    act(() => {
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      fireEvent.keyDown(window, { key: "ArrowLeft" });
+    });
     if (reason === "blur") fireEvent.blur(window);
     if (reason === "disabled") {
       settings.enabled = false;
@@ -278,7 +309,7 @@ test.each(["blur", "disabled", "unmount", "hidden"])(
       fireEvent(document, new Event("visibilitychange"));
     }
     frame();
-    expect(decisions).toEqual([]);
+    expect(decisions).toEqual(["0:right"]);
     expect(frames.size).toBe(0);
   },
 );
@@ -395,9 +426,12 @@ test("does not execute a queued decision after a text input gains focus", () => 
       <input aria-label="Tags" />
     </>,
   );
-  fireEvent.keyDown(window, { key: "ArrowRight" });
+  act(() => {
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+  });
   screen.getByRole("textbox").focus();
   frame();
-  expect(decisions).toEqual([]);
+  expect(decisions).toEqual(["0:right"]);
   expect(frames.size).toBe(0);
 });

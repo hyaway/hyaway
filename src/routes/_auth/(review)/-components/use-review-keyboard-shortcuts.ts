@@ -10,7 +10,7 @@ import {
   shouldIgnoreKeyboardEvent,
 } from "@/lib/keyboard-utils";
 
-// Pages use 50 ms between presses plus a 20 ms allowance for held repeats.
+// Held repeats share the pages' 70 ms cadence.
 const HELD_REPEAT_INTERVAL_MS = 70;
 
 /**
@@ -39,14 +39,14 @@ export function useReviewKeyboardShortcuts(
   const onImmersiveKey = useEffectEvent(() => {
     onToggleImmersive();
   });
-  const schedule = () => {
+  const schedule = (immediate = false) => {
     if (
       frame.current !== null ||
       waitingSelection.current !== null ||
       queue.current.length === 0
     )
       return;
-    frame.current = requestAnimationFrame(() => {
+    const runNext = () => {
       frame.current = null;
       if (
         document.visibilityState === "hidden" ||
@@ -59,11 +59,17 @@ export function useReviewKeyboardShortcuts(
       }
       const next = queue.current.shift();
       if (!next) return;
+      // Even an immediate action must commit its selection before another runs.
       waitingSelection.current = currentSelection.current;
       lastActionTime.current = performance.now();
       if (!dispatch(next.action)) waitingSelection.current = null;
       schedule();
-    });
+    };
+    if (immediate) {
+      runNext();
+    } else {
+      frame.current = requestAnimationFrame(runNext);
+    }
   };
   const scheduleAfterCommit = useEffectEvent(schedule);
   useLayoutEffect(() => {
@@ -148,12 +154,18 @@ export function useReviewKeyboardShortcuts(
           waitingSelection.current !== null)
       )
         return;
+      // Only an idle separate press skips the frame wait; never overtake queued work.
+      const runImmediately =
+        !e.repeat &&
+        frame.current === null &&
+        waitingSelection.current === null &&
+        queue.current.length === 0;
       queue.current.push({
         action,
         key: e.code || e.key.toLowerCase(),
         repeat: e.repeat,
       });
-      scheduleAfterCommit();
+      scheduleAfterCommit(runImmediately);
     };
     const handleKeyUp = (event: KeyboardEvent) => {
       const key = event.code || event.key.toLowerCase();
