@@ -52,6 +52,11 @@ enabled. Vite controls bundled syntax through `build.target`, currently its
 default Baseline Widely Available target. Library declarations do not provide
 runtime polyfills; new API usage must still pass browser compatibility lint.
 
+Duration display uses feature-detected `Intl.DurationFormat` for locale-aware
+joining, with the existing unit formatter retained when the API is unavailable
+and for negative/non-finite inputs. The narrow `ES2025.Intl` declarations enable
+type checking without changing the ES2024 target or adding a runtime polyfill.
+
 ### Documentation
 
 Developer docs live in `.github/docs/` (start with `.github/docs/README.md`).

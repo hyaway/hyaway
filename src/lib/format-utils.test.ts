@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createPageSlug } from "./format-utils";
 
 describe("createPageSlug", () => {
@@ -31,5 +31,93 @@ describe("createPageSlug", () => {
 
   it("preserves keys shorter than the suffix length", () => {
     expect(createPageSlug("My Search", "abc")).toBe("my-search-abc");
+  });
+});
+
+describe("formatDuration", () => {
+  const NativeDurationFormat = Intl.DurationFormat;
+  const NativeNumberFormat = Intl.NumberFormat;
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.spyOn(Intl, "NumberFormat").mockImplementation(
+      function (_locales, options) {
+        return new NativeNumberFormat("en-US", options);
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  describe.each([
+    { name: "with native duration formatting", native: true },
+    { name: "without the native API", native: false },
+  ])("$name", ({ native }) => {
+    beforeEach(() => {
+      if (native) {
+        vi.spyOn(Intl, "DurationFormat").mockImplementation(
+          function (_locales, options) {
+            return new NativeDurationFormat("en-US", options);
+          },
+        );
+      } else {
+        vi.stubGlobal(
+          "Intl",
+          Object.create(Intl, { DurationFormat: { value: undefined } }),
+        );
+      }
+    });
+
+    it.each([
+      [null, null, null],
+      [undefined, null, null],
+      [0, "0 sec", "0 sec"],
+      [999, "0 sec", "0 sec"],
+      [1_000, "1 sec", "1 sec"],
+      [1_999, "1 sec", "1 sec"],
+      [60_000, "1 min", "1 min"],
+      [3_600_000, "1 hr", "1 hr"],
+      [3_661_999, "1 hr, 1 min, 1 sec", "1 hr 1 min 1 sec"],
+      [3_601_000, "1 hr, 1 sec", "1 hr 1 sec"],
+      [90_000_000, "25 hr", "25 hr"],
+    ])(
+      "preserves duration units and flooring for %j ms",
+      async (ms, nativeText, fallbackText) => {
+        const { formatDuration } = await import("./format-utils");
+
+        expect(formatDuration(ms)).toBe(native ? nativeText : fallbackText);
+      },
+    );
+
+    it.each([
+      [-1, "-1 sec"],
+      [-1_000, "-1 sec"],
+      [-60_000, "-0 sec"],
+      [NaN, "NaN sec"],
+      [Infinity, "\u221e hr"],
+      [-Infinity, "NaN sec"],
+    ])("preserves legacy output for %s ms", async (ms, expected) => {
+      const { formatDuration } = await import("./format-utils");
+
+      expect(formatDuration(ms)).toBe(expected);
+    });
+  });
+
+  it.each([
+    [0, "0 Sek."],
+    [3_661_000, "1 Std., 1 Min. und 1 Sek."],
+    [3_601_000, "1 Std., 1 Sek."],
+  ])("localizes duration joining in German for %i ms", async (ms, expected) => {
+    vi.spyOn(Intl, "DurationFormat").mockImplementation(
+      function (_locales, options) {
+        return new NativeDurationFormat("de-DE", options);
+      },
+    );
+    const { formatDuration } = await import("./format-utils");
+
+    expect(formatDuration(ms)).toBe(expected);
   });
 });

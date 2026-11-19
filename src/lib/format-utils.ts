@@ -45,10 +45,13 @@ export function formatBytes(bytes: number | null | undefined): string | null {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
+let durationFormatter: Intl.DurationFormat | undefined;
+let zeroDurationFormatter: Intl.DurationFormat | undefined;
+
 /**
  * Formats a duration in milliseconds into a human-readable string.
  * @param ms - Duration in milliseconds
- * @returns Formatted string like "2 hours 30 minutes" or null if input is null
+ * @returns Localized short-unit text, or null if input is null or undefined
  */
 export function formatDuration(ms: number | null | undefined): string | null {
   if (ms === null || ms === undefined) return null;
@@ -56,6 +59,24 @@ export function formatDuration(ms: number | null | undefined): string | null {
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
+
+  if (
+    Number.isFinite(ms) &&
+    ms >= 0 &&
+    typeof Intl.DurationFormat === "function"
+  ) {
+    if (totalSeconds === 0) {
+      zeroDurationFormatter ??= new Intl.DurationFormat(undefined, {
+        style: "short",
+        secondsDisplay: "always",
+      });
+      return zeroDurationFormatter.format({ seconds: 0 });
+    }
+    durationFormatter ??= new Intl.DurationFormat(undefined, {
+      style: "short",
+    });
+    return durationFormatter.format({ hours, minutes, seconds });
+  }
 
   const parts: Array<string> = [];
   if (hours > 0) {
