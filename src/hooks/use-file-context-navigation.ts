@@ -65,6 +65,7 @@ export function useFileContextNavigation({
     keyboardTargetRef.current = null;
   }, []);
 
+  // Discard repeats queued for a file/context that is no longer being viewed.
   useEffect(
     () => cancelKeyboardFrame,
     [cancelKeyboardFrame, contextRoute, fileId],
@@ -121,16 +122,29 @@ export function useFileContextNavigation({
       const targetId = direction === "previous" ? prevId : nextId;
       if (targetId === null) return;
       event.preventDefault();
+      // Discrete presses bypass repeat throttling and run immediately. Cancel any
+      // queued repeat so it cannot override this newer navigation intent.
+      if (!event.repeat) {
+        cancelKeyboardFrame();
+        lastKeyboardNavigationRef.current = performance.now();
+        navigate({
+          to: contextRoute,
+          params: buildParams(targetId),
+          replace: true,
+        });
+        return;
+      }
+      // Everything below handles held-key repeats only. Within a pending frame,
+      // keep the latest target instead of scheduling another navigation.
       if (keyboardFrameRef.current !== null) {
         keyboardTargetRef.current = targetId;
         return;
       }
       const time = performance.now();
       const last = lastKeyboardNavigationRef.current;
-      if (
-        last !== null &&
-        time - last < KEYBOARD_NAVIGATION_INTERVAL_MS + (event.repeat ? 20 : 0)
-      )
+      // Cap held-key navigation at roughly 14 files/second (50 + 20 ms).
+      // Repeats inside this window are dropped, not queued for later.
+      if (last !== null && time - last < KEYBOARD_NAVIGATION_INTERVAL_MS + 20)
         return;
       keyboardTargetRef.current = targetId;
       keyboardFrameRef.current = requestAnimationFrame(() => {
@@ -138,6 +152,7 @@ export function useFileContextNavigation({
         const pendingTarget = keyboardTargetRef.current;
         keyboardTargetRef.current = null;
         if (pendingTarget === null) return;
+        // Start the next throttle window when navigation actually runs.
         lastKeyboardNavigationRef.current = performance.now();
         navigate({
           to: contextRoute,
@@ -149,7 +164,14 @@ export function useFileContextNavigation({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [buildParams, contextRoute, navigate, nextId, prevId]);
+  }, [
+    buildParams,
+    cancelKeyboardFrame,
+    contextRoute,
+    navigate,
+    nextId,
+    prevId,
+  ]);
 
   // Prefetch metadata for adjacent files so navigation feels instant
   const { data: prevData } = useGetSingleFileMetadata(prevId ?? 0);

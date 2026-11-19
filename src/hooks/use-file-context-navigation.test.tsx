@@ -153,7 +153,17 @@ test.each(["[", "]", "{", "}"])(
   },
 );
 
-test("throttles rapid separate presses and direction changes in the same time window", () => {
+test.each(["[", "]", "{", "}"])(
+  "starts a discrete %s navigation without waiting for an animation frame",
+  (key) => {
+    setup();
+    fireEvent.keyDown(window, { key });
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(frames.size).toBe(0);
+  },
+);
+
+test("does not drop rapid separate presses or direction changes", () => {
   let time = 0;
   vi.spyOn(performance, "now").mockImplementation(() => time);
   setup();
@@ -173,7 +183,7 @@ test("throttles rapid separate presses and direction changes in the same time wi
     renderFrame();
   }
   expect(navigate.mock.calls.map(([options]) => options.params.fileId)).toEqual(
-    ["3", "1", "3"],
+    ["3", "1", "3", "1", "1", "3", "1", "3"],
   );
 });
 
@@ -203,10 +213,10 @@ test("does not throttle footer buttons or leave a trailing navigation after rele
   expect(frames.size).toBe(0);
 });
 
-test("coalesces keys within one animation frame into the latest direction", () => {
+test("coalesces held repeats within one animation frame into the latest direction", () => {
   setup();
-  fireEvent.keyDown(window, { key: "]" });
-  fireEvent.keyDown(window, { key: "[" });
+  fireEvent.keyDown(window, { key: "]", repeat: true });
+  fireEvent.keyDown(window, { key: "[", repeat: true });
   expect(navigate).not.toHaveBeenCalled();
   expect(frames.size).toBe(1);
   renderFrame();
@@ -218,25 +228,38 @@ test("coalesces keys within one animation frame into the latest direction", () =
   expect(frames.size).toBe(0);
 });
 
+test("a discrete press supersedes a queued repeat without waiting or navigating twice", () => {
+  setup();
+  fireEvent.keyDown(window, { key: "]", repeat: true });
+  fireEvent.keyDown(window, { key: "[" });
+  expect(navigate).toHaveBeenCalledExactlyOnceWith({
+    to: "/history/$fileId",
+    params: { fileId: "1" },
+    replace: true,
+  });
+  renderFrame();
+  expect(navigate).toHaveBeenCalledOnce();
+});
+
 test("measures the throttle from the navigation frame, not the earlier key event", () => {
   let time = 0;
   vi.spyOn(performance, "now").mockImplementation(() => time);
   setup();
-  fireEvent.keyDown(window, { key: "]" });
+  fireEvent.keyDown(window, { key: "]", repeat: true });
   time = 16;
   renderFrame();
-  time = KEYBOARD_NAVIGATION_INTERVAL_MS;
-  fireEvent.keyDown(window, { key: "[" });
+  time = KEYBOARD_NAVIGATION_INTERVAL_MS + 20;
+  fireEvent.keyDown(window, { key: "[", repeat: true });
   expect(frames.size).toBe(0);
   time += 16;
-  fireEvent.keyDown(window, { key: "[" });
+  fireEvent.keyDown(window, { key: "[", repeat: true });
   renderFrame();
   expect(navigate).toHaveBeenCalledTimes(2);
 });
 
 test("cancels pending keyboard navigation on unmount", () => {
   const { unmount } = setup();
-  fireEvent.keyDown(window, { key: "]" });
+  fireEvent.keyDown(window, { key: "]", repeat: true });
   unmount();
   renderFrame();
   expect(navigate).not.toHaveBeenCalled();
@@ -244,7 +267,7 @@ test("cancels pending keyboard navigation on unmount", () => {
 
 test("keeps a pending frame across a rerender of the same file", () => {
   const { rerender } = setup();
-  fireEvent.keyDown(window, { key: "]" });
+  fireEvent.keyDown(window, { key: "]", repeat: true });
   rerender({ id: 2 });
   expect(frames.size).toBe(1);
   renderFrame();
@@ -253,7 +276,7 @@ test("keeps a pending frame across a rerender of the same file", () => {
 
 test("cancels a pending frame when another navigation changes the current file", () => {
   const { rerender } = setup();
-  fireEvent.keyDown(window, { key: "]" });
+  fireEvent.keyDown(window, { key: "]", repeat: true });
   rerender({ id: 1 });
   renderFrame();
   expect(navigate).not.toHaveBeenCalled();
@@ -261,7 +284,7 @@ test("cancels a pending frame when another navigation changes the current file",
 
 test("does not let a pending keyboard frame override a footer button", () => {
   const { result } = setup();
-  fireEvent.keyDown(window, { key: "]" });
+  fireEvent.keyDown(window, { key: "]", repeat: true });
   result.current.navActions[0].onClick();
   renderFrame();
   expect(navigate.mock.calls.map(([options]) => options.params.fileId)).toEqual(
@@ -271,7 +294,7 @@ test("does not let a pending keyboard frame override a footer button", () => {
 
 test("does not let a pending keyboard frame override swipe navigation", async () => {
   const { result } = setup();
-  fireEvent.keyDown(window, { key: "]" });
+  fireEvent.keyDown(window, { key: "]", repeat: true });
   await result.current.imageNavigation.navigate(1);
   renderFrame();
   expect(navigate.mock.calls.map(([options]) => options.params.fileId)).toEqual(

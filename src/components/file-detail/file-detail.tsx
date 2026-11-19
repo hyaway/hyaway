@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback } from "react";
+import { memo, useCallback, useDeferredValue } from "react";
 import { IconAlertCircle } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -124,6 +124,9 @@ function FileDetailContent({
   imageNavigation?: ImageSwipeNavigation;
   trackLocalWatchHistory: boolean;
 }) {
+  const deferredData = useDeferredValue(data);
+  const isMetadataStale = deferredData !== data;
+
   return (
     <>
       {/* Isolated side-effect trackers — re-renders here don't affect the rest */}
@@ -132,42 +135,22 @@ function FileDetailContent({
         trackLocalWatchHistory={trackLocalWatchHistory}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2 pb-12 sm:pb-16">
-        <div className="relative -mx-4 sm:-mx-6">
-          <FileViewer data={data} imageNavigation={imageNavigation} />
-        </div>
-        <FilePageHeader fileId={fileId} />
-        <Separator className="my-2" />
-        <div className="flex items-center justify-between gap-2">
-          <FileStatusBadges data={data} />
-        </div>
-        <Separator className="my-2" />
-
-        <div className="@container flex flex-col gap-2">
-          <SectionHeading title="File metadata" />
-          <div className="grid gap-2 @lg:grid-cols-2">
-            <ContentDetailsTable data={data} />
-            <FileInfoTable data={data} />
+      <FileTagsFilterProvider>
+        <div className="flex min-w-0 flex-1 flex-col gap-2 pb-12 sm:pb-16">
+          <div className="relative -mx-4 sm:-mx-6">
+            <FileViewer data={data} imageNavigation={imageNavigation} />
+          </div>
+          <FilePageHeader fileId={fileId} />
+          <div
+            className="contents"
+            inert={isMetadataStale}
+            aria-busy={isMetadataStale}
+          >
+            <FileDetailMetadata data={deferredData} />
           </div>
         </div>
-        <Separator className="my-2" />
-        <FileRatingsSection data={data} />
-        <Separator className="my-2" />
-        <FileNotesSection data={data} />
-        <FileUrlsSection data={data} />
-        {data.known_urls && data.known_urls.length > 0 && (
-          <Separator className="my-2" />
-        )}
-        <div className="@container flex flex-col gap-2">
-          <SectionHeading title="Viewing statistics" />
-          <ViewingStatisticsTable statistics={data.file_viewing_statistics} />
-        </div>
-        <Separator className="my-2" />
-        <FileTagsFilterProvider>
-          <FileTagsSidebar fileId={fileId} />
-          <InlineTagsList data={data} />
-        </FileTagsFilterProvider>
-      </div>
+        <FileTagsSidebar fileId={fileId} />
+      </FileTagsFilterProvider>
 
       <PageHeaderActions>
         <FileViewerSettingsPopover mimeType={data.mime} />
@@ -181,6 +164,44 @@ function FileDetailContent({
     </>
   );
 }
+
+const FileDetailMetadata = memo(function FileDetailMetadataContent({
+  data,
+}: {
+  data: FileMetadata;
+}) {
+  return (
+    <>
+      <Separator className="my-2" />
+      <div className="flex items-center justify-between gap-2">
+        <FileStatusBadges data={data} />
+      </div>
+      <Separator className="my-2" />
+
+      <div className="@container flex flex-col gap-2">
+        <SectionHeading title="File metadata" />
+        <div className="grid gap-2 @lg:grid-cols-2">
+          <ContentDetailsTable data={data} />
+          <FileInfoTable data={data} />
+        </div>
+      </div>
+      <Separator className="my-2" />
+      <FileRatingsSection data={data} />
+      <Separator className="my-2" />
+      <FileNotesSection data={data} />
+      <FileUrlsSection data={data} />
+      {data.known_urls && data.known_urls.length > 0 && (
+        <Separator className="my-2" />
+      )}
+      <div className="@container flex flex-col gap-2">
+        <SectionHeading title="Viewing statistics" />
+        <ViewingStatisticsTable statistics={data.file_viewing_statistics} />
+      </div>
+      <Separator className="my-2" />
+      <InlineTagsList data={data} />
+    </>
+  );
+});
 
 /**
  * Isolates watch history tracking hooks so their store/query subscriptions

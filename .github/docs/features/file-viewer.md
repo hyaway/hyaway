@@ -92,6 +92,11 @@ import { FileDetail } from "@/components/file-detail/file-detail";
 - `FileNotesSection` - Hydrus notes with permission-gated editing controls
 - `PageFloatingFooter` - Action buttons
 
+File images update ahead of the heavier metadata, ratings, notes, and inline-tag
+rendering during navigation. Details catch up in a deferred render; previous-file
+details are marked busy and inert until then, preventing actions on stale data.
+The image, footer actions, and tags sidebar always use the current file.
+
 ### `FileViewer`
 
 Routes to the appropriate viewer based on MIME type.
@@ -246,6 +251,9 @@ const { navActions, shouldFallback, currentPosition, totalCount } =
 - Returns prev/next actions for floating footer
 - Auto-redirects to `/file/$fileId` if context unavailable
 - Tracks position in list (e.g., "3 of 50")
+- Individual bracket-key presses navigate immediately without a frame delay or
+  dropping rapid separate presses. Held-key repeats remain frame-coalesced and
+  throttled, and a new press supersedes any queued repeat.
 
 ### `useFileActions`
 
