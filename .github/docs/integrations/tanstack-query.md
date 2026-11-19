@@ -32,6 +32,13 @@ const queryClient = new QueryClient({
 - 5xx errors → Retry up to 3 times
 - Network failures → Retry up to 3 times
 
+### Development inspectors
+
+The root route loads TanStack Devtools only in development. Its embedded Query
+and Router panels mount only while the toolbox is open, using the plugin render
+callback's `devtoolsOpen` flag. Closing the toolbox unmounts the panels so hidden
+inspectors do not keep processing cache and navigation updates during gestures.
+
 ## Query Patterns
 
 ### Basic Query

@@ -42,7 +42,13 @@ const AppDevtools = import.meta.env.DEV
               plugins={[
                 {
                   name: "Tanstack Router",
-                  render: <routerDevtools.TanStackRouterDevtoolsPanel />,
+                  render: (_element, { devtoolsOpen }) => (
+                    <>
+                      {devtoolsOpen && (
+                        <routerDevtools.TanStackRouterDevtoolsPanel />
+                      )}
+                    </>
+                  ),
                 },
                 queryDevtools.default,
               ]}

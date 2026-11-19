@@ -67,8 +67,15 @@ test.each([
       "Your version of Hydrus can be exploited through the Client API. Update to version 692 or newer.",
     );
     expect(alert?.classList.contains("text-destructive")).toBe(true);
-    expect(screen.getAllByRole("alert")).toHaveLength(2);
-    expect(screen.queryByText(/hyAway uses a lot of newer/)).toBeNull();
+    expect(screen.getAllByRole("alert")).toHaveLength(3);
+    const featureAlert = screen.getByRole("alert", {
+      name: "Hydrus is missing some hyAway features",
+    });
+    expect(
+      within(featureAlert).getByText(
+        /Closing remote Hydrus pages from hyAway will not work/,
+      ),
+    ).toBeTruthy();
 
     const link = screen.getByRole("link", {
       name: "Read the v692 security notice",
@@ -92,19 +99,19 @@ test.each([
 );
 
 test.each([
-  { hydrus_version: 691, version: 96 },
-  { hydrus_version: 692, version: 96 },
-  { hydrus_version: 693, version: 97 },
+  { hydrus_version: 691, version: 96, expectedAlerts: 2 },
+  { hydrus_version: 692, version: 96, expectedAlerts: 2 },
+  { hydrus_version: 696, version: 97, expectedAlerts: 1 },
 ])(
-  "does not warn about API $version (Hydrus $hydrus_version)",
-  async (data) => {
+  "does not show a security warning for API $version (Hydrus $hydrus_version)",
+  async ({ expectedAlerts, ...data }) => {
     vi.mocked(getApiVersion).mockResolvedValue(data);
     renderCard();
 
     await screen.findByText("Endpoint is valid!");
     expect(screen.queryByText("Hydrus security update required")).toBeNull();
     expect(screen.queryByRole("link", { name: /security notice/ })).toBeNull();
-    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getAllByRole("alert")).toHaveLength(expectedAlerts);
   },
 );
 
@@ -189,6 +196,10 @@ test.each([
 
 test.each([
   {
+    apiVersion: 97,
+    label: "Closing remote Hydrus pages from hyAway will not work.",
+  },
+  {
     apiVersion: 93,
     label: "Creating Hydrus pages from hyAway will not work.",
   },
@@ -229,7 +240,7 @@ test.each([
     });
     renderCard();
 
-    await screen.findByText("Hydrus security update required");
+    await screen.findByText("Endpoint is valid!");
     if (apiVersion > 66) {
       expect(screen.getByText(label, { exact: false }).textContent).toMatch(
         /^API <\d+ \/ Hydrus <\d+:/,
@@ -249,9 +260,13 @@ test.each([
     await waitFor(() => {
       expect(screen.queryByText(label, { exact: false })).toBeNull();
     });
-    expect(
-      screen.getByRole("link", { name: "Read the v692 security notice" }),
-    ).toBeTruthy();
+    if (apiVersion < 96) {
+      expect(
+        screen.getByRole("link", { name: "Read the v692 security notice" }),
+      ).toBeTruthy();
+    } else {
+      expect(screen.queryByText("Hydrus security update required")).toBeNull();
+    }
   },
 );
 
@@ -270,7 +285,7 @@ test("keeps security details visible when very old clients omit feature details"
   expect(screen.queryByText(/Remote Hydrus pages can fail to load/)).toBeNull();
 });
 
-test("removes both warnings when the API is updated to 96", async () => {
+test("clears the security warning at API 96 and the remaining feature warning at API 97", async () => {
   vi.mocked(getApiVersion).mockResolvedValue({
     hydrus_version: 675,
     version: 92,
@@ -288,11 +303,26 @@ test("removes both warnings when the API is updated to 96", async () => {
   });
 
   await waitFor(() => {
-    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.queryByText("Hydrus security update required")).toBeNull();
   });
-  expect(screen.queryByText("Hydrus security update required")).toBeNull();
+  expect(screen.getAllByRole("alert")).toHaveLength(2);
   expect(
     screen.queryByText(/Creating Hydrus pages from hyAway will not work/),
+  ).toBeNull();
+  expect(
+    screen.getByText(/Closing remote Hydrus pages from hyAway will not work/),
+  ).toBeTruthy();
+
+  queryClient.setQueryData(["apiVersion"], {
+    hydrus_version: 696,
+    version: 97,
+  });
+
+  await waitFor(() => {
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+  expect(
+    screen.queryByText(/Closing remote Hydrus pages from hyAway will not work/),
   ).toBeNull();
 });
 

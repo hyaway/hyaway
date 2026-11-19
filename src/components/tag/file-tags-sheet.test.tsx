@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { FileTagsSheet } from "./file-tags-sheet";
 import type { TagItem } from "@/lib/tag-sidebar-types";
 import { TagStatus } from "@/integrations/hydrus-api/models";
+import { formatDuration } from "@/lib/format-utils";
 
 const mocks = vi.hoisted(() => ({ metadata: vi.fn() }));
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
@@ -115,7 +116,9 @@ test("shows compact file information beside the thumbnail", async () => {
   expect(summary.parentElement?.previousElementSibling).toBe(
     screen.getByRole("img", { name: "Thumbnail for file ID 42" }),
   );
-  expect(screen.getByText("1920 x 1080 / 1 min 5 sec")).toBeTruthy();
+  expect(
+    screen.getByText(`1920 x 1080 / ${formatDuration(65000)}`),
+  ).toBeTruthy();
   expect(screen.queryByText("File 42")).toBeNull();
 });
 

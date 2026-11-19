@@ -12,8 +12,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
+import { useRef, useState } from "react";
 import { ReviewCardContent } from "./review-card-content";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ComponentProps, ReactNode } from "react";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { QuickAction } from "@/lib/quick-actions";
 import { FileViewer } from "@/components/file-detail/file-viewer";
@@ -89,10 +90,25 @@ vi.mock("@/components/file-detail/viewers/media-swipe-card", () => {
     MediaSwipeViewport: Container,
     MediaSwipeSurface: Container,
     MediaSwipeUnderCard: () => null,
-    useMediaSwipe: () => ({
-      onReady: vi.fn(),
-      swipe: { key: "fixture", isActiveCard: () => true, cancel: vi.fn() },
-    }),
+    useMediaSwipe: () => {
+      const [viewerMode, setViewerMode] = useState<
+        "inline" | "theater" | "fullscreen"
+      >("inline");
+      const [videoZoomFill, setVideoZoomFill] = useState(false);
+      const fullscreenRootRef = useRef<HTMLDivElement>(null);
+      return {
+        onReady: vi.fn(),
+        swipe: { key: "fixture", isActiveCard: () => true, cancel: vi.fn() },
+        viewerMode,
+        fullscreenRootRef,
+        enterFullscreen: () => setViewerMode("fullscreen"),
+        exitViewerMode: () => setViewerMode("inline"),
+        toggleTheater: () =>
+          setViewerMode((mode) => (mode === "theater" ? "inline" : "theater")),
+        videoZoomFill,
+        setVideoZoomFill,
+      };
+    },
   };
 });
 vi.mock("@/components/file-actions/file-ratings-menu-content", () => ({
@@ -136,6 +152,7 @@ vi.mock("@vidstack/react", () => ({
       className={mediaProps?.className}
     />
   ),
+  FullscreenButton: (props: ComponentProps<"button">) => <button {...props} />,
   useMediaPlayer: () => null,
   useMediaState: () => mocks.fullscreen,
   Tooltip: {
