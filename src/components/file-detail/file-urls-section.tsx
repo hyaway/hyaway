@@ -15,7 +15,7 @@ export function FileUrlsSection({ data }: FileUrlsSectionProps) {
   const urls = useMemo(() => {
     if (!data.known_urls || data.known_urls.length === 0) return [];
     // Sort URLs alphabetically by domain for easier scanning
-    return [...data.known_urls].sort((a, b) => {
+    return data.known_urls.toSorted((a, b) => {
       try {
         const domainA = new URL(a).hostname;
         const domainB = new URL(b).hostname;

@@ -498,8 +498,8 @@ function DrillDownCommandContent({
             ))
           ) : activePage === null ? (
             <CommandGroup>
-              {[...groups]
-                .sort(
+              {groups
+                .toSorted(
                   (a, b) =>
                     (a.inline || a.options.length === 1 ? 0 : 1) -
                     (b.inline || b.options.length === 1 ? 0 : 1),

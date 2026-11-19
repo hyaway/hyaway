@@ -14,8 +14,12 @@ import { QueryBuilder } from "react-querybuilder";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fieldGroups } from "../-lib/query-builder-fields";
 import { queryToHydrusSearch } from "../-lib/query-to-hydrus-search";
-import { QBOperatorSelect, QBValueEditor } from "./query-builder-controls";
-import type { RuleGroupType } from "react-querybuilder";
+import {
+  QBOperatorSelect,
+  QBValueEditor,
+  SystemFieldCombobox,
+} from "./query-builder-controls";
+import type { Field, OptionGroup, RuleGroupType } from "react-querybuilder";
 import type { GetClientOptionsResponse } from "@/integrations/hydrus-api/models";
 
 vi.mock("@/integrations/hydrus-api/queries/options", () => ({
@@ -98,6 +102,65 @@ function renderNamespaceInput(
     input: screen.getByRole("textbox", { name: "Tag namespace" }),
   };
 }
+
+it("prioritizes direct predicates without reordering groups when searching", async () => {
+  const groups = [
+    {
+      label: "dimensions",
+      options: [
+        { name: "width", label: "width" },
+        { name: "height", label: "height" },
+      ],
+    },
+    {
+      label: "duration",
+      options: [{ name: "duration_value", label: "duration" }],
+    },
+    {
+      label: "other",
+      options: [
+        { name: "ratio", label: "ratio" },
+        { name: "hash", label: "hash" },
+      ],
+    },
+    {
+      label: "inline",
+      inline: true,
+      options: [
+        { name: "inbox", label: "inbox" },
+        { name: "archive", label: "archive" },
+      ],
+    },
+  ] satisfies Array<OptionGroup<Field> & { inline?: boolean }>;
+  render(<SystemFieldCombobox fieldGroups={groups} onSelect={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add system predicate" }));
+  await screen.findByRole("option", { name: "system:duration" });
+
+  expect(screen.getAllByRole("option")).toEqual([
+    screen.getByRole("option", { name: "system:duration" }),
+    screen.getByRole("option", { name: "system:inbox" }),
+    screen.getByRole("option", { name: "system:archive" }),
+    screen.getByRole("option", { name: /^dimensions/ }),
+    screen.getByRole("option", { name: /^other/ }),
+  ]);
+
+  fireEvent.change(screen.getByPlaceholderText("Search system fields…"), {
+    target: { value: "system:" },
+  });
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole("option").map((option) => option.textContent),
+    ).toEqual([
+      "system:width",
+      "system:height",
+      "system:duration",
+      "system:ratio",
+      "system:hash",
+      "system:inbox",
+      "system:archive",
+    ]),
+  );
+});
 
 it("edits a similarity reference hash and custom distance in the search query", () => {
   const onQueryChange = vi.fn();

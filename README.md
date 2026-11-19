@@ -44,6 +44,14 @@ pnpm storybook     # Component playground on port 6006
 - Tailwind CSS v4
 - shadcn/ui-style components built on Base UI
 
+### Browser support
+
+Browser support follows the `baseline widely available` policy in `package.json`.
+TypeScript uses ES2024 for its target and library declarations, with `noEmit`
+enabled. Vite controls bundled syntax through `build.target`, currently its
+default Baseline Widely Available target. Library declarations do not provide
+runtime polyfills; new API usage must still pass browser compatibility lint.
+
 ### Documentation
 
 Developer docs live in `.github/docs/` (start with `.github/docs/README.md`).
