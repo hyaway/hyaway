@@ -17,6 +17,7 @@ import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
+import { VideoPlaceholder } from "./video-placeholder";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import type { ImageSwipeTarget } from "./use-image-swipe";
 import type { MotionValue } from "motion/react";
@@ -168,7 +169,15 @@ export function ImageSwipePreview({
           style={fillCanvasBackground ? background : undefined}
         />
       )}
-      {metadata && (
+      {isVideo && (
+        <VideoPlaceholder
+          blurhash={metadata?.blurhash}
+          width={metadata?.width}
+          height={metadata?.height}
+          zoomFill={fillVideo}
+        />
+      )}
+      {metadata && !isVideo && (
         <img
           key={media.url}
           ref={(image) => {
@@ -178,31 +187,21 @@ export function ImageSwipePreview({
           src={media.url}
           alt=""
           draggable={false}
-          width={isVideo || imageSize ? metadata.width : undefined}
-          height={isVideo || imageSize ? metadata.height : undefined}
+          width={imageSize ? metadata.width : undefined}
+          height={imageSize ? metadata.height : undefined}
           className={cn(
             "block max-w-full object-contain select-none",
             !expandedImage && "max-h-full",
             hasFullImage && "relative z-10",
-            !isVideo &&
-              !fillCanvasBackground &&
-              !reveal.visible &&
-              backgroundClass,
+            !fillCanvasBackground && !reveal.visible && backgroundClass,
             unavailable && "invisible",
           )}
-          style={
-            isVideo
-              ? {
-                  width: fillVideo ? "100%" : metadata.width,
-                  height: fillVideo ? "100%" : metadata.height,
-                }
-              : {
-                  ...(!fillCanvasBackground && !reveal.visible
-                    ? background
-                    : undefined),
-                  ...imageSize,
-                }
-          }
+          style={{
+            ...(!fillCanvasBackground && !reveal.visible
+              ? background
+              : undefined),
+            ...imageSize,
+          }}
           onLoad={(event) => handleLoad(event.currentTarget)}
           onError={(event) => {
             if (imageRef.current !== event.currentTarget) return;

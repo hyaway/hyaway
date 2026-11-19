@@ -2,97 +2,130 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { VideoPoster } from "./video-poster";
 
-const { firstFrame, thumbnailLoad, thumbnailError } = vi.hoisted(() => ({
+const { firstFrame } = vi.hoisted(() => ({
   firstFrame: vi.fn(() => false),
-  thumbnailLoad: vi.fn(),
-  thumbnailError: vi.fn(),
 }));
 vi.mock("@vidstack/react", () => ({
   useMediaProvider: () => null,
   isVideoProvider: () => false,
 }));
 vi.mock("./use-video-first-frame", () => ({ useVideoFirstFrame: firstFrame }));
-vi.mock("@/hooks/use-url-with-api-key", () => ({
-  useThumbnailUrl: (id: number) => ({
-    url: `/thumbnail-${id}.png`,
-    onLoad: thumbnailLoad,
-    onError: thumbnailError,
-  }),
-}));
 
 const props = {
-  fileId: 42,
   fileUrl: "/video-42.mp4",
+  blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
   width: 640,
   height: 360,
   zoomFill: false,
 };
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  firstFrame.mockReset();
   firstFrame.mockReturnValue(false);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
-test("keeps a black, correctly sized poster visible before the first frame", () => {
+test("keeps a dimmed video-sized blurhash on black while the video loads", () => {
   const { container } = render(<VideoPoster {...props} />);
   const poster = container.querySelector("[data-video-poster]");
-  const image = container.querySelector("img");
   expect(poster?.classList.contains("bg-black")).toBe(true);
   expect(poster?.classList.contains("opacity-100")).toBe(true);
   expect(poster?.classList.contains("pointer-events-none")).toBe(true);
-  expect(image?.getAttribute("src")).toBe("/thumbnail-42.png");
-  expect(image?.style.width).toBe("640px");
-  expect(image?.style.height).toBe("360px");
-  if (!image) throw new Error("Poster image did not mount");
-  fireEvent.load(image);
-  expect(thumbnailLoad).toHaveBeenCalledOnce();
+  expect(poster?.getAttribute("aria-hidden")).toBe("true");
+  const canvas = container.querySelector("canvas[data-video-blurhash]");
+  expect(container.querySelector("img")).toBeNull();
+  expect(canvas?.getAttribute("width")).toBe("32");
+  expect(canvas?.getAttribute("height")).toBe("32");
+  expect(canvas?.classList.contains("size-full")).toBe(true);
+  expect(canvas?.classList.contains("object-fill")).toBe(true);
+  expect(canvas?.classList.contains("opacity-50")).toBe(true);
+  expect(canvas?.classList.contains("motion-safe:animate-blurhash-pulse")).toBe(
+    true,
+  );
+  expect(poster?.classList.contains("absolute")).toBe(true);
+  expect(poster?.classList.contains("inset-0")).toBe(true);
+  const frame = container.querySelector<HTMLElement>(
+    "[data-video-blurhash-frame]",
+  );
+  expect(frame?.style.width).toBe(
+    `min(640px, 100cqw, ${(640 / 360) * 100}cqh)`,
+  );
+  expect(frame?.style.height).toBe("min(360px, 100cqh, 56.25cqw)");
+  expect(frame?.parentElement?.classList.contains("@container-size")).toBe(
+    true,
+  );
 });
 
-test("fades only the poster after presentation, without changing its geometry", () => {
+test("matches zoom-to-fill while preserving the video's aspect ratio", () => {
   const { container, rerender } = render(<VideoPoster {...props} />);
+  const canvas = container.querySelector("[data-video-blurhash]");
+  rerender(<VideoPoster {...props} zoomFill />);
+  const frame = container.querySelector<HTMLElement>(
+    "[data-video-blurhash-frame]",
+  );
+  expect(frame?.style.width).toBe(`min(100cqw, ${(640 / 360) * 100}cqh)`);
+  expect(frame?.style.height).toBe("min(100cqh, 56.25cqw)");
+  expect(container.querySelector("[data-video-blurhash]")).toBe(canvas);
+});
+
+test("reveals the first presented frame and restores the placeholder on source change", () => {
+  const { container, rerender } = render(<VideoPoster {...props} />);
+  const canvas = container.querySelector("[data-video-blurhash]");
   firstFrame.mockReturnValue(true);
   rerender(<VideoPoster {...props} />);
   const poster = container.querySelector("[data-video-poster]");
   expect(poster?.classList.contains("opacity-0")).toBe(true);
-  expect(poster?.classList.contains("duration-150")).toBe(true);
+  expect(poster?.classList.contains("duration-200")).toBe(true);
   expect(poster?.classList.contains("motion-reduce:transition-none")).toBe(
     true,
   );
-  expect(container.querySelector("img")?.style.width).toBe("640px");
+  expect(container.querySelector("[data-video-blurhash]")).toBe(canvas);
+  expect(canvas?.classList.contains("motion-safe:animate-blurhash-pulse")).toBe(
+    false,
+  );
   firstFrame.mockReturnValue(false);
-  rerender(<VideoPoster {...props} fileId={43} fileUrl="/video-43.mp4" />);
+  rerender(<VideoPoster {...props} fileUrl="/video-43.mp4" />);
+  expect(firstFrame).toHaveBeenLastCalledWith(null, "/video-43.mp4");
   expect(poster?.classList.contains("opacity-100")).toBe(true);
   expect(poster?.classList.contains("transition-none")).toBe(true);
-  expect(container.querySelector("img")?.getAttribute("src")).toBe(
-    "/thumbnail-43.png",
+  expect(canvas?.classList.contains("motion-safe:animate-blurhash-pulse")).toBe(
+    true,
   );
 });
 
-test("matches zoom-to-fill sizing", () => {
-  const { container } = render(<VideoPoster {...props} zoomFill />);
-  const image = container.querySelector("img");
-  expect(image?.style.width).toBe("100%");
-  expect(image?.style.height).toBe("100%");
-  expect(image?.classList.contains("object-contain")).toBe(true);
-});
+test.each([null, undefined])(
+  "uses black when the video has no blurhash: %s",
+  (blurhash) => {
+    const { container } = render(
+      <VideoPoster {...props} blurhash={blurhash} />,
+    );
 
-test("uses the thumbnail error handler without blocking the video's reveal", () => {
-  const { container, rerender } = render(<VideoPoster {...props} />);
-  const image = container.querySelector("img");
-  if (!image) throw new Error("Poster image did not mount");
-  fireEvent.error(image);
-  expect(thumbnailError).toHaveBeenCalledOnce();
-  expect(image.classList.contains("invisible")).toBe(true);
-  firstFrame.mockReturnValue(true);
-  rerender(<VideoPoster {...props} />);
-  expect(
-    container
-      .querySelector("[data-video-poster]")
-      ?.classList.contains("opacity-0"),
-  ).toBe(true);
-});
+    expect(container.querySelector("canvas, img")).toBeNull();
+    expect(
+      container
+        .querySelector("[data-video-placeholder]")
+        ?.classList.contains("bg-black"),
+    ).toBe(true);
+  },
+);
+
+test.each([{ width: undefined }, { height: 0 }])(
+  "uses black when video dimensions are unavailable: %j",
+  (dimensions) => {
+    const { container } = render(<VideoPoster {...props} {...dimensions} />);
+    expect(container.querySelector("canvas, img")).toBeNull();
+    expect(
+      container
+        .querySelector("[data-video-placeholder]")
+        ?.classList.contains("bg-black"),
+    ).toBe(true);
+  },
+);

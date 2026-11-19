@@ -489,14 +489,90 @@ test.each(["average", "checkerboard"] as const)(
   },
 );
 
-test.each(["video/mp4", "audio/mpeg"])(
-  "leaves %s thumbnail previews as a single source",
-  (mime) => {
-    const { container } = render(<Preview file={{ ...metadata, mime }} />);
-    expect(container.querySelectorAll("img")).toHaveLength(1);
-    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
+test("leaves audio thumbnail previews as a single source", () => {
+  const { container } = render(
+    <Preview file={{ ...metadata, mime: "audio/mpeg" }} />,
+  );
+  expect(container.querySelectorAll("img")).toHaveLength(1);
+  expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
+});
+
+test("fits the neighboring video's dimmed blurhash without a thumbnail", () => {
+  const { container } = render(<Preview kind="neighbor" />);
+  const canvas = container.querySelector("canvas[data-video-blurhash]");
+  expect(container.querySelector("img, video")).toBeNull();
+  expect(canvas?.getAttribute("width")).toBe("32");
+  expect(canvas?.getAttribute("height")).toBe("32");
+  expect(canvas?.classList.contains("object-fill")).toBe(true);
+  expect(canvas?.classList.contains("size-full")).toBe(true);
+  expect(canvas?.classList.contains("opacity-50")).toBe(true);
+  expect(
+    canvas?.parentElement?.parentElement?.classList.contains("inset-0"),
+  ).toBe(true);
+  expect(canvas?.classList.contains("motion-safe:animate-blurhash-pulse")).toBe(
+    true,
+  );
+  expect(container.querySelector('[data-swipe-preview="42"]')).not.toBeNull();
+  const frame = container.querySelector<HTMLElement>(
+    "[data-video-blurhash-frame]",
+  );
+  expect(frame?.style.width).toBe(
+    `min(640px, 100cqw, ${(640 / 360) * 100}cqh)`,
+  );
+  expect(frame?.style.height).toBe("min(360px, 100cqh, 56.25cqw)");
+});
+
+test.each(["neighbor", "active"] as const)(
+  "uses retained fill sizing instead of the saved default for the %s video preview",
+  (kind) => {
+    const { result } = renderHook(useFileViewerSettingsActions);
+    act(() => result.current.setVideoStartExpanded(true));
+    const { container, rerender } = render(<Preview kind={kind} />);
+    const frame = container.querySelector<HTMLElement>(
+      "[data-video-blurhash-frame]",
+    );
+    expect(frame?.style.width).toBe(`min(100cqw, ${(640 / 360) * 100}cqh)`);
+    expect(frame?.style.height).toBe("min(100cqh, 56.25cqw)");
+    rerender(<Preview kind={kind} videoSizing="natural" />);
+    expect(frame?.style.width).toBe(
+      `min(640px, 100cqw, ${(640 / 360) * 100}cqh)`,
+    );
+    rerender(<Preview kind={kind} videoSizing="fill" />);
+    expect(frame?.style.width).toBe(`min(100cqw, ${(640 / 360) * 100}cqh)`);
   },
 );
+
+test("keeps the same dimmed blurhash when a video becomes the active loading preview", () => {
+  const { container, rerender } = render(<Preview kind="neighbor" />);
+  const canvas = container.querySelector("[data-video-blurhash]");
+  expect(canvas).not.toBeNull();
+  rerender(<Preview kind="active" />);
+  expect(container.querySelector("img, video")).toBeNull();
+  expect(container.querySelector("[data-video-blurhash]")).toBe(canvas);
+  expect(canvas?.classList.contains("opacity-50")).toBe(true);
+  expect(
+    container
+      .querySelector('[data-swipe-active-preview="42"]')
+      ?.classList.contains("bg-black"),
+  ).toBe(true);
+  expect(
+    container
+      .querySelector("[data-video-placeholder]")
+      ?.classList.contains("bg-black"),
+  ).toBe(true);
+});
+
+test("leaves video previews black when the blurhash is missing", () => {
+  const { container } = render(
+    <Preview file={{ ...metadata, blurhash: null }} />,
+  );
+  expect(container.querySelector("canvas, img, video")).toBeNull();
+  expect(
+    container
+      .querySelector("[data-video-placeholder]")
+      ?.classList.contains("bg-black"),
+  ).toBe(true);
+});
 
 test("avoids thumbnail requests while target metadata is loading", () => {
   const { container } = render(<Preview includeMetadata={false} />);
@@ -607,12 +683,11 @@ test.each([
     const preview = container.querySelector<HTMLElement>(
       "[data-swipe-preview]",
     );
-    const image = container.querySelector("img");
     expect(preview?.classList.contains("bg-black")).toBe(true);
     expect(preview?.className).not.toContain("checkerboard");
     expect(preview?.style.backgroundColor).toBe("");
-    expect(image?.className).not.toContain("checkerboard");
-    expect(image?.style.backgroundColor).toBe("");
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("[data-video-blurhash]")).not.toBeNull();
     expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
   },
 );
@@ -732,17 +807,16 @@ test("updates the canvas background when the underlying target changes and falls
   expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
 });
 
-test("uses video metadata dimensions instead of native thumbnail dimensions", () => {
-  const { container } = render(<Preview videoSizing="natural" />);
-  const image = container.querySelector("img");
-  expect(image?.getAttribute("src")).toBe("/thumbnail.png");
-  expect(image?.getAttribute("width")).toBe("640");
-  expect(image?.getAttribute("height")).toBe("360");
-  expect(image?.style.width).toBe("640px");
-  expect(image?.style.height).toBe("360px");
-  expect(image?.className).toContain("object-contain");
-  expect(image?.className).toContain("max-h-full");
-  expect(image?.className).toContain("max-w-full");
+test("leaves video previews black when dimensions are missing", () => {
+  const { container } = render(
+    <Preview file={{ ...metadata, width: 0, height: 0 }} />,
+  );
+  expect(container.querySelector("[data-video-blurhash]")).toBeNull();
+  expect(
+    container
+      .querySelector("[data-video-placeholder]")
+      ?.classList.contains("bg-black"),
+  ).toBe(true);
 });
 
 test.each(["video/mp4", "audio/mpeg"])(
@@ -757,23 +831,6 @@ test.each(["video/mp4", "audio/mpeg"])(
     expect(preview?.classList.contains("h-(--viewer-height)")).toBe(true);
   },
 );
-
-test("fills the available area when zoom-to-fill is active", () => {
-  const { container } = render(<Preview videoSizing="fill" />);
-  const image = container.querySelector("img");
-  expect(image?.style.width).toBe("100%");
-  expect(image?.style.height).toBe("100%");
-  expect(image?.className).toContain("object-contain");
-});
-
-test("uses the video start-expanded preference when there is no active video sizing override", () => {
-  const { result } = renderHook(useFileViewerSettingsActions);
-  act(() => result.current.setVideoStartExpanded(true));
-  const { container, rerender } = render(<Preview />);
-  expect(container.querySelector("img")?.style.width).toBe("100%");
-  rerender(<Preview videoSizing="natural" />);
-  expect(container.querySelector("img")?.style.width).toBe("640px");
-});
 
 test("preserves image background and sizing behavior", () => {
   const { container } = render(

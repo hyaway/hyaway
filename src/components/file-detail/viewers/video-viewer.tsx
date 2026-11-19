@@ -30,6 +30,7 @@ interface VideoViewerProps {
   mime: string;
   width?: number;
   height?: number;
+  blurhash?: string | null;
   onLoad: () => void;
   onError: () => void;
   children?: React.ReactNode;
@@ -42,6 +43,7 @@ export function VideoViewer({
   mime,
   width,
   height,
+  blurhash,
   onLoad,
   onError,
   children,
@@ -95,7 +97,7 @@ export function VideoViewer({
     >
       <div className={cn("flex h-full w-full items-center justify-center")}>
         <MediaSwipeViewport>
-          <MediaSwipeUnderCard videoSizing={zoomFill ? "fill" : "natural"} />
+          <MediaSwipeUnderCard />
           <MediaSwipeSurface className="flex items-center justify-center bg-black">
             <MediaPlayer
               ref={setPlayer}
@@ -140,8 +142,8 @@ export function VideoViewer({
                 }}
               />
               <VideoPoster
-                fileId={fileId}
                 fileUrl={fileUrl}
+                blurhash={blurhash}
                 width={width}
                 height={height}
                 zoomFill={zoomFill}

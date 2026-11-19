@@ -608,12 +608,10 @@ export function MediaSwipeUnderCard({
   imageBackground,
   fillCanvasBackground,
   imageSizing,
-  videoSizing,
 }: {
   imageBackground?: ImageBackground;
   fillCanvasBackground?: boolean;
   imageSizing?: "fit" | "expanded";
-  videoSizing?: "natural" | "fill";
 }) {
   const {
     swipe,
@@ -636,7 +634,7 @@ export function MediaSwipeUnderCard({
         imageSizing ??
         (viewerMode === "inline" && inlineExpanded ? "expanded" : "fit")
       }
-      videoSizing={videoSizing ?? (videoZoomFill ? "fill" : "natural")}
+      videoSizing={videoZoomFill ? "fill" : "natural"}
     />
   );
 }

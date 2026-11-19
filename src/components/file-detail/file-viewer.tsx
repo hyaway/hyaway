@@ -130,6 +130,7 @@ export function FileViewer({
       mime={data.mime}
       width={data.width}
       height={data.height}
+      blurhash={data.blurhash}
       onLoad={onLoad}
       onError={onError}
       quickActions={(immersive) => (
