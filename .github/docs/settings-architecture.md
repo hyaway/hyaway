@@ -209,7 +209,7 @@ the same controls and respect `idPrefix`.
 
 File pages and Review share `resizeInitialImage` and `initialPreviewQuality` in `file-viewer-settings-store.ts`. Defaults are resizing enabled and quality 95. The **Resized image quality** slider displays numeric values from 40 to 100; 100 requests lossless WebP (`render_quality=101`). Quality values affect only the initial resized image, not detail checkpoints or full-size project rendering.
 
-`FileViewerSettings` exposes these controls in a separate **Image quality** accordion section using `SwitchField` and a conditional `SliderField`, with `idPrefix` applied as usual. The existing card and popover wrappers expose it on file pages and in Review. **Image** keeps expanded-image/background settings. Existing viewer and appearance resets automatically include both new preferences.
+`FileViewerSettings` groups these controls under **Image > Preview loading**, after the expanded-image and background settings, using `SwitchField` and a conditional `SliderField`, with `idPrefix` applied as usual. The existing card and popover wrappers expose them on file pages and in Review. Existing viewer and appearance resets include both preferences.
 
 When resizing is enabled, supported static images/project renders larger than the physical screen start screen-sized regardless of file size; fitting images are not upscaled and animated originals keep their source. When disabled, originals/full-size project renders load directly. Gallery source, quality, and size-threshold settings remain separate.
 

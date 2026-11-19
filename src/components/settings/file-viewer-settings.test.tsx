@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-test("groups quality controls separately from expanded-image settings using standard fields", () => {
+test("groups preview loading with image display settings using standard fields", () => {
   render(<FileViewerSettings defaultSections="all" openMultiple />);
   const resizeSwitch = screen.getByRole("switch", {
     name: "Ask Hydrus to resize preview image to fit screen",
@@ -36,10 +36,10 @@ test("groups quality controls separately from expanded-image settings using stan
     expandedSwitch.parentElement?.className,
   );
   const qualitySection = resizeSwitch.closest('[data-slot="accordion-item"]');
-  expect(qualitySection).not.toBe(
+  expect(qualitySection).toBe(
     expandedSwitch.closest('[data-slot="accordion-item"]'),
   );
-  expect(qualitySection?.textContent).toContain("Image quality");
+  expect(qualitySection?.textContent).toContain("Preview loading");
   expect(qualitySection?.textContent).toContain("Resized image quality");
   expect(resizeSwitch.getAttribute("aria-checked")).toBe("true");
   expect(screen.getByText("Resized image quality")).toBeTruthy();
@@ -79,9 +79,9 @@ test("hides quality while disabled and retains the chosen value", () => {
   expect(screen.getByText("72")).toBeTruthy();
 });
 
-test("opens Image quality independently of the expanded-image section", () => {
+test("opens image display and preview controls together", () => {
   render(<FileViewerSettings />);
-  fireEvent.click(screen.getByRole("button", { name: "Image quality" }));
+  fireEvent.click(screen.getByRole("button", { name: "Image" }));
   expect(
     screen.getByRole("switch", {
       name: "Ask Hydrus to resize preview image to fit screen",
@@ -89,8 +89,23 @@ test("opens Image quality independently of the expanded-image section", () => {
   ).toBeTruthy();
   expect(screen.getByText("Resized image quality")).toBeTruthy();
   expect(
-    screen.queryByRole("switch", { name: "Open images expanded" }),
-  ).toBeNull();
+    screen.getByRole("switch", { name: "Open images expanded" }),
+  ).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Image quality" })).toBeNull();
+});
+
+test.each([
+  ["image/jpeg", "Image", "Video & Audio"],
+  ["video/mp4", "Video & Audio", "Image"],
+  ["audio/mpeg", "Video & Audio", "Image"],
+])("opens %s settings for the current media type", (mimeType, open, closed) => {
+  render(<FileViewerSettings defaultSections="default" mimeType={mimeType} />);
+  expect(
+    screen.getByRole("button", { name: open }).getAttribute("aria-expanded"),
+  ).toBe("true");
+  expect(
+    screen.getByRole("button", { name: closed }).getAttribute("aria-expanded"),
+  ).toBe("false");
 });
 
 test("includes loading controls when used in Review without expanded-image controls", () => {
@@ -108,6 +123,10 @@ test("includes loading controls when used in Review without expanded-image contr
   ).toBeTruthy();
   expect(screen.getByText("Resized image quality")).toBeTruthy();
   expect(screen.queryByText("Open images expanded")).toBeNull();
+  expect(screen.queryByText("Open videos expanded")).toBeNull();
+  expect(
+    screen.getByRole("switch", { name: "Start automatically" }),
+  ).toBeTruthy();
 });
 
 test("keeps prefixed settings instances synchronized without duplicate IDs", () => {

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { AccordionSection, SliderField, SwitchField } from "./setting-fields";
+import { SettingsSubheading } from "./settings-ui";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import {
   ToggleGroup,
@@ -91,8 +92,7 @@ export function FileViewerSettings({
 
   // Determine which sections to open by default
   const getDefaultSections = () => {
-    if (defaultSections === "all")
-      return ["image", "image-quality", "video-audio"];
+    if (defaultSections === "all") return ["image", "video-audio"];
     if (defaultSections === "default") return [getDefaultSection(mimeType)];
     return [];
   };
@@ -143,9 +143,9 @@ export function FileViewerSettings({
             onCheckedChange={setFillCanvasBackground}
           />
         </div>
-      </AccordionSection>
-
-      <AccordionSection value="image-quality" title="Image quality">
+        <SettingsSubheading className="border-border border-t pt-4">
+          Preview loading
+        </SettingsSubheading>
         <SwitchField
           id={`${idPrefix}resize-initial-image-switch`}
           label="Ask Hydrus to resize preview image to fit screen"
