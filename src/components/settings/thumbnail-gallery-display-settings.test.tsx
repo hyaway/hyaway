@@ -14,14 +14,22 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  GalleryBackgroundSettings,
+  GalleryHoverSettings,
   TagsSidebarSettings,
   ThumbnailGalleryDisplaySettings,
 } from "./thumbnail-gallery-display-settings";
 import { QuickActionsSettings } from "./quick-actions-settings";
 import {
+  useGalleryEnableHoverZoom,
+  useGalleryImageBackground,
   useGalleryQuickActionsDisplayMode,
   useGallerySettingsActions,
 } from "@/stores/gallery-settings-store";
+import {
+  useFileViewerSettingsActions,
+  useImageBackground,
+} from "@/stores/file-viewer-settings-store";
 import {
   useThumbnailInteractionSettingsActions,
   useThumbnailPrimaryAction,
@@ -60,6 +68,43 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
+
+test("filmstrip controls share gallery preferences and linked viewer background", () => {
+  const viewer = renderHook(useFileViewerSettingsActions).result.current;
+  const gallery = renderHook(useGallerySettingsActions).result.current;
+  act(() => {
+    viewer.reset();
+    gallery.setImageBackground("solid");
+    gallery.setLinkImageBackground(true);
+    gallery.setEnableHoverZoom(true);
+  });
+  render(
+    <>
+      <GalleryBackgroundSettings />
+      <GalleryHoverSettings idPrefix="filmstrip-" />
+      <ThumbnailGalleryDisplaySettings idPrefix="gallery-" />
+    </>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Checkerboard" }));
+  expect(renderHook(useGalleryImageBackground).result.current).toBe(
+    "checkerboard",
+  );
+  expect(renderHook(useImageBackground).result.current).toBe("checkerboard");
+  fireEvent.click(screen.getByRole("switch", { name: "Hover zoom" }));
+  expect(renderHook(useGalleryEnableHoverZoom).result.current).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "Thumbnails" }));
+  expect(
+    screen
+      .getAllByRole("button", { name: "Checkerboard" })
+      .every((button) => button.getAttribute("aria-pressed") === "true"),
+  ).toBe(true);
+  expect(
+    screen
+      .getAllByRole("switch", { name: "Hover zoom" })
+      .every((toggle) => toggle.getAttribute("aria-checked") === "false"),
+  ).toBe(true);
+  act(() => viewer.reset());
+});
 
 function Settings({
   openMultiple = false,

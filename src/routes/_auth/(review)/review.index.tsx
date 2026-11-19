@@ -51,7 +51,7 @@ function ReviewPage() {
       <div className="flex min-w-0 flex-col overflow-hidden">
         <PageHeading title="Review Queue" />
         <PageHeaderActions>
-          <ReviewSettingsPopover />
+          <ReviewSettingsPopover preparing />
         </PageHeaderActions>
         <SwipeBindingsConfig className="my-4" />
         <EmptyState

@@ -65,12 +65,15 @@ export interface ReviewControlsSettingsProps {
   openMultiple?: boolean;
   /** Accordion sections to open initially (e.g., "swipe-actions", "thresholds") */
   defaultSections?: Array<string>;
+  /** Hide the swipe editor when it is already shown on the page */
+  hideSwipeActions?: boolean;
 }
 
 export function ReviewControlsSettings({
   idPrefix = "",
   openMultiple = false,
   defaultSections = [],
+  hideSwipeActions = false,
 }: ReviewControlsSettingsProps) {
   const shortcutsEnabled = useReviewShortcutsEnabled();
   const gesturesEnabled = useReviewGesturesEnabled();
@@ -121,29 +124,31 @@ export function ReviewControlsSettings({
         onValueChange={setOpenSections}
         className="rounded-none border-0"
       >
-        <AccordionSection value="swipe-actions" title="Swipe actions">
-          {hasActiveQueue && (
-            <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-              <div className="flex flex-col gap-1">
-                <span className="text-muted-foreground text-sm">
-                  Clear review queue to edit swipe actions and action profiles
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {count} {count === 1 ? "file" : "files"} in review
-                </span>
+        {!hideSwipeActions && (
+          <AccordionSection value="swipe-actions" title="Swipe actions">
+            {hasActiveQueue && (
+              <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground text-sm">
+                    Clear review queue to edit swipe actions and action profiles
+                  </span>
+                  <span className="text-muted-foreground text-xs">
+                    {count} {count === 1 ? "file" : "files"} in review
+                  </span>
+                </div>
+                <Button variant="outline" size="sm" onClick={clearQueue}>
+                  <IconTrashX data-icon="inline-start" />
+                  Clear
+                </Button>
               </div>
-              <Button variant="outline" size="sm" onClick={clearQueue}>
-                <IconTrashX data-icon="inline-start" />
-                Clear
-              </Button>
-            </div>
-          )}
-          <SwipeBindingsConfig
-            showHeader={false}
-            disabled={hasActiveQueue}
-            columns={1}
-          />
-        </AccordionSection>
+            )}
+            <SwipeBindingsConfig
+              showHeader={false}
+              disabled={hasActiveQueue}
+              columns={1}
+            />
+          </AccordionSection>
+        )}
 
         <AccordionSection value="thresholds" title="Swipe thresholds">
           <SettingsGroup>

@@ -17,10 +17,12 @@ export const REVIEW_QUEUE_SETTINGS_TITLE = "Review queue";
 
 export interface ReviewQueueSettingsProps {
   idPrefix?: string;
+  hideClearQueue?: boolean;
 }
 
 export function ReviewQueueSettings({
   idPrefix = "",
+  hideClearQueue = false,
 }: ReviewQueueSettingsProps) {
   const count = useReviewQueueCount();
   const trackWatchHistory = useReviewTrackWatchHistory();
@@ -36,23 +38,25 @@ export function ReviewQueueSettings({
         checked={trackWatchHistory}
         onCheckedChange={setTrackWatchHistory}
       />
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Clear queue</span>
-          <span className="text-muted-foreground text-xs">
-            {count} {count === 1 ? "file" : "files"} in queue
-          </span>
+      {!hideClearQueue && (
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <span className="text-sm font-medium">Clear queue</span>
+            <span className="text-muted-foreground text-xs">
+              {count} {count === 1 ? "file" : "files"} in queue
+            </span>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={clearQueue}
+            disabled={count === 0}
+          >
+            <IconTrashX data-icon="inline-start" />
+            Clear
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={clearQueue}
-          disabled={count === 0}
-        >
-          <IconTrashX data-icon="inline-start" />
-          Clear
-        </Button>
-      </div>
+      )}
     </SettingsGroup>
   );
 }

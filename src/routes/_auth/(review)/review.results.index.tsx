@@ -4,7 +4,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ReviewCompletion } from "./-components/review-completion";
 import { useReviewBindings } from "./-components/review-swipe-deck";
-import { ReviewSettingsPopover } from "./-components/review-settings-popover";
+import { ReviewResultsSettingsPopover } from "./-components/review-settings-popover";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { useReviewDirectionStats } from "@/stores/review-queue-store";
 
@@ -18,7 +18,7 @@ function ResultsPage() {
   return (
     <div className="flex min-h-[calc(100dvh-8rem)] flex-col items-center justify-center">
       <PageHeaderActions>
-        <ReviewSettingsPopover />
+        <ReviewResultsSettingsPopover />
       </PageHeaderActions>
       <ReviewCompletion stats={stats} bindings={bindings} />
     </div>

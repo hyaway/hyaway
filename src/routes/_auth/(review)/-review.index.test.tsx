@@ -91,7 +91,9 @@ vi.mock("./-components/use-review-immersive-effects", () => ({
   useReviewImmersiveEffects: () => {},
 }));
 vi.mock("./-components/review-settings-popover", () => ({
-  ReviewSettingsPopover: () => null,
+  ReviewSettingsPopover: ({ preparing = false }: { preparing?: boolean }) => (
+    <div data-testid="settings" data-preparing={String(preparing)} />
+  ),
 }));
 vi.mock("./-components/review-completion", () => ({
   ReviewCompletion: () => null,
@@ -104,7 +106,9 @@ vi.mock("@/components/settings/swipe-bindings/swipe-bindings-config", () => ({
   SwipeBindingsConfig: () => null,
 }));
 vi.mock("@/components/page-shell/page-header-actions", () => ({
-  PageHeaderActions: () => null,
+  PageHeaderActions: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
 }));
 vi.mock("@/components/ui-primitives/tooltip", () => ({
   Tooltip: () => null,
@@ -142,6 +146,16 @@ beforeEach(async () => {
   }
 });
 afterEach(cleanup);
+
+test.each([true, false])(
+  "selects preparation settings only for an empty queue (%s)",
+  async (empty) => {
+    state.empty = empty;
+    render(<Page />);
+    const settings = await screen.findByTestId("settings");
+    expect(settings.getAttribute("data-preparing")).toBe(String(empty));
+  },
+);
 
 test("completion unmounts active decision handlers and redirects to Results", async () => {
   render(<Page />);

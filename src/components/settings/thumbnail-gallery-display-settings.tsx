@@ -147,6 +147,184 @@ const QUICK_ACTIONS_DISPLAY_GROUPS = [
   modes: ReadonlyArray<GalleryQuickActionsDisplayMode>;
 }>;
 
+export function GalleryHorizontalGapSettings({
+  idPrefix = "",
+  label = "Between columns",
+}: {
+  idPrefix?: string;
+  label?: string;
+}) {
+  const value = useGalleryHorizontalGap();
+  const { setHorizontalGap } = useGallerySettingsActions();
+  return (
+    <SliderField
+      id={`${idPrefix}horizontal-gap-slider`}
+      label={label}
+      value={value}
+      min={0}
+      max={MAX_GALLERY_GAP}
+      step={1}
+      onValueChange={setHorizontalGap}
+      formatValue={(v) => `${v}px`}
+    />
+  );
+}
+
+export function GalleryEntryAnimationSettings({
+  idPrefix = "",
+}: {
+  idPrefix?: string;
+}) {
+  const value = useGalleryEntryDuration();
+  const { setEntryDuration } = useGallerySettingsActions();
+  return (
+    <SliderField
+      id={`${idPrefix}entry-duration-slider`}
+      label="Entry animation"
+      value={value}
+      min={0}
+      max={MAX_GALLERY_ENTRY_DURATION}
+      step={50}
+      onValueChange={setEntryDuration}
+      formatValue={(v) => (v === 0 ? "Off" : `${v}ms`)}
+    />
+  );
+}
+
+export function GalleryBackgroundSettings({
+  settingsPage = false,
+}: {
+  settingsPage?: boolean;
+}) {
+  const galleryBackground = useGalleryImageBackground();
+  const linked = useGalleryLinkImageBackground();
+  const viewerBackground = useImageBackground();
+  const { setImageBackground, setLinkImageBackground } =
+    useGallerySettingsActions();
+  const { setImageBackground: setViewerBackground } =
+    useFileViewerSettingsActions();
+
+  const handleBackgroundChange = (value: ImageBackground) => {
+    setImageBackground(value);
+    if (linked) setViewerBackground(value);
+  };
+
+  return (
+    <div className="@container/bg flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <Label>Image background</Label>
+        {settingsPage && (
+          <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-sm">
+            <Switch
+              checked={linked}
+              onCheckedChange={(value) => {
+                setLinkImageBackground(value);
+                if (value) setViewerBackground(galleryBackground);
+              }}
+            />
+            Sync with viewer
+          </label>
+        )}
+      </div>
+      <ToggleGroup
+        value={[linked ? viewerBackground : galleryBackground]}
+        onValueChange={(value) => {
+          const newValue = value[0] as ImageBackground | undefined;
+          if (newValue) handleBackgroundChange(newValue);
+        }}
+        variant="outline"
+        size="sm"
+        spacing={1}
+        orientation="vertical"
+        className="w-full"
+      >
+        <ToggleGroupItem value="solid">Solid</ToggleGroupItem>
+        <ToggleGroupItem value="checkerboard">Checkerboard</ToggleGroupItem>
+        <ToggleGroupItem value="average">
+          Average
+          <span className="hidden @[12rem]/bg:inline"> from image</span>
+        </ToggleGroupItem>
+      </ToggleGroup>
+    </div>
+  );
+}
+
+export function GalleryHoverSettings({ idPrefix = "" }: { idPrefix?: string }) {
+  const enabled = useGalleryEnableHoverZoom();
+  const duration = useGalleryHoverZoomDuration();
+  const { setEnableHoverZoom, setHoverZoomDuration } =
+    useGallerySettingsActions();
+  return (
+    <>
+      <SwitchField
+        id={`${idPrefix}enable-hover-zoom-switch`}
+        label="Hover zoom"
+        checked={enabled}
+        onCheckedChange={setEnableHoverZoom}
+      />
+      {enabled && (
+        <SliderField
+          id={`${idPrefix}hover-scale-duration-slider`}
+          label="Hover zoom duration"
+          value={duration}
+          min={0}
+          max={MAX_GALLERY_HOVER_SCALE_DURATION}
+          step={25}
+          onValueChange={setHoverZoomDuration}
+          formatValue={(v) => (v === 0 ? "Instant" : `${v}ms`)}
+        />
+      )}
+    </>
+  );
+}
+
+export function GalleryQuickActionsDisplaySettings({
+  idPrefix = "",
+}: {
+  idPrefix?: string;
+}) {
+  const mode = useGalleryQuickActionsDisplayMode();
+  const { setQuickActionsDisplayMode } = useGallerySettingsActions();
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={`${idPrefix}quick-actions-display`}>
+        Quick actions display
+      </Label>
+      <Select<GalleryQuickActionsDisplayMode>
+        value={mode}
+        onValueChange={(value) => {
+          if (value) setQuickActionsDisplayMode(value);
+        }}
+      >
+        <SelectTrigger
+          id={`${idPrefix}quick-actions-display`}
+          className="w-full"
+        >
+          <span className="truncate">{QUICK_ACTIONS_DISPLAY_LABELS[mode]}</span>
+        </SelectTrigger>
+        <SelectContent alignItemWithTrigger={false}>
+          {QUICK_ACTIONS_DISPLAY_GROUPS.map(({ label, modes }) => (
+            <SelectGroup key={label}>
+              <SelectLabel>{label}</SelectLabel>
+              {modes.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {QUICK_ACTIONS_DISPLAY_LABELS[item]}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+          <SelectSeparator />
+          <SelectGroup>
+            <SelectItem value="hidden">
+              {QUICK_ACTIONS_DISPLAY_LABELS.hidden}
+            </SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
 export interface ThumbnailGalleryDisplaySettingsProps {
   idPrefix?: string;
   /** When true, allows multiple sections to be open at the same time */
@@ -168,28 +346,19 @@ export function ThumbnailGalleryDisplaySettings({
   const galleryMaxLanes = useGalleryMaxLanes();
   const galleryExpandImages = useGalleryExpandImages();
   const galleryShowScrollBadge = useGalleryShowScrollBadge();
-  const galleryEnableHoverZoom = useGalleryEnableHoverZoom();
   const thumbnailActions = useThumbnailActionBindings();
   const galleryBaseWidthMode = useGalleryBaseWidthMode();
   const galleryCustomBaseWidth = useGalleryCustomBaseWidth();
   const galleryHorizontalGap = useGalleryHorizontalGap();
   const galleryVerticalGap = useGalleryVerticalGap();
   const galleryReflowDuration = useGalleryReflowDuration();
-  const galleryEntryDuration = useGalleryEntryDuration();
-  const galleryHoverZoomDuration = useGalleryHoverZoomDuration();
   const galleryShowFooter = useGalleryShowFooter();
-  const quickActionsDisplayMode = useGalleryQuickActionsDisplayMode();
-  const galleryImageBackground = useGalleryImageBackground();
-  const galleryLinkImageBackground = useGalleryLinkImageBackground();
   const galleryImageLoadMode = useGalleryImageLoadMode();
   const galleryRenderQuality = useGalleryRenderQuality();
   const galleryOptimizeSizeThresholdMB = useGalleryOptimizeSizeThresholdMB();
   const galleryLastOpenSection = useGalleryLastOpenSection();
-  const fileViewerImageBackground = useImageBackground();
   const { hasPermission } = usePermissions();
   const canManageDatabase = hasPermission(Permission.MANAGE_DATABASE);
-  const { setImageBackground: setFileViewerImageBackground } =
-    useFileViewerSettingsActions();
 
   // Check if min lanes would overflow the window width
   const minLayoutWidth =
@@ -198,19 +367,12 @@ export function ThumbnailGalleryDisplaySettings({
 
   const {
     setLanesRange,
-    setQuickActionsDisplayMode,
     setExpandImages,
     setShowScrollBadge,
-    setEnableHoverZoom,
     setBaseWidthMode,
     setCustomBaseWidth,
-    setHorizontalGap,
     setVerticalGap,
     setReflowDuration,
-    setEntryDuration,
-    setHoverZoomDuration,
-    setImageBackground: setGalleryImageBackground,
-    setLinkImageBackground,
     setImageLoadMode,
     setRenderQuality,
     setOptimizeSizeThresholdMB,
@@ -224,27 +386,6 @@ export function ThumbnailGalleryDisplaySettings({
   if (!canManageDatabase && galleryBaseWidthMode === "service") {
     setBaseWidthMode("custom");
   }
-
-  // When linked, changing gallery background also updates file viewer background
-  const handleImageBackgroundChange = (value: ImageBackground) => {
-    setGalleryImageBackground(value);
-    if (galleryLinkImageBackground) {
-      setFileViewerImageBackground(value);
-    }
-  };
-
-  // When enabling link, sync gallery background to file viewer
-  const handleLinkChange = (linked: boolean) => {
-    setLinkImageBackground(linked);
-    if (linked) {
-      setFileViewerImageBackground(galleryImageBackground);
-    }
-  };
-
-  // Determine which background to show (use file viewer's when linked)
-  const effectiveBackground = galleryLinkImageBackground
-    ? fileViewerImageBackground
-    : galleryImageBackground;
 
   // Track which section was last opened (only when not on settings page with multiple open)
   const [openSections, setOpenSections] = useState<Array<string>>(() => {
@@ -363,16 +504,7 @@ export function ThumbnailGalleryDisplaySettings({
         <SettingsSubheading className="border-border border-t pt-4">
           Spacing
         </SettingsSubheading>
-        <SliderField
-          id={`${idPrefix}horizontal-gap-slider`}
-          label="Between columns"
-          value={galleryHorizontalGap}
-          min={0}
-          max={MAX_GALLERY_GAP}
-          step={1}
-          onValueChange={setHorizontalGap}
-          formatValue={(v) => `${v}px`}
-        />
+        <GalleryHorizontalGapSettings idPrefix={idPrefix} />
         <SliderField
           id={`${idPrefix}vertical-gap-slider`}
           label="Between rows"
@@ -396,52 +528,11 @@ export function ThumbnailGalleryDisplaySettings({
           onValueChange={setReflowDuration}
           formatValue={(v) => (v === 0 ? "Off" : `${v}ms`)}
         />
-        <SliderField
-          id={`${idPrefix}entry-duration-slider`}
-          label="Entry animation"
-          value={galleryEntryDuration}
-          min={0}
-          max={MAX_GALLERY_ENTRY_DURATION}
-          step={50}
-          onValueChange={setEntryDuration}
-          formatValue={(v) => (v === 0 ? "Off" : `${v}ms`)}
-        />
+        <GalleryEntryAnimationSettings idPrefix={idPrefix} />
       </AccordionSection>
 
       <AccordionSection value="thumbnails" title="Thumbnails">
-        <div className="@container/bg flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <Label>Image background</Label>
-            {settingsPage && (
-              <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-sm">
-                <Switch
-                  checked={galleryLinkImageBackground}
-                  onCheckedChange={handleLinkChange}
-                />
-                Sync with viewer
-              </label>
-            )}
-          </div>
-          <ToggleGroup
-            value={[effectiveBackground]}
-            onValueChange={(value) => {
-              const newValue = value[0] as ImageBackground | undefined;
-              if (newValue) handleImageBackgroundChange(newValue);
-            }}
-            variant="outline"
-            size="sm"
-            spacing={1}
-            orientation="vertical"
-            className="w-full"
-          >
-            <ToggleGroupItem value="solid">Solid</ToggleGroupItem>
-            <ToggleGroupItem value="checkerboard">Checkerboard</ToggleGroupItem>
-            <ToggleGroupItem value="average">
-              Average
-              <span className="hidden @[12rem]/bg:inline"> from image</span>
-            </ToggleGroupItem>
-          </ToggleGroup>
-        </div>
+        <GalleryBackgroundSettings settingsPage={settingsPage} />
         <SwitchField
           id={`${idPrefix}show-footer-switch`}
           label="Show footer strip"
@@ -526,65 +617,11 @@ export function ThumbnailGalleryDisplaySettings({
         <SettingsSubheading className="border-border border-t pt-4">
           Hover
         </SettingsSubheading>
-        <SwitchField
-          id={`${idPrefix}enable-hover-zoom-switch`}
-          label="Hover zoom"
-          checked={galleryEnableHoverZoom}
-          onCheckedChange={setEnableHoverZoom}
-        />
-        {galleryEnableHoverZoom && (
-          <SliderField
-            id={`${idPrefix}hover-scale-duration-slider`}
-            label="Hover zoom duration"
-            value={galleryHoverZoomDuration}
-            min={0}
-            max={MAX_GALLERY_HOVER_SCALE_DURATION}
-            step={25}
-            onValueChange={setHoverZoomDuration}
-            formatValue={(v) => (v === 0 ? "Instant" : `${v}ms`)}
-          />
-        )}
+        <GalleryHoverSettings idPrefix={idPrefix} />
       </AccordionSection>
 
       <AccordionSection value="interaction" title="Thumbnail interaction">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${idPrefix}quick-actions-display`}>
-            Quick actions display
-          </Label>
-          <Select<GalleryQuickActionsDisplayMode>
-            value={quickActionsDisplayMode}
-            onValueChange={(value) => {
-              if (value) setQuickActionsDisplayMode(value);
-            }}
-          >
-            <SelectTrigger
-              id={`${idPrefix}quick-actions-display`}
-              className="w-full"
-            >
-              <span className="truncate">
-                {QUICK_ACTIONS_DISPLAY_LABELS[quickActionsDisplayMode]}
-              </span>
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-              {QUICK_ACTIONS_DISPLAY_GROUPS.map(({ label, modes }) => (
-                <SelectGroup key={label}>
-                  <SelectLabel>{label}</SelectLabel>
-                  {modes.map((mode) => (
-                    <SelectItem key={mode} value={mode}>
-                      {QUICK_ACTIONS_DISPLAY_LABELS[mode]}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              ))}
-              <SelectSeparator />
-              <SelectGroup>
-                <SelectItem value="hidden">
-                  {QUICK_ACTIONS_DISPLAY_LABELS.hidden}
-                </SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
+        <GalleryQuickActionsDisplaySettings idPrefix={idPrefix} />
         <div className="flex flex-col gap-3">
           <SettingsSubheading className="border-border border-t pt-4">
             Click behavior

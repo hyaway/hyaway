@@ -69,3 +69,10 @@ test("keeps swipe actions locked until the queue is cleared", () => {
   fireEvent.click(screen.getByRole("button", { name: "Clear" }));
   expect(queue.clear).toHaveBeenCalledOnce();
 });
+
+test("can hide the swipe editor when the page already shows it", () => {
+  render(<ReviewControlsSettings hideSwipeActions />);
+  expect(screen.queryByRole("button", { name: "Swipe actions" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Swipe thresholds" })).toBeTruthy();
+  expect(screen.getByRole("switch", { name: "Swipe gestures" })).toBeTruthy();
+});

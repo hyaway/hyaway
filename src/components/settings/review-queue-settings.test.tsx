@@ -20,3 +20,9 @@ test("keeps queue data controls without separate image-loading preferences", () 
   expect(screen.queryByText("Preview quality")).toBeNull();
   expect(screen.queryByText("Optimize images over")).toBeNull();
 });
+
+test("can omit the clear action while preparing an empty review", () => {
+  render(<ReviewQueueSettings hideClearQueue />);
+  expect(screen.getByText("Track watch history")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+});

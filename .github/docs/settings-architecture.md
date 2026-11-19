@@ -46,12 +46,20 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 | Review controls   | `review-controls-settings.tsx`           | `REVIEW_CONTROLS_SETTINGS_TITLE`           |
 | Review queue      | `review-queue-settings.tsx`              | `REVIEW_QUEUE_SETTINGS_TITLE`              |
 
-Review's settings sidebar starts with **Media viewer**, **Review queue**, and
+Active Review's settings sidebar starts with **Media viewer**, **Review queue**, and
 **Review controls**, followed by the shared file details, quick actions, and
 ratings sections. Review controls expose keyboard shortcuts and swipe gestures, with
 separate **Swipe actions** and **Swipe thresholds** sections. Swipe bindings
 remain locked while a review queue exists; the controls card retains its
 existing reset behavior.
+
+The empty Review page offers preparation settings without duplicating its inline
+swipe-action editor or showing a disabled clear-queue action. The results summary
+instead exposes filmstrip background, horizontal spacing, entry animation, hover
+zoom, and quick-action display settings, plus shared quick actions and rating
+overlays. These controls edit the existing gallery and ratings preferences; the
+filmstrip uses combined variants for applicable quick-action layouts. Results
+group galleries and file pages retain their standard settings sidebars.
 
 **Media viewer > Display** groups the image and video expanded preferences on
 file pages and the appearance settings page. Review instead shows its theater
@@ -64,8 +72,9 @@ reset. Review hides the file-page expanded preferences.
 The shared **Quick actions** settings card edits the ordered, removable button
 actions. In the gallery settings sidebar, **Quick actions** is a standalone
 section alongside **Thumbnail gallery** and **Ratings**, using the same editor.
-File viewer and Review settings sidebars also expose this shared **Quick actions**
-section after **File details**, even when no rating services are available.
+File viewer and active Review settings sidebars expose this shared **Quick actions**
+section after **File details**, even when no rating services are available; empty
+Review and the results summary also expose it.
 Edits apply to the same action list across galleries, file viewers, and Review;
 thumbnail-only display and click-behavior settings remain in gallery settings.
 Actions have numbered visible labels, with subtle dividers separating entries

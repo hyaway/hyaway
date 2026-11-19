@@ -60,10 +60,12 @@ vi.mock("./-components/review-completion", () => ({
   ),
 }));
 vi.mock("./-components/review-settings-popover", () => ({
-  ReviewSettingsPopover: () => null,
+  ReviewResultsSettingsPopover: () => <div data-testid="results-settings" />,
 }));
 vi.mock("@/components/page-shell/page-header-actions", () => ({
-  PageHeaderActions: () => null,
+  PageHeaderActions: ({ children }: { children: React.ReactNode }) => (
+    <>{children}</>
+  ),
 }));
 vi.mock("@/components/page-shell/page-permission-gate", () => ({
   PagePermissionGate: ({ children }: { children: React.ReactNode }) => children,
@@ -111,6 +113,11 @@ function load() {
   if (!loader) throw new Error("Results layout loader missing");
   return loader();
 }
+
+test("uses filmstrip settings on the results summary", () => {
+  render(<Page index />);
+  expect(screen.getByTestId("results-settings")).toBeTruthy();
+});
 
 test("allows a concluded review, including early ending, and names the Results breadcrumb", () => {
   expect(load().getTitle?.()).toBe("Review results");
