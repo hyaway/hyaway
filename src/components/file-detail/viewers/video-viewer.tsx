@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 import { MediaPlayer, MediaProvider } from "@vidstack/react";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
-import { viewerFixedHeight } from "./style-constants";
+import { viewerMinHeight } from "./style-constants";
 import { VidstackVideoLayout } from "./vidstack-video-layout";
 import { VideoPoster } from "./video-poster";
 import { useVidstackViewerMode } from "./use-vidstack-viewer-mode";
@@ -22,7 +22,6 @@ import { getVideoPlayerMimeType } from "@/lib/mime-utils";
 import {
   useMediaAutoPlay,
   useMediaStartWithSound,
-  useVideoStartExpanded,
 } from "@/stores/file-viewer-settings-store";
 
 interface VideoViewerProps {
@@ -48,7 +47,12 @@ export function VideoViewer({
   children,
   quickActions,
 }: VideoViewerProps) {
-  const { onReady, swipe } = useMediaSwipe();
+  const {
+    onReady,
+    swipe,
+    videoZoomFill: zoomFill,
+    setVideoZoomFill,
+  } = useMediaSwipe();
   const {
     viewerMode,
     isTheater,
@@ -60,12 +64,8 @@ export function VideoViewer({
   const activeTheme = useActiveTheme();
 
   // Get settings from store - only use initial values on mount
-  const videoStartExpanded = useVideoStartExpanded();
   const mediaAutoPlay = useMediaAutoPlay();
   const mediaStartWithSound = useMediaStartWithSound();
-
-  // When enabled, upscale to use the available viewer area ("zoom")
-  const [zoomFill, setZoomFill] = useState(() => videoStartExpanded);
 
   // Capture initial values so settings changes don't affect mounted player
   const [initialSettings] = useState(() => ({
@@ -74,14 +74,14 @@ export function VideoViewer({
   }));
 
   const toggleZoom = useCallback(() => {
-    setZoomFill((prev) => !prev);
-  }, []);
+    setVideoZoomFill((prev) => !prev);
+  }, [setVideoZoomFill]);
 
   const getContainerClass = () => {
     if (viewerMode !== "inline") {
       return "fixed inset-0 z-50 bg-black/95";
     }
-    return viewerFixedHeight;
+    return viewerMinHeight;
   };
 
   return (

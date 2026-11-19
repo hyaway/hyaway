@@ -18,14 +18,25 @@ import {
 import { useImageSwipe } from "./use-image-swipe";
 import { ImageSwipePreview } from "./image-swipe-preview";
 import { useViewerMode } from "./use-viewer-mode";
+import { viewerFixedHeight } from "./style-constants";
 import type {
   ImageSwipeNavigation,
   ImageSwipeTarget,
   MediaSwipeExit,
 } from "./use-image-swipe";
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import type {
+  CSSProperties,
+  Dispatch,
+  ReactNode,
+  RefObject,
+  SetStateAction,
+} from "react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
-import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
+import {
+  useFileViewerStartExpanded,
+  useFillCanvasBackground,
+  useVideoStartExpanded,
+} from "@/stores/file-viewer-settings-store";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { cn } from "@/lib/utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
@@ -44,6 +55,10 @@ const EXIT_TIMING = {
 } satisfies KeyframeAnimationOptions;
 
 interface MediaSwipeState extends ReturnType<typeof useViewerMode> {
+  inlineExpanded: boolean;
+  setInlineExpanded: Dispatch<SetStateAction<boolean>>;
+  videoZoomFill: boolean;
+  setVideoZoomFill: Dispatch<SetStateAction<boolean>>;
   swipe: ReturnType<typeof useImageSwipe>;
   navigation?: ImageSwipeNavigation;
   setViewport: (viewport: HTMLElement | null) => void;
@@ -53,6 +68,7 @@ interface MediaSwipeState extends ReturnType<typeof useViewerMode> {
   cycleImageBackground: () => void;
   activePreview: ImageSwipeNavigation["previous"];
   viewportStyle: CSSProperties;
+  previewMinHeight?: string;
 }
 
 const MediaSwipeContext = createContext<MediaSwipeState | null>(null);
@@ -99,7 +115,21 @@ function MediaSwipeProvider({
   children: ReactNode;
 }) {
   const mode = useViewerMode();
+  const startExpanded = useFileViewerStartExpanded();
+  const videoStartExpanded = useVideoStartExpanded();
+  const [inlineExpanded, setInlineExpanded] = useState(startExpanded);
+  const [videoZoomFill, setVideoZoomFill] = useState(videoStartExpanded);
   const [viewport, setViewport] = useState<HTMLElement | null>(null);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  useLayoutEffect(() => {
+    if (!viewport) return;
+    const updateWidth = () =>
+      setViewportWidth(viewport.getBoundingClientRect().width);
+    updateWidth();
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [viewport]);
   const [enabled, setEnabled] = useState(true);
   const fillCanvasBackground = useFillCanvasBackground();
   const { imageBackground, cycleImageBackground } = useImageBackgroundCycle();
@@ -129,6 +159,27 @@ function MediaSwipeProvider({
   const isImageTarget =
     !!metadata &&
     (metadata.mime.startsWith("image/") || isImageProjectFile(metadata.mime));
+  const previewTarget = swipe.activeTarget ?? initialPreview;
+  const activePreview =
+    previewTarget &&
+    (previewTarget.fileId !== fileId ||
+      ready?.fileId !== fileId ||
+      ready.fileUrl !== fileUrl)
+      ? previewTarget
+      : null;
+  const previewMinHeight =
+    mode.viewerMode === "inline" &&
+    inlineExpanded &&
+    (swipe.session?.target || activePreview) &&
+    isImageTarget &&
+    metadata.width &&
+    metadata.height &&
+    viewportWidth > 0
+      ? `max(var(--viewer-height), ${
+          (Math.min(viewportWidth, metadata.width) * metadata.height) /
+          metadata.width
+        }px)`
+      : undefined;
   const viewportStyle: CSSProperties =
     (!isImageTarget || fillCanvasBackground) &&
     imageBackground === "average" &&
@@ -150,11 +201,14 @@ function MediaSwipeProvider({
         : { fileId, fileUrl },
     );
   }, [fileId, fileUrl, swipe.key, swipe.isActiveCard]);
-  const previewTarget = swipe.activeTarget ?? initialPreview;
   return (
     <MediaSwipeContext
       value={{
         ...mode,
+        inlineExpanded,
+        setInlineExpanded,
+        videoZoomFill,
+        setVideoZoomFill,
         swipe,
         navigation,
         setViewport,
@@ -163,13 +217,8 @@ function MediaSwipeProvider({
         imageBackground,
         cycleImageBackground,
         viewportStyle,
-        activePreview:
-          previewTarget &&
-          (previewTarget.fileId !== fileId ||
-            ready?.fileId !== fileId ||
-            ready.fileUrl !== fileUrl)
-            ? previewTarget
-            : null,
+        previewMinHeight,
+        activePreview,
       }}
     >
       {/* Keep the fullscreen element mounted when the media type changes. */}
@@ -218,17 +267,25 @@ export function MediaSwipeViewport({
   children: ReactNode;
   className?: string;
 }) {
-  const { swipe, navigation, setViewport, setEnabled, viewportStyle } =
-    useMediaSwipe();
+  const {
+    swipe,
+    navigation,
+    setViewport,
+    setEnabled,
+    viewportStyle,
+    previewMinHeight,
+    viewerMode,
+  } = useMediaSwipe();
   useLayoutEffect(() => setEnabled(true), [setEnabled]);
   return (
     <div
       ref={setViewport}
       data-media-swipe=""
       onClickCapture={swipe.onClickCapture}
-      style={viewportStyle}
+      style={{ ...viewportStyle, minHeight: previewMinHeight }}
       className={cn(
         "bg-background group relative h-full w-full overflow-hidden",
+        viewerMode === "inline" && viewerFixedHeight,
         navigation && "touch-pan-y touch-pinch-zoom",
         swipe.session ? "cursor-grabbing" : navigation && "cursor-grab",
         className,
@@ -248,7 +305,8 @@ export function MediaSwipeSurface({
   className?: string;
   style?: CSSProperties;
 }) {
-  const { navigation } = useMediaSwipe();
+  const { navigation, viewerMode, activePreview, previewMinHeight, swipe } =
+    useMediaSwipe();
   return (
     <MediaSwipeCard
       className={cn(
@@ -257,6 +315,9 @@ export function MediaSwipeSurface({
         className,
       )}
       style={{
+        height: viewerMode === "inline" ? "var(--viewer-height)" : undefined,
+        minHeight:
+          !swipe.session && activePreview ? previewMinHeight : undefined,
         ...style,
       }}
     >
@@ -423,6 +484,7 @@ function MediaSwipeCardFrame({
       inert={!!exit}
       className={cn(frame.className, exit && "pointer-events-none")}
       style={{
+        ...(exit ? { height: "100%" } : undefined),
         ...frame.style,
         rotate: swipe.rotate,
         ...(exit
@@ -430,7 +492,6 @@ function MediaSwipeCardFrame({
               position: "absolute",
               inset: 0,
               width: "100%",
-              height: "100%",
               zIndex: 20,
               pointerEvents: "none",
             }
@@ -451,7 +512,14 @@ export function MediaSwipeContent({
   children: ReactNode;
   imageSizing?: "fit" | "expanded";
 }) {
-  const { activePreview, imageBackground, swipe } = useMediaSwipe();
+  const {
+    activePreview,
+    imageBackground,
+    swipe,
+    viewerMode,
+    inlineExpanded,
+    videoZoomFill,
+  } = useMediaSwipe();
   const fillCanvasBackground = useFillCanvasBackground();
   const scale = useMotionValue(1);
   const [reveal, setReveal] = useState({
@@ -490,7 +558,11 @@ export function MediaSwipeContent({
             scale={scale}
             imageBackground={imageBackground}
             fillCanvasBackground={fillCanvasBackground}
-            imageSizing={imageSizing}
+            imageSizing={
+              imageSizing ??
+              (viewerMode === "inline" && inlineExpanded ? "expanded" : "fit")
+            }
+            videoSizing={videoZoomFill ? "fill" : "natural"}
             onRevealPendingChange={onRevealPendingChange}
           />
         </div>
@@ -528,7 +600,13 @@ export function MediaSwipeUnderCard({
   imageSizing?: "fit" | "expanded";
   videoSizing?: "natural" | "fill";
 }) {
-  const { swipe, imageBackground: viewerBackground } = useMediaSwipe();
+  const {
+    swipe,
+    imageBackground: viewerBackground,
+    viewerMode,
+    inlineExpanded,
+    videoZoomFill,
+  } = useMediaSwipe();
   const globalFill = useFillCanvasBackground();
   const target = swipe.session?.target;
   if (!target) return null;
@@ -539,8 +617,11 @@ export function MediaSwipeUnderCard({
       scale={swipe.previewScale}
       imageBackground={imageBackground ?? viewerBackground}
       fillCanvasBackground={fillCanvasBackground ?? globalFill}
-      imageSizing={imageSizing}
-      videoSizing={videoSizing}
+      imageSizing={
+        imageSizing ??
+        (viewerMode === "inline" && inlineExpanded ? "expanded" : "fit")
+      }
+      videoSizing={videoSizing ?? (videoZoomFill ? "fill" : "natural")}
     />
   );
 }

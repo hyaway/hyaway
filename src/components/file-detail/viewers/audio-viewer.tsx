@@ -15,7 +15,7 @@ import {
 } from "@vidstack/react/player/layouts/default";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/audio.css";
-import { viewerFixedHeight } from "./style-constants";
+import { viewerMinHeight } from "./style-constants";
 import { AudioPlayerLayout } from "./audio-player-layout";
 import { VidstackTheaterButton } from "./vidstack-theater-button";
 import { useVidstackViewerMode } from "./use-vidstack-viewer-mode";
@@ -83,7 +83,7 @@ export function AudioViewer({
       className={cn(
         "flex items-center justify-center",
         viewerMode === "inline"
-          ? viewerFixedHeight
+          ? viewerMinHeight
           : "fixed inset-0 z-50 bg-black/95",
       )}
     >

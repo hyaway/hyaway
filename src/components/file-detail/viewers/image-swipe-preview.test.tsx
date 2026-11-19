@@ -745,6 +745,19 @@ test("uses video metadata dimensions instead of native thumbnail dimensions", ()
   expect(image?.className).toContain("max-w-full");
 });
 
+test.each(["video/mp4", "audio/mpeg"])(
+  "uses the destination frame for a %s preview beneath an expanded image",
+  (mime) => {
+    const { container } = render(
+      <Preview file={{ ...metadata, mime }} imageSizing="expanded" />,
+    );
+    const preview = container.querySelector("[data-swipe-preview]");
+    expect(preview?.classList.contains("inset-0")).toBe(false);
+    expect(preview?.classList.contains("top-0")).toBe(true);
+    expect(preview?.classList.contains("h-(--viewer-height)")).toBe(true);
+  },
+);
+
 test("fills the available area when zoom-to-fill is active", () => {
   const { container } = render(<Preview videoSizing="fill" />);
   const image = container.querySelector("img");

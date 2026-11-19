@@ -3,7 +3,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { viewerMinHeight } from "./style-constants";
+import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
 import type { CSSProperties } from "react";
 import type { MotionValue } from "motion/react";
 import type { ImageSwipeTarget } from "./use-image-swipe";
@@ -71,6 +71,7 @@ export function ImageSwipePreview({
   const isAudio = metadata?.mime.startsWith("audio/") ?? false;
   const isImage = !isVideo && !isAudio;
   const expandedImage = isImage && imageSizing === "expanded";
+  const inlinePlayback = !isImage && imageSizing === "expanded";
   const videoStartExpanded = useVideoStartExpanded();
   const fillVideo = videoSizing ? videoSizing === "fill" : videoStartExpanded;
   const media =
@@ -146,9 +147,12 @@ export function ImageSwipePreview({
       data-swipe-active-preview={kind === "active" ? target.fileId : undefined}
       className={cn(
         "pointer-events-none",
-        expandedImage ? "absolute inset-x-0 top-0" : "absolute inset-0",
+        expandedImage || inlinePlayback
+          ? "absolute inset-x-0 top-0"
+          : "absolute inset-0",
         "isolate z-0 flex items-center justify-center overflow-hidden",
         expandedImage && viewerMinHeight,
+        inlinePlayback && viewerFixedHeight,
         isVideo ? "bg-black" : isAudio && "bg-background",
         isAudio && fillCanvasBackground && backgroundClass,
         imageSize && !expandedImage && "@container-size",

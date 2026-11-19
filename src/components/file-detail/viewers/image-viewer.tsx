@@ -50,10 +50,7 @@ import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
-import {
-  useFileViewerStartExpanded,
-  useFillCanvasBackground,
-} from "@/stores/file-viewer-settings-store";
+import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { Toggle } from "@/components/ui-primitives/toggle";
 
 const SCALE_TOLERANCE = 0.03;
@@ -119,11 +116,11 @@ function ImageViewerContent({
     cycleImageBackground,
     activePreview,
     viewportStyle,
+    inlineExpanded,
+    setInlineExpanded,
   } = useMediaSwipe();
   navigation = contextNavigation ?? navigation;
-  const startExpanded = useFileViewerStartExpanded();
   const usesMousePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
-  const [inlineExpanded, setInlineExpanded] = useState(startExpanded);
   const [loadedSource, setLoadedSource] = useState<{
     fileId: number;
     fileUrl: string;
@@ -320,7 +317,7 @@ function ImageViewerContent({
       if (prev) window.scrollTo({ top: 0, behavior: "auto" });
       return !prev;
     });
-  }, []);
+  }, [setInlineExpanded]);
 
   const setCurrentScale = useCallback(
     (scale: number) => {
@@ -1085,7 +1082,7 @@ function InlineViewer({
     () => getFillCanvasPlaceholderStyle(imageBackground, averageColor),
     [averageColor, imageBackground],
   );
-  const { activePreview, viewportStyle } = useMediaSwipe();
+  const { activePreview, viewportStyle, previewMinHeight } = useMediaSwipe();
 
   return (
     <div
@@ -1094,6 +1091,7 @@ function InlineViewer({
       onClickCapture={swipe.onClickCapture}
       style={{
         ...viewportStyle,
+        minHeight: swipeActive && activePreview ? previewMinHeight : undefined,
         height: swipeActive
           ? (swipe.session?.height ??
             (activePreview ? swipe.activeHeight : undefined))

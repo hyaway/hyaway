@@ -174,6 +174,7 @@ const previewMetadata: FileMetadata = {
 };
 
 beforeEach(() => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   queryMetadata.mockReset();
   queryMetadata.mockReturnValue({ data: undefined, isError: false });
@@ -237,12 +238,14 @@ function viewer(
   kind: "video" | "audio",
   fileId: number,
   navigate: (id: number) => Promise<void>,
+  withPreview = false,
 ) {
   const Viewer = kind === "video" ? VideoViewer : AudioViewer;
   return (
     <MediaSwipeBoundary
       fileId={fileId}
       fileUrl={`/${fileId}`}
+      initialPreview={withPreview ? { fileId } : undefined}
       navigation={{
         previous: { fileId: fileId - 1 },
         next: { fileId: fileId + 1 },
@@ -321,6 +324,141 @@ const mediaTransitions = [
   ["video", "audio"],
   ["audio", "video"],
 ] as const;
+
+test.each(["video", "audio"] as const)(
+  "retains image expansion through %s navigation without changing the saved default",
+  (kind) => {
+    const { rerender } = render(mixedViewer("image", 42));
+    fireEvent.click(screen.getByAltText("File 42"));
+    expect(
+      screen.getByAltText("File 42").classList.contains("max-h-full"),
+    ).toBe(false);
+    rerender(mixedViewer(kind, 43));
+    rerender(mixedViewer("image", 44));
+    expect(
+      screen.getByAltText("File 44").classList.contains("max-h-full"),
+    ).toBe(false);
+    fireEvent.click(screen.getByAltText("File 44"));
+    rerender(mixedViewer(kind, 45));
+    rerender(mixedViewer("image", 46));
+    expect(
+      screen.getByAltText("File 46").classList.contains("max-h-full"),
+    ).toBe(true);
+    cleanup();
+    render(mixedViewer("image", 47));
+    expect(
+      screen.getByAltText("File 47").classList.contains("max-h-full"),
+    ).toBe(true);
+  },
+);
+
+test.each(["image", "audio"] as const)(
+  "retains video zoom through %s navigation without changing the saved default",
+  (kind) => {
+    const { rerender } = render(mixedViewer("video", 42));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom to fill" }));
+    expect(screen.getByTestId("media").style.width).toBe("100%");
+    rerender(mixedViewer(kind, 43));
+    rerender(mixedViewer("video", 44));
+    expect(screen.getByTestId("media").style.width).toBe("100%");
+    cleanup();
+    render(mixedViewer("video", 45));
+    expect(screen.getByTestId("media").style.width).toBe("640px");
+  },
+);
+
+test.each(["video", "audio"] as const)(
+  "uses retained image expansion for the next preview from %s",
+  (kind) => {
+    queryMetadata.mockReturnValue({ data: previewMetadata, isError: false });
+    const { container, rerender } = render(mixedViewer("image", 42));
+    fireEvent.click(screen.getByAltText("File 42"));
+    rerender(viewer(kind, 44, vi.fn().mockResolvedValue(undefined)));
+    fireEvent.canPlay(screen.getByTestId("player"));
+    mouseDrag(screen.getByTestId("player"));
+    const preview = container.querySelector("[data-swipe-preview]");
+    expect(preview?.classList.contains("min-h-(--viewer-height)")).toBe(true);
+    expect(
+      preview?.querySelector("img")?.classList.contains("max-h-full"),
+    ).toBe(false);
+  },
+);
+
+test.each([
+  { kind: "video", ready: true },
+  { kind: "audio", ready: true },
+  { kind: "video", ready: false },
+  { kind: "audio", ready: false },
+] as const)(
+  "reserves the expanded image height through a $kind swipe and loading handoff, ready=$ready",
+  async ({ kind, ready }) => {
+    act(() => viewerSettings.setStartExpanded(true));
+    queryMetadata.mockImplementation((id) => ({
+      data:
+        id === 43
+          ? previewMetadata
+          : { ...previewMetadata, file_id: id, mime: `${kind}/mp4` },
+      isError: false,
+    }));
+    const navigate = vi.fn().mockResolvedValue(undefined);
+    const { container, rerender } = render(viewer(kind, 42, navigate, !ready));
+    const player = screen.getByTestId("player");
+    const viewport = player.closest<HTMLElement>("[data-media-swipe]");
+    const card = player.closest<HTMLElement>("[data-swipe-card]");
+    if (ready) fireEvent.canPlay(player);
+    mouseDrag(player);
+    expect(viewport?.style.minHeight).toBe("max(var(--viewer-height), 600px)");
+    expect(card?.style.height).toBe("var(--viewer-height)");
+    expect(card?.style.minHeight).toBe("");
+    fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
+    expect(viewport?.style.minHeight).toBe("max(var(--viewer-height), 600px)");
+    expect(
+      container.querySelector<HTMLElement>("[data-swipe-exit]")?.style.height,
+    ).toBe("var(--viewer-height)");
+    await act(() => vi.advanceTimersByTimeAsync(20));
+    rerender(
+      <MediaSwipeBoundary
+        fileId={43}
+        fileUrl="/43"
+        navigation={{ previous: { fileId: 42 }, next: null, navigate }}
+      >
+        <ImageViewer
+          fileId={43}
+          fileUrl="/43"
+          width={800}
+          height={1200}
+          onLoad={vi.fn()}
+          onError={vi.fn()}
+        />
+      </MediaSwipeBoundary>,
+    );
+    const imageViewport =
+      container.querySelector<HTMLElement>("[data-image-swipe]");
+    expect(imageViewport?.style.minHeight).toBe(
+      "max(var(--viewer-height), 600px)",
+    );
+    fireEvent.load(screen.getByAltText("File 43"));
+    expect(imageViewport?.style.minHeight).toBe("");
+  },
+);
+
+test.each(["video", "audio"] as const)(
+  "releases the reserved expanded-image height after cancelling a %s swipe",
+  async (kind) => {
+    act(() => viewerSettings.setStartExpanded(true));
+    queryMetadata.mockReturnValue({ data: previewMetadata, isError: false });
+    const { container } = render(
+      viewer(kind, 42, vi.fn().mockResolvedValue(undefined)),
+    );
+    fireEvent.canPlay(screen.getByTestId("player"));
+    mouseDrag(screen.getByTestId("player"));
+    const viewport = container.querySelector<HTMLElement>("[data-media-swipe]");
+    expect(viewport?.style.minHeight).toBe("max(var(--viewer-height), 600px)");
+    fireEvent.mouseUp(window, { clientX: 240, clientY: 100, button: 0 });
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(viewport?.style.minHeight).toBe("");
+  },
+);
 
 test.each(mediaTransitions)(
   "keeps theater mode when navigating from %s to %s and back",
