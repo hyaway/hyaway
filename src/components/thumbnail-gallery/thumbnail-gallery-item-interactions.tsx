@@ -2,6 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
+import { useFileItemActions } from "@/components/file-actions/file-action-executor";
+import { FileRatingsMenuContent } from "@/components/file-actions/file-ratings-menu-content";
+import {
+  useThumbnailPrimaryAction,
+  useThumbnailSecondaryAction,
+} from "@/stores/thumbnail-interaction-settings-store";
+import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { useGalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import { FILMSTRIP_DISPLAY_MODE_OVERRIDES } from "./thumbnail-action-layout";
 import {
@@ -15,14 +23,6 @@ import type { QuickActionButton } from "@/lib/quick-actions";
 import type { LinkOptions } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { GalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
-import { useFileItemActions } from "@/components/file-actions/file-action-executor";
-import { FileRatingsMenuContent } from "@/components/file-actions/file-ratings-menu-content";
-import {
-  useThumbnailPrimaryAction,
-  useThumbnailSecondaryAction,
-} from "@/stores/thumbnail-interaction-settings-store";
-import { useQuickActionButtons } from "@/stores/quick-actions-store";
-import { useGalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
 
 interface ThumbnailGalleryItemInteractionsProps {
   item: FileItemActionData;

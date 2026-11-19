@@ -6,11 +6,6 @@ import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { isMotionValue, motionValue } from "motion/react";
-import { ReviewSwipeCard } from "./review-swipe-card";
-import type { ComponentProps } from "react";
-import type * as MotionModule from "motion/react";
-import type * as ReviewSettingsModule from "@/stores/review-settings-store";
-import type { ReviewSwipeGrowth, SwipeDirection } from "./review-swipe-card";
 import {
   DEFAULT_SWIPE_BINDINGS,
   DEFAULT_SWIPE_THRESHOLDS,
@@ -22,6 +17,11 @@ import {
   SWIPE_CARD_ROTATION_DISTANCE,
   SWIPE_CARD_STACK_OFFSET,
 } from "@/lib/swipe-card-constants";
+import { ReviewSwipeCard } from "./review-swipe-card";
+import type { ComponentProps } from "react";
+import type * as MotionModule from "motion/react";
+import type * as ReviewSettingsModule from "@/stores/review-settings-store";
+import type { ReviewSwipeGrowth, SwipeDirection } from "./review-swipe-card";
 
 type MotionDivProps = Omit<
   ComponentProps<typeof MotionModule.motion.div>,

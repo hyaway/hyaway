@@ -10,14 +10,14 @@ import {
   renderHook,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Route } from "./review.results.$direction.$fileId";
-import type { ComponentProps } from "react";
-import type * as Router from "@tanstack/react-router";
-import type { FileDetail } from "@/components/file-detail/file-detail";
 import {
   useReviewQueueActions,
   useReviewQueueHistory,
 } from "@/stores/review-queue-store";
+import { Route } from "./review.results.$direction.$fileId";
+import type { ComponentProps } from "react";
+import type * as Router from "@tanstack/react-router";
+import type { FileDetail } from "@/components/file-detail/file-detail";
 
 const { params, navigate, detail } = vi.hoisted(() => ({
   params: { direction: "left", fileId: "43" },

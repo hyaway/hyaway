@@ -5,13 +5,13 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import { useFileRatingActions } from "./use-file-rating-actions";
 import type { ReactNode } from "react";
 import type {
   FileMetadata,
   SetRatingOptions,
 } from "@/integrations/hydrus-api/models";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 const mocks = vi.hoisted(() => ({
   setRating: vi.fn<(options: SetRatingOptions) => Promise<void>>(),

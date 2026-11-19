@@ -15,6 +15,12 @@ import {
 } from "@vidstack/react/player/layouts/default";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/audio.css";
+import { useActiveTheme } from "@/stores/theme-store";
+import { cn } from "@/lib/utils";
+import {
+  useMediaAutoPlay,
+  useMediaStartWithSound,
+} from "@/stores/file-viewer-settings-store";
 import { viewerMinHeight } from "./style-constants";
 import { AudioPlayerLayout } from "./audio-player-layout";
 import { VidstackTheaterButton } from "./vidstack-theater-button";
@@ -26,12 +32,6 @@ import {
   useMediaSwipe,
 } from "./media-swipe-card";
 import type { AudioMimeType } from "@vidstack/react";
-import { useActiveTheme } from "@/stores/theme-store";
-import { cn } from "@/lib/utils";
-import {
-  useMediaAutoPlay,
-  useMediaStartWithSound,
-} from "@/stores/file-viewer-settings-store";
 
 interface AudioViewerProps {
   fileUrl: string;

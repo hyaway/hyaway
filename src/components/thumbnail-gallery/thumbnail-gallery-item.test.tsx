@@ -12,8 +12,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
-import { ThumbnailGalleryItem } from "./thumbnail-gallery-item";
-import type * as Router from "@tanstack/react-router";
 import { FileMetadataSchema } from "@/integrations/hydrus-api/models";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
@@ -25,6 +23,8 @@ import {
   ContextMenuContent,
   ContextMenuItem,
 } from "@/components/ui-primitives/context-menu";
+import { ThumbnailGalleryItem } from "./thumbnail-gallery-item";
+import type * as Router from "@tanstack/react-router";
 
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),

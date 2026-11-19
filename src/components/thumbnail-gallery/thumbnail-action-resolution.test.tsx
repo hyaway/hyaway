@@ -12,6 +12,15 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconPhoto } from "@tabler/icons-react";
+import { useFileItemActions } from "@/components/file-actions/file-action-executor";
+import { CanvasType, ServiceType } from "@/integrations/hydrus-api/models";
+import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
+import { useQuickActions } from "@/stores/quick-actions-store";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+} from "@/components/ui-primitives/context-menu";
 import { ThumbnailActionsProvider } from "./thumbnail-actions-provider";
 import { ThumbnailGalleryItemPrimaryAction } from "./thumbnail-gallery-item-frame";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
@@ -24,15 +33,6 @@ import type {
 import type { FileItemActionData } from "@/components/file-actions/file-action-executor";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { QuickAction } from "@/lib/quick-actions";
-import { useFileItemActions } from "@/components/file-actions/file-action-executor";
-import { CanvasType, ServiceType } from "@/integrations/hydrus-api/models";
-import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
-import { useQuickActions } from "@/stores/quick-actions-store";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-} from "@/components/ui-primitives/context-menu";
 
 const mocks = vi.hoisted(() => ({
   fileActions: vi.fn(),

@@ -10,14 +10,6 @@ import {
   IconArrowUp,
   IconDots,
 } from "@tabler/icons-react";
-import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
-import { ReviewRatingButton } from "./review-rating-picker";
-import type { Icon } from "@tabler/icons-react";
-import type { ReactNode } from "react";
-import type {
-  ReviewFileAction,
-  SwipeDirection,
-} from "@/stores/review-settings-store";
 import { useReviewQueueCurrentFileId } from "@/stores/review-queue-store";
 import {
   hasUndoBinding,
@@ -48,6 +40,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui-primitives/dropdown-menu";
+import { ReviewRatingButton } from "./review-rating-picker";
+import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
+import type {
+  ReviewFileAction,
+  SwipeDirection,
+} from "@/stores/review-settings-store";
+import type { ReactNode } from "react";
+import type { Icon } from "@tabler/icons-react";
 
 /** Arrow icons for each swipe direction */
 const DIRECTION_ICONS: Record<SwipeDirection, Icon> = {

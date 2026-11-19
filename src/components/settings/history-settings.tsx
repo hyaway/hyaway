@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { SettingsGroup, SliderField, SwitchField } from "./setting-fields";
 import {
   MAX_WATCH_HISTORY_LIMIT,
   useWatchHistoryActions,
@@ -12,6 +11,7 @@ import {
 import { useFileViewingStatisticsOptions } from "@/integrations/hydrus-api/queries/options";
 import { Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
+import { SettingsGroup, SliderField, SwitchField } from "./setting-fields";
 
 export const WATCH_HISTORY_SETTINGS_TITLE = "Watch history";
 

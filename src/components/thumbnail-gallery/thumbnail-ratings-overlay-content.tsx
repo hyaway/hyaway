@@ -1,8 +1,8 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { RatingsOverlayContent } from "@/components/ratings/ratings-overlay-content";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 interface ThumbnailRatingsOverlayContentProps {
   item: FileMetadata;

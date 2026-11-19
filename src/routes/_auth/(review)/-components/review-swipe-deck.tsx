@@ -5,24 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, useMotionValue } from "motion/react";
 import { toast } from "sonner";
-import { ReviewSwipeCard } from "./review-swipe-card";
-import { ReviewCardContent } from "./review-card-content";
-import { useReviewKeyboardShortcuts } from "./use-review-keyboard-shortcuts";
-import {
-  getReviewUndoFileOperation,
-  shouldHideFromViewAfterReviewAction,
-} from "./review-file-actions";
-import { executeSecondaryRatingActions } from "./review-rating-actions";
-import {
-  executeSecondaryTagActions,
-  getReviewUndoTagUpdates,
-} from "./review-tag-actions";
-import type { ReviewSwipeGrowth, SwipeDirection } from "./review-swipe-card";
-import type {
-  PreviousFileState,
-  RestoreData,
-} from "@/stores/review-queue-store";
-import type { ValidSwipeBindings } from "@/stores/review-settings-store";
 import {
   getBindingForDirection,
   getValidSwipeBindings,
@@ -65,6 +47,24 @@ import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
 import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { isImageProjectFile } from "@/lib/mime-utils";
+import {
+  executeSecondaryTagActions,
+  getReviewUndoTagUpdates,
+} from "./review-tag-actions";
+import { executeSecondaryRatingActions } from "./review-rating-actions";
+import {
+  getReviewUndoFileOperation,
+  shouldHideFromViewAfterReviewAction,
+} from "./review-file-actions";
+import { useReviewKeyboardShortcuts } from "./use-review-keyboard-shortcuts";
+import { ReviewCardContent } from "./review-card-content";
+import { ReviewSwipeCard } from "./review-swipe-card";
+import type { ValidSwipeBindings } from "@/stores/review-settings-store";
+import type {
+  PreviousFileState,
+  RestoreData,
+} from "@/stores/review-queue-store";
+import type { ReviewSwipeGrowth, SwipeDirection } from "./review-swipe-card";
 
 /** Current card and one full-size preview */
 const VISIBLE_CARD_COUNT = 2;

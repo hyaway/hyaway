@@ -14,13 +14,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
-  GalleryBackgroundSettings,
-  GalleryHoverSettings,
-  TagsSidebarSettings,
-  ThumbnailGalleryDisplaySettings,
-} from "./thumbnail-gallery-display-settings";
-import { QuickActionsSettings } from "./quick-actions-settings";
-import {
   useGalleryEnableHoverZoom,
   useGalleryImageBackground,
   useGalleryQuickActionsDisplayMode,
@@ -43,6 +36,13 @@ import {
   useTagsSettingsActions,
   useTagsSortMode,
 } from "@/stores/tags-settings-store";
+import { QuickActionsSettings } from "./quick-actions-settings";
+import {
+  GalleryBackgroundSettings,
+  GalleryHoverSettings,
+  TagsSidebarSettings,
+  ThumbnailGalleryDisplaySettings,
+} from "./thumbnail-gallery-display-settings";
 
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({ hasPermission: () => true }),

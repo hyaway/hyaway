@@ -3,12 +3,6 @@
 
 import { useState, useSyncExternalStore } from "react";
 import {
-  AccordionSection,
-  RangeSliderField,
-  SliderField,
-  SwitchField,
-} from "./setting-fields";
-import {
   MAX_PAGES_LANES,
   MAX_PAGE_CARD_GAP,
   MAX_PAGE_CARD_WIDTH,
@@ -25,6 +19,12 @@ import {
   usePagesVerticalGap,
 } from "@/stores/pages-settings-store";
 import { Accordion } from "@/components/ui-primitives/accordion";
+import {
+  AccordionSection,
+  RangeSliderField,
+  SliderField,
+  SwitchField,
+} from "./setting-fields";
 
 export const PAGES_DISPLAY_SETTINGS_TITLE = "Pages display";
 

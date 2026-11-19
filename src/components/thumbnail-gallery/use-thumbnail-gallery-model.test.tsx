@@ -6,6 +6,8 @@ import { act, render, renderHook, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TagStatus } from "@/integrations/hydrus-api/models";
+import { getInfiniteFileMetadataQueryKey } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import {
   ThumbnailGalleryRoot,
   useThumbnailGalleryContext,
@@ -14,8 +16,6 @@ import {
 import { useThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ReactNode } from "react";
-import { TagStatus } from "@/integrations/hydrus-api/models";
-import { getInfiniteFileMetadataQueryKey } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 const { useInfiniteGetFilesMetadata } = vi.hoisted(() => ({
   useInfiniteGetFilesMetadata: vi.fn(),

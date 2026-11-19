@@ -3,24 +3,6 @@
 
 import { useEffect, useId, useState } from "react";
 import {
-  RatingActionEditor,
-  getEmptyRatingAction,
-} from "./swipe-bindings/swipe-rating-actions-editor";
-import {
-  TagActionEditor,
-  getDefaultLocalTagServiceKey,
-} from "./swipe-bindings/swipe-tag-actions-editor";
-import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
-import type { LooseRatingSwipeAction } from "@/stores/review-settings-store";
-import type { RatingOperationDraft } from "@/lib/file-rating-operations";
-import type {
-  QuickRatingAction,
-  QuickRatingMenuAction,
-  QuickSimilaritySearchAction,
-  QuickTagAction,
-  QuickTagSearchAction,
-} from "@/lib/quick-actions";
-import {
   Permission,
   isLikeRatingService,
 } from "@/integrations/hydrus-api/models";
@@ -40,6 +22,24 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
+import {
+  RatingActionEditor,
+  getEmptyRatingAction,
+} from "./swipe-bindings/swipe-rating-actions-editor";
+import {
+  TagActionEditor,
+  getDefaultLocalTagServiceKey,
+} from "./swipe-bindings/swipe-tag-actions-editor";
+import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
+import type { LooseRatingSwipeAction } from "@/stores/review-settings-store";
+import type { RatingOperationDraft } from "@/lib/file-rating-operations";
+import type {
+  QuickRatingAction,
+  QuickRatingMenuAction,
+  QuickSimilaritySearchAction,
+  QuickTagAction,
+  QuickTagSearchAction,
+} from "@/lib/quick-actions";
 
 const NO_USED_SERVICES = new Set<string>();
 

@@ -3,14 +3,6 @@
 
 import { useState } from "react";
 import { IconTrashX } from "@tabler/icons-react";
-import {
-  AccordionSection,
-  SettingsGroup,
-  SliderField,
-  SwitchField,
-} from "./setting-fields";
-import { SwipeBindingsConfig } from "./swipe-bindings/swipe-bindings-config";
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui-primitives/button";
 import { Accordion } from "@/components/ui-primitives/accordion";
 import {
@@ -27,6 +19,14 @@ import {
   useReviewQueueCount,
   useReviewQueueIsEmpty,
 } from "@/stores/review-queue-store";
+import { SwipeBindingsConfig } from "./swipe-bindings/swipe-bindings-config";
+import {
+  AccordionSection,
+  SettingsGroup,
+  SliderField,
+  SwitchField,
+} from "./setting-fields";
+import type { ReactNode } from "react";
 
 const REVIEW_THRESHOLD_FINE_STEP = 0.5; // = 1% in UI (display value is v * 2)
 

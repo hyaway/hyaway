@@ -14,10 +14,6 @@ import {
 } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { toast } from "sonner";
-import { PageGroupPathForPage } from "./-components/page-group-path";
-import { useResolvedPage } from "./-hooks/use-resolved-page";
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
-import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageError } from "@/components/page-shell/page-error";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
@@ -46,6 +42,10 @@ import {
 } from "@/integrations/hydrus-api/queries/manage-pages";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { useLatestOpenedPageActions } from "@/stores/latest-opened-page-store";
+import { useResolvedPage } from "./-hooks/use-resolved-page";
+import { PageGroupPathForPage } from "./-components/page-group-path";
+import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 
 const PAGE_STATE_LABELS: Partial<Record<PageState, string>> = {
   [PageState.INITIALIZING]: "Initializing",

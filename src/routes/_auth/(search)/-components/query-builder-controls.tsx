@@ -15,40 +15,6 @@ import {
 import { defaultFilter } from "cmdk";
 import { isOptionGroupArray, useValueSelector } from "react-querybuilder";
 import {
-  FIELD_SEARCH_KEYWORDS,
-  FILE_RELATIONSHIP_TYPE_OPTIONS,
-  buildSystemFieldOptions,
-  buildSystemFieldSelectorGroups,
-  buildSystemTagSuggestions,
-  fieldGroups,
-  fieldHasSystemPredicateChoices,
-  getFieldHydrusLabel,
-  getSelectedSystemTagForRule,
-  isNoValueField,
-  systemTagToRule,
-} from "../-lib/query-builder-fields";
-import { isRatingFieldName } from "../-lib/rating-predicate-utils";
-import type {
-  ActionProps,
-  Field,
-  OptionGroup,
-  RuleGroupTypeAny,
-  RuleType,
-  ValueEditorProps,
-  VersatileSelectorProps,
-} from "react-querybuilder";
-import type { CSSProperties, MouseEventHandler } from "react";
-import type {
-  RatingServiceInfo,
-  StarShape,
-} from "@/integrations/hydrus-api/models";
-import type {
-  SystemFieldOption,
-  SystemFieldOptionGroup,
-  SystemTagSuggestion,
-} from "../-lib/query-builder-fields";
-import type { SearchViewingContext } from "@/lib/search-rule-utils";
-import {
   isLikeRatingService,
   isNumericalRatingService,
 } from "@/integrations/hydrus-api/models";
@@ -90,6 +56,40 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui-primitives/select";
+import { isRatingFieldName } from "../-lib/rating-predicate-utils";
+import {
+  FIELD_SEARCH_KEYWORDS,
+  FILE_RELATIONSHIP_TYPE_OPTIONS,
+  buildSystemFieldOptions,
+  buildSystemFieldSelectorGroups,
+  buildSystemTagSuggestions,
+  fieldGroups,
+  fieldHasSystemPredicateChoices,
+  getFieldHydrusLabel,
+  getSelectedSystemTagForRule,
+  isNoValueField,
+  systemTagToRule,
+} from "../-lib/query-builder-fields";
+import type { SearchViewingContext } from "@/lib/search-rule-utils";
+import type {
+  SystemFieldOption,
+  SystemFieldOptionGroup,
+  SystemTagSuggestion,
+} from "../-lib/query-builder-fields";
+import type {
+  RatingServiceInfo,
+  StarShape,
+} from "@/integrations/hydrus-api/models";
+import type { CSSProperties, MouseEventHandler } from "react";
+import type {
+  ActionProps,
+  Field,
+  OptionGroup,
+  RuleGroupTypeAny,
+  RuleType,
+  ValueEditorProps,
+  VersatileSelectorProps,
+} from "react-querybuilder";
 
 const VIEWING_CONTEXT_OPTIONS = [
   { value: "media", label: "media viewer" },

@@ -3,9 +3,6 @@
 
 import { createFileRoute, linkOptions } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRecentlyTrashedSearchFooterAction } from "./-components/predefined-search-footer-action";
-import { RecentFilesSettingsPopover } from "./-components/recent-files-settings-popover";
-import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageError } from "@/components/page-shell/page-error";
 import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
@@ -18,6 +15,9 @@ import { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-galle
 import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import { ThumbnailGalleryStandardFloatingFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
+import { RecentFilesSettingsPopover } from "./-components/recent-files-settings-popover";
+import { useRecentlyTrashedSearchFooterAction } from "./-components/predefined-search-footer-action";
+import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 
 export const Route = createFileRoute("/_auth/(galleries)/recently-trashed/")({
   component: RouteComponent,

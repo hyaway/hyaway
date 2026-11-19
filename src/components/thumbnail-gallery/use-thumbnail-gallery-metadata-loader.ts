@@ -3,10 +3,10 @@
 
 import { IconBookDownload } from "@tabler/icons-react";
 import { useMemo, useState } from "react";
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 import { useLoadAllMetadataByDefault } from "@/stores/metadata-settings-store";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 
 interface ThumbnailGalleryMetadataLoaderOptions {
   requestAllMetadata?: boolean;

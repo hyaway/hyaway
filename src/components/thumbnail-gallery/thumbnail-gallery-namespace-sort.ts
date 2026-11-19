@@ -1,9 +1,9 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { TagStatus } from "@/integrations/hydrus-api/models";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { NamespaceSortConfig } from "@/stores/search-defaults";
-import { TagStatus } from "@/integrations/hydrus-api/models";
 
 const NUMERIC_TAG_COLLATOR = new Intl.Collator(undefined, { numeric: true });
 const EMPTY_NAMESPACE_TAGS: ReadonlyArray<string> = [];

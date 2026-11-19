@@ -4,13 +4,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/shallow";
-import type { RuleGroupType } from "react-querybuilder";
-import type {
-  SearchQueryEntry,
-  SearchState,
-  SortConfig,
-} from "@/stores/search-defaults";
-import type { SavedSearchSort } from "@/stores/search-settings-store";
 import {
   areSortConfigsEquivalent,
   createSearchRule,
@@ -28,6 +21,13 @@ import { generateSearchId } from "@/lib/search-entry-utils";
 import { isIgnorableTagRuleValue } from "@/lib/search-rule-utils";
 import { getNextUniqueName } from "@/lib/unique-name";
 import { systemTagToRule } from "@/routes/_auth/(search)/-lib/query-builder-fields";
+import type { SavedSearchSort } from "@/stores/search-settings-store";
+import type {
+  SearchQueryEntry,
+  SearchState,
+  SortConfig,
+} from "@/stores/search-defaults";
+import type { RuleGroupType } from "react-querybuilder";
 
 // ---------------------------------------------------------------------------
 // Helpers

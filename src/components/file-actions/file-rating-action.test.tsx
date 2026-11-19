@@ -5,13 +5,13 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { IconHeartBolt } from "@tabler/icons-react";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
   FileCommandIcon,
   FileRatingActionButton,
   FileRatingServiceIcon,
 } from "./file-rating-action";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 vi.mock("@/integrations/hydrus-api/queries/service-rating-svg", () => ({
   useServiceRatingSvgQuery: (_key: string, enabled: boolean) => ({

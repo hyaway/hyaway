@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconBolt, IconCircleOff, IconList } from "@tabler/icons-react";
+import { FILE_COMMAND_DEFINITIONS } from "@/lib/file-commands";
+import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
 import type { Icon } from "@tabler/icons-react";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { FileCommandAction } from "@/lib/file-commands";
-import { FILE_COMMAND_DEFINITIONS } from "@/lib/file-commands";
-import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
 
 export const THUMBNAIL_ACTION_DEFINITIONS = {
   none: { label: "No action", icon: IconCircleOff },

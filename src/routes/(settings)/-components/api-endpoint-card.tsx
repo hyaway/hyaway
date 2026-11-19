@@ -5,9 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "@tanstack/react-form";
 import { IconCircleCheck } from "@tabler/icons-react";
 import { useEffect } from "react";
-import { SETTINGS_ENDPOINT_FIELD_NAME } from "./constants";
-import { ApiErrorAlert } from "./api-error-alert";
-import { HydrusClientApiCompatibilityAlert } from "./hydrus-client-api-compatibility-alert";
 import { useApiVersionQuery } from "@/integrations/hydrus-api/queries/access";
 import { Field, FieldLabel } from "@/components/ui-primitives/field";
 import { Input } from "@/components/ui-primitives/input";
@@ -31,6 +28,9 @@ import {
   useApiEndpoint,
   useAuthActions,
 } from "@/integrations/hydrus-api/hydrus-config-store";
+import { HydrusClientApiCompatibilityAlert } from "./hydrus-client-api-compatibility-alert";
+import { ApiErrorAlert } from "./api-error-alert";
+import { SETTINGS_ENDPOINT_FIELD_NAME } from "./constants";
 
 type Protocol = "https://" | "http://";
 

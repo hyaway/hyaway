@@ -3,7 +3,6 @@
 
 import { useVirtualizer } from "@tanstack/react-virtual";
 import React, { memo, useDeferredValue, useMemo, useState } from "react";
-import type { TagItem } from "@/lib/tag-sidebar-types";
 import {
   SidebarContent,
   SidebarFooter,
@@ -17,6 +16,7 @@ import { TagBadge } from "@/components/tag/tag-badge";
 import { TagActionMenu, TagActionTrigger } from "@/components/tag/tag-actions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import type { TagItem } from "@/lib/tag-sidebar-types";
 
 /** Reconstruct the full display tag string from namespace + tag. */
 function fullTag(item: TagItem): string {

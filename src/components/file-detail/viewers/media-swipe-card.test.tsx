@@ -11,13 +11,6 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { MediaSwipeBoundary } from "./media-swipe-card";
-import { VideoViewer } from "./video-viewer";
-import { AudioViewer } from "./audio-viewer";
-import { ImageViewer } from "./image-viewer";
-import type { CSSProperties, ComponentProps, ReactNode } from "react";
-import type * as MotionModule from "motion/react";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import {
   useFileViewerSettingsActions,
   useImageBackground,
@@ -33,6 +26,13 @@ import {
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { isImageProjectFile } from "@/lib/mime-utils";
+import { MediaSwipeBoundary } from "./media-swipe-card";
+import { VideoViewer } from "./video-viewer";
+import { AudioViewer } from "./audio-viewer";
+import { ImageViewer } from "./image-viewer";
+import type { CSSProperties, ComponentProps, ReactNode } from "react";
+import type * as MotionModule from "motion/react";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 const { queryMetadata } = vi.hoisted(() => ({
   queryMetadata: vi.fn<

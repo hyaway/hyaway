@@ -3,9 +3,6 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { TagsSidebar } from "./tags-sidebar";
-import { FileTagsSidebarSortControls } from "./file-tags-sidebar-sort-controls";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { ThumbnailImage } from "@/components/thumbnail/thumbnail-image";
 import {
   Sheet,
@@ -21,6 +18,9 @@ import { useIsApiConfigured } from "@/integrations/hydrus-api/hydrus-config-stor
 import { createTagItems } from "@/lib/tag-sidebar-items";
 import { sortTagItems } from "@/lib/tag-sidebar-sort";
 import { formatBytes, formatDuration } from "@/lib/format-utils";
+import { FileTagsSidebarSortControls } from "./file-tags-sidebar-sort-controls";
+import { TagsSidebar } from "./tags-sidebar";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 export function FileTagsSheet({
   fileId,

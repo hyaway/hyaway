@@ -12,9 +12,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconTags } from "@tabler/icons-react";
-import { ImageViewer } from "./image-viewer";
-import type { ImageSwipeNavigation } from "./use-image-swipe";
-import type { ImageDetailCheckpoint } from "@/hooks/use-progressive-image-source";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { MEDIA_SWIPE_TINT_MAX_OPACITY } from "@/lib/swipe-card-constants";
 import { FileQuickActionsMenu } from "@/components/file-actions/file-quick-actions-menu";
@@ -24,6 +21,9 @@ import {
   ContextMenuContent,
   ContextMenuItem,
 } from "@/components/ui-primitives/context-menu";
+import { ImageViewer } from "./image-viewer";
+import type { ImageDetailCheckpoint } from "@/hooks/use-progressive-image-source";
+import type { ImageSwipeNavigation } from "./use-image-swipe";
 
 const { notifyError, openTags } = vi.hoisted(() => ({
   openTags: vi.fn(),

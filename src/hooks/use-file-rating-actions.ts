@@ -4,8 +4,6 @@
 import { useCallback } from "react";
 import { useMutationState, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { RatingOperation } from "@/lib/file-rating-operations";
-import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { getRatingChange } from "@/lib/file-rating-operations";
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
@@ -14,6 +12,8 @@ import { useGetServicesQuery } from "@/integrations/hydrus-api/queries/services"
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { Permission, isRatingService } from "@/integrations/hydrus-api/models";
 import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import type { RatingOperation } from "@/lib/file-rating-operations";
 
 function matchesRating(variables: unknown, serviceKey: string, fileId: number) {
   return (

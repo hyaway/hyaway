@@ -4,9 +4,6 @@
 import { Fragment, useState } from "react";
 import { IconDots } from "@tabler/icons-react";
 
-import { FooterPortal } from "../app-shell/footer-portal";
-import type { ComponentType, ReactNode, SVGProps } from "react";
-
 import { BottomNavButton } from "@/components/ui-primitives/bottom-nav-button";
 import {
   DropdownMenu,
@@ -15,6 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui-primitives/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { FooterPortal } from "../app-shell/footer-portal";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 
 export interface FloatingFooterAction {
   id: string;

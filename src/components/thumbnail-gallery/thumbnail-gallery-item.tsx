@@ -4,12 +4,6 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { linkOptions } from "@tanstack/react-router";
 
-import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
-import { ThumbnailGalleryItemFooter } from "./thumbnail-gallery-item-footer";
-import { ThumbnailGalleryItemInteractions } from "./thumbnail-gallery-item-interactions";
-import { getThumbnailActionFooterHeight } from "./thumbnail-action-layout";
-import type { LinkOptions } from "@tanstack/react-router";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { cn } from "@/lib/utils";
 import {
   useGalleryEnableHoverZoom,
@@ -20,6 +14,12 @@ import {
   useGalleryShowFooter,
 } from "@/stores/gallery-settings-store";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
+import { ThumbnailGalleryItemFooter } from "./thumbnail-gallery-item-footer";
+import { ThumbnailGalleryItemInteractions } from "./thumbnail-gallery-item-interactions";
+import { getThumbnailActionFooterHeight } from "./thumbnail-action-layout";
+import type { LinkOptions } from "@tanstack/react-router";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 /** Height of the polaroid-style footer strip in pixels (h-6 = 24px) */
 export const ITEM_FOOTER_HEIGHT = 24;

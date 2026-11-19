@@ -12,22 +12,6 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
 
-import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
-import { ReviewDecisionFilmstrip } from "./review-decision-filmstrip";
-import { ReviewStatsBreakdown } from "./review-stats-breakdown";
-import type {
-  ReviewDirectionStats,
-  ReviewFileIdsByDirection,
-  ReviewSource,
-} from "@/stores/review-queue-store";
-import type {
-  SwipeBindings,
-  SwipeDirection,
-} from "@/stores/review-settings-store";
-import type {
-  LocalTagServiceInfo,
-  RatingServiceInfo,
-} from "@/integrations/hydrus-api/models";
 import {
   useReviewQueueActions,
   useReviewQueueHistory,
@@ -40,6 +24,22 @@ import { Button, LinkButton } from "@/components/ui-primitives/button";
 import { cn } from "@/lib/utils";
 import { Heading } from "@/components/ui-primitives/heading";
 import { useExistingSearchQueryEntries } from "@/stores/search-queries-store";
+import { ReviewStatsBreakdown } from "./review-stats-breakdown";
+import { ReviewDecisionFilmstrip } from "./review-decision-filmstrip";
+import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
+import type {
+  LocalTagServiceInfo,
+  RatingServiceInfo,
+} from "@/integrations/hydrus-api/models";
+import type {
+  SwipeBindings,
+  SwipeDirection,
+} from "@/stores/review-settings-store";
+import type {
+  ReviewDirectionStats,
+  ReviewFileIdsByDirection,
+  ReviewSource,
+} from "@/stores/review-queue-store";
 
 const DIRECTION_ICONS: Record<
   SwipeDirection,

@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconAlertCircle } from "@tabler/icons-react";
-import type { ReactNode } from "react";
 import { Button } from "@/components/ui-primitives/button";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 interface SwipeActionWarningProps {
   variant?: "default" | "destructive";

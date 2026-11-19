@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { ReviewSwipeActionsSummary } from "./review-swipe-actions-summary";
 import {
   FILE_VIEWER_SETTINGS_TITLE,
   FileViewerSettings,
@@ -41,6 +40,7 @@ import {
 } from "@/components/settings/settings-ui";
 import { Separator } from "@/components/ui-primitives/separator";
 import { useHasRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
+import { ReviewSwipeActionsSummary } from "./review-swipe-actions-summary";
 
 export function ReviewSettingsPopover({
   preparing = false,

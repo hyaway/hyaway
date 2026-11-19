@@ -3,13 +3,7 @@
 
 import { IconTagStarred } from "@tabler/icons-react";
 import { Fragment, useMemo } from "react";
-import { TouchTarget } from "../ui-primitives/touch-target";
-import type { badgeVariants } from "@/components/ui-primitives/badge";
-import type { RovingTagActionTriggerProps } from "@/components/tag/tag-list-focus";
-import type { VariantProps } from "class-variance-authority";
-import type { ComponentProps, ReactNode } from "react";
 
-import type { HydrusTagSearch } from "@/integrations/hydrus-api/models";
 import { Badge } from "@/components/ui-primitives/badge";
 import { useNamespaceColor } from "@/integrations/hydrus-api/queries/options";
 import { useIsFavouriteTag } from "@/integrations/hydrus-api/queries/tags";
@@ -22,6 +16,12 @@ import {
   isSystemTag,
 } from "@/components/tag/tag-actions";
 import { useRovingTagActionTriggers } from "@/components/tag/tag-list-focus";
+import { TouchTarget } from "../ui-primitives/touch-target";
+import type { HydrusTagSearch } from "@/integrations/hydrus-api/models";
+import type { ComponentProps, ReactNode } from "react";
+import type { VariantProps } from "class-variance-authority";
+import type { RovingTagActionTriggerProps } from "@/components/tag/tag-list-focus";
+import type { badgeVariants } from "@/components/ui-primitives/badge";
 
 type BadgeProps = ComponentProps<typeof Badge> &
   VariantProps<typeof badgeVariants>;

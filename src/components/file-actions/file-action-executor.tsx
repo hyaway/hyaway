@@ -14,23 +14,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { IconTagMinus, IconTagPlus } from "@tabler/icons-react";
 import { toast } from "sonner";
-import type { ReactNode } from "react";
-import type { QueryClient } from "@tanstack/react-query";
-import type {
-  FileMetadata,
-  RatingServiceInfo,
-  RatingValue,
-} from "@/integrations/hydrus-api/models";
-import type { RatingOperation } from "@/lib/file-rating-operations";
-import type { FileAction } from "@/hooks/use-file-actions";
-import type {
-  FileCommandAction,
-  FileSimpleCommandType,
-  FileUtilityCommandType,
-} from "@/lib/file-commands";
-import type { QuickAction } from "@/lib/quick-actions";
-import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
-import type { ReviewSource } from "@/stores/review-queue-store";
 import { FILE_COMMAND_DEFINITIONS } from "@/lib/file-commands";
 import {
   CanvasType,
@@ -63,6 +46,23 @@ import { singleFileMetadataOptions } from "@/integrations/hydrus-api/queries/fil
 import { createTagItems } from "@/lib/tag-sidebar-items";
 import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 import { FileTagsSheet } from "@/components/tag/file-tags-sheet";
+import type { ReviewSource } from "@/stores/review-queue-store";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import type { QuickAction } from "@/lib/quick-actions";
+import type {
+  FileCommandAction,
+  FileSimpleCommandType,
+  FileUtilityCommandType,
+} from "@/lib/file-commands";
+import type { FileAction } from "@/hooks/use-file-actions";
+import type { RatingOperation } from "@/lib/file-rating-operations";
+import type {
+  FileMetadata,
+  RatingServiceInfo,
+  RatingValue,
+} from "@/integrations/hydrus-api/models";
+import type { QueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 
 export type FileItemActionData = Pick<
   FileMetadata,

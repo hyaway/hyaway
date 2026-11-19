@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { SettingsGroup, SliderField } from "./setting-fields";
 import {
   MAX_RECENT_FILES_DAYS,
   MAX_SEARCH_LIMIT,
@@ -9,6 +8,7 @@ import {
   useRecentFilesLimit,
   useSearchLimitsActions,
 } from "@/stores/search-limits-store";
+import { SettingsGroup, SliderField } from "./setting-fields";
 
 export const RECENT_FILES_SETTINGS_TITLE = "Recent files";
 

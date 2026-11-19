@@ -11,15 +11,6 @@ import {
   useReducedMotion,
   useTransform,
 } from "motion/react";
-import { getSwipeBindingOverlayDescriptor } from "./review-swipe-descriptors";
-import { ReviewThresholdOverlay } from "./review-threshold-overlay";
-import type { MotionValue, PanInfo } from "motion/react";
-import type { RefCallback } from "react";
-import type {
-  SwipeBindings,
-  SwipeDirection,
-  SwipeThresholds,
-} from "@/stores/review-settings-store";
 import {
   SWIPE_DIRECTIONS,
   useReviewShowGestureThresholds,
@@ -38,6 +29,15 @@ import {
   SWIPE_CARD_ROTATION_DISTANCE,
   SWIPE_CARD_STACK_SCALE_STEP,
 } from "@/lib/swipe-card-constants";
+import { getSwipeBindingOverlayDescriptor } from "./review-swipe-descriptors";
+import { ReviewThresholdOverlay } from "./review-threshold-overlay";
+import type { MotionValue, PanInfo } from "motion/react";
+import type { RefCallback } from "react";
+import type {
+  SwipeBindings,
+  SwipeDirection,
+  SwipeThresholds,
+} from "@/stores/review-settings-store";
 
 // Re-export SwipeDirection for consumers that import from this file
 export type { SwipeDirection } from "@/stores/review-settings-store";

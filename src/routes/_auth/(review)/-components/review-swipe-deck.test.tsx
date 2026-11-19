@@ -11,18 +11,18 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ReviewSwipeDeckVisual } from "./review-swipe-deck";
-import type { ComponentProps } from "react";
-import type { ReviewCardContent } from "./review-card-content";
-import type { ReviewSwipeCardProps } from "./review-swipe-card";
-import type * as ManageFiles from "@/integrations/hydrus-api/queries/manage-files";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import {
   DEFAULT_SWIPE_BINDINGS,
   getValidSwipeBindings,
 } from "@/stores/review-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+import { ReviewSwipeDeckVisual } from "./review-swipe-deck";
+import type { ComponentProps } from "react";
+import type { ReviewCardContent } from "./review-card-content";
+import type { ReviewSwipeCardProps } from "./review-swipe-card";
+import type * as ManageFiles from "@/integrations/hydrus-api/queries/manage-files";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 vi.hoisted(() => {
   vi.stubGlobal("matchMedia", () => ({

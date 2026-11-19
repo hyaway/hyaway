@@ -3,9 +3,9 @@
 
 import { useState } from "react";
 import { isVideoProvider, useMediaProvider } from "@vidstack/react";
-import { useVideoFirstFrame } from "./use-video-first-frame";
 import { useThumbnailUrl } from "@/hooks/use-url-with-api-key";
 import { cn } from "@/lib/utils";
+import { useVideoFirstFrame } from "./use-video-first-frame";
 
 export function VideoPoster({
   fileId,

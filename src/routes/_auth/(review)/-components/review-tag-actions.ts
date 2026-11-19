@@ -1,6 +1,8 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { ContentUpdateAction } from "@/integrations/hydrus-api/models";
+import { getTagActionStateChange } from "@/integrations/hydrus-api/queries/tags";
 import type { TagRestoreEntry } from "@/stores/review-queue-store";
 import type { ValidSecondarySwipeAction } from "@/stores/review-settings-store";
 import type {
@@ -8,8 +10,6 @@ import type {
   FileTagUpdate,
   UpdateFileTagsOptions,
 } from "@/integrations/hydrus-api/models";
-import { ContentUpdateAction } from "@/integrations/hydrus-api/models";
-import { getTagActionStateChange } from "@/integrations/hydrus-api/queries/tags";
 
 export function getReviewUndoTagUpdates(
   entries: ReadonlyArray<TagRestoreEntry>,

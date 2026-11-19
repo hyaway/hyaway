@@ -5,10 +5,6 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { useShallow } from "zustand/shallow";
 import { generateID } from "@react-querybuilder/core";
-import type {
-  LocalTagServiceInfo,
-  RatingServiceInfo,
-} from "@/integrations/hydrus-api/models";
 import {
   isIncDecRatingService,
   isLikeRatingService,
@@ -18,6 +14,10 @@ import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 import { getNextUniqueName } from "@/lib/unique-name";
 import { SWIPE_CARD_HORIZONTAL_THRESHOLD_PERCENT } from "@/lib/swipe-card-constants";
 import { isValidRatingValue } from "@/lib/file-rating-operations";
+import type {
+  LocalTagServiceInfo,
+  RatingServiceInfo,
+} from "@/integrations/hydrus-api/models";
 
 // #region Types
 

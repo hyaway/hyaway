@@ -3,11 +3,6 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
-import type { CSSProperties } from "react";
-import type { MotionValue } from "motion/react";
-import type { ImageSwipeTarget } from "./use-image-swipe";
-import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { useVideoStartExpanded } from "@/stores/file-viewer-settings-store";
 import {
   useImagePreviewUrl,
@@ -21,6 +16,11 @@ import { useBlurhashReveal } from "@/hooks/use-blurhash-reveal";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
+import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
+import type { ImageBackground } from "@/stores/file-viewer-settings-store";
+import type { ImageSwipeTarget } from "./use-image-swipe";
+import type { MotionValue } from "motion/react";
+import type { CSSProperties } from "react";
 
 export function ImageSwipeBackground({
   className,

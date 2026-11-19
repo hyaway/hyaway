@@ -5,6 +5,9 @@
 
 import * as React from "react";
 
+import { cn } from "@/lib/utils";
+import { Toaster } from "@/components/ui-primitives/sonner";
+import { Sidebar, SidebarLayout } from "@/components/ui-primitives/sidebar";
 import { AppHeader } from "./app-header";
 import { AppSidebar } from "./app-sidebar";
 import { FloatingFooter } from "./floating-footer";
@@ -13,9 +16,6 @@ import { FooterPortalProvider, FooterPortalSlot } from "./footer-portal";
 import { HeaderActionsPortalProvider } from "./header-actions-portal";
 import { RightSidebarProvider } from "./right-sidebar-portal";
 import { RightSidebar } from "./right-sidebar";
-import { Sidebar, SidebarLayout } from "@/components/ui-primitives/sidebar";
-import { Toaster } from "@/components/ui-primitives/sonner";
-import { cn } from "@/lib/utils";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (

@@ -4,9 +4,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconTagStarred } from "@tabler/icons-react";
 import { defaultFilter } from "cmdk";
-import type { CSSProperties } from "react";
-import type { SystemTagSuggestion } from "@/routes/_auth/(search)/-lib/query-builder-fields";
-import type { SearchTagsOptions } from "@/integrations/hydrus-api/models";
 import {
   Command,
   CommandGroup,
@@ -23,6 +20,9 @@ import { useTagColor } from "@/integrations/hydrus-api/queries/options";
 import { cn } from "@/lib/utils";
 import { isImeConfirmingEnter } from "@/lib/keyboard-utils";
 import { SYSTEM_TAG_SUGGESTIONS } from "@/routes/_auth/(search)/-lib/query-builder-fields";
+import type { SearchTagsOptions } from "@/integrations/hydrus-api/models";
+import type { SystemTagSuggestion } from "@/routes/_auth/(search)/-lib/query-builder-fields";
+import type { CSSProperties } from "react";
 
 // ---------------------------------------------------------------------------
 // TagAutocompleteInput

@@ -14,9 +14,6 @@ import {
   IconLayoutSidebarRightFilled,
 } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import type { LinkProps } from "@tanstack/react-router";
-import type { VariantProps } from "class-variance-authority";
-import type { SidebarSide } from "@/stores/sidebar-store";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui-primitives/button";
 import { Input } from "@/components/ui-primitives/input";
@@ -36,6 +33,9 @@ import {
 } from "@/components/ui-primitives/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useSidebarSide, useSidebarStoreActions } from "@/stores/sidebar-store";
+import type { SidebarSide } from "@/stores/sidebar-store";
+import type { VariantProps } from "class-variance-authority";
+import type { LinkProps } from "@tanstack/react-router";
 
 // ============================================================================
 // Context

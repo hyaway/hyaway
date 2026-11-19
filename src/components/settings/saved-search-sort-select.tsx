@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconSortDescending } from "@tabler/icons-react";
-import type { SavedSearchSort } from "@/stores/search-settings-store";
 import {
   SAVED_SEARCH_SORT_VALUES,
   isSavedSearchSort,
@@ -14,6 +13,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@/components/ui-primitives/select";
+import type { SavedSearchSort } from "@/stores/search-settings-store";
 
 const SAVED_SEARCH_SORT_LABELS = {
   "newest-first": "Newest",

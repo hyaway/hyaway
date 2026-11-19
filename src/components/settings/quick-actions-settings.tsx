@@ -2,19 +2,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconBolt, IconX } from "@tabler/icons-react";
-import { FileActionPicker } from "./file-action-picker";
-import {
-  FileRatingActionEditor,
-  FileSimilarSearchActionEditor,
-  FileTagActionEditor,
-  FileTagSearchActionEditor,
-} from "./file-action-configuration-editor";
 import { Button } from "@/components/ui-primitives/button";
 import { Label } from "@/components/ui-primitives/label";
 import {
   useQuickActionButtons,
   useQuickActions,
 } from "@/stores/quick-actions-store";
+import {
+  FileRatingActionEditor,
+  FileSimilarSearchActionEditor,
+  FileTagActionEditor,
+  FileTagSearchActionEditor,
+} from "./file-action-configuration-editor";
+import { FileActionPicker } from "./file-action-picker";
 
 export const QUICK_ACTIONS_SETTINGS_TITLE = "Quick actions";
 

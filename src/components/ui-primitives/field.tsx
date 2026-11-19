@@ -3,11 +3,11 @@
 
 import { useMemo } from "react";
 import { cva } from "class-variance-authority";
-import type { VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui-primitives/label";
 import { Separator } from "@/components/ui-primitives/separator";
+import type { VariantProps } from "class-variance-authority";
 
 function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
   return (

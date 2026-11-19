@@ -4,8 +4,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
-import type { ImageSwipeNavigation } from "@/components/file-detail/viewers/use-image-swipe";
 import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import {
@@ -13,6 +11,8 @@ import {
   isTextInputTarget,
   shouldIgnoreKeyboardEvent,
 } from "@/lib/keyboard-utils";
+import type { ImageSwipeNavigation } from "@/components/file-detail/viewers/use-image-swipe";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 
 export const KEYBOARD_NAVIGATION_INTERVAL_MS = 50;
 

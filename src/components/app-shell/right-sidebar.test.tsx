@@ -13,13 +13,13 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { useSidebarSide } from "@/stores/sidebar-store";
+import { isInOpenOverlay } from "@/lib/keyboard-utils";
 import { RightSidebar } from "./right-sidebar";
 import {
   RightSidebarPortal,
   RightSidebarProvider,
 } from "./right-sidebar-portal";
-import { useSidebarSide } from "@/stores/sidebar-store";
-import { isInOpenOverlay } from "@/lib/keyboard-utils";
 
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
 

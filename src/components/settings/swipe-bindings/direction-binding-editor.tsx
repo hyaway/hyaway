@@ -11,13 +11,6 @@ import {
   IconPlayerTrackNext,
   IconTrash,
 } from "@tabler/icons-react";
-import { SwipeRatingActionsEditor } from "./swipe-rating-actions-editor";
-import { SwipeTagActionsEditor } from "./swipe-tag-actions-editor";
-import type { ComponentType } from "react";
-import type {
-  ReviewFileAction,
-  SwipeDirection,
-} from "@/stores/review-settings-store";
 import {
   DEFAULT_SWIPE_BINDINGS,
   isReviewSwipeBindingModified,
@@ -30,6 +23,13 @@ import {
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
 import { SettingsResetButton } from "@/components/settings/settings-ui";
+import { SwipeRatingActionsEditor } from "./swipe-rating-actions-editor";
+import { SwipeTagActionsEditor } from "./swipe-tag-actions-editor";
+import type { ComponentType } from "react";
+import type {
+  ReviewFileAction,
+  SwipeDirection,
+} from "@/stores/review-settings-store";
 
 const DIRECTION_CONFIG: Record<
   SwipeDirection,

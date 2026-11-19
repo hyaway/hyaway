@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconBan } from "@tabler/icons-react";
-import { viewerFixedHeight } from "./style-constants";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { cn } from "@/lib/utils";
+import { viewerFixedHeight } from "./style-constants";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 export function DeletedFileViewer({ data }: { data: FileMetadata }) {
   return (

@@ -2,6 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+  getSearchViewingStatsPrefix,
+  isIgnorableTagRuleValue,
+} from "@/lib/search-rule-utils";
+import {
   getHasRatingSystemTag,
   getNoRatingSystemTag,
   getRatingSystemTag,
@@ -10,10 +14,6 @@ import {
 import type { RuleGroupType, RuleType } from "react-querybuilder";
 import type { HydrusTagSearch } from "@/integrations/hydrus-api/models";
 import type { FileRelationshipType } from "@/stores/search-defaults";
-import {
-  getSearchViewingStatsPrefix,
-  isIgnorableTagRuleValue,
-} from "@/lib/search-rule-utils";
 
 /** Names of fields that are pure has/does-not-have toggles (no value input ever). */
 export const HAS_ONLY_FIELDS = new Set([

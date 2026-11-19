@@ -9,18 +9,6 @@ import {
   IconCircleFilled,
 } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
-import type { Icon } from "@tabler/icons-react";
-import type { ReviewDirectionStats } from "@/stores/review-queue-store";
-import type {
-  ReviewSwipeBinding,
-  SwipeBindings,
-  SwipeDirection,
-} from "@/stores/review-settings-store";
-import type {
-  LocalTagServiceInfo,
-  RatingServiceInfo,
-} from "@/integrations/hydrus-api/models";
 import { Button } from "@/components/ui-primitives/button";
 import {
   Popover,
@@ -35,6 +23,18 @@ import {
 import { cn } from "@/lib/utils";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
+import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
+import type {
+  LocalTagServiceInfo,
+  RatingServiceInfo,
+} from "@/integrations/hydrus-api/models";
+import type {
+  ReviewSwipeBinding,
+  SwipeBindings,
+  SwipeDirection,
+} from "@/stores/review-settings-store";
+import type { ReviewDirectionStats } from "@/stores/review-queue-store";
+import type { Icon } from "@tabler/icons-react";
 
 const DIRECTION_ICONS: Record<SwipeDirection, Icon> = {
   left: IconArrowLeft,

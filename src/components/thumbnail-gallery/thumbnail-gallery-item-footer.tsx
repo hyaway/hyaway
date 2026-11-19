@@ -13,14 +13,14 @@ import {
   IconVolume,
 } from "@tabler/icons-react";
 
-import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import {
   formatBytes,
   formatRelativeTimeCompact,
   formatViewtimeCompact,
 } from "@/lib/format-utils";
 import { cn } from "@/lib/utils";
+import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 interface ThumbnailGalleryItemFooterProps {
   item: FileMetadata;

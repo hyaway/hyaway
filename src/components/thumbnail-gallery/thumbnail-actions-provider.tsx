@@ -1,12 +1,12 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
-import type { ReactNode } from "react";
 import { FileActionsProvider } from "@/components/file-actions/file-action-executor";
 import { isQuickActionType } from "@/lib/quick-actions";
 import { useThumbnailActionBindings } from "@/stores/thumbnail-interaction-settings-store";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
+import type { ReactNode } from "react";
 
 export function ThumbnailActionsProvider({
   children,

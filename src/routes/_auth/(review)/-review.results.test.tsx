@@ -11,17 +11,17 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { DEFAULT_SWIPE_BINDINGS } from "@/stores/review-settings-store";
+import {
+  useReviewQueueActions,
+  useReviewQueueHistory,
+} from "@/stores/review-queue-store";
 import { Route as LayoutRoute } from "./review.results";
 import { Route as IndexRoute } from "./review.results.index";
 import "./review";
 import type * as Router from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import type { ReviewCompletion } from "./-components/review-completion";
-import { DEFAULT_SWIPE_BINDINGS } from "@/stores/review-settings-store";
-import {
-  useReviewQueueActions,
-  useReviewQueueHistory,
-} from "@/stores/review-queue-store";
 
 const registered = vi.hoisted(
   () =>

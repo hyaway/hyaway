@@ -11,7 +11,6 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { FileViewerSettings } from "./file-viewer-settings";
 import {
   useFileViewerSettingsActions,
   useInitialPreviewQuality,
@@ -21,6 +20,7 @@ import {
   useReviewImmersiveMode,
   useReviewSettingsActions,
 } from "@/stores/review-settings-store";
+import { FileViewerSettings } from "./file-viewer-settings";
 
 beforeEach(() => {
   const actions = renderHook(useFileViewerSettingsActions).result.current;

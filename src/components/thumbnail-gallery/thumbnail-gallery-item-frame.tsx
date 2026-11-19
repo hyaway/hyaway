@@ -10,25 +10,11 @@ import {
   IconExternalLink,
 } from "@tabler/icons-react";
 import { cva } from "class-variance-authority";
-import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
-import { getThumbnailActionLayout } from "./thumbnail-action-layout";
-import type { FileItemActions } from "@/components/file-actions/file-action-executor";
-
-import type { ComponentProps, ReactNode } from "react";
-import type { LinkOptions } from "@tanstack/react-router";
-import type { VariantProps } from "class-variance-authority";
-import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
-import type { FileCommandAction } from "@/lib/file-commands";
-import type {
-  QuickActionButton,
-  QuickRatingMenuAction,
-} from "@/lib/quick-actions";
 import {
   FileCommandIcon,
   FileRatingActionButton,
   FileRatingServiceIcon,
 } from "@/components/file-actions/file-rating-action";
-
 import {
   ContextMenu,
   ContextMenuButtonTrigger,
@@ -42,6 +28,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui-primitives/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { THUMBNAIL_ACTION_DEFINITIONS } from "./thumbnail-action-definitions";
+import { getThumbnailActionLayout } from "./thumbnail-action-layout";
+import type { FileItemActions } from "@/components/file-actions/file-action-executor";
+
+import type { ComponentProps, ReactNode } from "react";
+import type { LinkOptions } from "@tanstack/react-router";
+import type { VariantProps } from "class-variance-authority";
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type { FileCommandAction } from "@/lib/file-commands";
+import type {
+  QuickActionButton,
+  QuickRatingMenuAction,
+} from "@/lib/quick-actions";
 
 const DEFAULT_PRIMARY_ACTION: ThumbnailAction = { type: "open" };
 const DEFAULT_SECONDARY_ACTION: ThumbnailAction = { type: "contextMenu" };

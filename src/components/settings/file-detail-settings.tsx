@@ -1,6 +1,11 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { useTagsSettingsActions } from "@/stores/tags-settings-store";
+import {
+  useFileViewerSettingsActions,
+  useNotesOpenExpanded,
+} from "@/stores/file-viewer-settings-store";
 import {
   DEFAULT_FILE_TAGS_SORT_MODE,
   FILE_TAGS_SETTINGS_TITLE,
@@ -8,11 +13,6 @@ import {
 } from "./file-tags-settings";
 import { SwitchField } from "./setting-fields";
 import { SettingsSubheading } from "./settings-ui";
-import {
-  useFileViewerSettingsActions,
-  useNotesOpenExpanded,
-} from "@/stores/file-viewer-settings-store";
-import { useTagsSettingsActions } from "@/stores/tags-settings-store";
 
 export const FILE_DETAIL_SETTINGS_TITLE = "File details";
 

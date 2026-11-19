@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useState } from "react";
-import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { useImageBackground } from "@/stores/file-viewer-settings-store";
+import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 
 const BACKGROUND_ORDER = ["solid", "checkerboard", "average"] as const;
 

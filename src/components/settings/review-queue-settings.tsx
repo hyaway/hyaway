@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconTrashX } from "@tabler/icons-react";
-import { SettingsGroup, SwitchField } from "./setting-fields";
 import { Button } from "@/components/ui-primitives/button";
 import {
   useReviewSettingsActions,
@@ -12,6 +11,7 @@ import {
   useReviewQueueActions,
   useReviewQueueCount,
 } from "@/stores/review-queue-store";
+import { SettingsGroup, SwitchField } from "./setting-fields";
 
 export const REVIEW_QUEUE_SETTINGS_TITLE = "Review queue";
 

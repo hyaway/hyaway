@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo } from "react";
 import { IconSquareFilled, IconX } from "@tabler/icons-react";
-import type { StarShape } from "@/integrations/hydrus-api/models";
 import { Permission, ServiceType } from "@/integrations/hydrus-api/models";
 import {
   useHasServiceOverlaySettings,
@@ -35,6 +34,7 @@ import {
   getNumericalFilledColors,
 } from "@/components/ratings/rating-colors";
 import { cn } from "@/lib/utils";
+import type { StarShape } from "@/integrations/hydrus-api/models";
 
 export const RATINGS_SETTINGS_TITLE = "Ratings";
 

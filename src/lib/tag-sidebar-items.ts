@@ -1,10 +1,10 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { TagItem } from "@/lib/tag-sidebar-types";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { TagStatus } from "@/integrations/hydrus-api/models";
 import { parseTag } from "@/lib/tag-utils";
+import type { TagItem } from "@/lib/tag-sidebar-types";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 export function createTagItems(
   items: ReadonlyArray<Pick<FileMetadata, "tags">>,

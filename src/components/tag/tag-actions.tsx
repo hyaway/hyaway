@@ -20,16 +20,6 @@ import {
   IconSearch,
   IconTagStarred,
 } from "@tabler/icons-react";
-import type {
-  CSSProperties,
-  ComponentType,
-  FocusEventHandler,
-  KeyboardEventHandler,
-  ReactNode,
-  Ref,
-  SVGProps,
-} from "react";
-import type { DropdownMenuHandle } from "@/components/ui-primitives/dropdown-menu";
 import {
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -65,6 +55,16 @@ import {
   INTERACTIVE_TAG_BADGE_TRIGGER_CLASSNAME,
   useSelectedTagBadgeStyle,
 } from "@/components/tag/tag-badge-selection";
+import type { DropdownMenuHandle } from "@/components/ui-primitives/dropdown-menu";
+import type {
+  CSSProperties,
+  ComponentType,
+  FocusEventHandler,
+  KeyboardEventHandler,
+  ReactNode,
+  Ref,
+  SVGProps,
+} from "react";
 
 function IconTagUnstarred(props: SVGProps<SVGSVGElement>) {
   return (

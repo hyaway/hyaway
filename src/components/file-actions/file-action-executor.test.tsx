@@ -14,17 +14,6 @@ import {
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import {
-  FileActionsProvider,
-  useFileItemActions,
-} from "./file-action-executor";
-import { FileRatingsMenuContent } from "./file-ratings-menu-content";
-import type { ReactNode } from "react";
-import type * as Router from "@tanstack/react-router";
-import type * as ReviewQueueStore from "@/stores/review-queue-store";
-import type { FileItemActionData } from "./file-action-executor";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { FileCommandAction } from "@/lib/file-commands";
 import { ThumbnailGalleryItemInteractions } from "@/components/thumbnail-gallery/thumbnail-gallery-item-interactions";
 import { ThumbnailGalleryItemPrimaryAction } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
 import { ThumbnailGalleryItemContextRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
@@ -63,6 +52,17 @@ import {
 } from "@/stores/review-queue-store";
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
 import { useSidebarSide } from "@/stores/sidebar-store";
+import { FileRatingsMenuContent } from "./file-ratings-menu-content";
+import {
+  FileActionsProvider,
+  useFileItemActions,
+} from "./file-action-executor";
+import type { FileCommandAction } from "@/lib/file-commands";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { FileItemActionData } from "./file-action-executor";
+import type * as ReviewQueueStore from "@/stores/review-queue-store";
+import type * as Router from "@tanstack/react-router";
+import type { ReactNode } from "react";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),

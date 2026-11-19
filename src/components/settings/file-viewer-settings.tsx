@@ -1,9 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { AccordionSection, SliderField, SwitchField } from "./setting-fields";
-import { SettingsSubheading } from "./settings-ui";
-import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -31,6 +28,9 @@ import {
   useReviewImmersiveMode,
   useReviewSettingsActions,
 } from "@/stores/review-settings-store";
+import { SettingsSubheading } from "./settings-ui";
+import { AccordionSection, SliderField, SwitchField } from "./setting-fields";
+import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 
 export const FILE_VIEWER_SETTINGS_TITLE = "Media viewer";
 

@@ -19,22 +19,6 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import z from "zod";
-import { SearchQueryBuilder } from "./-components/system-predicate-builder";
-import { useHydrusSearchPageActions } from "./-components/hydrus-search-page-actions";
-import {
-  committedSearchQueryKey,
-  useCommittedSearchFilesQuery,
-} from "./-hooks/use-committed-search-query";
-import { useSearchPageState } from "./-hooks/use-search-page-state";
-import { queryToHydrusSearch } from "./-lib/query-to-hydrus-search";
-import {
-  getSearchSortColorHex,
-  getSearchSortLabel,
-} from "./-lib/search-sort-config";
-import { SearchSettingsPopover } from "./-components/search-settings-popover";
-import { SearchSortTag } from "./-components/search-sort-tag";
-import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import { copySearchCache } from "@/lib/search-entry-utils";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { EmptyState } from "@/components/page-shell/empty-state";
@@ -72,6 +56,22 @@ import {
 import { useSearchSettingsActions } from "@/stores/search-settings-store";
 import { useActiveTheme } from "@/stores/theme-store";
 import { isNamespaceSortConfig } from "@/stores/search-defaults";
+import { SearchSortTag } from "./-components/search-sort-tag";
+import { SearchSettingsPopover } from "./-components/search-settings-popover";
+import {
+  getSearchSortColorHex,
+  getSearchSortLabel,
+} from "./-lib/search-sort-config";
+import { queryToHydrusSearch } from "./-lib/query-to-hydrus-search";
+import { useSearchPageState } from "./-hooks/use-search-page-state";
+import {
+  committedSearchQueryKey,
+  useCommittedSearchFilesQuery,
+} from "./-hooks/use-committed-search-query";
+import { useHydrusSearchPageActions } from "./-components/hydrus-search-page-actions";
+import { SearchQueryBuilder } from "./-components/system-predicate-builder";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
+import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 
 const SearchResultsSearchSchema = z.object({
   builder: z.boolean().optional(),

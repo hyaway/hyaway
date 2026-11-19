@@ -3,7 +3,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { RightSidebarPortal } from "../app-shell/right-sidebar-portal";
 import { TagsSidebarSkeleton } from "@/components/tag/tags-sidebar-skeleton";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { formatDuration } from "@/lib/format-utils";
@@ -13,6 +12,7 @@ import {
   useGalleryShowFooter,
 } from "@/stores/gallery-settings-store";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { RightSidebarPortal } from "../app-shell/right-sidebar-portal";
 
 /**
  * Skeleton component for the thumbnail gallery while loading.

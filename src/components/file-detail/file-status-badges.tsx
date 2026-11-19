@@ -1,11 +1,11 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { AudioBadge, MimeBadge } from "./file-badges";
 import { FileStateBadge } from "./file-state-badge";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import { Skeleton } from "@/components/ui-primitives/skeleton";
 
 export function FileStatusBadgesSkeleton() {
   return (

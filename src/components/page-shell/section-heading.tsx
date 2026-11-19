@@ -1,10 +1,9 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ReactNode } from "react";
-
 import { Heading } from "@/components/ui-primitives/heading";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
 interface SectionHeadingProps {
   title: ReactNode;

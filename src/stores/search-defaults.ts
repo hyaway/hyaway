@@ -3,9 +3,9 @@
 
 import { generateID } from "@react-querybuilder/core";
 import { hashKey } from "@tanstack/react-query";
+import { HydrusFileSortType } from "@/integrations/hydrus-api/models";
 import type { RuleGroupType, RuleType } from "react-querybuilder";
 import type { SearchViewingContext } from "@/lib/search-rule-utils";
-import { HydrusFileSortType } from "@/integrations/hydrus-api/models";
 
 // ---------------------------------------------------------------------------
 // Types

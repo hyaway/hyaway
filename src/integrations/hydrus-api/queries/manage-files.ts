@@ -8,6 +8,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useRef } from "react";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 import {
   archiveFiles,
   deleteFiles,
@@ -34,7 +35,6 @@ import type {
 import type { FileMetadata, FileViewingStatistics } from "../models";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import type { FileManagementOperation } from "@/lib/file-management-operations";
-import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 
 const METADATA_BATCH_SIZE = 256;
 const LOAD_ALL_METADATA_BATCH_SIZE = 1024;

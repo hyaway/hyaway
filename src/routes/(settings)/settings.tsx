@@ -11,7 +11,6 @@ import {
   IconLock,
   IconLockFilled,
 } from "@tabler/icons-react";
-import type { ComponentType } from "react";
 import {
   NavigationMenu,
   NavigationMenuItem,
@@ -20,6 +19,7 @@ import {
 } from "@/components/ui-primitives/navigation-menu";
 import { PageHeading } from "@/components/page-shell/page-heading";
 import { cn } from "@/lib/utils";
+import type { ComponentType } from "react";
 
 export const Route = createFileRoute("/(settings)/settings")({
   component: SettingsComponent,

@@ -4,8 +4,8 @@
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { MediaPage } from "@/integrations/hydrus-api/models";
 import { PageState, PageType } from "@/integrations/hydrus-api/models";
+import type { MediaPage } from "@/integrations/hydrus-api/models";
 
 vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
 

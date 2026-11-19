@@ -3,11 +3,11 @@
 
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { Heading } from "@/components/ui-primitives/heading";
 import { ApiEndpointCard } from "./-components/api-endpoint-card";
 import { AccessKeyCard } from "./-components/access-key-card";
 import { SessionKeyCard } from "./-components/session-key-card";
 import { ResetCard } from "./-components/reset-card";
-import { Heading } from "@/components/ui-primitives/heading";
 
 export const Route = createFileRoute("/(settings)/settings/connection")({
   component: SettingsConnectionComponent,

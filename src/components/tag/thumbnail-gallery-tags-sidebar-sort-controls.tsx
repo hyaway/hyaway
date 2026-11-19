@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { TagsSortMode } from "@/stores/tags-settings-store";
 import {
   useTagsSettingsActions,
   useTagsSortMode,
@@ -10,6 +9,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
+import type { TagsSortMode } from "@/stores/tags-settings-store";
 
 const THUMBNAIL_GALLERY_TAGS_SIDEBAR_SORT_OPTIONS = [
   { value: "count", label: "Count" },

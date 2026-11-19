@@ -5,14 +5,14 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  ContentUpdateAction,
+  TagStatus,
+} from "@/integrations/hydrus-api/models";
 import { useFileTagActions } from "./use-file-tag-actions";
 import type {
   FileMetadata,
   UpdateFileTagsOptions,
-} from "@/integrations/hydrus-api/models";
-import {
-  ContentUpdateAction,
-  TagStatus,
 } from "@/integrations/hydrus-api/models";
 
 const mocks = vi.hoisted(() => ({

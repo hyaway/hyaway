@@ -4,13 +4,13 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import { FileRatingsSection } from "./file-ratings-section";
 import type { RatingExecutor } from "@/lib/file-rating-operations";
 import type {
   FileMetadata,
   RatingServiceInfo,
 } from "@/integrations/hydrus-api/models";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 const mocks = vi.hoisted(() => ({
   execute: vi.fn<RatingExecutor>(),

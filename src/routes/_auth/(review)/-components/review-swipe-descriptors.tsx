@@ -7,6 +7,8 @@ import {
   IconPlayerTrackNext,
   IconTrash,
 } from "@tabler/icons-react";
+import { getValidSecondarySwipeActions } from "@/stores/review-settings-store";
+import { isNumericalRatingService } from "@/integrations/hydrus-api/models";
 import type { Icon } from "@tabler/icons-react";
 import type {
   ReviewFileAction,
@@ -19,8 +21,6 @@ import type {
   LocalTagServiceInfo,
   RatingServiceInfo,
 } from "@/integrations/hydrus-api/models";
-import { getValidSecondarySwipeActions } from "@/stores/review-settings-store";
-import { isNumericalRatingService } from "@/integrations/hydrus-api/models";
 
 /** Visual descriptor for a swipe binding */
 export interface SwipeBindingDescriptor {

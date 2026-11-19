@@ -1,13 +1,13 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { getFileManagementChange } from "@/lib/file-management-operations";
 import type { PreviousFileState } from "@/stores/review-queue-store";
 import type { ReviewFileAction } from "@/stores/review-settings-store";
 import type {
   FileManagementOperation,
   FileManagementTarget,
 } from "@/lib/file-management-operations";
-import { getFileManagementChange } from "@/lib/file-management-operations";
 
 function assertNever(value: never): never {
   throw new Error(`Unhandled review file action or state: ${String(value)}`);

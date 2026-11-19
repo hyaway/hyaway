@@ -13,14 +13,14 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
+import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
   ThumbnailFilmstripItemInteractions,
   ThumbnailGalleryItemInteractions,
 } from "./thumbnail-gallery-item-interactions";
 import type * as Router from "@tanstack/react-router";
 import type { QuickActionButton } from "@/lib/quick-actions";
-import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 const mocks = vi.hoisted(() => ({
   buttons: [] as Array<QuickActionButton>,

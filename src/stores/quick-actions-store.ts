@@ -4,8 +4,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { generateID } from "@react-querybuilder/core";
-import type { QuickAction, QuickActionButton } from "@/lib/quick-actions";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
+import type { QuickAction, QuickActionButton } from "@/lib/quick-actions";
 
 interface QuickActionsProfile {
   id: string;

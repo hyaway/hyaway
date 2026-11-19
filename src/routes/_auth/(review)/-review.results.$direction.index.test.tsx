@@ -11,10 +11,6 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Route } from "./review.results.$direction.index";
-import type * as Router from "@tanstack/react-router";
-import type { ComponentProps } from "react";
-import type { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-gallery";
 import {
   getReviewQueueIsComplete,
   useReviewQueueActions,
@@ -22,6 +18,10 @@ import {
   useReviewQueueHistory,
 } from "@/stores/review-queue-store";
 import { useReviewActions } from "@/hooks/use-review-actions";
+import { Route } from "./review.results.$direction.index";
+import type * as Router from "@tanstack/react-router";
+import type { ComponentProps } from "react";
+import type { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-gallery";
 
 const state = vi.hoisted(() => ({
   direction: "left",

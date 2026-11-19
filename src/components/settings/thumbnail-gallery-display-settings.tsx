@@ -4,27 +4,6 @@
 import { useState, useSyncExternalStore } from "react";
 import { IconAlertTriangle, IconBrowser } from "@tabler/icons-react";
 import {
-  AccordionSection,
-  RangeSliderField,
-  SliderField,
-  SwitchField,
-} from "./setting-fields";
-import {
-  FileSimilarSearchActionEditor,
-  FileTagSearchActionEditor,
-  FileRatingActionEditor as RatingEditor,
-  FileTagActionEditor as TagEditor,
-} from "./file-action-configuration-editor";
-import { FileActionPicker } from "./file-action-picker";
-import { SettingsSubheading } from "./settings-ui";
-import type { ImageBackground } from "@/stores/file-viewer-settings-store";
-import type {
-  GalleryImageLoadMode,
-  GalleryQuickActionsDisplayMode,
-} from "@/stores/gallery-settings-store";
-import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
-import type { TagsSortMode } from "@/stores/tags-settings-store";
-import {
   MAX_GALLERY_BASE_WIDTH,
   MAX_GALLERY_ENTRY_DURATION,
   MAX_GALLERY_GAP,
@@ -95,6 +74,27 @@ import {
   sizeThresholdToSliderValue,
   sliderValueToSizeThreshold,
 } from "@/lib/optimize-image-settings";
+import { SettingsSubheading } from "./settings-ui";
+import { FileActionPicker } from "./file-action-picker";
+import {
+  FileSimilarSearchActionEditor,
+  FileTagSearchActionEditor,
+  FileRatingActionEditor as RatingEditor,
+  FileTagActionEditor as TagEditor,
+} from "./file-action-configuration-editor";
+import {
+  AccordionSection,
+  RangeSliderField,
+  SliderField,
+  SwitchField,
+} from "./setting-fields";
+import type { TagsSortMode } from "@/stores/tags-settings-store";
+import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
+import type {
+  GalleryImageLoadMode,
+  GalleryQuickActionsDisplayMode,
+} from "@/stores/gallery-settings-store";
+import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 
 function subscribeToWindowSize(callback: () => void) {
   window.addEventListener("resize", callback);

@@ -3,14 +3,6 @@
 
 import { useState } from "react";
 import { IconHeart } from "@tabler/icons-react";
-import type {
-  FileMetadata,
-  IncDecRatingServiceInfo,
-  LikeRatingServiceInfo,
-  NumericalRatingServiceInfo,
-  RatingServiceInfo,
-  RatingValue,
-} from "@/integrations/hydrus-api/models";
 
 import {
   Permission,
@@ -45,6 +37,14 @@ import {
 } from "@/components/ui-primitives/popover";
 import { ScrollArea } from "@/components/ui-primitives/scroll-area";
 import { Separator } from "@/components/ui-primitives/separator";
+import type {
+  FileMetadata,
+  IncDecRatingServiceInfo,
+  LikeRatingServiceInfo,
+  NumericalRatingServiceInfo,
+  RatingServiceInfo,
+  RatingValue,
+} from "@/integrations/hydrus-api/models";
 
 /**
  * Hook to get enabled rating services for review mode.

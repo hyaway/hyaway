@@ -19,10 +19,10 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { afterEach, expect, test, vi } from "vitest";
+import { useQuickActions } from "@/stores/quick-actions-store";
 import { ReviewQuickActions } from "./review-quick-actions";
 import type { ReactNode } from "react";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import { useQuickActions } from "@/stores/quick-actions-store";
 
 const execute = vi.fn();
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));

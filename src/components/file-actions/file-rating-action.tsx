@@ -1,12 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ComponentProps } from "react";
-import type { FileCommand } from "./file-action-executor";
-import type {
-  RatingServiceInfo,
-  RatingValue,
-} from "@/integrations/hydrus-api/models";
 import {
   getDislikeColors,
   getIncDecPositiveColors,
@@ -23,6 +17,12 @@ import {
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
 import { useActiveTheme } from "@/stores/theme-store";
+import type {
+  RatingServiceInfo,
+  RatingValue,
+} from "@/integrations/hydrus-api/models";
+import type { FileCommand } from "./file-action-executor";
+import type { ComponentProps } from "react";
 
 type RatingAction = NonNullable<FileCommand["rating"]>;
 

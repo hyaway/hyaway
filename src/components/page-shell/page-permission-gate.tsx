@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconShieldOff } from "@tabler/icons-react";
-import type { ReactNode } from "react";
-import type { Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { AuthStatusScreen } from "@/components/page-shell/auth-status-screen";
 import { PermissionsChecklist } from "@/components/page-shell/permissions-checklist";
 import { PageLoading } from "@/components/page-shell/page-loading";
 import { LinkButton } from "@/components/ui-primitives/button";
+import type { Permission } from "@/integrations/hydrus-api/models";
+import type { ReactNode } from "react";
 
 interface PagePermissionGateProps {
   /** Page title shown in heading and loading state */

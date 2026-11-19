@@ -1,12 +1,12 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { cn } from "@/lib/utils";
 import { RatingsOverlayBadge } from "./ratings-overlay-badge";
 import type {
   RatingServiceInfo,
   RatingValue,
 } from "@/integrations/hydrus-api/models";
-import { cn } from "@/lib/utils";
 
 export type RatingsOverlayBadgeSize = "sm" | "md" | "lg";
 

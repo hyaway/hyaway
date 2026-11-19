@@ -4,8 +4,8 @@
 import { useMemo } from "react";
 import { IconExternalLink, IconLink } from "@tabler/icons-react";
 
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { SectionHeading } from "@/components/page-shell/section-heading";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 interface FileUrlsSectionProps {
   data: FileMetadata;

@@ -4,11 +4,6 @@
 import { useMemo } from "react";
 import { IconSquareFilled } from "@tabler/icons-react";
 
-import type {
-  FileMetadata,
-  RatingServiceInfo,
-  RatingValue,
-} from "@/integrations/hydrus-api/models";
 import {
   Permission,
   isIncDecRatingService,
@@ -34,6 +29,11 @@ import {
   LikeDislikeControl,
   NumericalRatingControl,
 } from "@/components/ratings/rating-controls";
+import type {
+  FileMetadata,
+  RatingServiceInfo,
+  RatingValue,
+} from "@/integrations/hydrus-api/models";
 
 interface FileRatingsSectionProps {
   data: FileMetadata;

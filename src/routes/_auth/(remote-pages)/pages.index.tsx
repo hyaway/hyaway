@@ -13,25 +13,6 @@ import {
 } from "react";
 import z from "zod";
 
-import {
-  PagesGridItem,
-  PagesGridItemSkeleton,
-} from "./-components/pages-grid-item";
-import { PagesIndexRightSidebar } from "./-components/pages-index-right-sidebar";
-import { PagesSearchInput } from "./-components/pages-search-input";
-import {
-  PagesSearchProvider,
-  usePagesSearch,
-} from "./-components/pages-search-context";
-import { PagesDisplaySettingsPopover } from "./-components/pages-display-settings-popover";
-import { usePageOfPagesActions } from "./-components/page-of-pages-actions";
-import { usePageGroupMetaByPageKey } from "./-hooks/use-page-group-meta";
-import { usePagesSearchHighlights } from "./-hooks/use-pages-search-highlights";
-import { usePageGridLanes } from "./-hooks/use-page-grid-lanes";
-import { filterPagesTree } from "./-hooks/use-pages-tree-search";
-import type { PageGridLanesResult } from "./-hooks/use-page-grid-lanes";
-import type { MediaPage } from "@/integrations/hydrus-api/models";
-
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageError } from "@/components/page-shell/page-error";
 import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
@@ -56,6 +37,24 @@ import {
   usePagesShowScrollBadge,
   usePagesVerticalGap,
 } from "@/stores/pages-settings-store";
+import {
+  PagesGridItem,
+  PagesGridItemSkeleton,
+} from "./-components/pages-grid-item";
+import { PagesIndexRightSidebar } from "./-components/pages-index-right-sidebar";
+import { PagesSearchInput } from "./-components/pages-search-input";
+import {
+  PagesSearchProvider,
+  usePagesSearch,
+} from "./-components/pages-search-context";
+import { PagesDisplaySettingsPopover } from "./-components/pages-display-settings-popover";
+import { usePageOfPagesActions } from "./-components/page-of-pages-actions";
+import { usePageGroupMetaByPageKey } from "./-hooks/use-page-group-meta";
+import { usePagesSearchHighlights } from "./-hooks/use-pages-search-highlights";
+import { usePageGridLanes } from "./-hooks/use-page-grid-lanes";
+import { filterPagesTree } from "./-hooks/use-pages-tree-search";
+import type { PageGridLanesResult } from "./-hooks/use-page-grid-lanes";
+import type { MediaPage } from "@/integrations/hydrus-api/models";
 
 const PagesSearchSchema = z.object({
   q: z.string().optional(),

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { assert, describe, expect, it } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import { queryToHydrusSearch, ruleToSearchTag } from "./query-to-hydrus-search";
 import {
   buildRatingFieldGroups,
@@ -18,7 +19,6 @@ import {
 } from "./system-predicate-builder-helpers";
 import type { RuleGroupType, RuleType } from "react-querybuilder";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 const makeRule = (
   field: string,

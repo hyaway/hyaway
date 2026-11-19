@@ -4,12 +4,12 @@
 
 import { act, cleanup, fireEvent, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
+import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import {
   KEYBOARD_NAVIGATION_INTERVAL_MS,
   useFileContextNavigation,
 } from "./use-file-context-navigation";
-import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
-import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 
 const { navigate } = vi.hoisted(() => ({
   navigate: vi.fn().mockResolvedValue(undefined),

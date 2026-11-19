@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconBackslash } from "@tabler/icons-react";
-import type { CSSProperties, ReactNode } from "react";
-
 import { cn } from "@/lib/utils";
+import type { CSSProperties, ReactNode } from "react";
 
 interface CrossedOutIconProps {
   children: ReactNode;

@@ -11,11 +11,11 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
+import { getImageDetailCheckpointDimensions } from "@/lib/optimize-image-settings";
 import { ReviewImageViewer } from "./review-image-viewer";
 import type * as MotionModule from "motion/react";
 import type * as UrlHooks from "@/hooks/use-url-with-api-key";
-import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
-import { getImageDetailCheckpointDimensions } from "@/lib/optimize-image-settings";
 
 const { notifyError } = vi.hoisted(() => ({ notifyError: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: notifyError } }));

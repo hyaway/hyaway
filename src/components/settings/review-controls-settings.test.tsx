@@ -11,8 +11,8 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { ReviewControlsSettings } from "./review-controls-settings";
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
+import { ReviewControlsSettings } from "./review-controls-settings";
 
 const queue = vi.hoisted(() => ({ count: 0, clear: vi.fn() }));
 

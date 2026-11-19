@@ -9,17 +9,6 @@ import {
   IconSquareFilled,
   IconTrash,
 } from "@tabler/icons-react";
-import { SwipeActionWarning } from "./swipe-action-warning";
-import type {
-  LooseRatingSecondarySwipeAction,
-  LooseRatingSwipeAction,
-  ReviewSwipeBinding,
-} from "@/stores/review-settings-store";
-import type {
-  LikeRatingServiceInfo,
-  NumericalRatingServiceInfo,
-  RatingServiceInfo,
-} from "@/integrations/hydrus-api/models";
 import {
   createSecondarySwipeActionId,
   getSecondarySwipeActionsByType,
@@ -61,6 +50,17 @@ import {
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
 import { cn } from "@/lib/utils";
+import { SwipeActionWarning } from "./swipe-action-warning";
+import type {
+  LikeRatingServiceInfo,
+  NumericalRatingServiceInfo,
+  RatingServiceInfo,
+} from "@/integrations/hydrus-api/models";
+import type {
+  LooseRatingSecondarySwipeAction,
+  LooseRatingSwipeAction,
+  ReviewSwipeBinding,
+} from "@/stores/review-settings-store";
 
 interface RatingServiceIconProps {
   serviceKey: string;

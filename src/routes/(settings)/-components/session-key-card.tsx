@@ -3,11 +3,6 @@
 
 import { IconAlertCircle, IconCircleCheck } from "@tabler/icons-react";
 import {
-  SETTINGS_ACTION,
-  SETTINGS_REQUEST_SESSION_KEY_ACTION,
-} from "./constants";
-import { ApiErrorAlert } from "./api-error-alert";
-import {
   useVerifyPersistentAccessQuery,
   useVerifySessionAccessQuery,
 } from "@/integrations/hydrus-api/queries/access";
@@ -36,6 +31,11 @@ import {
 } from "@/integrations/hydrus-api/hydrus-config-store";
 import { refreshSessionKey } from "@/integrations/hydrus-api/api-client";
 import { Switch } from "@/components/ui-primitives/switch";
+import { ApiErrorAlert } from "./api-error-alert";
+import {
+  SETTINGS_ACTION,
+  SETTINGS_REQUEST_SESSION_KEY_ACTION,
+} from "./constants";
 
 export function SessionKeyCard() {
   const apiEndpoint = useApiEndpoint();

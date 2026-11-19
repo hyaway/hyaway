@@ -1,11 +1,11 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
+import { useReviewActions } from "@/hooks/use-review-actions";
 import type { ReactNode } from "react";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
-import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
-import { useReviewActions } from "@/hooks/use-review-actions";
 
 type StandardActionOrder = "loadAllThenShowHidden" | "showHiddenThenLoadAll";
 

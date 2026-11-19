@@ -4,11 +4,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMediaPlayer } from "@vidstack/react";
 import { IconBolt, IconBoltFilled } from "@tabler/icons-react";
-import { useFileItemActions } from "./file-action-executor";
-import { FileQuickActionItem } from "./file-quick-action-item";
-import type { FileItemActionData } from "./file-action-executor";
-import type { QuickActionButton } from "@/lib/quick-actions";
-import type { LinkOptions } from "@tanstack/react-router";
 import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
 import {
   DropdownMenu,
@@ -19,6 +14,11 @@ import { toggleVariants } from "@/components/ui-primitives/toggle";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useSidebarStoreActions } from "@/stores/sidebar-store";
+import { FileQuickActionItem } from "./file-quick-action-item";
+import { useFileItemActions } from "./file-action-executor";
+import type { LinkOptions } from "@tanstack/react-router";
+import type { QuickActionButton } from "@/lib/quick-actions";
+import type { FileItemActionData } from "./file-action-executor";
 
 function KeepVidstackControlsVisible({ menuOpen }: { menuOpen: boolean }) {
   const player = useMediaPlayer();

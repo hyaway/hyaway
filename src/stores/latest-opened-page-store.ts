@@ -3,8 +3,8 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { MediaPage } from "@/integrations/hydrus-api/models";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
+import type { MediaPage } from "@/integrations/hydrus-api/models";
 
 const SLUG_SUFFIX_LENGTH = 9;
 

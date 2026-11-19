@@ -21,37 +21,40 @@ export const useGetServicesQuery = (enabled = true) => {
 };
 
 export const useAllKnownTagsServiceQuery = () => {
-  const servicesQuery = useGetServicesQuery();
-  if (servicesQuery.data) {
-    const servicesList = Object.entries(servicesQuery.data.services);
-    const allKnownTagsService = servicesList.find(
-      (service) => service[1].type === ServiceType.ALL_KNOWN_TAGS,
-    )?.[0];
-    return { ...servicesQuery, data: allKnownTagsService };
-  }
-  return servicesQuery;
+  const { data, isPending, isError, refetch } = useGetServicesQuery();
+  const allKnownTagsService = data
+    ? Object.entries(data.services).find(
+        ([, service]) => service.type === ServiceType.ALL_KNOWN_TAGS,
+      )?.[0]
+    : undefined;
+
+  return { data: allKnownTagsService, isPending, isError, refetch };
 };
 
 export type LocalTagServiceEntry = [string, LocalTagServiceInfo];
 
 export const useLocalTagServices = (enabled = true) => {
-  const servicesQuery = useGetServicesQuery(enabled);
+  const { data, isLoading, isFetched, isError, refetch } =
+    useGetServicesQuery(enabled);
 
   const entries = useMemo(
     () =>
-      servicesQuery.data
-        ? Object.entries(servicesQuery.data.services).filter(
+      data
+        ? Object.entries(data.services).filter(
             (entry): entry is LocalTagServiceEntry =>
               entry[1].type === ServiceType.LOCAL_TAG_DOMAIN,
           )
         : [],
-    [servicesQuery.data],
+    [data],
   );
 
   const localTagServicesByKey = useMemo(() => new Map(entries), [entries]);
 
   return {
-    ...servicesQuery,
+    isLoading,
+    isFetched,
+    isError,
+    refetch,
     localTagServices: entries,
     localTagServicesByKey,
   };

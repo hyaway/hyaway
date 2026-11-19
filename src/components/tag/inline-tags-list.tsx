@@ -2,10 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useDeferredValue, useMemo } from "react";
-import type { ReactNode } from "react";
 
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { TagItem } from "@/lib/tag-sidebar-types";
 import { SectionHeading } from "@/components/page-shell/section-heading";
 import { Input } from "@/components/ui-primitives/input";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
@@ -18,6 +15,9 @@ import { useFileTagsDisplaySortMode } from "@/components/settings/file-tags-sett
 import { createTagItems } from "@/lib/tag-sidebar-items";
 import { sortTagItems } from "@/lib/tag-sidebar-sort";
 import { cn } from "@/lib/utils";
+import type { TagItem } from "@/lib/tag-sidebar-types";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { ReactNode } from "react";
 
 function fullTag(item: TagItem): string {
   return item.namespace ? `${item.namespace}:${item.tag}` : item.tag;

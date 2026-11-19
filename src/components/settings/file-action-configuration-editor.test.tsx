@@ -11,6 +11,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
   FileRatingActionEditor,
   FileSimilarSearchActionEditor,
@@ -27,7 +28,6 @@ import type {
 } from "@/lib/quick-actions";
 import type { GetClientOptionsResponse } from "@/integrations/hydrus-api/models";
 import type * as ServicesQueries from "@/integrations/hydrus-api/queries/services";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 const mocks = vi.hoisted(() => ({
   clean: vi.fn(),

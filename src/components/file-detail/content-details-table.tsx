@@ -1,10 +1,10 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { formatBytes, formatDuration } from "@/lib/format-utils";
 import { MetadataList } from "./metadata-list";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import { formatBytes, formatDuration } from "@/lib/format-utils";
 
 export function ContentDetailsTable({ data }: { data: FileMetadata }) {
   const rows: Array<{ label: string; value: React.ReactNode }> = [

@@ -1,11 +1,11 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { SettingsGroup, SwitchField } from "./setting-fields";
 import {
   usePagesSettingsActions,
   usePagesShowLatestOpenedPage,
 } from "@/stores/pages-settings-store";
+import { SettingsGroup, SwitchField } from "./setting-fields";
 
 export const PAGES_LATEST_OPENED_SETTINGS_TITLE = "Last opened page";
 

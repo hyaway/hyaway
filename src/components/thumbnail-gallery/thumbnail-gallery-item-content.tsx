@@ -1,15 +1,15 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { ThumbnailGalleryItemFooter } from "./thumbnail-gallery-item-footer";
-import { ThumbnailRatingsOverlay } from "./thumbnail-ratings-overlay";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { GalleryImageLoadMode } from "@/stores/gallery-settings-store";
 import { ThumbnailImage } from "@/components/thumbnail/thumbnail-image";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { isStaticImage } from "@/lib/mime-utils";
 import { cn } from "@/lib/utils";
+import { ThumbnailRatingsOverlay } from "./thumbnail-ratings-overlay";
+import { ThumbnailGalleryItemFooter } from "./thumbnail-gallery-item-footer";
+import type { GalleryImageLoadMode } from "@/stores/gallery-settings-store";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 interface ThumbnailGalleryItemContentProps {
   item: FileMetadata;

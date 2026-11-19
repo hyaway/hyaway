@@ -3,14 +3,14 @@
 
 import { Outlet, createFileRoute } from "@tanstack/react-router";
 
-import { buildPageGroupMetaByPageKey } from "./-hooks/use-page-group-meta";
-import type { GetPagesResponse } from "@/integrations/hydrus-api/models";
 import { getPages } from "@/integrations/hydrus-api/api-client";
 import {
   buildPagesTree,
   flattenPagesToMedia,
   resolvePageKeyFromParam,
 } from "@/integrations/hydrus-api/queries/manage-pages";
+import { buildPageGroupMetaByPageKey } from "./-hooks/use-page-group-meta";
+import type { GetPagesResponse } from "@/integrations/hydrus-api/models";
 
 export const Route = createFileRoute("/_auth/(remote-pages)/pages/$pageId")({
   component: () => <Outlet />,

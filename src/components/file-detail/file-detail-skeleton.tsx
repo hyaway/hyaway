@@ -1,13 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { FilePageHeader } from "./file-page-header";
-import { FileStatusBadgesSkeleton } from "./file-status-badges";
-import { FileViewerSettingsPopover } from "./file-viewer-settings-popover";
-import { FileViewerSkeleton } from "./file-viewer";
-import { MetadataListSkeleton } from "./metadata-list";
-
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import { RightSidebarPortal } from "@/components/app-shell/right-sidebar-portal";
 import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
@@ -16,6 +9,12 @@ import { Separator } from "@/components/ui-primitives/separator";
 import { InlineTagsListSkeleton } from "@/components/tag/inline-tags-list";
 import { TagsSidebarSkeleton } from "@/components/tag/tags-sidebar-skeleton";
 import { LOADING_ACTIONS } from "@/hooks/use-file-actions";
+import { MetadataListSkeleton } from "./metadata-list";
+import { FileViewerSkeleton } from "./file-viewer";
+import { FileViewerSettingsPopover } from "./file-viewer-settings-popover";
+import { FileStatusBadgesSkeleton } from "./file-status-badges";
+import { FilePageHeader } from "./file-page-header";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 
 export interface FileDetailSkeletonProps {
   fileId: number;

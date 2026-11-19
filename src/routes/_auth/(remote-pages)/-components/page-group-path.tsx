@@ -8,12 +8,12 @@ import {
   IconPointFilled,
 } from "@tabler/icons-react";
 import { cva } from "class-variance-authority";
-import { usePageGroupMetaByPageKey } from "../-hooks/use-page-group-meta";
-import { HighlightedText } from "./pages-highlighted-text";
-import type { VariantProps } from "class-variance-authority";
 import { useGetPagesTreeQuery } from "@/integrations/hydrus-api/queries/manage-pages";
 import { TouchTarget } from "@/components/ui-primitives/touch-target";
 import { cn } from "@/lib/utils";
+import { usePageGroupMetaByPageKey } from "../-hooks/use-page-group-meta";
+import { HighlightedText } from "./pages-highlighted-text";
+import type { VariantProps } from "class-variance-authority";
 
 const pageGroupPathVariants = cva(
   "flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-0.5",

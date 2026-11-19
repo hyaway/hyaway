@@ -2,6 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { ServiceType, isRatingService } from "@/integrations/hydrus-api/models";
+import {
+  SWIPE_DIRECTIONS,
+  getReviewSwipeBinding,
+} from "@/stores/review-settings-store";
+import { getReviewQueueHistory } from "@/stores/review-queue-store";
 import { getSwipeBindingDescriptor } from "./-components/review-swipe-descriptors";
 import type {
   GetServicesResponse,
@@ -9,12 +15,6 @@ import type {
   RatingServiceInfo,
 } from "@/integrations/hydrus-api/models";
 import type { SwipeDirection } from "@/stores/review-settings-store";
-import { ServiceType, isRatingService } from "@/integrations/hydrus-api/models";
-import {
-  SWIPE_DIRECTIONS,
-  getReviewSwipeBinding,
-} from "@/stores/review-settings-store";
-import { getReviewQueueHistory } from "@/stores/review-queue-store";
 
 export const Route = createFileRoute(
   "/_auth/(review)/review/results/$direction",

@@ -1,6 +1,12 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  HydrusFileSortType,
+  ServiceType,
+  isLikeRatingService,
+  isNumericalRatingService,
+} from "@/integrations/hydrus-api/models";
 import { HAS_ONLY_FIELDS } from "./query-to-hydrus-search";
 import {
   SYSTEM_RATING_GROUP_LABEL,
@@ -16,12 +22,6 @@ import type {
   FileRelationshipType,
   SearchRuleInput,
 } from "@/stores/search-defaults";
-import {
-  HydrusFileSortType,
-  ServiceType,
-  isLikeRatingService,
-  isNumericalRatingService,
-} from "@/integrations/hydrus-api/models";
 
 // ---------------------------------------------------------------------------
 // Operators

@@ -1,9 +1,9 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ReactNode } from "react";
 import { Heading } from "@/components/ui-primitives/heading";
 import { Separator } from "@/components/ui-primitives/separator";
+import type { ReactNode } from "react";
 
 interface PageHeadingProps {
   title: string;

@@ -3,8 +3,8 @@
 
 import { memo, useMemo } from "react";
 
-import type { IconComponent, ShapeIcons } from "./shape-icons";
 import { cn } from "@/lib/utils";
+import type { IconComponent, ShapeIcons } from "./shape-icons";
 
 interface CustomSvgIconProps {
   /** Raw SVG string from Hydrus API */

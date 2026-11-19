@@ -1,10 +1,10 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { BindingProfileControls } from "./binding-profile-controls";
-import { DirectionBindingEditor } from "./direction-binding-editor";
 import { SWIPE_DIRECTIONS } from "@/stores/review-settings-store";
 import { cn } from "@/lib/utils";
+import { BindingProfileControls } from "./binding-profile-controls";
+import { DirectionBindingEditor } from "./direction-binding-editor";
 
 // #region Main Component
 

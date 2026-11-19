@@ -3,6 +3,10 @@
 
 import { expect, test, vi } from "vitest";
 import {
+  ContentUpdateAction,
+  TagStatus,
+} from "@/integrations/hydrus-api/models";
+import {
   executeSecondaryTagActions,
   getReviewUndoTagUpdates,
 } from "./review-tag-actions";
@@ -11,10 +15,6 @@ import type {
   UpdateFileTagsOptions,
 } from "@/integrations/hydrus-api/models";
 import type { ValidSecondarySwipeAction } from "@/stores/review-settings-store";
-import {
-  ContentUpdateAction,
-  TagStatus,
-} from "@/integrations/hydrus-api/models";
 
 const actions: Array<ValidSecondarySwipeAction> = [
   {

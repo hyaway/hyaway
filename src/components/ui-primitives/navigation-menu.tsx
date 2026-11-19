@@ -6,10 +6,10 @@ import { cva } from "class-variance-authority";
 
 import { IconChevronDown } from "@tabler/icons-react";
 import { createLink } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
 import { TouchTarget } from "./touch-target";
 import type { ComponentPropsWithoutRef } from "react";
 import type { LinkComponent } from "@tanstack/react-router";
-import { cn } from "@/lib/utils";
 
 function NavigationMenu({
   className,

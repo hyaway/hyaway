@@ -1,8 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { AccessKeyField } from "./access-key-field";
-import { RequestNewPermissionsField } from "./request-new-permissions-field";
 import { SettingsCardTitle } from "@/components/settings/settings-ui";
 import {
   Card,
@@ -11,6 +9,8 @@ import {
   CardHeader,
 } from "@/components/ui-primitives/card";
 import { Separator } from "@/components/ui-primitives/separator";
+import { RequestNewPermissionsField } from "./request-new-permissions-field";
+import { AccessKeyField } from "./access-key-field";
 
 export function AccessKeyCard() {
   return (

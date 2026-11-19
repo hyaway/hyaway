@@ -11,7 +11,6 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { useReviewKeyboardShortcuts } from "./use-review-keyboard-shortcuts";
 import {
   ContextMenu,
   ContextMenuButtonTrigger,
@@ -21,6 +20,7 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui-primitives/context-menu";
+import { useReviewKeyboardShortcuts } from "./use-review-keyboard-shortcuts";
 
 const settings = vi.hoisted(() => ({ enabled: true }));
 vi.mock("@/stores/review-settings-store", () => ({

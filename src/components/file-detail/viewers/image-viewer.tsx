@@ -22,6 +22,13 @@ import {
   useTransformEffect,
 } from "react-zoom-pan-pinch";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
+import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
+import { Toggle } from "@/components/ui-primitives/toggle";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
 import { ImageSwipeBackground } from "./image-swipe-preview";
 import { ImageDetailLoadingIndicator } from "./image-detail-loading-indicator";
@@ -45,13 +52,6 @@ import type {
   ReactZoomPanPinchState,
 } from "react-zoom-pan-pinch";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
-import { cn } from "@/lib/utils";
-import { getAverageColorFromBlurhash } from "@/lib/color-utils";
-import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
-import { useFillCanvasBackground } from "@/stores/file-viewer-settings-store";
-import { Toggle } from "@/components/ui-primitives/toggle";
 
 const SCALE_TOLERANCE = 0.03;
 const MAX_ZOOM = 4;

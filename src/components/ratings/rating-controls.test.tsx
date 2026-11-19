@@ -4,13 +4,13 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
   IncDecRatingControl,
   LikeDislikeControl,
   NumericalRatingControl,
 } from "./rating-controls";
 import type { IncDecRatingServiceInfo } from "@/integrations/hydrus-api/models";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/integrations/hydrus-api/queries/service-rating-svg", () => ({

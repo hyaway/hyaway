@@ -1,12 +1,12 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { getSortColorHex, getSortLabel } from "./query-builder-fields";
-import type { SortConfig } from "@/stores/search-defaults";
 import {
   formatNamespaceSortValue,
   isNamespaceSortConfig,
 } from "@/stores/search-defaults";
+import { getSortColorHex, getSortLabel } from "./query-builder-fields";
+import type { SortConfig } from "@/stores/search-defaults";
 
 export function getSearchSortLabel(sort: SortConfig): string {
   if (isNamespaceSortConfig(sort)) {

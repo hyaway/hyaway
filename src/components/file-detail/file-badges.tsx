@@ -3,11 +3,10 @@
 
 import { IconVolume } from "@tabler/icons-react";
 
+import { Badge } from "@/components/ui-primitives/badge";
 import { MimeIcon } from "./mime-icon";
 
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-
-import { Badge } from "@/components/ui-primitives/badge";
 
 type MimeBadgeData = Pick<FileMetadata, "mime">;
 

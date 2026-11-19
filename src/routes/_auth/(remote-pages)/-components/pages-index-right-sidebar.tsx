@@ -1,11 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { PagesSearchInput } from "./pages-search-input";
-import { usePagesSearch } from "./pages-search-context";
-import { PagesTreeView } from "./pages-tree-view";
-import type { MediaPage } from "@/integrations/hydrus-api/models";
-import type { PagesTreeNode } from "@/integrations/hydrus-api/queries/manage-pages";
 import { RightSidebarPortal } from "@/components/app-shell/right-sidebar-portal";
 import {
   SidebarGroup,
@@ -16,6 +11,11 @@ import {
 } from "@/components/ui-primitives/sidebar";
 import { Heading } from "@/components/ui-primitives/heading";
 import { ScrollArea } from "@/components/ui-primitives/scroll-area";
+import { PagesSearchInput } from "./pages-search-input";
+import { usePagesSearch } from "./pages-search-context";
+import { PagesTreeView } from "./pages-tree-view";
+import type { MediaPage } from "@/integrations/hydrus-api/models";
+import type { PagesTreeNode } from "@/integrations/hydrus-api/queries/manage-pages";
 
 interface PagesIndexRightSidebarProps {
   tree: PagesTreeNode | null;

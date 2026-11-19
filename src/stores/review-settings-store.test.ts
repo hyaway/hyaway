@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
   DEFAULT_BINDING_PROFILE_NAME,
   DEFAULT_SWIPE_BINDINGS,
@@ -37,7 +38,6 @@ import type {
   ReviewSwipeBinding,
   SwipeBindings,
 } from "./review-settings-store";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 type LegacyLooseSecondarySwipeAction =
   | LooseSecondarySwipeAction

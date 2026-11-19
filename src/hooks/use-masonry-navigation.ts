@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
 import { resolveThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
 import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
+import type { ThumbnailGalleryCommand } from "@/components/thumbnail-gallery/thumbnail-gallery-interactions";
 
 export interface MasonryVirtualItem {
   index: number;

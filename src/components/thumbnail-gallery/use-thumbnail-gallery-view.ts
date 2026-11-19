@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useMemo, useRef } from "react";
+import { useAllKnownTagsServiceQuery } from "@/integrations/hydrus-api/queries/services";
 import { getIncrementalNamespaceSortedItems } from "./thumbnail-gallery-namespace-sort";
 import type { NamespaceSortedItemsState } from "./thumbnail-gallery-namespace-sort";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { NamespaceSortConfig } from "@/stores/search-defaults";
-import { useAllKnownTagsServiceQuery } from "@/integrations/hydrus-api/queries/services";
 
 export function getVisibleSourceFileIds(
   sourceFileIds: Array<number>,

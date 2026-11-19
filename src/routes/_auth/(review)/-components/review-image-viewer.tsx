@@ -16,7 +16,6 @@ import {
 } from "@tabler/icons-react";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import { toast } from "sonner";
-import type { ReactNode, Ref } from "react";
 import { cn } from "@/lib/utils";
 import { isImageProjectFile } from "@/lib/mime-utils";
 import {
@@ -40,6 +39,7 @@ import { useBlurhashReveal } from "@/hooks/use-blurhash-reveal";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { ImageDetailLoadingIndicator } from "@/components/file-detail/viewers/image-detail-loading-indicator";
 import { Toggle } from "@/components/ui-primitives/toggle";
+import type { ReactNode, Ref } from "react";
 
 // Tolerance for matching fit scale (±2%)
 const SCALE_TOLERANCE = 0.02;

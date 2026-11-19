@@ -10,7 +10,6 @@ import {
 import { Fragment } from "react";
 import { IconArrowLeft } from "@tabler/icons-react";
 
-import type { MyRouterContext } from "@/routes/__root";
 import { Button } from "@/components/ui-primitives/button";
 import { TouchTarget } from "@/components/ui-primitives/touch-target";
 import {
@@ -21,6 +20,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui-primitives/breadcrumb";
+import type { MyRouterContext } from "@/routes/__root";
 
 function formatBreadcrumbTitle(title: string) {
   return title.length === 64

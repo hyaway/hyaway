@@ -5,9 +5,9 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import { TagStatus } from "@/integrations/hydrus-api/models";
 import { ThumbnailGalleryTagsSidebar } from "./thumbnail-gallery-tags-sidebar";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import { TagStatus } from "@/integrations/hydrus-api/models";
 
 // theme-store calls window.matchMedia at initialisation; stub the module to avoid jsdom errors.
 vi.mock("@/stores/theme-store", () => ({

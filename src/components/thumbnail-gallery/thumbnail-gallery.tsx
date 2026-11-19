@@ -9,22 +9,6 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import { RightSidebarPortal } from "../app-shell/right-sidebar-portal";
-import {
-  ITEM_FOOTER_HEIGHT,
-  ThumbnailGalleryItem,
-} from "./thumbnail-gallery-item";
-import {
-  getThumbnailGalleryFetchReason,
-  isThumbnailGalleryNearRenderedEnd,
-} from "./thumbnail-gallery-load-more";
-import { ThumbnailGallerySkeleton } from "./thumbnail-gallery-skeleton";
-import { ThumbnailActionsProvider } from "./thumbnail-actions-provider";
-import { getThumbnailActionFooterHeight } from "./thumbnail-action-layout";
-import type { FileLinkBuilder } from "./thumbnail-gallery-item";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { ThumbnailGalleryView } from "./use-thumbnail-gallery-view";
-import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
 import { ScrollPositionBadge } from "@/components/scroll-position-badge";
 import { ThumbnailGalleryTagsSidebar } from "@/components/tag/thumbnail-gallery-tags-sidebar";
 import { PageError } from "@/components/page-shell/page-error";
@@ -55,6 +39,22 @@ import {
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
 import { useImageBackground as useFileViewerImageBackground } from "@/stores/file-viewer-settings-store";
 import { useSidebarIsTransitioning } from "@/stores/sidebar-store";
+import { RightSidebarPortal } from "../app-shell/right-sidebar-portal";
+import { getThumbnailActionFooterHeight } from "./thumbnail-action-layout";
+import { ThumbnailActionsProvider } from "./thumbnail-actions-provider";
+import { ThumbnailGallerySkeleton } from "./thumbnail-gallery-skeleton";
+import {
+  getThumbnailGalleryFetchReason,
+  isThumbnailGalleryNearRenderedEnd,
+} from "./thumbnail-gallery-load-more";
+import {
+  ITEM_FOOTER_HEIGHT,
+  ThumbnailGalleryItem,
+} from "./thumbnail-gallery-item";
+import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
+import type { ThumbnailGalleryView } from "./use-thumbnail-gallery-view";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { FileLinkBuilder } from "./thumbnail-gallery-item";
 
 export interface ThumbnailGalleryProps {
   model: ThumbnailGalleryModel;

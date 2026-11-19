@@ -4,8 +4,8 @@
 import { useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import type { ReviewSource } from "@/stores/review-queue-store";
 import { useReviewQueueActions } from "@/stores/review-queue-store";
+import type { ReviewSource } from "@/stores/review-queue-store";
 
 export function useReviewQueueNavigation() {
   const navigate = useNavigate();

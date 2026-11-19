@@ -7,9 +7,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
-import type { HydrusTagSearch } from "@/integrations/hydrus-api/models";
-import type { SearchState } from "@/stores/search-defaults";
 import { OverflowActionItem } from "@/components/page-shell/page-floating-footer";
 import { isNamespaceSortConfig } from "@/stores/search-defaults";
 import { useSearchQueriesActions } from "@/stores/search-queries-store";
@@ -34,6 +31,9 @@ import {
   useGetPagesQuery,
 } from "@/integrations/hydrus-api/queries/manage-pages";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
+import type { SearchState } from "@/stores/search-defaults";
+import type { HydrusTagSearch } from "@/integrations/hydrus-api/models";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 
 export const HYAWAY_PAGE_NAME = "hyAway";
 export const SEARCH_PAGE_NAME = "search";

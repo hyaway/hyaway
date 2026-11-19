@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
+import { Heading } from "@/components/ui-primitives/heading";
 import { FileDetailSettingsCard } from "./-components/file-detail-settings-card";
 import { FileViewerSettingsCard } from "./-components/file-viewer-settings-card";
 import { ThumbnailGalleryDisplaySettingsCard } from "./-components/thumbnail-gallery-display-settings-card";
@@ -13,7 +14,6 @@ import { ThemeCard } from "./-components/theme-card";
 import { ReviewControlsSettingsCard } from "./-components/review-controls-settings-card";
 import { RatingsSettingsCard } from "./-components/ratings-settings-card";
 import { ResetAllAppearanceSettingsCard } from "./-components/reset-all-appearance-settings-card";
-import { Heading } from "@/components/ui-primitives/heading";
 
 export const Route = createFileRoute("/(settings)/settings/appearance")({
   component: SettingsAppearanceComponent,

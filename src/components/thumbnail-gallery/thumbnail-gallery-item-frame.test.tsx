@@ -12,6 +12,11 @@ import {
 } from "@testing-library/react";
 import { IconArchive } from "@tabler/icons-react";
 
+import { FILE_COMMAND_DEFINITIONS } from "@/lib/file-commands";
+import {
+  ContextMenuContent,
+  ContextMenuItem,
+} from "@/components/ui-primitives/context-menu";
 import {
   ThumbnailGalleryItemFrame,
   ThumbnailGalleryItemInteractionLayer,
@@ -22,11 +27,6 @@ import type { FileItemActions } from "@/components/file-actions/file-action-exec
 import type * as Router from "@tanstack/react-router";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { QuickActionButton } from "@/lib/quick-actions";
-import { FILE_COMMAND_DEFINITIONS } from "@/lib/file-commands";
-import {
-  ContextMenuContent,
-  ContextMenuItem,
-} from "@/components/ui-primitives/context-menu";
 
 const mocks = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));

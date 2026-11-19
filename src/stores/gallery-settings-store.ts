@@ -3,13 +3,13 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { ImageBackground } from "./file-viewer-settings-store";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 import {
   MAX_OPTIMIZE_SIZE_THRESHOLD_MB,
   MIN_OPTIMIZE_SIZE_THRESHOLD_MB,
   normalizeOptimizeSizeThresholdMB,
 } from "@/lib/optimize-image-settings";
+import type { ImageBackground } from "./file-viewer-settings-store";
 
 export const MAX_GALLERY_LANES = 30;
 export const MIN_GALLERY_LANES = 1;

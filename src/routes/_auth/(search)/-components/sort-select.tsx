@@ -10,15 +10,6 @@ import {
   IconSortDescending,
 } from "@tabler/icons-react";
 import { defaultFilter } from "cmdk";
-import {
-  getDefaultSortAsc,
-  getSortColorHex,
-  getSortOption,
-  getSortOrderLabel,
-} from "../-lib/query-builder-fields";
-import { NamespaceSortBadge } from "./search-sort-tag";
-import type { CSSProperties } from "react";
-import type { SortConfig } from "@/stores/search-defaults";
 import { HydrusFileSortType } from "@/integrations/hydrus-api/models";
 import { Button } from "@/components/ui-primitives/button";
 import { Input } from "@/components/ui-primitives/input";
@@ -48,6 +39,15 @@ import {
   isNamespaceSortConfig,
   parseNamespaceSortValue,
 } from "@/stores/search-defaults";
+import {
+  getDefaultSortAsc,
+  getSortColorHex,
+  getSortOption,
+  getSortOrderLabel,
+} from "../-lib/query-builder-fields";
+import { NamespaceSortBadge } from "./search-sort-tag";
+import type { SortConfig } from "@/stores/search-defaults";
+import type { CSSProperties } from "react";
 
 const SORT_GROUPS = [
   {

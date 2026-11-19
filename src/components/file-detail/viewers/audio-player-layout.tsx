@@ -4,8 +4,6 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { IconMusic } from "@tabler/icons-react";
-import type { ReactNode } from "react";
-import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import { useThumbnailUrl } from "@/hooks/use-url-with-api-key";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
@@ -13,6 +11,8 @@ import {
   useFillCanvasBackground,
   useImageBackground,
 } from "@/stores/file-viewer-settings-store";
+import type { ImageBackground } from "@/stores/file-viewer-settings-store";
+import type { ReactNode } from "react";
 
 export function AudioPlayerLayout({
   fileId,

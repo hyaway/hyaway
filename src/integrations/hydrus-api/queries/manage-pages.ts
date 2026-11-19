@@ -4,6 +4,13 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
+import { createPageSlug } from "@/lib/format-utils";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
+import {
+  getScratchpadPageLocation,
+  getScratchpadPageName,
+} from "@/stores/scratchpad-settings-store";
+import { useLatestOpenedPageActions } from "@/stores/latest-opened-page-store";
 import {
   addFilesToPage,
   closePage,
@@ -26,14 +33,6 @@ import type {
   MediaPage,
   Page,
 } from "../models";
-
-import { createPageSlug } from "@/lib/format-utils";
-import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
-import {
-  getScratchpadPageLocation,
-  getScratchpadPageName,
-} from "@/stores/scratchpad-settings-store";
-import { useLatestOpenedPageActions } from "@/stores/latest-opened-page-store";
 
 const HYAWAY_PAGE_NAME = "hyAway";
 const SCRATCHPAD_HYAWAY_PARENT_PATH = [HYAWAY_PAGE_NAME];

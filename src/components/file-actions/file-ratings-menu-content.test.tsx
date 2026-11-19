@@ -17,16 +17,16 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import { FileRatingsMenuContent } from "./file-ratings-menu-content";
-import { FileActionsProvider } from "./file-action-executor";
-import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
-import type { FileItemActionData } from "./file-action-executor";
-import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
   ContextMenu,
   ContextMenuContent,
 } from "@/components/ui-primitives/context-menu";
+import { FileRatingsMenuContent } from "./file-ratings-menu-content";
+import { FileActionsProvider } from "./file-action-executor";
+import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
+import type { FileItemActionData } from "./file-action-executor";
+import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 
 const mocks = vi.hoisted(() => ({
   services: vi.fn(),

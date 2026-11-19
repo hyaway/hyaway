@@ -7,11 +7,6 @@ import {
   IconPoint,
   IconPointFilled,
 } from "@tabler/icons-react";
-import { usePagesSearchHighlights } from "../-hooks/use-pages-search-highlights";
-import { filterPagesTree } from "../-hooks/use-pages-tree-search";
-import { HighlightedText } from "./pages-highlighted-text";
-import type { MediaPage } from "@/integrations/hydrus-api/models";
-import type { PagesTreeNode } from "@/integrations/hydrus-api/queries/manage-pages";
 import {
   SidebarMenu,
   SidebarMenuItem,
@@ -19,6 +14,11 @@ import {
 } from "@/components/ui-primitives/sidebar";
 import { cn } from "@/lib/utils";
 import { usePagesUseFriendlyUrls } from "@/stores/pages-settings-store";
+import { usePagesSearchHighlights } from "../-hooks/use-pages-search-highlights";
+import { filterPagesTree } from "../-hooks/use-pages-tree-search";
+import { HighlightedText } from "./pages-highlighted-text";
+import type { MediaPage } from "@/integrations/hydrus-api/models";
+import type { PagesTreeNode } from "@/integrations/hydrus-api/queries/manage-pages";
 
 interface PagesTreeViewProps {
   root: PagesTreeNode | null;

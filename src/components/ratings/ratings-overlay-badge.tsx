@@ -1,6 +1,13 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import {
+  isLikeRatingService,
+  isNumericalRatingService,
+} from "@/integrations/hydrus-api/models";
+import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
+import { cn } from "@/lib/utils";
+import { useActiveTheme } from "@/stores/theme-store";
 import { CrossedOutIcon } from "./crossed-out-icon";
 import {
   getDislikeColors,
@@ -14,13 +21,6 @@ import type {
   RatingServiceInfo,
   RatingValue,
 } from "@/integrations/hydrus-api/models";
-import {
-  isLikeRatingService,
-  isNumericalRatingService,
-} from "@/integrations/hydrus-api/models";
-import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
-import { cn } from "@/lib/utils";
-import { useActiveTheme } from "@/stores/theme-store";
 
 interface RatingsOverlayBadgeProps {
   serviceKey: string;

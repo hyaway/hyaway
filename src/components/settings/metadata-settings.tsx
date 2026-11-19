@@ -1,12 +1,12 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { SettingsGroup, SwitchField } from "./setting-fields";
 import {
   useLoadAllMetadataByDefault,
   useLoadAllMetadataWhenNamespaceSort,
   useMetadataSettingsActions,
 } from "@/stores/metadata-settings-store";
+import { SettingsGroup, SwitchField } from "./setting-fields";
 
 export const METADATA_SETTINGS_TITLE = "Metadata loading";
 

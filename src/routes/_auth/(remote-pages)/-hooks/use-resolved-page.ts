@@ -3,11 +3,11 @@
 
 import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import type { MediaPage } from "@/integrations/hydrus-api/models";
 import {
   resolvePageKeyFromParam,
   useGetMediaPagesQuery,
 } from "@/integrations/hydrus-api/queries/manage-pages";
+import type { MediaPage } from "@/integrations/hydrus-api/models";
 
 type ResolvedPageState =
   | { status: "loading" }

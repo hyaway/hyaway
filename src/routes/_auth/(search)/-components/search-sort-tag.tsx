@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Fragment } from "react";
-import type { ComponentProps } from "react";
-import type { SortConfig } from "@/stores/search-defaults";
 import { Badge } from "@/components/ui-primitives/badge";
 import {
   SELECTED_TAG_BADGE_CLASSNAME,
@@ -13,6 +11,8 @@ import { TagBadgeFromString } from "@/components/tag/tag-badge";
 import { useNamespaceColors } from "@/integrations/hydrus-api/queries/options";
 import { cn } from "@/lib/utils";
 import { isNamespaceSortConfig } from "@/stores/search-defaults";
+import type { SortConfig } from "@/stores/search-defaults";
+import type { ComponentProps } from "react";
 
 function getNamespaceTokenColor(
   namespaceColors: Record<string, string>,

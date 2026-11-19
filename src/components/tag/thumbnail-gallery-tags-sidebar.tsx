@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { memo, useDeferredValue, useMemo } from "react";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { TagItem } from "@/lib/tag-sidebar-types";
 import {
   ThumbnailGalleryTagsSidebarSortControls,
   useThumbnailGalleryTagsSidebarSortMode,
@@ -12,6 +10,8 @@ import { TagsSidebar } from "@/components/tag/tags-sidebar";
 import { useAllKnownTagsServiceQuery } from "@/integrations/hydrus-api/queries/services";
 import { createTagItems } from "@/lib/tag-sidebar-items";
 import { sortTagItems } from "@/lib/tag-sidebar-sort";
+import type { TagItem } from "@/lib/tag-sidebar-types";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 export const ThumbnailGalleryTagsSidebar = memo(
   function ThumbnailGalleryTagsSidebarMemo({

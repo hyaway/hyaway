@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { FileTagsSortMode } from "@/stores/tags-settings-store";
 import {
   useFileTagsSortMode,
   useTagsSettingsActions,
@@ -12,6 +11,7 @@ import {
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
 import { cn } from "@/lib/utils";
+import type { FileTagsSortMode } from "@/stores/tags-settings-store";
 
 export const FILE_TAGS_SETTINGS_TITLE = "File tags";
 export const DEFAULT_FILE_TAGS_SORT_MODE: FileTagsSortMode = "namespace";

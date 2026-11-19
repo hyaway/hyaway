@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconFileSad } from "@tabler/icons-react";
-import { viewerFixedHeight } from "./style-constants";
 import { cn } from "@/lib/utils";
+import { viewerFixedHeight } from "./style-constants";
 
 interface UnsupportedFileViewerProps {
   fileUrl: string;

@@ -3,9 +3,6 @@
 
 import { useCallback, useMemo } from "react";
 import { IconEraser } from "@tabler/icons-react";
-import type { RuleType } from "react-querybuilder";
-import type { DropdownMenuHandle } from "@/components/ui-primitives/dropdown-menu";
-import type { RovingTagButtonProps } from "@/components/tag/tag-list-focus";
 import {
   isSystemTag,
   useFavouriteTagAction,
@@ -34,6 +31,9 @@ import {
   defaultStaged,
   serializeSearchQueryForComparison,
 } from "@/stores/search-defaults";
+import type { RuleType } from "react-querybuilder";
+import type { DropdownMenuHandle } from "@/components/ui-primitives/dropdown-menu";
+import type { RovingTagButtonProps } from "@/components/tag/tag-list-focus";
 
 export const DEFAULT_QUERY_SETTINGS_TITLE = "Default query";
 

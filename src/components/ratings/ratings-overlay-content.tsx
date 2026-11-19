@@ -1,9 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { RatingsOverlayBadgeItem } from "./ratings-overlay-badge-item";
-import type { RatingsOverlayBadgeSize } from "./ratings-overlay-badge-item";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import {
   isIncDecRatingService,
   isLikeRatingService,
@@ -11,6 +8,9 @@ import {
 } from "@/integrations/hydrus-api/models";
 import { cn } from "@/lib/utils";
 import { useRatingsToShow } from "@/hooks/use-ratings-to-show";
+import { RatingsOverlayBadgeItem } from "./ratings-overlay-badge-item";
+import type { RatingsOverlayBadgeSize } from "./ratings-overlay-badge-item";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 type RatingsOverlayContentProps = {
   item: FileMetadata;

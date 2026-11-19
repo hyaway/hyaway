@@ -3,8 +3,8 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { QuickAction, QuickRatingMenuAction } from "@/lib/quick-actions";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
+import type { QuickAction, QuickRatingMenuAction } from "@/lib/quick-actions";
 
 export type ThumbnailUnassignedAction = { type: "none" };
 export type ThumbnailPopupAction =

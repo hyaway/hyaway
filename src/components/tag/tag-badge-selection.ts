@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useMemo } from "react";
-import type { CSSProperties } from "react";
 
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
 import { useActiveTheme } from "@/stores/theme-store";
+import type { CSSProperties } from "react";
 
 const SELECTED_TAG_BADGE_OVERLAY_HEX = "#6468f0";
 

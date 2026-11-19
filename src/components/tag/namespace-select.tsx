@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useState } from "react";
-import type { CSSProperties } from "react";
 import {
   useGetClientOptionsQuery,
   useNamespaceColors,
@@ -17,6 +16,7 @@ import {
   CommandSeparator,
 } from "@/components/ui-primitives/command";
 import { Input } from "@/components/ui-primitives/input";
+import type { CSSProperties } from "react";
 
 export function NamespaceSelect({
   value,

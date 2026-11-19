@@ -10,15 +10,6 @@ import {
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
 import "@vidstack/react/player/styles/default/layouts/audio.css";
-import { ReviewImageViewer } from "./review-image-viewer";
-import { ReviewQuickActions } from "./review-quick-actions";
-import type {
-  AudioMimeType,
-  MediaPlayerInstance,
-  VideoMimeType,
-} from "@vidstack/react";
-import type { ComponentProps, Ref } from "react";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { getVideoPlayerMimeType, isImageProjectFile } from "@/lib/mime-utils";
 
 import { FileStateBadge } from "@/components/file-detail/file-state-badge";
@@ -45,6 +36,15 @@ import {
   useReviewSettingsActions,
   useReviewTrackWatchHistory,
 } from "@/stores/review-settings-store";
+import { ReviewQuickActions } from "./review-quick-actions";
+import { ReviewImageViewer } from "./review-image-viewer";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { ComponentProps, Ref } from "react";
+import type {
+  AudioMimeType,
+  MediaPlayerInstance,
+  VideoMimeType,
+} from "@vidstack/react";
 
 interface ReviewCardContentProps {
   fileId: number;

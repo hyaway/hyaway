@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconCheck, IconX } from "@tabler/icons-react";
-import type {
-  Permission,
-  VerifyAccessKeyResponse,
-} from "@/integrations/hydrus-api/models";
 import {
   MINIMUM_REQUIRED_PERMISSIONS,
   OPTIONAL_PERMISSIONS,
   PERMISSION_LABELS,
 } from "@/integrations/hydrus-api/permissions";
+import type {
+  Permission,
+  VerifyAccessKeyResponse,
+} from "@/integrations/hydrus-api/models";
 
 interface PermissionsChecklistBaseProps {
   /** Optional subset of permissions to display (defaults to all) */

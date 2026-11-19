@@ -1,12 +1,12 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import type {
   FileMetadata,
   RatingServiceInfo,
   RatingValue,
 } from "@/integrations/hydrus-api/models";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 export type RatingOperation =
   | { type: "set"; serviceKey: string; value: RatingValue }

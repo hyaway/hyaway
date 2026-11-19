@@ -1,10 +1,10 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useSearchPageState } from "../-hooks/use-search-page-state";
 import { Label } from "@/components/ui-primitives/label";
 import { Switch } from "@/components/ui-primitives/switch";
 import { cn } from "@/lib/utils";
+import { useSearchPageState } from "../-hooks/use-search-page-state";
 
 export function InstantSearchSwitch({
   className,

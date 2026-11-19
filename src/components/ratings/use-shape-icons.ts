@@ -3,11 +3,11 @@
 
 import { useMemo } from "react";
 
+import { useServiceRatingSvgQuery } from "@/integrations/hydrus-api/queries/service-rating-svg";
 import { createCustomSvgIcons } from "./custom-svg-icon";
 import { DEFAULT_SHAPE, getShapeIcons } from "./shape-icons";
 import type { ShapeIcons } from "./shape-icons";
 import type { StarShape } from "@/integrations/hydrus-api/models";
-import { useServiceRatingSvgQuery } from "@/integrations/hydrus-api/queries/service-rating-svg";
 
 /**
  * Hook that returns shape icons for a rating service.

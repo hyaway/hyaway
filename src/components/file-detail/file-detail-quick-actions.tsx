@@ -1,13 +1,13 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { ReactNode } from "react";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { QuickAction } from "@/lib/quick-actions";
 import { FileActionsProvider } from "@/components/file-actions/file-action-executor";
 import { FileQuickActionsMenu } from "@/components/file-actions/file-quick-actions-menu";
 import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import type { QuickAction } from "@/lib/quick-actions";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { ReactNode } from "react";
 
 const UNSUPPORTED_FILE_DETAIL_ACTIONS: ReadonlyArray<QuickAction["type"]> = [
   "open",

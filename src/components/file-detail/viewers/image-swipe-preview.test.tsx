@@ -17,11 +17,11 @@ import {
 } from "@tanstack/react-query";
 import { useMotionValue } from "motion/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
+import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { ImageSwipePreview } from "./image-swipe-preview";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
-import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
-import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 
 const { queryMetadata, sources } = vi.hoisted(() => ({
   sources: {

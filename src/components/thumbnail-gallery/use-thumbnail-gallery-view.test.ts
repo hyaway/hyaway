@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "vitest";
+import { TagStatus } from "@/integrations/hydrus-api/models";
 import {
   getHybridSortedLoadedFileIds,
   getNavigationFileIds,
@@ -14,7 +15,6 @@ import {
 } from "./thumbnail-gallery-namespace-sort";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { NamespaceSortConfig } from "@/stores/search-defaults";
-import { TagStatus } from "@/integrations/hydrus-api/models";
 
 const TAG_SERVICE_KEY = "616c6c206b6e6f776e2074616773";
 

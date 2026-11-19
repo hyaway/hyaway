@@ -1,6 +1,16 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { Skeleton } from "@/components/ui-primitives/skeleton";
+import {
+  RenderFormat,
+  useFullFileIdUrl,
+  useImageDetailCheckpoints,
+  useImagePreviewUrl,
+  useRenderFileIdUrl,
+} from "@/hooks/use-url-with-api-key";
+import { isImageProjectFile } from "@/lib/mime-utils";
+import { cn } from "@/lib/utils";
 import { AudioViewer } from "./viewers/audio-viewer";
 import { DeletedFileViewer } from "./viewers/deleted-file-viewer";
 import { ImageViewer } from "./viewers/image-viewer";
@@ -15,16 +25,6 @@ import {
 } from "./file-detail-quick-actions";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageSwipeNavigation } from "./viewers/use-image-swipe";
-import { Skeleton } from "@/components/ui-primitives/skeleton";
-import {
-  RenderFormat,
-  useFullFileIdUrl,
-  useImageDetailCheckpoints,
-  useImagePreviewUrl,
-  useRenderFileIdUrl,
-} from "@/hooks/use-url-with-api-key";
-import { isImageProjectFile } from "@/lib/mime-utils";
-import { cn } from "@/lib/utils";
 
 export function FileViewerSkeleton({
   hasNavigation = false,

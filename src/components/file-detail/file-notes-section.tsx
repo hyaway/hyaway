@@ -12,9 +12,7 @@ import {
   IconX,
 } from "@tabler/icons-react";
 import { useIsMutating, useQueryClient } from "@tanstack/react-query";
-import type { FormEvent } from "react";
 
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import { SectionHeading } from "@/components/page-shell/section-heading";
 import { Button } from "@/components/ui-primitives/button";
 import {
@@ -49,6 +47,8 @@ import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { Permission } from "@/integrations/hydrus-api/models";
 import { useNotesOpenExpanded } from "@/stores/file-viewer-settings-store";
 import { cn } from "@/lib/utils";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { FormEvent } from "react";
 
 interface FileNotesSectionProps {
   data: FileMetadata;

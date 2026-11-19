@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { Theme } from "@/stores/theme-store";
 import { SettingsCardTitle } from "@/components/settings/settings-ui";
 import {
   Card,
@@ -15,6 +14,7 @@ import {
 } from "@/components/ui-primitives/toggle-group";
 import { Label } from "@/components/ui-primitives/label";
 import { useThemeActions, useThemePreference } from "@/stores/theme-store";
+import type { Theme } from "@/stores/theme-store";
 
 export function ThemeCard() {
   const themePreference = useThemePreference();

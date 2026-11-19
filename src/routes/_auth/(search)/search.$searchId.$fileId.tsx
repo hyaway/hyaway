@@ -4,7 +4,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { useCommittedSearchFilesQuery } from "./-hooks/use-committed-search-query";
 import { FileDetail } from "@/components/file-detail/file-detail";
 import {
   getNavigationFileIds,
@@ -15,6 +14,7 @@ import { getHiddenFileIds } from "@/integrations/hydrus-api/queries/file-metadat
 import { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { isNamespaceSortConfig } from "@/stores/search-defaults";
 import { useCommittedSearch } from "@/stores/search-queries-store";
+import { useCommittedSearchFilesQuery } from "./-hooks/use-committed-search-query";
 
 export const Route = createFileRoute(
   "/_auth/(search)/search/$searchId/$fileId",

@@ -11,6 +11,39 @@ import {
   useRuleGroup,
   useStopEventPropagation,
 } from "react-querybuilder";
+import { useGetServicesQuery } from "@/integrations/hydrus-api/queries/services";
+import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui-primitives/collapsible";
+import { Badge } from "@/components/ui-primitives/badge";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui-primitives/select";
+import {
+  SELECTED_TAG_BADGE_CLASSNAME,
+  SELECTED_TAG_BADGE_TRIGGER_CLASSNAME,
+  useSelectedTagBadgeStyle,
+} from "@/components/tag/tag-badge-selection";
+import { OrTagBadge, TagBadgeFromString } from "@/components/tag/tag-badge";
+import { TagAutocompleteInput } from "@/components/tag/tag-autocomplete-input";
+import { useRovingTagActionTriggers } from "@/components/tag/tag-list-focus";
+import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
+import { cn } from "@/lib/utils";
+import { normalizeSearchViewingStatsQuery } from "@/lib/search-rule-utils";
+import {
+  useSearchDirty,
+  useSearchQueriesActions,
+  useSearchQueryEntry,
+} from "@/stores/search-queries-store";
+import { isNamespaceSortConfig } from "@/stores/search-defaults";
+import { useActiveTheme } from "@/stores/theme-store";
 import {
   FILE_SERVICE_TYPES,
   buildRatingFieldGroups,
@@ -65,39 +98,6 @@ import type {
   UseRuleGroup,
 } from "react-querybuilder";
 import type { RovingTagButtonProps } from "@/components/tag/tag-list-focus";
-import { useGetServicesQuery } from "@/integrations/hydrus-api/queries/services";
-import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui-primitives/collapsible";
-import { Badge } from "@/components/ui-primitives/badge";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-} from "@/components/ui-primitives/select";
-import {
-  SELECTED_TAG_BADGE_CLASSNAME,
-  SELECTED_TAG_BADGE_TRIGGER_CLASSNAME,
-  useSelectedTagBadgeStyle,
-} from "@/components/tag/tag-badge-selection";
-import { OrTagBadge, TagBadgeFromString } from "@/components/tag/tag-badge";
-import { TagAutocompleteInput } from "@/components/tag/tag-autocomplete-input";
-import { useRovingTagActionTriggers } from "@/components/tag/tag-list-focus";
-import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
-import { cn } from "@/lib/utils";
-import { normalizeSearchViewingStatsQuery } from "@/lib/search-rule-utils";
-import {
-  useSearchDirty,
-  useSearchQueriesActions,
-  useSearchQueryEntry,
-} from "@/stores/search-queries-store";
-import { isNamespaceSortConfig } from "@/stores/search-defaults";
-import { useActiveTheme } from "@/stores/theme-store";
 
 export type { SortConfig } from "./sort-select";
 

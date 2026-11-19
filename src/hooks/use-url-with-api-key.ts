@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useEffect, useState } from "react";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { ImageDetailCheckpoint } from "@/hooks/use-progressive-image-source";
 import {
   useApiAccessKey,
   useApiEndpoint,
@@ -30,6 +28,8 @@ import {
   useResizeInitialImage,
 } from "@/stores/file-viewer-settings-store";
 import { refreshSessionKey } from "@/integrations/hydrus-api/clients/session-key-client";
+import type { ImageDetailCheckpoint } from "@/hooks/use-progressive-image-source";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 // Shared probe state to avoid hundreds of HEAD requests when many images fail at once
 let probePromise: Promise<boolean> | null = null;

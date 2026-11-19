@@ -11,8 +11,8 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ApiEndpointCard } from "./api-endpoint-card";
 import { getApiVersion } from "@/integrations/hydrus-api/api-client";
+import { ApiEndpointCard } from "./api-endpoint-card";
 
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
   getApiVersion: vi.fn(),

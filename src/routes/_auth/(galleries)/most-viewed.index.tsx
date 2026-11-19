@@ -3,9 +3,6 @@
 
 import { createFileRoute, linkOptions } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useMostViewedSearchFooterAction } from "./-components/predefined-search-footer-action";
-import { MostViewedSettingsPopover } from "./-components/most-viewed-settings-popover";
-import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageError } from "@/components/page-shell/page-error";
 import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
@@ -18,6 +15,9 @@ import { ThumbnailGalleryStandardFloatingFooter } from "@/components/thumbnail-g
 import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 import { useMostViewedFilesQuery } from "@/integrations/hydrus-api/queries/search";
+import { MostViewedSettingsPopover } from "./-components/most-viewed-settings-popover";
+import { useMostViewedSearchFooterAction } from "./-components/predefined-search-footer-action";
+import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 
 export const Route = createFileRoute("/_auth/(galleries)/most-viewed/")({
   component: RouteComponent,

@@ -9,8 +9,8 @@ import {
   IconInfoCircle,
   IconLoader,
 } from "@tabler/icons-react";
-import type { ToasterProps } from "sonner";
 import { useActiveTheme } from "@/stores/theme-store";
+import type { ToasterProps } from "sonner";
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const theme = useActiveTheme();

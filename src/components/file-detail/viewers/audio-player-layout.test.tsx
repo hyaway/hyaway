@@ -11,12 +11,12 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { AudioPlayerLayout } from "./audio-player-layout";
-import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import {
   useFileViewerSettingsActions,
   useImageBackground,
 } from "@/stores/file-viewer-settings-store";
+import { AudioPlayerLayout } from "./audio-player-layout";
+import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 
 const { thumbnailLoad, thumbnailError } = vi.hoisted(() => ({
   thumbnailLoad: vi.fn(),

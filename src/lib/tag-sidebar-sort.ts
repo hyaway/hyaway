@@ -1,8 +1,8 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import type { TagItem } from "@/lib/tag-sidebar-types";
 import { compareTags } from "@/lib/tag-utils";
+import type { TagItem } from "@/lib/tag-sidebar-types";
 
 export type TagSortMode = "count" | "namespace" | "api";
 

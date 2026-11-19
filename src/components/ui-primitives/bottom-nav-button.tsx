@@ -3,7 +3,6 @@
 
 import { cva } from "class-variance-authority";
 import { createContext, forwardRef, useContext, useId } from "react";
-import type { ReactElement, ReactNode } from "react";
 import { Badge } from "@/components/ui-primitives/badge";
 import { Button } from "@/components/ui-primitives/button";
 import { Kbd } from "@/components/ui-primitives/kbd";
@@ -14,6 +13,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui-primitives/tooltip";
 import { cn } from "@/lib/utils";
+import type { ReactElement, ReactNode } from "react";
 
 /**
  * Max buttons configuration for responsive behavior.

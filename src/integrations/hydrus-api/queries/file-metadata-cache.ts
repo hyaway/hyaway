@@ -1,6 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 import { singleFileMetadataOptions } from "./file-metadata-query-options";
 import type { QueryClient } from "@tanstack/react-query";
 import type {
@@ -9,7 +10,6 @@ import type {
   SearchFilesResponse,
 } from "../models";
 import type { ReviewSource } from "@/stores/review-queue-store";
-import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 
 export type FileMetadataReader = (
   client: QueryClient,

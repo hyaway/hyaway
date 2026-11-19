@@ -4,8 +4,6 @@
 import { Suspense, lazy } from "react";
 import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 
-import type { QueryClient } from "@tanstack/react-query";
-
 import { AppShell } from "@/components/app-shell/app-shell";
 import { PinLockScreen } from "@/components/app-shell/pin-lock-screen";
 import { GlobalTouchCountProvider } from "@/lib/global-touch-count";
@@ -15,6 +13,7 @@ import {
   useThemeHydrated,
 } from "@/stores/theme-store";
 import { useAutoLock, useShouldShowLockScreen } from "@/stores/pin-lock-store";
+import type { QueryClient } from "@tanstack/react-query";
 
 export interface MyRouterContext {
   queryClient: QueryClient;

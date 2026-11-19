@@ -4,13 +4,13 @@
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import { ReviewSwipeActionsSummary } from "./review-swipe-actions-summary";
 import type {
   LocalTagServiceInfo,
   RatingServiceInfo,
 } from "@/integrations/hydrus-api/models";
 import type * as ReviewSettingsStore from "@/stores/review-settings-store";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 vi.mock("./review-swipe-deck", () => ({
   useReviewBindings: () => ({

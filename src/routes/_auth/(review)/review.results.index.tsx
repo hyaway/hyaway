@@ -2,11 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
+import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
+import { useReviewDirectionStats } from "@/stores/review-queue-store";
 import { ReviewCompletion } from "./-components/review-completion";
 import { useReviewBindings } from "./-components/review-swipe-deck";
 import { ReviewResultsSettingsPopover } from "./-components/review-settings-popover";
-import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
-import { useReviewDirectionStats } from "@/stores/review-queue-store";
 
 export const Route = createFileRoute("/_auth/(review)/review/results/")({
   component: ResultsPage,

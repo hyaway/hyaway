@@ -30,7 +30,6 @@ import {
   IconTrash,
   IconTrashFilled,
 } from "@tabler/icons-react";
-import { SidebarThemeSwitcher } from "./theme-switcher";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { PERMISSION_LABELS } from "@/integrations/hydrus-api/permissions";
 import { Permission } from "@/integrations/hydrus-api/models";
@@ -60,6 +59,7 @@ import {
   useReviewQueueRemaining,
 } from "@/stores/review-queue-store";
 import { cn } from "@/lib/utils";
+import { SidebarThemeSwitcher } from "./theme-switcher";
 
 /** Icon pair component that shows outline icon normally, filled when parent has data-active */
 function SidebarIcon({

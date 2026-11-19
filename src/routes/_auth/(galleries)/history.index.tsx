@@ -3,8 +3,6 @@
 
 import { createFileRoute, linkOptions } from "@tanstack/react-router";
 import { IconTrashX } from "@tabler/icons-react";
-import { HistorySettingsPopover } from "./-components/history-settings-popover";
-import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { PageHeading } from "@/components/page-shell/page-heading";
@@ -19,6 +17,8 @@ import {
   useWatchHistoryEntries,
   useWatchHistoryFileIds,
 } from "@/stores/watch-history-store";
+import { HistorySettingsPopover } from "./-components/history-settings-popover";
+import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 
 export const Route = createFileRoute("/_auth/(galleries)/history/")({
   component: RouteComponent,

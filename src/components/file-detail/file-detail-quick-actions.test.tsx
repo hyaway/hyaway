@@ -14,6 +14,7 @@ import {
 } from "@testing-library/react";
 import { IconArchive } from "@tabler/icons-react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useQuickActions } from "@/stores/quick-actions-store";
 import {
   FileDetailActionsProvider,
   FileDetailQuickActions,
@@ -21,7 +22,6 @@ import {
 import type { FileCommand } from "@/components/file-actions/file-action-executor";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ReactNode } from "react";
-import { useQuickActions } from "@/stores/quick-actions-store";
 
 const mocks = vi.hoisted(() => ({
   execute: vi.fn(),

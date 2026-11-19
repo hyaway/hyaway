@@ -10,9 +10,6 @@ import {
   IconSelector,
   IconTag,
 } from "@tabler/icons-react";
-import type { ReactNode } from "react";
-import type { Icon } from "@tabler/icons-react";
-import type { QuickAction } from "@/lib/quick-actions";
 import {
   QUICK_ACTION_DEFINITIONS,
   isQuickActionType,
@@ -30,6 +27,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui-primitives/dropdown-menu";
 import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
+import type { Icon } from "@tabler/icons-react";
+import type { QuickAction } from "@/lib/quick-actions";
 
 type FileActionChoice =
   | QuickAction

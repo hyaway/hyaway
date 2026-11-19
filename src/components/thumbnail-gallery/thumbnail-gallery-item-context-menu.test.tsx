@@ -15,6 +15,16 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
+import {
+  getCachedInfiniteFileMetadata,
+  getInfiniteFileMetadataQueryKey,
+} from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
+import { useQuickActions } from "@/stores/quick-actions-store";
+import {
+  ContextMenu,
+  ContextMenuTrigger,
+} from "@/components/ui-primitives/context-menu";
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import { ThumbnailActionsProvider } from "./thumbnail-actions-provider";
 import { ThumbnailGalleryItemContextRoot } from "./thumbnail-gallery-context";
@@ -28,16 +38,6 @@ import type {
   FileManagementOperation,
   FileManagementTarget,
 } from "@/lib/file-management-operations";
-import {
-  getCachedInfiniteFileMetadata,
-  getInfiniteFileMetadataQueryKey,
-} from "@/integrations/hydrus-api/queries/file-metadata-cache";
-import { CanvasType, Permission } from "@/integrations/hydrus-api/models";
-import { useQuickActions } from "@/stores/quick-actions-store";
-import {
-  ContextMenu,
-  ContextMenuTrigger,
-} from "@/components/ui-primitives/context-menu";
 
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/components/file-actions/file-ratings-menu-content", () => ({

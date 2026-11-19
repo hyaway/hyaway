@@ -4,9 +4,6 @@
 import { createFileRoute, linkOptions } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { IconArrowsShuffle } from "@tabler/icons-react";
-import { useRandomInboxSearchFooterAction } from "./-components/predefined-search-footer-action";
-import { RandomInboxSettingsPopover } from "./-components/random-inbox-settings-popover";
-import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageError } from "@/components/page-shell/page-error";
 import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
@@ -22,6 +19,9 @@ import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-g
 import { BottomNavButton } from "@/components/ui-primitives/bottom-nav-button";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 import { useRandomInboxFilesQuery } from "@/integrations/hydrus-api/queries/search";
+import { RandomInboxSettingsPopover } from "./-components/random-inbox-settings-popover";
+import { useRandomInboxSearchFooterAction } from "./-components/predefined-search-footer-action";
+import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 
 export const Route = createFileRoute("/_auth/(galleries)/random-inbox/")({
   component: RouteComponent,

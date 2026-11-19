@@ -3,9 +3,6 @@
 
 import { createFileRoute, linkOptions } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRemoteHistorySearchFooterAction } from "./-components/predefined-search-footer-action";
-import { RemoteHistorySettingsPopover } from "./-components/remote-history-settings-popover";
-import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageError } from "@/components/page-shell/page-error";
 import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
@@ -18,6 +15,9 @@ import { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-galle
 import { ThumbnailGalleryStandardFloatingFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-floating-footer";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 import { useRemoteWatchHistoryQuery } from "@/integrations/hydrus-api/queries/search";
+import { RemoteHistorySettingsPopover } from "./-components/remote-history-settings-popover";
+import { useRemoteHistorySearchFooterAction } from "./-components/predefined-search-footer-action";
+import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 
 export const Route = createFileRoute("/_auth/(galleries)/remote-history/")({
   component: RouteComponent,

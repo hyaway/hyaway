@@ -6,8 +6,6 @@ import {
   IconMoonFilled,
   IconSun,
 } from "@tabler/icons-react";
-import type { Theme } from "@/stores/theme-store";
-import type { ComponentProps } from "react";
 import { TouchTarget } from "@/components/ui-primitives/touch-target";
 import { Button } from "@/components/ui-primitives/button";
 import {
@@ -20,6 +18,8 @@ import {
   useThemePreference,
 } from "@/stores/theme-store";
 import { cn } from "@/lib/utils";
+import type { ComponentProps } from "react";
+import type { Theme } from "@/stores/theme-store";
 
 function getNextTheme(currentPreference: Theme): Theme {
   const systemTheme = getWindowSystemTheme();

@@ -7,11 +7,11 @@ import {
   IconArrowRight,
   IconArrowUp,
 } from "@tabler/icons-react";
-import { useReviewBindings } from "./review-swipe-deck";
-import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
 import { useActiveReviewBindingProfileName } from "@/stores/review-settings-store";
+import { getSwipeBindingDescriptor } from "./review-swipe-descriptors";
+import { useReviewBindings } from "./review-swipe-deck";
 
 const DIRECTIONS = [
   { direction: "up", label: "Up", Icon: IconArrowUp },

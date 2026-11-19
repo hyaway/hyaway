@@ -3,7 +3,6 @@
 
 import { IconX } from "@tabler/icons-react";
 import { useRef } from "react";
-import { usePagesSearch } from "./pages-search-context";
 import {
   InputGroup,
   InputGroupAddon,
@@ -11,6 +10,7 @@ import {
   InputGroupInput,
 } from "@/components/ui-primitives/input-group";
 import { cn } from "@/lib/utils";
+import { usePagesSearch } from "./pages-search-context";
 
 interface PagesSearchInputProps {
   variant?: "page" | "sidebar";

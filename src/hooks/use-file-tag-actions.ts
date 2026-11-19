@@ -4,8 +4,6 @@
 import { useCallback } from "react";
 import { useMutationState, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { TagOperation } from "@/lib/file-tag-operations";
-import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import {
   ContentUpdateAction,
   Permission,
@@ -18,6 +16,8 @@ import {
 } from "@/integrations/hydrus-api/queries/tags";
 import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import type { TagOperation } from "@/lib/file-tag-operations";
 
 function matchesService(
   variables: unknown,

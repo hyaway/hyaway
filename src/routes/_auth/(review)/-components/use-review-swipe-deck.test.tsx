@@ -9,19 +9,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { useReviewBindings, useReviewSwipeDeck } from "./review-swipe-deck";
-import type { ReactNode } from "react";
-import type * as RatingQueries from "@/integrations/hydrus-api/queries/ratings";
-import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
-import type * as TagQueries from "@/integrations/hydrus-api/queries/tags";
-import type {
-  FileMetadata,
-  LikeRatingServiceInfo,
-  LocalTagServiceInfo,
-  RatingServiceInfo,
-  RatingValue,
-} from "@/integrations/hydrus-api/models";
-import type { ValidRatingSecondarySwipeAction } from "@/stores/review-settings-store";
 import * as RatingOperations from "@/hooks/use-file-rating-actions";
 import {
   ContentUpdateAction,
@@ -37,6 +24,19 @@ import {
   useReviewImmersiveMode,
   useReviewSettingsActions,
 } from "@/stores/review-settings-store";
+import { useReviewBindings, useReviewSwipeDeck } from "./review-swipe-deck";
+import type { ReactNode } from "react";
+import type * as RatingQueries from "@/integrations/hydrus-api/queries/ratings";
+import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
+import type * as TagQueries from "@/integrations/hydrus-api/queries/tags";
+import type {
+  FileMetadata,
+  LikeRatingServiceInfo,
+  LocalTagServiceInfo,
+  RatingServiceInfo,
+  RatingValue,
+} from "@/integrations/hydrus-api/models";
+import type { ValidRatingSecondarySwipeAction } from "@/stores/review-settings-store";
 
 const mocks = vi.hoisted(() => {
   const metadata: {

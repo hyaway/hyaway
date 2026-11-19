@@ -3,11 +3,11 @@
 
 import { createElement } from "react";
 import { IconCards } from "@tabler/icons-react";
-import type { ComponentType, SVGProps } from "react";
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import { useThumbnailGalleryContext } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import { useReviewQueueRemaining } from "@/stores/review-queue-store";
 import { useReviewQueueNavigation } from "@/hooks/use-review-queue-navigation";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
+import type { ComponentType, SVGProps } from "react";
 
 /** Cards icon with a plus badge overlapping the front card */
 const IconCardsPlus: ComponentType<SVGProps<SVGSVGElement>> = (props) =>

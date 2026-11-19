@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
-import type { SwipeDirection } from "./review-swipe-card";
 import { useReviewShortcutsEnabled } from "@/stores/review-settings-store";
 import {
   isInOpenOverlay,
   isTextInputTarget,
   shouldIgnoreKeyboardEvent,
 } from "@/lib/keyboard-utils";
+import type { SwipeDirection } from "./review-swipe-card";
 
 // Review actions retain a more conservative repeat cadence than viewer browsing.
 const HELD_REPEAT_INTERVAL_MS = 70;

@@ -8,7 +8,6 @@ import {
   IconCircleCheck,
   IconInfoCircle,
 } from "@tabler/icons-react";
-import { SETTINGS_ACTION, SETTINGS_REQUEST_API_KEY_ACTION } from "./constants";
 import {
   useApiVersionQuery,
   useRequestNewPermissionsMutation,
@@ -25,6 +24,7 @@ import {
   useApiEndpoint,
   useAuthActions,
 } from "@/integrations/hydrus-api/hydrus-config-store";
+import { SETTINGS_ACTION, SETTINGS_REQUEST_API_KEY_ACTION } from "./constants";
 
 function getDeviceInfo(): string {
   const ua = navigator.userAgent;

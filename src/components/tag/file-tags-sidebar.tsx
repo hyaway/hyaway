@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useMemo } from "react";
-import { FileTagsSidebarSortControls } from "./file-tags-sidebar-sort-controls";
 import { useFileTagsDisplaySortMode } from "@/components/settings/file-tags-settings";
 import { RightSidebarPortal } from "@/components/app-shell/right-sidebar-portal";
 import { TagsSidebar } from "@/components/tag/tags-sidebar";
@@ -11,6 +10,7 @@ import { useAllKnownTagsServiceQuery } from "@/integrations/hydrus-api/queries/s
 import { useFileTagsFilter } from "@/components/tag/file-tags-filter-context";
 import { createTagItems } from "@/lib/tag-sidebar-items";
 import { sortTagItems } from "@/lib/tag-sidebar-sort";
+import { FileTagsSidebarSortControls } from "./file-tags-sidebar-sort-controls";
 
 interface FileTagsSidebarProps {
   fileId: number;

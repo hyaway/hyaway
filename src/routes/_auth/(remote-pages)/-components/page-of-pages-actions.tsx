@@ -5,9 +5,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconFolderPlus } from "@tabler/icons-react";
 import { toast } from "sonner";
 
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
-import type { Page } from "@/integrations/hydrus-api/models";
-import type { ComponentType, FormEvent, ReactNode, SVGProps } from "react";
 import { OverflowActionItem } from "@/components/page-shell/page-floating-footer";
 import { Button } from "@/components/ui-primitives/button";
 import {
@@ -38,6 +35,9 @@ import {
   formatHydrusPagePath,
   useCreatePageMutation,
 } from "@/integrations/hydrus-api/queries/manage-pages";
+import type { ComponentType, FormEvent, ReactNode, SVGProps } from "react";
+import type { Page } from "@/integrations/hydrus-api/models";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 
 export function usePageOfPagesActions(rootPage: Page | undefined): {
   actions: Array<FloatingFooterAction>;

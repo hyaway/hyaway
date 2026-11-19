@@ -10,9 +10,6 @@ import {
   renderHook,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { useImageSwipe } from "./use-image-swipe";
-import type { ImageSwipeNavigation } from "./use-image-swipe";
-import type * as MotionModule from "motion/react";
 import {
   MEDIA_SWIPE_BOUNDARY_MAX_PULL,
   MEDIA_SWIPE_INTENT_START,
@@ -22,6 +19,9 @@ import {
   SWIPE_CARD_STACK_SCALE_STEP,
 } from "@/lib/swipe-card-constants";
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
+import { useImageSwipe } from "./use-image-swipe";
+import type { ImageSwipeNavigation } from "./use-image-swipe";
+import type * as MotionModule from "motion/react";
 
 const { notify, notifyError, reducedMotion } = vi.hoisted(() => ({
   notify: vi.fn(),

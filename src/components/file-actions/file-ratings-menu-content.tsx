@@ -4,13 +4,6 @@
 import { IconRefresh } from "@tabler/icons-react";
 import { useState } from "react";
 import { ContextMenu as ContextMenuPrimitive } from "@base-ui/react/context-menu";
-import { useFileRatingCommands } from "./file-action-executor";
-import { FileRatingServiceIcon } from "./file-rating-action";
-import type { FileItemActionData } from "./file-action-executor";
-import type {
-  RatingServiceInfo,
-  RatingValue,
-} from "@/integrations/hydrus-api/models";
 import {
   Permission,
   isLikeRatingService,
@@ -35,6 +28,13 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui-primitives/context-menu";
+import { FileRatingServiceIcon } from "./file-rating-action";
+import { useFileRatingCommands } from "./file-action-executor";
+import type {
+  RatingServiceInfo,
+  RatingValue,
+} from "@/integrations/hydrus-api/models";
+import type { FileItemActionData } from "./file-action-executor";
 
 const menuButton = (
   <ContextMenuPrimitive.Item

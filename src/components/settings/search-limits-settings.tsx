@@ -1,8 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { SettingsGroup, SliderField } from "./setting-fields";
-import { SettingsSubheading } from "./settings-ui";
 import {
   MAX_RECENT_FILES_DAYS,
   MAX_SEARCH_LIMIT,
@@ -16,6 +14,8 @@ import {
   useRemoteHistoryLimit,
   useSearchLimitsActions,
 } from "@/stores/search-limits-store";
+import { SettingsGroup, SliderField } from "./setting-fields";
+import { SettingsSubheading } from "./settings-ui";
 
 export const SEARCH_LIMITS_SETTINGS_TITLE = "Search limits";
 

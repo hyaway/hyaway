@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 import {
   cleanTags,
   getFavouriteTags,
@@ -18,7 +19,6 @@ import type {
   SearchTagsOptions,
   UpdateFileTagsOptions,
 } from "../models";
-import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 
 type SearchTagsQueryOptions = Omit<SearchTagsOptions, "search">;
 

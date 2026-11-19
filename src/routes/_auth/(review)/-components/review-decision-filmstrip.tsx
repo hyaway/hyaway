@@ -15,10 +15,6 @@ import {
 } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { SwipeDirection } from "@/stores/review-settings-store";
-import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
-
 import { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemFooter } from "@/components/thumbnail-gallery/thumbnail-gallery-item-footer";
 import {
@@ -47,6 +43,9 @@ import {
   useGalleryQuickActionsDisplayMode,
 } from "@/stores/gallery-settings-store";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import type { SwipeDirection } from "@/stores/review-settings-store";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 /** Height of the polaroid-style footer strip in pixels (h-6 = 24px) */
 const ITEM_FOOTER_HEIGHT = 24;

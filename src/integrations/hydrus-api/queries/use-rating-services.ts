@@ -2,15 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useMemo } from "react";
-import { isRatingService } from "../models";
-import { useGetServicesQuery } from "./services";
-import { usePrefetchServiceRatingSvgs } from "./service-rating-svg";
-import type { RatingServiceInfo, ServiceInfo } from "../models";
 import {
   getRatingServiceSettings,
   useRatingsServiceSettings,
   useReadOnlyRatingServiceKeys,
 } from "@/stores/ratings-settings-store";
+import { isRatingService } from "../models";
+import { useGetServicesQuery } from "./services";
+import { usePrefetchServiceRatingSvgs } from "./service-rating-svg";
+import type { RatingServiceInfo, ServiceInfo } from "../models";
 
 /**
  * Type guard for rating services with overlay settings from Hydrus.
@@ -27,7 +27,13 @@ function hasServiceOverlaySettings(
  * Also prefetches custom SVGs for services with `star_shape: "svg"`.
  */
 export function useRatingServices() {
-  const { data: servicesData, isLoading, ...rest } = useGetServicesQuery();
+  const {
+    data: servicesData,
+    isLoading,
+    isFetched,
+    isError,
+    refetch,
+  } = useGetServicesQuery();
   const prefetchSvgs = usePrefetchServiceRatingSvgs();
 
   const ratingServices = useMemo((): Array<[string, RatingServiceInfo]> => {
@@ -63,7 +69,9 @@ export function useRatingServices() {
     ratingServices,
     ratingServicesByKey,
     isLoading,
-    ...rest,
+    isFetched,
+    isError,
+    refetch,
   };
 }
 

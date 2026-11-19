@@ -18,16 +18,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { toast } from "sonner";
 
-import type { ComponentType, SVGProps } from "react";
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { ReviewSource } from "@/stores/review-queue-store";
-import type {
-  FileManagementOperation,
-  FileManagementTarget,
-} from "@/lib/file-management-operations";
-import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
-
 import { useFileActionUrls } from "@/hooks/use-url-with-api-key";
 import { useFileManagementActions } from "@/hooks/use-file-management-actions";
 import {
@@ -44,6 +34,15 @@ import {
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useScratchpadHideSentFiles } from "@/stores/scratchpad-settings-store";
 import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import type {
+  FileManagementOperation,
+  FileManagementTarget,
+} from "@/lib/file-management-operations";
+import type { ReviewSource } from "@/stores/review-queue-store";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
+import type { ComponentType, SVGProps } from "react";
 
 export interface FileAction {
   id: string;

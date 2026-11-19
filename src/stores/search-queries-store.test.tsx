@@ -4,6 +4,8 @@
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { queryToHydrusSearch } from "@/routes/_auth/(search)/-lib/query-to-hydrus-search";
+import { getRootSectionId } from "@/routes/_auth/(search)/-lib/system-predicate-builder-helpers";
 import {
   useSearchQueriesActions,
   useSearchQueryCount,
@@ -14,8 +16,6 @@ import {
   useSearchSettingsActions,
 } from "./search-settings-store";
 import { createSearchRule } from "./search-defaults";
-import { queryToHydrusSearch } from "@/routes/_auth/(search)/-lib/query-to-hydrus-search";
-import { getRootSectionId } from "@/routes/_auth/(search)/-lib/system-predicate-builder-helpers";
 
 vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
 

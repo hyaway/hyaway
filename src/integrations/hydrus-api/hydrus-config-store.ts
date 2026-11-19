@@ -3,13 +3,13 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { getContext } from "@/integrations/tanstack-query/root-provider.tsx";
+import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 import {
   HYDRUS_API_HEADER_ACCESS_KEY,
   HYDRUS_API_HEADER_SESSION_KEY,
 } from "./models";
 import type { StateCreator } from "zustand";
-import { getContext } from "@/integrations/tanstack-query/root-provider.tsx";
-import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 
 /**
  * Preset endpoint from environment variable (set at build time).

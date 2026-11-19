@@ -4,6 +4,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import { ReviewRatingButton } from "./review-rating-picker";
 import type { MouseEventHandler, ReactNode } from "react";
 import type {
@@ -11,7 +12,6 @@ import type {
   RatingTarget,
 } from "@/lib/file-rating-operations";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 const mocks = vi.hoisted(() => {
   const metadata: RatingTarget = { file_id: 42, ratings: {} };

@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createContext, useContext, useMemo } from "react";
-import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
-import type { ReviewSource } from "@/stores/review-queue-store";
-import type { WatchHistoryEntry } from "@/stores/watch-history-store";
-import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import {
   getCachedInfiniteFileMetadata,
   getInfiniteFileMetadataQueryKey,
 } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
+import type { ReviewSource } from "@/stores/review-queue-store";
+import type { WatchHistoryEntry } from "@/stores/watch-history-store";
+import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 
 /**
  * Display mode for the thumbnail info slot.

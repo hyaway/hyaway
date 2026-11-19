@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { describe, expect, it } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
   getSwipeBindingDescriptor,
   getSwipeBindingOverlayDescriptor,
@@ -11,7 +12,6 @@ import type {
   LocalTagServiceInfo,
   RatingServiceInfo,
 } from "@/integrations/hydrus-api/models";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 const localTagService = {
   name: "my tags",

@@ -1,10 +1,9 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useFooterHasContent } from "./footer-portal";
-
 import { useScrollDirection } from "@/hooks/use-scroll-direction";
 import { cn } from "@/lib/utils";
+import { useFooterHasContent } from "./footer-portal";
 
 interface FloatingFooterProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;

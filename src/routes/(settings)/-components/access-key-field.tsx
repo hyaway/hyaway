@@ -10,8 +10,6 @@ import {
 } from "@tabler/icons-react";
 import z from "zod";
 import { useEffect } from "react";
-import { SETTINGS_ACCESS_KEY_FIELD_NAME } from "./constants";
-import { ApiErrorAlert } from "./api-error-alert";
 import {
   useApiVersionQuery,
   useVerifyPersistentAccessQuery,
@@ -36,6 +34,8 @@ import {
   useApiEndpoint,
   useAuthActions,
 } from "@/integrations/hydrus-api/hydrus-config-store";
+import { ApiErrorAlert } from "./api-error-alert";
+import { SETTINGS_ACCESS_KEY_FIELD_NAME } from "./constants";
 
 const accessKeySchema = z
   .string()

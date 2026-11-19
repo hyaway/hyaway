@@ -5,6 +5,13 @@ import { useCallback, useState } from "react";
 import { MediaPlayer, MediaProvider } from "@vidstack/react";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
+import { useActiveTheme } from "@/stores/theme-store";
+import { cn } from "@/lib/utils";
+import { getVideoPlayerMimeType } from "@/lib/mime-utils";
+import {
+  useMediaAutoPlay,
+  useMediaStartWithSound,
+} from "@/stores/file-viewer-settings-store";
 import { viewerMinHeight } from "./style-constants";
 import { VidstackVideoLayout } from "./vidstack-video-layout";
 import { VideoPoster } from "./video-poster";
@@ -16,13 +23,6 @@ import {
   useMediaSwipe,
 } from "./media-swipe-card";
 import type { VideoMimeType } from "@vidstack/react";
-import { useActiveTheme } from "@/stores/theme-store";
-import { cn } from "@/lib/utils";
-import { getVideoPlayerMimeType } from "@/lib/mime-utils";
-import {
-  useMediaAutoPlay,
-  useMediaStartWithSound,
-} from "@/stores/file-viewer-settings-store";
 
 interface VideoViewerProps {
   fileUrl: string;

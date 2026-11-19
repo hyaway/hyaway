@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Link, createFileRoute, linkOptions } from "@tanstack/react-router";
-import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 import { PageHeading } from "@/components/page-shell/page-heading";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { EmptyState } from "@/components/page-shell/empty-state";
@@ -13,6 +12,7 @@ import { ThumbnailGalleryFloatingFooter } from "@/components/thumbnail-gallery/t
 import { ThumbnailGalleryDisplaySettingsPopover } from "@/components/thumbnail-gallery/thumbnail-gallery-display-settings-popover";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
 import { useReviewDirectionFileIds } from "@/stores/review-queue-store";
+import type { FileLinkBuilder } from "@/components/thumbnail-gallery/thumbnail-gallery-item";
 
 export const Route = createFileRoute(
   "/_auth/(review)/review/results/$direction/",

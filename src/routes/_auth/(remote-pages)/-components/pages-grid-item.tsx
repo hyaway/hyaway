@@ -3,8 +3,6 @@
 
 import { Link } from "@tanstack/react-router";
 import { memo, useCallback } from "react";
-import { PageGroupPath } from "./page-group-path";
-import { HighlightedText } from "./pages-highlighted-text";
 import { Item, ItemContent, ItemTitle } from "@/components/ui-primitives/item";
 import { ThumbnailImage } from "@/components/thumbnail/thumbnail-image";
 import {
@@ -22,6 +20,8 @@ import {
   PAGE_CARD_ASPECT_RATIO,
   usePagesUseFriendlyUrls,
 } from "@/stores/pages-settings-store";
+import { HighlightedText } from "./pages-highlighted-text";
+import { PageGroupPath } from "./page-group-path";
 
 const PAGE_STATE_LABELS: Partial<Record<PageState, string>> = {
   [PageState.INITIALIZING]: "Initializing…",

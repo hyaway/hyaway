@@ -3,9 +3,9 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { SearchState } from "@/stores/search-defaults";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 import { defaultStaged, ensureSearchQueryIds } from "@/stores/search-defaults";
+import type { SearchState } from "@/stores/search-defaults";
 
 const DEFAULT_SEARCH_RESULTS_INSTANT = true;
 const DEFAULT_SEARCH_RESULTS_BUILDER = false;

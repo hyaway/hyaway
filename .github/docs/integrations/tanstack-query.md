@@ -134,6 +134,10 @@ without fetching or subscribing.
 
 Build on top of other queries:
 
+Destructure only the query fields a derived hook needs and expose them explicitly.
+Spreading a query result or using object rest subscribes to every query property,
+causing rerenders for otherwise unused state changes.
+
 ```ts
 export const useThumbnailDimensions = () => {
   const { data, isFetched } = useGetClientOptionsQuery();

@@ -9,13 +9,6 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import { toast } from "sonner";
-import { SwipeActionWarning } from "./swipe-action-warning";
-import type { LocalTagServiceInfo } from "@/integrations/hydrus-api/models";
-import type {
-  LooseTagSwipeAction,
-  ReviewSwipeBinding,
-  TagSwipeActionType,
-} from "@/stores/review-settings-store";
 import {
   createSecondarySwipeActionId,
   getSecondarySwipeActionsByType,
@@ -44,6 +37,13 @@ import {
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
 import { cn } from "@/lib/utils";
+import { SwipeActionWarning } from "./swipe-action-warning";
+import type {
+  LooseTagSwipeAction,
+  ReviewSwipeBinding,
+  TagSwipeActionType,
+} from "@/stores/review-settings-store";
+import type { LocalTagServiceInfo } from "@/integrations/hydrus-api/models";
 
 type TagActionDraft = LooseTagSwipeAction & {
   validationMessage?: string;

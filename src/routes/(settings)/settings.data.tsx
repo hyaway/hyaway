@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createFileRoute } from "@tanstack/react-router";
+import { Heading } from "@/components/ui-primitives/heading";
 import { SearchLimitsSettingsCard } from "./-components/search-limits-settings-card";
 import { SearchSettingsCard } from "./-components/search-settings-card";
 import { HistorySettingsCard } from "./-components/history-settings-card";
@@ -9,7 +10,6 @@ import { MetadataSettingsCard } from "./-components/metadata-settings-card";
 import { ReviewQueueSettingsCard } from "./-components/review-queue-settings-card";
 import { ResetAllDataSettingsCard } from "./-components/reset-all-data-settings-card";
 import { ScratchpadSettingsCard } from "./-components/scratchpad-settings-card";
-import { Heading } from "@/components/ui-primitives/heading";
 
 export const Route = createFileRoute("/(settings)/settings/data")({
   component: SettingsDataComponent,

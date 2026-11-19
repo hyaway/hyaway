@@ -3,11 +3,6 @@
 
 import { useMemo } from "react";
 
-import type {
-  FileMetadata,
-  RatingServiceInfo,
-  RatingValue,
-} from "@/integrations/hydrus-api/models";
 import {
   Permission,
   isIncDecRatingService,
@@ -21,6 +16,11 @@ import {
   useRatingsOverlayMode,
   useRatingsServiceSettings,
 } from "@/stores/ratings-settings-store";
+import type {
+  FileMetadata,
+  RatingServiceInfo,
+  RatingValue,
+} from "@/integrations/hydrus-api/models";
 
 export interface RatingToShow {
   serviceKey: string;

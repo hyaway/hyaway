@@ -16,15 +16,6 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { Fragment, useCallback, useMemo, useRef, useState } from "react";
-import { queryToHydrusSearch } from "./-lib/query-to-hydrus-search";
-import {
-  getSearchSortColorHex,
-  getSearchSortLabel,
-} from "./-lib/search-sort-config";
-import { useHydrusSearchPageActions } from "./-components/hydrus-search-page-actions";
-import { SearchIndexSettingsPopover } from "./-components/search-index-settings-popover";
-import { SearchSortTag } from "./-components/search-sort-tag";
-import type { SavedSearchSort } from "@/stores/search-settings-store";
 import { copySearchCache } from "@/lib/search-entry-utils";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { SavedSearchSortSelect } from "@/components/settings/saved-search-sort-select";
@@ -63,6 +54,15 @@ import {
 } from "@/stores/search-settings-store";
 import { useActiveTheme } from "@/stores/theme-store";
 import { Separator } from "@/components/ui-primitives/separator";
+import { SearchSortTag } from "./-components/search-sort-tag";
+import { SearchIndexSettingsPopover } from "./-components/search-index-settings-popover";
+import { useHydrusSearchPageActions } from "./-components/hydrus-search-page-actions";
+import {
+  getSearchSortColorHex,
+  getSearchSortLabel,
+} from "./-lib/search-sort-config";
+import { queryToHydrusSearch } from "./-lib/query-to-hydrus-search";
+import type { SavedSearchSort } from "@/stores/search-settings-store";
 
 export const Route = createFileRoute("/_auth/(search)/search/")({
   component: SearchIndex,

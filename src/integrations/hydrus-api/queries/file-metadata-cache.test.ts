@@ -3,6 +3,7 @@
 
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
+import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 import {
   getCachedInfiniteFileMetadata,
   getCachedSingleFileMetadata,
@@ -10,7 +11,6 @@ import {
   updateFileMetadataCaches,
 } from "./file-metadata-cache";
 import type { FileMetadata } from "../models";
-import { fileIdsFingerprint } from "@/lib/file-ids-fingerprint";
 
 function createQueryClient(staleTime = Infinity) {
   return new QueryClient({

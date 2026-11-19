@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { expect, test } from "vitest";
+import { ServiceType } from "@/integrations/hydrus-api/models";
 import {
   getConfiguredRatingOperation,
   getRatingChange,
   isValidRatingValue,
 } from "./file-rating-operations";
 import type { RatingServiceInfo } from "@/integrations/hydrus-api/models";
-import { ServiceType } from "@/integrations/hydrus-api/models";
 
 const services = {
   like: {

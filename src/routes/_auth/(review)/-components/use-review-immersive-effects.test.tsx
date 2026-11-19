@@ -10,13 +10,13 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { useReviewImmersiveEffects } from "./use-review-immersive-effects";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle,
 } from "@/components/ui-primitives/sheet";
+import { useReviewImmersiveEffects } from "./use-review-immersive-effects";
 
 const setImmersiveMode = vi.fn();
 vi.mock("@/stores/review-settings-store", () => ({

@@ -5,10 +5,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { FileTagsSheet } from "./file-tags-sheet";
-import type { TagItem } from "@/lib/tag-sidebar-types";
 import { TagStatus } from "@/integrations/hydrus-api/models";
 import { formatDuration } from "@/lib/format-utils";
+import { FileTagsSheet } from "./file-tags-sheet";
+import type { TagItem } from "@/lib/tag-sidebar-types";
 
 const mocks = vi.hoisted(() => ({ metadata: vi.fn() }));
 vi.mock("@/integrations/hydrus-api/api-client", () => ({

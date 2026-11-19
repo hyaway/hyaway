@@ -5,20 +5,6 @@ import { memo, useCallback, useDeferredValue } from "react";
 import { IconAlertCircle } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { ContentDetailsTable } from "./content-details-table";
-import { FileDetailSkeleton } from "./file-detail-skeleton";
-import { FileInfoTable } from "./file-info-table";
-import { FileNotesSection } from "./file-notes-section";
-import { FilePageHeader } from "./file-page-header";
-import { FileRatingsSection } from "./file-ratings-section";
-import { FileStatusBadges } from "./file-status-badges";
-import { FileUrlsSection } from "./file-urls-section";
-import { FileViewer } from "./file-viewer";
-import { FileViewerSettingsPopover } from "./file-viewer-settings-popover";
-import { ViewingStatisticsTable } from "./viewing-statistics-table";
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { ImageSwipeNavigation } from "./viewers/use-image-swipe";
 import { Alert, AlertTitle } from "@/components/ui-primitives/alert";
 import { PageError } from "@/components/page-shell/page-error";
 import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
@@ -34,6 +20,20 @@ import {
 } from "@/hooks/use-watch-history-tracking";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { InlineTagsList } from "@/components/tag/inline-tags-list";
+import { ContentDetailsTable } from "./content-details-table";
+import { FileDetailSkeleton } from "./file-detail-skeleton";
+import { FileInfoTable } from "./file-info-table";
+import { FileNotesSection } from "./file-notes-section";
+import { FilePageHeader } from "./file-page-header";
+import { FileRatingsSection } from "./file-ratings-section";
+import { FileStatusBadges } from "./file-status-badges";
+import { FileUrlsSection } from "./file-urls-section";
+import { FileViewer } from "./file-viewer";
+import { FileViewerSettingsPopover } from "./file-viewer-settings-popover";
+import { ViewingStatisticsTable } from "./viewing-statistics-table";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { ImageSwipeNavigation } from "./viewers/use-image-swipe";
 
 export interface FileDetailProps {
   fileId: number;

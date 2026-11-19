@@ -3,10 +3,9 @@
 
 import { IconArchive, IconBan, IconMail, IconTrash } from "@tabler/icons-react";
 
+import { Badge } from "@/components/ui-primitives/badge";
 import type { ComponentProps } from "react";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-
-import { Badge } from "@/components/ui-primitives/badge";
 
 type FileStateData = Pick<
   FileMetadata,

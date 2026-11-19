@@ -3,6 +3,8 @@
 
 import { Link } from "@tanstack/react-router";
 import { IconExternalLink } from "@tabler/icons-react";
+import { ContextMenuItem } from "@/components/ui-primitives/context-menu";
+import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
 import { FileRatingsMenuContent } from "./file-ratings-menu-content";
 import { FileCommandIcon } from "./file-rating-action";
 import type {
@@ -12,8 +14,6 @@ import type {
 } from "./file-action-executor";
 import type { QuickAction } from "@/lib/quick-actions";
 import type { LinkOptions } from "@tanstack/react-router";
-import { ContextMenuItem } from "@/components/ui-primitives/context-menu";
-import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
 
 export function FileCommandMenuItem({ action }: { action: FileCommand }) {
   return (

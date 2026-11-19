@@ -16,7 +16,6 @@ import {
   useReducedMotion,
 } from "motion/react";
 import { toast } from "sonner";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import {
   MEDIA_SWIPE_BOUNDARY_MAX_PULL,
   MEDIA_SWIPE_INTENT_START,
@@ -28,6 +27,7 @@ import {
   SWIPE_CARD_STACK_SCALE_STEP,
 } from "@/lib/swipe-card-constants";
 import { useReviewThreshold } from "@/stores/review-settings-store";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 export interface ImageSwipeTarget {
   fileId: number;

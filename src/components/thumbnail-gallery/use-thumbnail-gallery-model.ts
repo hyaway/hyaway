@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useMemo } from "react";
+import { useHiddenFileView } from "@/hooks/use-hidden-file-view";
 import { useThumbnailGalleryMetadataLoader } from "./use-thumbnail-gallery-metadata-loader";
 import { useThumbnailGalleryView } from "./use-thumbnail-gallery-view";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
@@ -10,7 +11,6 @@ import type { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/quer
 import type { NamespaceSortConfig } from "@/stores/search-defaults";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import type { ThumbnailGalleryView } from "./use-thumbnail-gallery-view";
-import { useHiddenFileView } from "@/hooks/use-hidden-file-view";
 
 export interface ThumbnailGalleryModel {
   state: {

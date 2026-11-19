@@ -13,10 +13,6 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
 import { useRef, useState } from "react";
-import { ReviewCardContent } from "./review-card-content";
-import type { CSSProperties, ComponentProps, ReactNode } from "react";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { QuickAction } from "@/lib/quick-actions";
 import { FileViewer } from "@/components/file-detail/file-viewer";
 import { useQuickActions } from "@/stores/quick-actions-store";
 import {
@@ -25,6 +21,10 @@ import {
 } from "@/stores/review-settings-store";
 import { useSidebarSide } from "@/stores/sidebar-store";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
+import { ReviewCardContent } from "./review-card-content";
+import type { QuickAction } from "@/lib/quick-actions";
+import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { CSSProperties, ComponentProps, ReactNode } from "react";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),

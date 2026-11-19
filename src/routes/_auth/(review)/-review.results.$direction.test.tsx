@@ -5,12 +5,12 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Route } from "./review.results.$direction";
-import type { QueryClient as QueryClientType } from "@tanstack/react-query";
-import type * as Router from "@tanstack/react-router";
 import { ServiceType } from "@/integrations/hydrus-api/models";
 import { useReviewSettingsActions } from "@/stores/review-settings-store";
 import { useReviewQueueActions } from "@/stores/review-queue-store";
+import { Route } from "./review.results.$direction";
+import type { QueryClient as QueryClientType } from "@tanstack/react-query";
+import type * as Router from "@tanstack/react-router";
 
 type LoaderArgs = {
   params: { direction: string };

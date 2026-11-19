@@ -10,19 +10,6 @@ import {
   IconMinus,
   IconPlus,
 } from "@tabler/icons-react";
-import { useShapeIcons } from "./use-shape-icons";
-import {
-  DEFAULT_DISLIKE_COLORS,
-  DEFAULT_LIKE_COLORS,
-  DEFAULT_NUMERICAL_FILLED,
-  getIncDecPositiveColors,
-} from "./rating-colors";
-import type { ReactElement } from "react";
-import type {
-  RatingColor,
-  RatingServiceInfo,
-  StarShape,
-} from "@/integrations/hydrus-api/models";
 import { Button } from "@/components/ui-primitives/button";
 import {
   DropdownMenu,
@@ -35,6 +22,19 @@ import {
 import { cn } from "@/lib/utils";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { useActiveTheme } from "@/stores/theme-store";
+import {
+  DEFAULT_DISLIKE_COLORS,
+  DEFAULT_LIKE_COLORS,
+  DEFAULT_NUMERICAL_FILLED,
+  getIncDecPositiveColors,
+} from "./rating-colors";
+import { useShapeIcons } from "./use-shape-icons";
+import type {
+  RatingColor,
+  RatingServiceInfo,
+  StarShape,
+} from "@/integrations/hydrus-api/models";
+import type { ReactElement } from "react";
 
 /** Rating control size variant */
 export type RatingControlSize = "default" | "compact";

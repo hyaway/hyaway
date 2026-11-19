@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useLayoutEffect, useState } from "react";
-import type { RefObject } from "react";
 import {
   DEFAULT_PAGE_CARD_HORIZONTAL_GAP,
   DEFAULT_PAGE_CARD_VERTICAL_GAP,
@@ -10,6 +9,7 @@ import {
   MIN_PAGE_CARD_WIDTH,
   PAGE_CARD_ASPECT_RATIO,
 } from "@/stores/pages-settings-store";
+import type { RefObject } from "react";
 
 export interface PageGridLanesConfig {
   cardWidth: number;

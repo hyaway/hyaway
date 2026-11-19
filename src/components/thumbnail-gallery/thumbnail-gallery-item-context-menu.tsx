@@ -3,9 +3,6 @@
 
 import { useState } from "react";
 import { IconBolt, IconCards, IconHeart, IconPhoto } from "@tabler/icons-react";
-import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
-import type { FileItemActionData } from "@/components/file-actions/file-action-executor";
-import type { LinkOptions } from "@tanstack/react-router";
 import { FileRatingsMenuContent } from "@/components/file-actions/file-ratings-menu-content";
 import { useFileItemActions } from "@/components/file-actions/file-action-executor";
 import {
@@ -22,6 +19,9 @@ import {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
 } from "@/components/ui-primitives/context-menu";
+import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
+import type { LinkOptions } from "@tanstack/react-router";
+import type { FileItemActionData } from "@/components/file-actions/file-action-executor";
 
 interface ThumbnailGalleryItemContextMenuProps {
   item: FileItemActionData;

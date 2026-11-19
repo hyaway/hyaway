@@ -10,9 +10,9 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { useReviewQueueActions } from "@/stores/review-queue-store";
 import { AppSidebar } from "./app-sidebar";
 import type { ReactNode } from "react";
-import { useReviewQueueActions } from "@/stores/review-queue-store";
 
 vi.mock("./theme-switcher", () => ({ SidebarThemeSwitcher: () => null }));
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({

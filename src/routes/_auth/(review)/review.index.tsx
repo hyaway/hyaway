@@ -3,14 +3,6 @@
 
 import { IconPlayerStopFilled } from "@tabler/icons-react";
 import { Navigate, createFileRoute } from "@tanstack/react-router";
-import { ReviewFooter } from "./-components/review-footer";
-import { useReviewImmersiveEffects } from "./-components/use-review-immersive-effects";
-import { ReviewSettingsPopover } from "./-components/review-settings-popover";
-import { ReviewStatsBreakdown } from "./-components/review-stats-breakdown";
-import {
-  ReviewSwipeDeckVisual,
-  useReviewSwipeDeck,
-} from "./-components/review-swipe-deck";
 import { FileTagsSidebar } from "@/components/tag/file-tags-sidebar";
 import { SwipeBindingsConfig } from "@/components/settings/swipe-bindings/swipe-bindings-config";
 import { EmptyState } from "@/components/page-shell/empty-state";
@@ -36,6 +28,14 @@ import {
 import { Progress } from "@/components/ui-primitives/progress";
 import { useReviewImmersiveMode } from "@/stores/review-settings-store";
 import { cn } from "@/lib/utils";
+import {
+  ReviewSwipeDeckVisual,
+  useReviewSwipeDeck,
+} from "./-components/review-swipe-deck";
+import { ReviewStatsBreakdown } from "./-components/review-stats-breakdown";
+import { ReviewSettingsPopover } from "./-components/review-settings-popover";
+import { useReviewImmersiveEffects } from "./-components/use-review-immersive-effects";
+import { ReviewFooter } from "./-components/review-footer";
 
 export const Route = createFileRoute("/_auth/(review)/review/")({
   component: ReviewPage,

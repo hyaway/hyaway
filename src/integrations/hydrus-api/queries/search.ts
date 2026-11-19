@@ -3,12 +3,6 @@
 
 import { useMemo } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { searchFiles } from "../api-client";
-import { useIsApiConfigured } from "../hydrus-config-store";
-import { HydrusFileSortType, Permission, ServiceType } from "../models";
-import { useGetServicesQuery } from "./services";
-import { useHasPermission } from "./access";
-import type { HydrusTagSearch, SearchFilesOptions } from "../models";
 import {
   useLongestViewedLimit,
   useMostViewedLimit,
@@ -17,6 +11,12 @@ import {
   useRecentFilesLimit,
   useRemoteHistoryLimit,
 } from "@/stores/search-limits-store";
+import { searchFiles } from "../api-client";
+import { useIsApiConfigured } from "../hydrus-config-store";
+import { HydrusFileSortType, Permission, ServiceType } from "../models";
+import { useGetServicesQuery } from "./services";
+import { useHasPermission } from "./access";
+import type { HydrusTagSearch, SearchFilesOptions } from "../models";
 
 const useCanSearch = () =>
   useHasPermission(Permission.SEARCH_FOR_AND_FETCH_FILES);

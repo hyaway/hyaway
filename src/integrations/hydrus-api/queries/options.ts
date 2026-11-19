@@ -3,12 +3,6 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getClientOptions } from "../api-client";
-import { useIsApiConfigured } from "../hydrus-config-store";
-import { Permission } from "../models";
-import { useHasPermission } from "./access";
-import type { GetClientOptionsResponse } from "../models";
-import type { GalleryBaseWidthMode } from "@/stores/gallery-settings-store";
 import { useActiveTheme } from "@/stores/theme-store";
 import { adjustColorForTheme, rgbToString } from "@/lib/color-utils";
 import { parseTag } from "@/lib/tag-utils";
@@ -18,6 +12,12 @@ import {
   MIN_GALLERY_BASE_WIDTH,
   useGalleryBaseWidthMode,
 } from "@/stores/gallery-settings-store";
+import { getClientOptions } from "../api-client";
+import { useIsApiConfigured } from "../hydrus-config-store";
+import { Permission } from "../models";
+import { useHasPermission } from "./access";
+import type { GetClientOptionsResponse } from "../models";
+import type { GalleryBaseWidthMode } from "@/stores/gallery-settings-store";
 
 export const useGetClientOptionsQuery = <T = GetClientOptionsResponse>(
   select?: (data: GetClientOptionsResponse) => T,

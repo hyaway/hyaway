@@ -15,6 +15,21 @@ import {
   useMotionTemplate,
   useMotionValue,
 } from "motion/react";
+import {
+  useFileViewerStartExpanded,
+  useFillCanvasBackground,
+  useVideoStartExpanded,
+} from "@/stores/file-viewer-settings-store";
+import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
+import { cn } from "@/lib/utils";
+import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+import { isImageProjectFile } from "@/lib/mime-utils";
+import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
+import {
+  MEDIA_SWIPE_TINT_MAX_OPACITY,
+  SWIPE_CARD_EXIT_DURATION,
+  SWIPE_CARD_GROWTH_EASING,
+} from "@/lib/swipe-card-constants";
 import { useImageSwipe } from "./use-image-swipe";
 import { ImageSwipePreview } from "./image-swipe-preview";
 import { useViewerMode } from "./use-viewer-mode";
@@ -32,21 +47,6 @@ import type {
   SetStateAction,
 } from "react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
-import {
-  useFileViewerStartExpanded,
-  useFillCanvasBackground,
-  useVideoStartExpanded,
-} from "@/stores/file-viewer-settings-store";
-import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
-import { cn } from "@/lib/utils";
-import { getAverageColorFromBlurhash } from "@/lib/color-utils";
-import { isImageProjectFile } from "@/lib/mime-utils";
-import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
-import {
-  MEDIA_SWIPE_TINT_MAX_OPACITY,
-  SWIPE_CARD_EXIT_DURATION,
-  SWIPE_CARD_GROWTH_EASING,
-} from "@/lib/swipe-card-constants";
 
 const EXIT_TIMING = {
   duration: SWIPE_CARD_EXIT_DURATION * 1000,

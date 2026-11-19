@@ -3,7 +3,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { queryToHydrusSearch } from "../-lib/query-to-hydrus-search";
 import { committedSearchQueryKey } from "@/lib/search-entry-utils";
 import { searchFiles } from "@/integrations/hydrus-api/api-client";
 import { useIsApiConfigured } from "@/integrations/hydrus-api/hydrus-config-store";
@@ -14,6 +13,7 @@ import {
 import { useHasPermission } from "@/integrations/hydrus-api/queries/access";
 import { useCommittedSearch } from "@/stores/search-queries-store";
 import { isNamespaceSortConfig } from "@/stores/search-defaults";
+import { queryToHydrusSearch } from "../-lib/query-to-hydrus-search";
 
 export { committedSearchQueryKey };
 

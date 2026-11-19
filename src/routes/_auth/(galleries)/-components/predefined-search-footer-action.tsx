@@ -4,9 +4,6 @@
 import { useCallback, useMemo } from "react";
 import { IconSearch } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
-import type { RuleGroupType } from "react-querybuilder";
-import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
-import type { SearchRuleInput, SortConfig } from "@/stores/search-defaults";
 import {
   HydrusFileSortType,
   ServiceType,
@@ -25,6 +22,9 @@ import {
   nextUniqueName,
   useSearchQueriesActions,
 } from "@/stores/search-queries-store";
+import type { SearchRuleInput, SortConfig } from "@/stores/search-defaults";
+import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
+import type { RuleGroupType } from "react-querybuilder";
 
 type UsePredefinedSearchFooterActionOptions = {
   displayName: string;

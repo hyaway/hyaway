@@ -8,14 +8,14 @@ import {
   useMotionValueEvent,
   useTransform,
 } from "motion/react";
-import { getSwipeBindingOverlayDescriptor } from "./review-swipe-descriptors";
-import type { MotionValue } from "motion/react";
-import type { CardSize } from "./review-swipe-card";
-import type { SwipeThresholds } from "@/stores/review-settings-store";
 import { useReviewSwipeBindings } from "@/stores/review-settings-store";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import { useLocalTagServices } from "@/integrations/hydrus-api/queries/services";
 import { cn } from "@/lib/utils";
+import { getSwipeBindingOverlayDescriptor } from "./review-swipe-descriptors";
+import type { MotionValue } from "motion/react";
+import type { CardSize } from "./review-swipe-card";
+import type { SwipeThresholds } from "@/stores/review-settings-store";
 
 export interface ReviewThresholdOverlayProps {
   /** Motion value for x position */

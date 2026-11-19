@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
+import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 import { setRating } from "../api-client";
 import { Permission } from "../models";
 import { useHasPermission } from "./access";
 import { updateFileMetadataCaches } from "./file-metadata-cache";
 import type { FileMetadata, RatingValue, SetRatingOptions } from "../models";
-import { useReadOnlyRatingServiceKeys } from "@/stores/ratings-settings-store";
-import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 
 export const useCanEditFileRatings = () =>
   useHasPermission(Permission.EDIT_FILE_RATINGS);
