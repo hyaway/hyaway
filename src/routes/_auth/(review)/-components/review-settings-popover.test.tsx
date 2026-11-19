@@ -23,7 +23,19 @@ vi.mock("@/components/settings/review-queue-settings", () => ({
 }));
 vi.mock("@/components/settings/file-viewer-settings", () => ({
   FILE_VIEWER_SETTINGS_TITLE: "Media viewer",
-  FileViewerSettings: () => <div data-testid="viewer-settings" />,
+  FileViewerSettings: ({
+    showReviewDisplayMode,
+    hideExpandedSettings,
+  }: {
+    showReviewDisplayMode: boolean;
+    hideExpandedSettings: boolean;
+  }) => (
+    <div
+      data-testid="viewer-settings"
+      data-review-display={String(showReviewDisplayMode)}
+      data-hide-expanded={String(hideExpandedSettings)}
+    />
+  ),
 }));
 vi.mock("@/components/settings/file-detail-settings", () => ({
   FILE_DETAIL_SETTINGS_TITLE: "File details",
@@ -57,16 +69,22 @@ test.each([true, false])(
       screen.getByTestId("quick-actions-settings").getAttribute("data-prefix"),
     ).toBe("popover-");
     expect(
+      screen.getByTestId("viewer-settings").getAttribute("data-review-display"),
+    ).toBe("true");
+    expect(
+      screen.getByTestId("viewer-settings").getAttribute("data-hide-expanded"),
+    ).toBe("true");
+    expect(
       Array.from(container.querySelectorAll("[data-testid]")).map((element) =>
         element.getAttribute("data-testid"),
       ),
     ).toEqual([
-      "queue-settings",
       "viewer-settings",
+      "queue-settings",
+      "controls-settings",
       "detail-settings",
       "quick-actions-settings",
       ...(hasRatings ? ["ratings-settings"] : []),
-      "controls-settings",
     ]);
   },
 );

@@ -48,11 +48,7 @@ export function ReviewControlsSettingsCard() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ReviewControlsSettings
-          idPrefix="settings-"
-          openMultiple
-          defaultSections={["controls"]}
-        />
+        <ReviewControlsSettings idPrefix="settings-" openMultiple />
       </CardContent>
     </Card>
   );

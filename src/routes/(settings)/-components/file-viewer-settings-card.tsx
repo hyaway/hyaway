@@ -32,7 +32,7 @@ export function FileViewerSettingsCard() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <FileViewerSettings openMultiple />
+        <FileViewerSettings openMultiple showReviewDisplayMode />
       </CardContent>
     </Card>
   );

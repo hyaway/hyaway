@@ -46,6 +46,19 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 | Review controls   | `review-controls-settings.tsx`           | `REVIEW_CONTROLS_SETTINGS_TITLE`           |
 | Review queue      | `review-queue-settings.tsx`              | `REVIEW_QUEUE_SETTINGS_TITLE`              |
 
+Review's settings sidebar starts with **Media viewer**, **Review queue**, and
+**Review controls**, followed by the shared file details, quick actions, and
+ratings sections. Review controls expose keyboard shortcuts and swipe gestures, with
+separate **Swipe actions** and **Swipe thresholds** sections. Swipe bindings
+remain locked while a review queue exists; the controls card retains its
+existing reset behavior.
+
+**Media viewer > Display** groups the image and video expanded preferences on
+file pages and the appearance settings page. Review instead shows its theater
+mode there; the appearance settings page also exposes it. Theater mode remains
+a Review data preference reset by Review queue settings, not the Media viewer
+reset. Review hides the file-page expanded preferences.
+
 ### Thumbnail interaction preferences
 
 The shared **Quick actions** settings card edits the ordered, removable button
@@ -211,7 +224,7 @@ the same controls and respect `idPrefix`.
 
 File pages and Review share `resizeInitialImage` and `initialPreviewQuality` in `file-viewer-settings-store.ts`. Defaults are resizing enabled and quality 95. The **Resized image quality** slider displays numeric values from 40 to 100; 100 requests lossless WebP (`render_quality=101`). Quality values affect only the initial resized image, not detail checkpoints or full-size project rendering.
 
-`FileViewerSettings` groups these controls under **Image > Preview loading**, after the expanded-image and background settings, using `SwitchField` and a conditional `SliderField`, with `idPrefix` applied as usual. The existing card and popover wrappers expose them on file pages and in Review. Existing viewer and appearance resets include both preferences.
+`FileViewerSettings` groups these controls under **Image > Preview loading**, after the background settings, using `SwitchField` and a conditional `SliderField`, with `idPrefix` applied as usual. The existing card and popover wrappers expose them on file pages and in Review. Existing viewer and appearance resets include both preferences.
 
 When resizing is enabled, supported static images/project renders larger than the physical screen start screen-sized regardless of file size; fitting images are not upscaled and animated originals keep their source. When disabled, originals/full-size project renders load directly. Gallery source, quality, and size-threshold settings remain separate.
 

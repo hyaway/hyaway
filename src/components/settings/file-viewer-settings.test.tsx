@@ -17,6 +17,10 @@ import {
   useInitialPreviewQuality,
   useResizeInitialImage,
 } from "@/stores/file-viewer-settings-store";
+import {
+  useReviewImmersiveMode,
+  useReviewSettingsActions,
+} from "@/stores/review-settings-store";
 
 beforeEach(() => {
   const actions = renderHook(useFileViewerSettingsActions).result.current;
@@ -24,7 +28,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-test("groups preview loading with image display settings using standard fields", () => {
+test("groups preview loading with image background settings using standard fields", () => {
   render(<FileViewerSettings defaultSections="all" openMultiple />);
   const resizeSwitch = screen.getByRole("switch", {
     name: "Ask Hydrus to resize preview image to fit screen",
@@ -36,7 +40,7 @@ test("groups preview loading with image display settings using standard fields",
     expandedSwitch.parentElement?.className,
   );
   const qualitySection = resizeSwitch.closest('[data-slot="accordion-item"]');
-  expect(qualitySection).toBe(
+  expect(qualitySection).not.toBe(
     expandedSwitch.closest('[data-slot="accordion-item"]'),
   );
   expect(qualitySection?.textContent).toContain("Preview loading");
@@ -79,7 +83,7 @@ test("hides quality while disabled and retains the chosen value", () => {
   expect(screen.getByText("72")).toBeTruthy();
 });
 
-test("opens image display and preview controls together", () => {
+test("keeps background and preview loading together under Image", () => {
   render(<FileViewerSettings />);
   fireEvent.click(screen.getByRole("button", { name: "Image" }));
   expect(
@@ -89,9 +93,19 @@ test("opens image display and preview controls together", () => {
   ).toBeTruthy();
   expect(screen.getByText("Resized image quality")).toBeTruthy();
   expect(
-    screen.getByRole("switch", { name: "Open images expanded" }),
-  ).toBeTruthy();
+    screen.queryByRole("switch", { name: "Open images expanded" }),
+  ).toBeNull();
   expect(screen.queryByRole("button", { name: "Image quality" })).toBeNull();
+});
+
+test("groups expanded settings under Display without Review mode on file pages", () => {
+  render(<FileViewerSettings defaultSections="all" openMultiple />);
+  const image = screen.getByRole("switch", { name: "Open images expanded" });
+  const video = screen.getByRole("switch", { name: "Open videos expanded" });
+  expect(image.closest('[data-slot="accordion-item"]')).toBe(
+    video.closest('[data-slot="accordion-item"]'),
+  );
+  expect(screen.queryByText("Review display mode")).toBeNull();
 });
 
 test.each([
@@ -114,6 +128,7 @@ test("includes loading controls when used in Review without expanded-image contr
       defaultSections="all"
       openMultiple
       hideExpandedSettings
+      showReviewDisplayMode
     />,
   );
   expect(
@@ -124,9 +139,30 @@ test("includes loading controls when used in Review without expanded-image contr
   expect(screen.getByText("Resized image quality")).toBeTruthy();
   expect(screen.queryByText("Open images expanded")).toBeNull();
   expect(screen.queryByText("Open videos expanded")).toBeNull();
+  expect(screen.getByText("Review display mode")).toBeTruthy();
   expect(
     screen.getByRole("switch", { name: "Start automatically" }),
   ).toBeTruthy();
+});
+
+test("changes Review display mode without changing the viewer reset scope", () => {
+  const review = renderHook(useReviewSettingsActions).result.current;
+  const viewer = renderHook(useFileViewerSettingsActions).result.current;
+  act(() => review.setImmersiveMode(false));
+  render(
+    <FileViewerSettings
+      defaultSections="all"
+      openMultiple
+      showReviewDisplayMode
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Theater" }));
+  expect(renderHook(useReviewImmersiveMode).result.current).toBe(true);
+  act(() => viewer.reset());
+  expect(renderHook(useReviewImmersiveMode).result.current).toBe(true);
+  act(() => review.resetDataSettings());
+  expect(renderHook(useReviewImmersiveMode).result.current).toBe(false);
 });
 
 test("keeps prefixed settings instances synchronized without duplicate IDs", () => {

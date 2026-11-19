@@ -12,16 +12,10 @@ import {
 import { SwipeBindingsConfig } from "./swipe-bindings/swipe-bindings-config";
 import { Button } from "@/components/ui-primitives/button";
 import { Accordion } from "@/components/ui-primitives/accordion";
-import { Label } from "@/components/ui-primitives/label";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/components/ui-primitives/toggle-group";
 import {
   MAX_SWIPE_THRESHOLD,
   MIN_SWIPE_THRESHOLD,
   useReviewGesturesEnabled,
-  useReviewImmersiveMode,
   useReviewSettingsActions,
   useReviewShortcutsEnabled,
   useReviewShowGestureThresholds,
@@ -69,7 +63,7 @@ export interface ReviewControlsSettingsProps {
   idPrefix?: string;
   /** When true, allows multiple accordion sections to be open at once */
   openMultiple?: boolean;
-  /** Accordion sections to open initially (e.g., "controls", "swipe-actions", "thresholds") */
+  /** Accordion sections to open initially (e.g., "swipe-actions", "thresholds") */
   defaultSections?: Array<string>;
 }
 
@@ -81,13 +75,11 @@ export function ReviewControlsSettings({
   const shortcutsEnabled = useReviewShortcutsEnabled();
   const gesturesEnabled = useReviewGesturesEnabled();
   const showGestureThresholds = useReviewShowGestureThresholds();
-  const immersiveMode = useReviewImmersiveMode();
   const thresholds = useReviewSwipeThresholds();
   const {
     setShortcutsEnabled,
     setGesturesEnabled,
     setShowGestureThresholds,
-    setImmersiveMode,
     setThreshold,
   } = useReviewSettingsActions();
 
@@ -114,26 +106,13 @@ export function ReviewControlsSettings({
           checked={shortcutsEnabled}
           onCheckedChange={setShortcutsEnabled}
         />
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-0.5">
-            <Label>Display mode</Label>
-            <span className="text-muted-foreground text-xs">
-              Theater mode hides most UI for a more immersive review experience
-            </span>
-          </div>
-          <ToggleGroup
-            value={[immersiveMode ? "theater" : "regular"]}
-            onValueChange={(value) => {
-              const newValue = value[0] as "regular" | "theater" | undefined;
-              if (newValue) setImmersiveMode(newValue === "theater");
-            }}
-            variant="outline"
-            size="sm"
-          >
-            <ToggleGroupItem value="regular">Regular</ToggleGroupItem>
-            <ToggleGroupItem value="theater">Theater</ToggleGroupItem>
-          </ToggleGroup>
-        </div>
+        <SwitchField
+          id={`${idPrefix}gestures-enabled`}
+          label="Swipe gestures"
+          description="Swipe cards to archive, trash, or skip files"
+          checked={gesturesEnabled}
+          onCheckedChange={setGesturesEnabled}
+        />
       </SettingsGroup>
 
       <Accordion
@@ -143,13 +122,6 @@ export function ReviewControlsSettings({
         className="rounded-none border-0"
       >
         <AccordionSection value="swipe-actions" title="Swipe actions">
-          <SwitchField
-            id={`${idPrefix}gestures-enabled`}
-            label="Swipe gestures"
-            description="Swipe cards to archive, trash, or skip files"
-            checked={gesturesEnabled}
-            onCheckedChange={setGesturesEnabled}
-          />
           {hasActiveQueue && (
             <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
               <div className="flex flex-col gap-1">
@@ -173,7 +145,7 @@ export function ReviewControlsSettings({
           />
         </AccordionSection>
 
-        <AccordionSection value="thresholds" title="Thresholds">
+        <AccordionSection value="thresholds" title="Swipe thresholds">
           <SettingsGroup>
             <SwitchField
               id={`${idPrefix}show-gesture-thresholds`}

@@ -27,6 +27,10 @@ import {
 } from "@/stores/gallery-settings-store";
 import { Accordion } from "@/components/ui-primitives/accordion";
 import { Label } from "@/components/ui-primitives/label";
+import {
+  useReviewImmersiveMode,
+  useReviewSettingsActions,
+} from "@/stores/review-settings-store";
 
 export const FILE_VIEWER_SETTINGS_TITLE = "Media viewer";
 
@@ -40,6 +44,8 @@ export interface FileViewerSettingsProps {
   mimeType?: string;
   /** Hide the "open expanded" settings for both images and videos */
   hideExpandedSettings?: boolean;
+  /** Show the Review-specific display mode */
+  showReviewDisplayMode?: boolean;
 }
 
 /** Determine which section should open based on mime type */
@@ -58,6 +64,7 @@ export function FileViewerSettings({
   defaultSections = "none",
   mimeType,
   hideExpandedSettings = false,
+  showReviewDisplayMode = false,
 }: FileViewerSettingsProps) {
   const fileViewerStartExpanded = useFileViewerStartExpanded();
   const imageBackground = useImageBackground();
@@ -92,7 +99,12 @@ export function FileViewerSettings({
 
   // Determine which sections to open by default
   const getDefaultSections = () => {
-    if (defaultSections === "all") return ["image", "video-audio"];
+    if (defaultSections === "all")
+      return [
+        ...(!hideExpandedSettings || showReviewDisplayMode ? ["display"] : []),
+        "image",
+        "video-audio",
+      ];
     if (defaultSections === "default") return [getDefaultSection(mimeType)];
     return [];
   };
@@ -103,15 +115,28 @@ export function FileViewerSettings({
       defaultValue={getDefaultSections()}
       className="rounded-none border-0"
     >
+      {(!hideExpandedSettings || showReviewDisplayMode) && (
+        <AccordionSection value="display" title="Display">
+          {!hideExpandedSettings && (
+            <>
+              <SwitchField
+                id={`${idPrefix}file-viewer-start-expanded-switch`}
+                label="Open images expanded"
+                checked={fileViewerStartExpanded}
+                onCheckedChange={setStartExpanded}
+              />
+              <SwitchField
+                id={`${idPrefix}video-start-expanded-switch`}
+                label="Open videos expanded"
+                checked={videoStartExpanded}
+                onCheckedChange={setVideoStartExpanded}
+              />
+            </>
+          )}
+          {showReviewDisplayMode && <ReviewDisplayMode />}
+        </AccordionSection>
+      )}
       <AccordionSection value="image" title="Image">
-        {!hideExpandedSettings && (
-          <SwitchField
-            id={`${idPrefix}file-viewer-start-expanded-switch`}
-            label="Open images expanded"
-            checked={fileViewerStartExpanded}
-            onCheckedChange={setStartExpanded}
-          />
-        )}
         <div className="@container/bg flex flex-col gap-4">
           <Label>Background</Label>
           <ToggleGroup
@@ -172,14 +197,6 @@ export function FileViewerSettings({
       </AccordionSection>
 
       <AccordionSection value="video-audio" title="Video &amp; Audio">
-        {!hideExpandedSettings && (
-          <SwitchField
-            id={`${idPrefix}video-start-expanded-switch`}
-            label="Open videos expanded"
-            checked={videoStartExpanded}
-            onCheckedChange={setVideoStartExpanded}
-          />
-        )}
         <SwitchField
           id={`${idPrefix}media-autoplay-switch`}
           label="Start automatically"
@@ -194,5 +211,35 @@ export function FileViewerSettings({
         />
       </AccordionSection>
     </Accordion>
+  );
+}
+
+function ReviewDisplayMode() {
+  const immersiveMode = useReviewImmersiveMode();
+  const { setImmersiveMode } = useReviewSettingsActions();
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <Label>Review display mode</Label>
+        <span className="text-muted-foreground text-xs">
+          Theater mode hides most UI during Review. Reset this in Review queue
+          data settings.
+        </span>
+      </div>
+      <ToggleGroup
+        value={[immersiveMode ? "theater" : "regular"]}
+        onValueChange={(value) => {
+          if (value[0] === "regular" || value[0] === "theater") {
+            setImmersiveMode(value[0] === "theater");
+          }
+        }}
+        variant="outline"
+        size="sm"
+      >
+        <ToggleGroupItem value="regular">Regular</ToggleGroupItem>
+        <ToggleGroupItem value="theater">Theater</ToggleGroupItem>
+      </ToggleGroup>
+    </div>
   );
 }

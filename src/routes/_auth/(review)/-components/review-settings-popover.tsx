@@ -39,13 +39,6 @@ export function ReviewSettingsPopover() {
   return (
     <SettingsPopover label="Settings">
       <SettingsHeader>
-        <SettingsTitle>{REVIEW_QUEUE_SETTINGS_TITLE}</SettingsTitle>
-      </SettingsHeader>
-      <ReviewQueueSettings idPrefix="popover-" />
-
-      <Separator className="my-2" />
-
-      <SettingsHeader>
         <SettingsTitle>{FILE_VIEWER_SETTINGS_TITLE}</SettingsTitle>
       </SettingsHeader>
       <FileViewerSettings
@@ -53,7 +46,18 @@ export function ReviewSettingsPopover() {
         openMultiple
         defaultSections="all"
         hideExpandedSettings
+        showReviewDisplayMode
       />
+      <Separator className="my-2" />
+      <SettingsHeader>
+        <SettingsTitle>{REVIEW_QUEUE_SETTINGS_TITLE}</SettingsTitle>
+      </SettingsHeader>
+      <ReviewQueueSettings idPrefix="popover-" />
+      <Separator className="my-2" />
+      <SettingsHeader>
+        <SettingsTitle>{REVIEW_CONTROLS_SETTINGS_TITLE}</SettingsTitle>
+      </SettingsHeader>
+      <ReviewControlsSettings idPrefix="popover-" />
       <Separator className="my-2" />
       <SettingsHeader>
         <SettingsTitle>{FILE_DETAIL_SETTINGS_TITLE}</SettingsTitle>
@@ -74,11 +78,6 @@ export function ReviewSettingsPopover() {
           <RatingsSettings idPrefix="popover-" />
         </>
       )}
-      <Separator className="my-2" />
-      <SettingsHeader>
-        <SettingsTitle>{REVIEW_CONTROLS_SETTINGS_TITLE}</SettingsTitle>
-      </SettingsHeader>
-      <ReviewControlsSettings idPrefix="popover-" />
     </SettingsPopover>
   );
 }
