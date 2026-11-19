@@ -233,7 +233,7 @@
     @apply bg-background text-foreground font-sans;
   }
   body:has([data-review-deck]),
-  body:has([data-video-theater]),
+  body:has([data-media-immersive]),
   body:has([data-viewer-overlay]) {
     overflow: hidden;
   }
@@ -242,7 +242,7 @@
     scrollbar-gutter: stable;
   }
   html:has([data-review-deck]),
-  html:has([data-video-theater]),
+  html:has([data-media-immersive]),
   html:has([data-viewer-overlay]) {
     scrollbar-gutter: auto;
   }

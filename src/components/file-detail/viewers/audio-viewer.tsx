@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import { MediaPlayer, MediaProvider } from "@vidstack/react";
+import {
+  FullscreenButton,
+  MediaPlayer,
+  MediaProvider,
+  Tooltip,
+} from "@vidstack/react";
+import { IconMaximize, IconMinimize } from "@tabler/icons-react";
 import {
   DefaultAudioLayout,
   defaultLayoutIcons,
@@ -11,6 +17,8 @@ import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/audio.css";
 import { viewerFixedHeight } from "./style-constants";
 import { AudioPlayerLayout } from "./audio-player-layout";
+import { VidstackTheaterButton } from "./vidstack-theater-button";
+import { useVidstackViewerMode } from "./use-vidstack-viewer-mode";
 import {
   MediaSwipeSurface,
   MediaSwipeUnderCard,
@@ -33,7 +41,7 @@ interface AudioViewerProps {
   onLoad: () => void;
   onError: () => void;
   children?: React.ReactNode;
-  quickActions?: React.ReactNode;
+  quickActions?: React.ReactNode | ((immersive: boolean) => React.ReactNode);
 }
 
 export function AudioViewer({
@@ -47,6 +55,15 @@ export function AudioViewer({
   quickActions,
 }: AudioViewerProps) {
   const { onReady, swipe, imageBackground } = useMediaSwipe();
+  const {
+    viewerMode,
+    isTheater,
+    toggleTheater,
+    setPlayer,
+    onMediaEnterFullscreenRequest,
+    onMediaExitFullscreenRequest,
+  } = useVidstackViewerMode();
+  const isFullscreen = viewerMode === "fullscreen";
   const activeTheme = useActiveTheme();
   const [controlsSource, setControlsSource] = useState<string | null>(null);
   const controlsVisible = controlsSource === fileUrl;
@@ -62,15 +79,25 @@ export function AudioViewer({
   }));
 
   return (
-    <div className={cn("flex items-center justify-center", viewerFixedHeight)}>
+    <div
+      className={cn(
+        "flex items-center justify-center",
+        viewerMode === "inline"
+          ? viewerFixedHeight
+          : "fixed inset-0 z-50 bg-black/95",
+      )}
+    >
       <MediaSwipeViewport>
         <MediaSwipeUnderCard />
         <MediaSwipeSurface className="flex items-center justify-center">
           <MediaPlayer
+            ref={setPlayer}
             title={`🎵${fileId}`}
             src={{ src: fileUrl, type: mime as AudioMimeType }}
             playsInline
             crossOrigin={true}
+            onMediaEnterFullscreenRequest={onMediaEnterFullscreenRequest}
+            onMediaExitFullscreenRequest={onMediaExitFullscreenRequest}
             onCanPlay={() => {
               if (!swipe.isActiveCard(swipe.key)) return;
               setControlsSource(fileUrl);
@@ -100,7 +127,43 @@ export function AudioViewer({
               <DefaultAudioLayout
                 icons={defaultLayoutIcons}
                 colorScheme={activeTheme}
-                slots={{ beforeSettingsMenu: quickActions }}
+                slots={{
+                  beforeSettingsMenu: (
+                    <>
+                      {typeof quickActions === "function"
+                        ? quickActions(viewerMode !== "inline")
+                        : quickActions}
+                      <VidstackTheaterButton
+                        isTheater={isTheater}
+                        onToggle={toggleTheater}
+                      />
+                      <Tooltip.Root>
+                        <Tooltip.Trigger asChild>
+                          <FullscreenButton
+                            className="vds-button"
+                            aria-label={
+                              isFullscreen
+                                ? "Exit fullscreen"
+                                : "Enter fullscreen"
+                            }
+                          >
+                            {isFullscreen ? (
+                              <IconMinimize className="size-6.5" />
+                            ) : (
+                              <IconMaximize className="size-6.5" />
+                            )}
+                          </FullscreenButton>
+                        </Tooltip.Trigger>
+                        <Tooltip.Content
+                          className="vds-tooltip-content"
+                          placement="top"
+                        >
+                          {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                        </Tooltip.Content>
+                      </Tooltip.Root>
+                    </>
+                  ),
+                }}
               />
             </AudioPlayerLayout>
             {children}

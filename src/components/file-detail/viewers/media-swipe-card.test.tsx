@@ -15,7 +15,7 @@ import { MediaSwipeBoundary } from "./media-swipe-card";
 import { VideoViewer } from "./video-viewer";
 import { AudioViewer } from "./audio-viewer";
 import { ImageViewer } from "./image-viewer";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ComponentProps, ReactNode } from "react";
 import type * as MotionModule from "motion/react";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import {
@@ -81,10 +81,15 @@ vi.mock("@vidstack/react", () => ({
     children,
     onCanPlay,
     className,
+    onMediaEnterFullscreenRequest,
   }: {
     children: ReactNode;
     onCanPlay: () => void;
     className?: string;
+    onMediaEnterFullscreenRequest?: (
+      target: string,
+      event: { preventDefault: () => void },
+    ) => void;
   }) => (
     <div
       data-testid="player"
@@ -92,6 +97,15 @@ vi.mock("@vidstack/react", () => ({
       onCanPlayCapture={onCanPlay}
     >
       {children}
+      {onMediaEnterFullscreenRequest && (
+        <button
+          onClick={() =>
+            onMediaEnterFullscreenRequest("media", { preventDefault() {} })
+          }
+        >
+          Fullscreen
+        </button>
+      )}
     </div>
   ),
   MediaProvider: ({
@@ -99,6 +113,7 @@ vi.mock("@vidstack/react", () => ({
   }: {
     mediaProps?: { style?: CSSProperties };
   }) => <div data-testid="media" style={mediaProps?.style} />,
+  FullscreenButton: (props: ComponentProps<"button">) => <button {...props} />,
   useMediaPlayer: () => null,
   useMediaState: () => false,
   useMediaProvider: () => null,
@@ -113,7 +128,10 @@ vi.mock("@vidstack/react/player/layouts/default", () => {
   const Layout = ({
     slots,
   }: {
-    slots?: { beforeFullscreenButton?: ReactNode };
+    slots?: {
+      beforeFullscreenButton?: ReactNode;
+      beforeSettingsMenu?: ReactNode;
+    };
   }) => (
     <div data-testid="layout">
       <div className="vds-controls" data-testid="controls">
@@ -124,6 +142,7 @@ vi.mock("@vidstack/react/player/layouts/default", () => {
           aria-label="Seek"
         />
         <button type="button">Play</button>
+        {slots?.beforeSettingsMenu}
         {slots?.beforeFullscreenButton}
       </div>
     </div>
@@ -203,7 +222,10 @@ beforeEach(() => {
 afterEach(async () => {
   cleanup();
   Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
   Reflect.deleteProperty(document, "timeline");
+  Reflect.deleteProperty(document, "fullscreenElement");
+  Reflect.deleteProperty(document, "exitFullscreen");
   act(() => viewerSettings.reset());
   await act(() => vi.runOnlyPendingTimersAsync());
   vi.useRealTimers();
@@ -255,6 +277,152 @@ function mouseDrag(target: Element, end = false) {
   fireEvent.mouseMove(window, { clientX: 120, clientY: 125, buttons: 1 });
   if (end) fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
 }
+
+function mixedViewer(kind: "image" | "video" | "audio", fileId: number) {
+  return (
+    <MediaSwipeBoundary fileId={fileId} fileUrl={`/${fileId}`}>
+      {kind === "image" ? (
+        <ImageViewer
+          fileId={fileId}
+          fileUrl={`/${fileId}`}
+          width={640}
+          height={360}
+          onLoad={vi.fn()}
+          onError={vi.fn()}
+        />
+      ) : kind === "video" ? (
+        <VideoViewer
+          fileId={fileId}
+          fileUrl={`/${fileId}`}
+          mime="video/mp4"
+          width={640}
+          height={360}
+          onLoad={vi.fn()}
+          onError={vi.fn()}
+        />
+      ) : (
+        <AudioViewer
+          fileId={fileId}
+          fileUrl={`/${fileId}`}
+          mime="audio/mp3"
+          onLoad={vi.fn()}
+          onError={vi.fn()}
+        />
+      )}
+    </MediaSwipeBoundary>
+  );
+}
+
+const mediaTransitions = [
+  ["image", "video"],
+  ["video", "image"],
+  ["image", "audio"],
+  ["audio", "image"],
+  ["video", "audio"],
+  ["audio", "video"],
+] as const;
+
+test.each(mediaTransitions)(
+  "keeps theater mode when navigating from %s to %s and back",
+  (initialKind, otherKind) => {
+    const { container, rerender } = render(mixedViewer(initialKind, 42));
+    if (initialKind === "image") {
+      fireEvent.keyDown(window, { key: "t" });
+    } else {
+      fireEvent.canPlay(screen.getByTestId("player"));
+      fireEvent.click(screen.getByRole("button", { name: "Theater mode" }));
+    }
+    for (const [kind, id] of [
+      [otherKind, 43],
+      [initialKind, 42],
+    ] as const) {
+      rerender(mixedViewer(kind, id));
+      const immersive =
+        kind === "image"
+          ? container.querySelector('[data-viewer-overlay="true"]')
+          : screen.getByTestId("player").closest(".fixed");
+      expect(immersive).not.toBeNull();
+      expect(container.querySelector("[data-media-immersive]")).not.toBeNull();
+    }
+    if (initialKind === "image") {
+      fireEvent.keyDown(window, { key: "Escape" });
+    } else {
+      fireEvent.canPlay(screen.getByTestId("player"));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Exit theater mode" }),
+      );
+    }
+    rerender(mixedViewer(otherKind, 43));
+    expect(container.querySelector("[data-viewer-overlay]")).toBeNull();
+    expect(container.querySelector("[data-video-theater]")).toBeNull();
+    expect(container.querySelector("[data-media-immersive]")).toBeNull();
+    if (otherKind !== "image") {
+      expect(screen.getByTestId("player").closest(".fixed")).toBeNull();
+    }
+  },
+);
+
+test.each(mediaTransitions)(
+  "keeps the native fullscreen host and viewport layout from %s to %s and back",
+  async (initialKind, otherKind) => {
+    let fullscreen: Element | null = null;
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: () => fullscreen,
+    });
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value: vi.fn(function (this: HTMLElement) {
+        fullscreen = this;
+        document.dispatchEvent(new Event("fullscreenchange"));
+        return Promise.resolve();
+      }),
+    });
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      value: vi.fn(() => {
+        fullscreen = null;
+        document.dispatchEvent(new Event("fullscreenchange"));
+        return Promise.resolve();
+      }),
+    });
+    const { container, rerender } = render(mixedViewer(initialKind, 42));
+    if (initialKind === "image") {
+      fireEvent.keyDown(window, { key: "f" });
+    } else {
+      fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+    }
+    await act(() => Promise.resolve());
+    const host = document.fullscreenElement;
+    expect(host).not.toBeNull();
+    for (const [kind, id] of [
+      [otherKind, 43],
+      [initialKind, 42],
+    ] as const) {
+      rerender(mixedViewer(kind, id));
+      expect(document.fullscreenElement).toBe(host);
+      expect(host?.isConnected).toBe(true);
+      expect(container.querySelector("[data-media-immersive]")).not.toBeNull();
+      const media =
+        kind === "image"
+          ? container.querySelector('[data-viewer-overlay="true"]')
+          : screen.getByTestId("player");
+      expect(host?.contains(media)).toBe(true);
+      if (kind !== "image") {
+        expect(media?.closest(".fixed")).not.toBeNull();
+      }
+    }
+    await act(() => document.exitFullscreen());
+    expect(document.fullscreenElement).toBeNull();
+    rerender(mixedViewer(otherKind, 43));
+    expect(container.querySelector("[data-viewer-overlay]")).toBeNull();
+    expect(container.querySelector("[data-video-theater]")).toBeNull();
+    expect(container.querySelector("[data-media-immersive]")).toBeNull();
+    if (otherKind !== "image") {
+      expect(screen.getByTestId("player").closest(".fixed")).toBeNull();
+    }
+  },
+);
 
 test("does not downgrade a decoded neighbor to its thumbnail when it becomes the active card", async () => {
   act(() => viewerSettings.setFillCanvasBackground(false));

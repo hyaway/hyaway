@@ -6,6 +6,17 @@
 
 This document covers CSS patterns for animations, transitions, and using CSS custom properties to avoid unnecessary React re-renders.
 
+## Immersive Viewer Scroll Locking
+
+The persistent media-swipe boundary sets `data-media-immersive` in theater and
+fullscreen modes, independently of whether it contains an image, video, or audio.
+In `src/styles.css`, `body:has([data-media-immersive])` disables page scrolling
+and `html:has([data-media-immersive])` changes `scrollbar-gutter` from `stable` to
+`auto`. This prevents a reserved scrollbar gutter from narrowing the immersive
+viewport and its viewport-relative dimensions. Returning inline removes the
+attribute and restores normal scrolling/gutter behavior without JavaScript
+style cleanup. Review's deck and image overlays retain their existing selectors.
+
 ## Pixel-Snapped Thumbnail Positioning
 
 Thumbnail gallery translations and heights use CSS `round(nearest, value, step)`

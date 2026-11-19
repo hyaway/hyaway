@@ -34,6 +34,7 @@ import {
   useMediaSwipe,
   useMediaSwipeViewport,
 } from "./media-swipe-card";
+import type { ViewerMode } from "./media-swipe-card";
 import type {
   ImageDetailCheckpoint,
   OptimizedViewerImage,
@@ -73,8 +74,6 @@ interface ImageViewerProps {
   quickActions?: React.ReactNode | ((mode: ViewerMode) => React.ReactNode);
 }
 
-type ViewerMode = "inline" | "theater" | "fullscreen";
-
 type ZoomIntent = "fit" | "1x" | "free";
 
 export function ImageViewer(props: ImageViewerProps) {
@@ -109,6 +108,9 @@ function ImageViewerContent({
   quickActions,
 }: ImageViewerProps) {
   const {
+    viewerMode,
+    setViewerMode,
+    fullscreenRootRef,
     swipe,
     navigation: contextNavigation,
     onReady,
@@ -120,7 +122,6 @@ function ImageViewerContent({
   navigation = contextNavigation ?? navigation;
   const startExpanded = useFileViewerStartExpanded();
   const usesMousePointer = useMediaQuery("(hover: hover) and (pointer: fine)");
-  const [viewerMode, setViewerMode] = useState<ViewerMode>("inline");
   const [inlineExpanded, setInlineExpanded] = useState(startExpanded);
   const [loadedSource, setLoadedSource] = useState<{
     fileId: number;
@@ -139,7 +140,6 @@ function ImageViewerContent({
   const [isAtFit, setIsAtFit] = useState(true);
   const [isAt1x, setIsAt1x] = useState(false);
   const [modeChangeToken, setModeChangeToken] = useState(0);
-  const overlayRootRef = useRef<HTMLDivElement>(null);
   const inlineRootRef = useRef<HTMLDivElement>(null);
   const overlayStageRef = useRef<HTMLDivElement>(null);
   const currentScaleRef = useRef(1);
@@ -460,29 +460,34 @@ function ImageViewerContent({
     }
     setViewerMode("inline");
     bumpModeToken();
-  }, [bumpModeToken]);
+  }, [bumpModeToken, setViewerMode]);
 
   const enterTheater = useCallback(() => {
     setViewerMode("theater");
     zoomIntentRef.current = "fit";
     bumpModeToken();
-  }, [bumpModeToken]);
+  }, [bumpModeToken, setViewerMode]);
 
   const enterFullscreen = useCallback(() => {
-    const overlayRoot = overlayRootRef.current;
-    if (!overlayRoot) return;
+    const fullscreenRoot = fullscreenRootRef.current;
+    if (!fullscreenRoot?.requestFullscreen) {
+      toast.error("Fullscreen is not supported");
+      return;
+    }
 
-    overlayRoot
+    fullscreenRoot
       .requestFullscreen()
       .then(() => {
         setViewerMode("fullscreen");
         zoomIntentRef.current = "fit";
         bumpModeToken();
       })
-      .catch(() => {
-        // No-op when fullscreen is denied or unavailable
+      .catch((error: unknown) => {
+        toast.error("Could not enter fullscreen", {
+          description: error instanceof Error ? error.message : String(error),
+        });
       });
-  }, [bumpModeToken]);
+  }, [bumpModeToken, fullscreenRootRef, setViewerMode]);
 
   const toggleTheater = useCallback(() => {
     if (isTheater) {
@@ -499,7 +504,14 @@ function ImageViewerContent({
       return;
     }
     enterTheater();
-  }, [bumpModeToken, enterTheater, isFullscreen, isTheater, returnInline]);
+  }, [
+    bumpModeToken,
+    enterTheater,
+    isFullscreen,
+    isTheater,
+    returnInline,
+    setViewerMode,
+  ]);
 
   const toggleFullscreen = useCallback(() => {
     if (isFullscreen) {
@@ -738,18 +750,6 @@ function ImageViewerContent({
   ]);
 
   useEffect(() => {
-    const handleFullscreenChange = () => {
-      if (!document.fullscreenElement && isFullscreen) {
-        returnInline();
-      }
-    };
-
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () =>
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, [isFullscreen, returnInline]);
-
-  useEffect(() => {
     if (!isOverlayActive) return;
     overlayStageRef.current?.focus();
   }, [isOverlayActive]);
@@ -793,7 +793,6 @@ function ImageViewerContent({
       </InlineViewer>
 
       <div
-        ref={overlayRootRef}
         className={overlayRootClass}
         aria-hidden={!isOverlayActive}
         data-viewer-overlay={isOverlayActive || undefined}

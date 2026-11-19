@@ -1,21 +1,21 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { MediaPlayer, MediaProvider } from "@vidstack/react";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
-import { toast } from "sonner";
 import { viewerFixedHeight } from "./style-constants";
 import { VidstackVideoLayout } from "./vidstack-video-layout";
 import { VideoPoster } from "./video-poster";
+import { useVidstackViewerMode } from "./use-vidstack-viewer-mode";
 import {
   MediaSwipeSurface,
   MediaSwipeUnderCard,
   MediaSwipeViewport,
   useMediaSwipe,
 } from "./media-swipe-card";
-import type { MediaPlayerInstance, VideoMimeType } from "@vidstack/react";
+import type { VideoMimeType } from "@vidstack/react";
 import { useActiveTheme } from "@/stores/theme-store";
 import { cn } from "@/lib/utils";
 import { getVideoPlayerMimeType } from "@/lib/mime-utils";
@@ -49,23 +49,15 @@ export function VideoViewer({
   quickActions,
 }: VideoViewerProps) {
   const { onReady, swipe } = useMediaSwipe();
+  const {
+    viewerMode,
+    isTheater,
+    toggleTheater,
+    setPlayer,
+    onMediaEnterFullscreenRequest,
+    onMediaExitFullscreenRequest,
+  } = useVidstackViewerMode();
   const activeTheme = useActiveTheme();
-
-  const containerRef = useRef<HTMLDivElement>(null);
-  const playerRef = useRef<MediaPlayerInstance | null>(null);
-  const syncFullscreen = useCallback(() => {
-    playerRef.current?.dispatch("fullscreen-change", {
-      detail: document.fullscreenElement === containerRef.current,
-    });
-  }, []);
-  useEffect(() => {
-    document.addEventListener("fullscreenchange", syncFullscreen);
-    return () =>
-      document.removeEventListener("fullscreenchange", syncFullscreen);
-  }, [syncFullscreen]);
-
-  // Theater mode (null = normal view)
-  const [isTheater, setIsTheater] = useState(false);
 
   // Get settings from store - only use initial values on mount
   const videoStartExpanded = useVideoStartExpanded();
@@ -81,27 +73,12 @@ export function VideoViewer({
     muted: !mediaStartWithSound,
   }));
 
-  const toggleTheater = useCallback(() => {
-    setIsTheater((prev) => !prev);
-  }, []);
-
   const toggleZoom = useCallback(() => {
     setZoomFill((prev) => !prev);
   }, []);
 
-  // Escape key exits theater mode
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isTheater) {
-        setIsTheater(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isTheater]);
-
   const getContainerClass = () => {
-    if (isTheater) {
+    if (viewerMode !== "inline") {
       return "fixed inset-0 z-50 bg-black/95";
     }
     return viewerFixedHeight;
@@ -109,7 +86,6 @@ export function VideoViewer({
 
   return (
     <div
-      ref={containerRef}
       className={cn(
         "group relative flex items-center justify-center overflow-hidden",
         getContainerClass(),
@@ -122,14 +98,7 @@ export function VideoViewer({
           <MediaSwipeUnderCard videoSizing={zoomFill ? "fill" : "natural"} />
           <MediaSwipeSurface className="flex items-center justify-center bg-black">
             <MediaPlayer
-              ref={(player) => {
-                if (!player) return;
-                playerRef.current = player;
-                syncFullscreen();
-                return () => {
-                  if (playerRef.current === player) playerRef.current = null;
-                };
-              }}
+              ref={setPlayer}
               title={`🎞️${fileId}`}
               src={{
                 src: fileUrl,
@@ -142,29 +111,8 @@ export function VideoViewer({
                 onReady();
                 onLoad();
               }}
-              onMediaEnterFullscreenRequest={(target, event) => {
-                if (target === "provider") return;
-                if (!containerRef.current?.requestFullscreen) return;
-                event.preventDefault();
-                void containerRef.current
-                  .requestFullscreen()
-                  .catch((error: unknown) => {
-                    toast.error("Could not enter fullscreen", {
-                      description:
-                        error instanceof Error ? error.message : String(error),
-                    });
-                  });
-              }}
-              onMediaExitFullscreenRequest={(_target, event) => {
-                if (document.fullscreenElement !== containerRef.current) return;
-                event.preventDefault();
-                void document.exitFullscreen().catch((error: unknown) => {
-                  toast.error("Could not exit fullscreen", {
-                    description:
-                      error instanceof Error ? error.message : String(error),
-                  });
-                });
-              }}
+              onMediaEnterFullscreenRequest={onMediaEnterFullscreenRequest}
+              onMediaExitFullscreenRequest={onMediaExitFullscreenRequest}
               onError={(error) => {
                 if (!swipe.isActiveCard(swipe.key)) return;
                 swipe.cancel();

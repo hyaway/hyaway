@@ -128,13 +128,13 @@ When metadata dimensions are unavailable, fitting waits for the image load.
 
 ### Viewers
 
-| Component               | Features                                                 |
-| ----------------------- | -------------------------------------------------------- |
-| `ImageViewer`           | Click to expand/collapse, checkerboard background option |
-| `VideoViewer`           | Vidstack player with default controls                    |
-| `AudioViewer`           | Vidstack audio player                                    |
-| `DeletedFileViewer`     | Shows deletion info                                      |
-| `UnsupportedFileViewer` | Download link for unknown types                          |
+| Component               | Features                                                         |
+| ----------------------- | ---------------------------------------------------------------- |
+| `ImageViewer`           | Click to expand/collapse, checkerboard background option         |
+| `VideoViewer`           | Vidstack player with default controls                            |
+| `AudioViewer`           | Vidstack audio player with inline, theater, and fullscreen modes |
+| `DeletedFileViewer`     | Shows deletion info                                              |
+| `UnsupportedFileViewer` | Download link for unknown types                                  |
 
 Media swipe cards use the same lifecycle as Review: the active card changes on release, while the actual outgoing card stays mounted and non-interactive until its exit finishes. Each card owns its transform state. The incoming preview accepts gestures while route metadata or media is loading; route updates are scheduled after the first paint rather than after animation completion.
 
@@ -226,7 +226,9 @@ Tune media-only appearance in [swipe-card-constants.ts](../../../src/lib/swipe-c
 | `MEDIA_SWIPE_INTENT_START`     | `0.4`   | Fraction of the directional threshold where tint begins (0 to less than 1) |
 | `MEDIA_SWIPE_TINT_MAX_OPACITY` | `0.05`  | Tint strength at the threshold (0 = off, 1 = fully opaque)                 |
 
-Video fullscreen targets the persistent viewer container so retiring a player cannot close fullscreen. The active player's fullscreen state follows that container.
+Image, video, and audio viewers share theater/fullscreen mode in the persistent `MediaSwipeBoundary`, so navigating between any of these media types preserves the active mode. This state lasts only for the mounted viewer, not as a saved preference. Native fullscreen targets the boundary's stable DOM host, which stays mounted across media-type changes and retiring players; navigation does not request fullscreen again. Audio and video share `useVidstackViewerMode` to synchronize the active player's fullscreen controls with that host, handle native fullscreen requests, and exit theater with Escape. Leaving native fullscreen returns the shared mode to inline; choosing theater from fullscreen exits native fullscreen first.
+
+Audio has theater and fullscreen controls alongside its playback settings. Its card fills the viewport in both immersive modes without subtracting inline header/footer space, and follows viewport resizing. Artwork retains its contained, natural sizing and the playback controls remain centered along the bottom. Quick-action tags use the immersive presentation in theater/fullscreen, just as they do for images and video.
 
 ## Hooks
 

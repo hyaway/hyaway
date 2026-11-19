@@ -150,7 +150,13 @@ export function FileViewer({
       blurhash={data.blurhash ?? undefined}
       onLoad={onLoad}
       onError={onError}
-      quickActions={<FileDetailQuickActions data={data} variant="vidstack" />}
+      quickActions={(immersive) => (
+        <FileDetailQuickActions
+          data={data}
+          variant="vidstack"
+          tagsPresentation={immersive ? "mobile-sidebar" : "sidebar"}
+        />
+      )}
     >
       {ratings}
     </AudioViewer>
