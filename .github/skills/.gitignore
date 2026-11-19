@@ -1,1 +1,9 @@
-pnpm-*
+# pnpm
+/devtools-vite-plugin
+/migrate-from-react-router
+/pnpm-@react-querybuilder+core-react-querybuilder
+/pnpm-react-querybuilder-react-querybuilder
+/react-router
+/router-plugin
+/router-query
+# pnpm end
