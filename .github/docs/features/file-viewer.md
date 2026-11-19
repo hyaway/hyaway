@@ -232,6 +232,8 @@ The boundary also retains inline image expansion and video zoom-to-fill independ
 
 When swiping from inline audio/video toward an expanded image, the swipe viewport reserves the image's metadata-derived height as soon as the preview appears. The outgoing player retains its fixed height and top alignment, including during exit. The reserved height follows viewport-width changes and remains through the loading handoff, so the image's lower portion is not revealed abruptly after navigation. Cancelling releases the reservation; theater/fullscreen keep their viewport-sized layout.
 
+Expanded-inline entry growth stays centered on the incoming media's frame through preview promotion and the viewer swap, even while the outgoing layout has a different height. This avoids a vertical bounce that looks like the zoom restarting. Drag and exit rotation retain their own centered origin.
+
 Audio has theater and fullscreen controls alongside its playback settings. Its card fills the viewport in both immersive modes without subtracting inline header/footer space, and follows viewport resizing. Artwork retains its contained, natural sizing and the playback controls remain centered along the bottom. Quick-action tags use the immersive presentation in theater/fullscreen, just as they do for images and video.
 
 ## Hooks

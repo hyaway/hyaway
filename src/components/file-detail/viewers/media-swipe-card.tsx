@@ -69,6 +69,7 @@ interface MediaSwipeState extends ReturnType<typeof useViewerMode> {
   activePreview: ImageSwipeNavigation["previous"];
   viewportStyle: CSSProperties;
   previewMinHeight?: string;
+  entryTransformOrigin?: string;
 }
 
 const MediaSwipeContext = createContext<MediaSwipeState | null>(null);
@@ -167,10 +168,9 @@ function MediaSwipeProvider({
       ready.fileUrl !== fileUrl)
       ? previewTarget
       : null;
-  const previewMinHeight =
+  const expandedTargetHeight =
     mode.viewerMode === "inline" &&
     inlineExpanded &&
-    (swipe.session?.target || activePreview) &&
     isImageTarget &&
     metadata.width &&
     metadata.height &&
@@ -179,6 +179,12 @@ function MediaSwipeProvider({
           (Math.min(viewportWidth, metadata.width) * metadata.height) /
           metadata.width
         }px)`
+      : undefined;
+  const previewMinHeight =
+    swipe.session?.target || activePreview ? expandedTargetHeight : undefined;
+  const entryTransformOrigin =
+    mode.viewerMode === "inline" && inlineExpanded
+      ? `50% calc(${expandedTargetHeight ?? "var(--viewer-height)"} / 2)`
       : undefined;
   const viewportStyle: CSSProperties =
     (!isImageTarget || fillCanvasBackground) &&
@@ -218,6 +224,7 @@ function MediaSwipeProvider({
         cycleImageBackground,
         viewportStyle,
         previewMinHeight,
+        entryTransformOrigin,
         activePreview,
       }}
     >
@@ -409,6 +416,14 @@ function MediaSwipeCardFrame({
   const ref = useRef<HTMLDivElement>(null);
   const entryAnimationRef = useRef<Animation | null>(null);
   const { swipe } = frame.state;
+  const entryTransformOrigin =
+    frame.entry && !exit && !swipe.session
+      ? frame.state.entryTransformOrigin
+      : undefined;
+  useLayoutEffect(() => {
+    if (ref.current)
+      ref.current.style.transformOrigin = entryTransformOrigin ?? "";
+  }, [entryTransformOrigin]);
   const translate = useMotionTemplate`${swipe.x}px ${swipe.y}px`;
   useLayoutEffect(() => {
     const node = ref.current;

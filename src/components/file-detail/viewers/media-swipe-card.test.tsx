@@ -460,6 +460,54 @@ test.each(["video", "audio"] as const)(
   },
 );
 
+test.each([
+  {
+    mime: "video/mp4",
+    origin: "50% calc(var(--viewer-height) / 2)",
+  },
+  {
+    mime: "image/png",
+    origin: "50% calc(max(var(--viewer-height), 600px) / 2)",
+  },
+])(
+  "keeps the incoming $mime growth pivot when leaving a differently sized expanded image",
+  ({ mime, origin }) => {
+    act(() => viewerSettings.setStartExpanded(true));
+    const target = { ...previewMetadata, mime };
+    queryMetadata.mockReturnValue({ data: target, isError: false });
+    const { container } = render(
+      <ImageViewer
+        fileId={42}
+        fileUrl="/42"
+        width={800}
+        height={2000}
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+        navigation={{
+          previous: null,
+          next: { fileId: 43, metadata: target },
+          navigate: vi.fn().mockResolvedValue(undefined),
+        }}
+      />,
+    );
+    fireEvent.load(screen.getByAltText("File 42"));
+    mouseDrag(screen.getByAltText("File 42"), true);
+    const activeCard =
+      container.querySelector<HTMLElement>("[data-swipe-card]");
+    if (!activeCard) throw new Error("Incoming swipe card did not mount");
+    expect(activeCard.style.transformOrigin).toBe(origin);
+    expect(
+      activeCard.querySelector("[data-swipe-active-preview]"),
+    ).not.toBeNull();
+    expect(
+      container.querySelector<HTMLElement>("[data-swipe-exit]")?.style
+        .transformOrigin,
+    ).toBe("");
+    mouseDrag(activeCard);
+    expect(activeCard.style.transformOrigin).toBe("");
+  },
+);
+
 test.each(mediaTransitions)(
   "keeps theater mode when navigating from %s to %s and back",
   (initialKind, otherKind) => {
