@@ -14,9 +14,11 @@ All notable changes to hyAway are documented here.
 
 - **Close remote pages** — Close a Hydrus page from its footer’s More menu on Hydrus v696 or later
 - **Always-visible quick actions** — Keep thumbnail actions visible over images, either individually or in a combined menu
+- **Audio viewing modes** — Switch audio between inline, theater, and fullscreen using player controls
 
 ### Changed
 
+- Keyboard navigation in the file viewer and keyboard actions in Review respond immediately to individual key presses, while held keys remain paced
 - Similarity searches now have editable reference hashes and distances in the search builder, with presets and custom distances in one field
 - Gallery settings now separate layout, thumbnails, interaction, quick actions, ratings, and the tags sidebar for easier navigation
 - Media viewer settings group display and image-loading options more clearly; Review shows settings suited to its start, active, and results pages
@@ -27,6 +29,10 @@ All notable changes to hyAway are documented here.
 ### Fixed
 
 - Images stay fitted and centered when navigating between files in theater or fullscreen mode, instead of inheriting the previous image’s position while loading
+- Images appear sooner during keyboard navigation instead of lagging behind background changes while file details update
+- Held-key file navigation stops on key release or switching windows, and queued repeats no longer interfere with typing or open menus
+- Theater and fullscreen stay active when navigating between images, videos, and audio
+- Audio cards fill the viewport in theater and fullscreen, with controls remaining accessible as the window resizes
 - New swipe profiles immediately focus the name field for renaming
 
 ---
