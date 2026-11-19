@@ -10,6 +10,7 @@ import {
   FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
 import { Button } from "@/components/ui-primitives/button";
+import { Label } from "@/components/ui-primitives/label";
 import {
   useQuickActionButtons,
   useQuickActions,
@@ -35,6 +36,9 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
                 key={button.id}
                 className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-3 py-4 first:pt-0 last:pb-0"
               >
+                <Label htmlFor={id} className="col-span-2">
+                  Quick action {index + 1}
+                </Label>
                 <div className="min-w-0">
                   <FileActionPicker
                     id={id}

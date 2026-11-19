@@ -362,9 +362,11 @@ test("allows a new search-by-namespace action to start without a namespace", () 
   );
   fireEvent.click(screen.getByRole("button", { name: "Quick action" }));
   fireEvent.click(screen.getByText("Ratings & tags"));
-  fireEvent.click(
-    screen.getByRole("menuitemradio", { name: "Search by namespace" }),
-  );
+  const option = screen.getByRole("menuitemradio", {
+    name: "Search by namespace",
+  });
+  expect(option.querySelector(".tabler-icon-list-search")).not.toBeNull();
+  fireEvent.click(option);
   expect(onChange).toHaveBeenCalledExactlyOnceWith({
     type: "tagSearch",
     combinator: "or",
@@ -384,9 +386,11 @@ test("defaults new find-similar actions to the similar preset", () => {
   );
   fireEvent.click(screen.getByRole("button", { name: "Quick action" }));
   fireEvent.click(screen.getByText("Ratings & tags"));
-  fireEvent.click(
-    screen.getByRole("menuitemradio", { name: "Find similar files" }),
-  );
+  const option = screen.getByRole("menuitemradio", {
+    name: "Find similar files",
+  });
+  expect(option.querySelector(".tabler-icon-photo-search")).not.toBeNull();
+  fireEvent.click(option);
   expect(onChange).toHaveBeenCalledExactlyOnceWith({
     type: "similarSearch",
     distance: 4,

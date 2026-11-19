@@ -55,11 +55,11 @@ File viewer and Review settings sidebars also expose this shared **Quick actions
 section after **File details**, even when no rating services are available.
 Edits apply to the same action list across galleries, file viewers, and Review;
 thumbnail-only display and click-behavior settings remain in gallery settings.
-Actions omit repeated visible labels and numbering, with subtle dividers
-separating entries and the Add quick action button. Each remove button aligns with its dropdown;
+Actions have numbered visible labels, with subtle dividers separating entries
+and the Add quick action button. Each remove button aligns with its dropdown;
 configuration sits underneath, aligned with the dropdown's left edge.
 All configuration panels use the same muted, bordered card treatment.
-Picker and remove-button accessible labels retain their action numbers.
+Picker and remove-button accessible labels include their action numbers.
 In narrow containers,
 tag domain selection sits on its own line below Add/Remove controls.
 Gallery settings use the same order in the settings page and gallery sidebar:
@@ -121,6 +121,8 @@ Actions unavailable for a file, source view, API permission, or pending request
 are disabled and expose their reason.
 
 **Show file tags** needs no configuration and displays all tags.
+**Search by namespace** uses a list-search icon; **Find similar files** uses a
+photo-search icon in action pickers and file actions.
 **Search by namespace** uses `FileTagSearchActionEditor` for quick actions and
 click bindings. It starts without a namespace and defaults to Any (OR), with All (AND) also
 available. Its searchable namespace picker combines Hydrus namespace colors

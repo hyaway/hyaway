@@ -141,6 +141,35 @@ test("adds only the chosen action and resets the add picker for repeated selecti
   }
 });
 
+test("labels quick actions and renumbers them after removal", async () => {
+  render(<QuickActionsSettings idPrefix="quick-" />);
+  await addQuickAction("Download", "Open & download");
+  await addQuickAction("Open details", "Open & download");
+
+  const entries = within(
+    screen.getByRole("list", { name: "Quick actions" }),
+  ).getAllByRole("listitem");
+  for (const [index, entry] of entries.entries()) {
+    const label = within(entry).getByText(`Quick action ${index + 1}`);
+    const picker = within(entry).getByRole("button", {
+      name: `Quick action ${index + 1}`,
+    });
+    expect(label.tagName).toBe("LABEL");
+    expect(label.getAttribute("for")).toBe(picker.id);
+  }
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Remove quick action 1" }),
+  );
+  expect(screen.queryByText("Quick action 2")).toBeNull();
+  const remainingLabel = screen.getByText("Quick action 1");
+  const remainingPicker = screen.getByRole("button", {
+    name: "Quick action 1",
+  });
+  expect(remainingLabel.getAttribute("for")).toBe(remainingPicker.id);
+  expect(remainingPicker.textContent).toContain("Open details");
+});
+
 test("offers and persists thumbnail display modes independently of shared quick actions settings", async () => {
   render(<QuickActionsSettings idPrefix="quick-" />);
   expect(
