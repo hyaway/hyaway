@@ -116,6 +116,11 @@ File viewers and their loading skeleton fill the available height between the
 header and footer, without reserving a bottom gap for the metadata separator.
 Expanded inline images use that same available height as their minimum height.
 
+Theater/fullscreen images use metadata dimensions to fit and center each newly
+selected file before its bitmap loads, including previous/next keyboard
+navigation. They do not inherit the previous image's geometry while loading.
+When metadata dimensions are unavailable, fitting waits for the image load.
+
 ### Viewers
 
 | Component               | Features                                                 |

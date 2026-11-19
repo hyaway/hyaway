@@ -1323,6 +1323,66 @@ test("reports Fit again when reopening a viewer that was zoomed in", async () =>
   ).toBe("true");
 });
 
+test.each(["theater", "fullscreen"])(
+  "fits the next %s image from metadata before it loads",
+  async (mode) => {
+    const { container, content, rerender } = await openViewer();
+    if (mode === "fullscreen") {
+      Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+        configurable: true,
+        value: vi.fn().mockResolvedValue(undefined),
+      });
+      fireEvent.keyDown(window, { key: "f" });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    }
+    const activeContent = container.querySelector<HTMLElement>(
+      "[data-viewer-overlay] .react-transform-component",
+    );
+    if (!activeContent) throw new Error("Overlay image did not mount");
+    rerender(
+      <ImageViewer
+        fileId={43}
+        fileUrl="/43.png"
+        width={2200}
+        height={1540}
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(
+      2200,
+    );
+    vi.spyOn(
+      HTMLImageElement.prototype,
+      "naturalHeight",
+      "get",
+    ).mockReturnValue(1540);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(2200);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
+      1540,
+    );
+    const image = container.querySelector<HTMLImageElement>(
+      '[data-viewer-overlay] img[alt="File 43"]',
+    );
+    if (!image) throw new Error("Navigated image did not mount");
+    const scale = Math.min(1, STAGE_WIDTH / 2200, STAGE_HEIGHT / 1540);
+    expect(getTransform(activeContent)).toEqual({
+      scale,
+      x: (STAGE_WIDTH - 2200 * scale) / 2,
+      y: (STAGE_HEIGHT - 1540 * scale) / 2,
+    });
+    fireEvent.load(image);
+    expect(getTransform(activeContent)).toEqual({
+      scale,
+      x: (STAGE_WIDTH - 2200 * scale) / 2,
+      y: (STAGE_HEIGHT - 1540 * scale) / 2,
+    });
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(getTransform(activeContent).scale).toBe(scale);
+    if (mode === "theater") expect(activeContent).toBe(content);
+  },
+);
+
 test("keeps a new theater image centered after its content size changes", async () => {
   const { container, content, rerender } = await openViewer();
   rerender(

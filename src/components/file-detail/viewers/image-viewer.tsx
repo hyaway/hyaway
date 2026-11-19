@@ -135,10 +135,7 @@ function ImageViewerContent({
     [width, height],
   );
   const progressiveImage = originalDimensions ? optimizedImage : undefined;
-  const imageNaturalSize =
-    progressiveImage && originalDimensions
-      ? originalDimensions
-      : loadedNaturalSize;
+  const imageNaturalSize = originalDimensions ?? loadedNaturalSize;
   const [isAtFit, setIsAtFit] = useState(true);
   const [isAt1x, setIsAt1x] = useState(false);
   const [modeChangeToken, setModeChangeToken] = useState(0);
@@ -900,10 +897,11 @@ function ImageViewerContent({
 
                       <OverlayFitReset
                         fitScale={fitScale}
+                        fitPosition={fitPosition}
                         resetToken={`${fileId}:${modeChangeToken}:${imageNaturalSize.width}:${imageNaturalSize.height}`}
                         onScaleChange={setCurrentScale}
                         onZoomIntentChange={setZoomIntent}
-                        isReady={loaded}
+                        isReady={loaded || !!originalDimensions}
                       />
 
                       <OverlayResizeClamp
@@ -951,9 +949,7 @@ function ImageViewerContent({
                             alt={`File ${fileId}`}
                             style={{
                               ...imageStyle,
-                              ...(progressiveImage
-                                ? originalDimensions
-                                : undefined),
+                              ...originalDimensions,
                             }}
                             className={cn(
                               "block max-h-none max-w-none select-none",
@@ -1597,24 +1593,26 @@ function OverlayAxisCentering({
 
 function OverlayFitReset({
   fitScale,
+  fitPosition,
   resetToken,
   onScaleChange,
   onZoomIntentChange,
   isReady,
 }: {
   fitScale: number;
+  fitPosition: { x: number; y: number };
   resetToken: string;
   onScaleChange: (scale: number) => void;
   onZoomIntentChange: (intent: ZoomIntent) => void;
   isReady: boolean;
 }) {
-  const { centerView } = useControls();
-  const centerViewRef = useRef(centerView);
+  const { setTransform } = useControls();
+  const setTransformRef = useRef(setTransform);
   const lastTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    centerViewRef.current = centerView;
-  }, [centerView]);
+    setTransformRef.current = setTransform;
+  }, [setTransform]);
 
   useLayoutEffect(() => {
     if (!isReady || fitScale <= 0) return;
@@ -1624,8 +1622,22 @@ function OverlayFitReset({
 
     onZoomIntentChange("fit");
     onScaleChange(fitScale);
-    centerViewRef.current(fitScale, 0, "linear");
-  }, [fitScale, isReady, resetToken, onScaleChange, onZoomIntentChange]);
+    // The replacement bitmap may still have the previous image's DOM size.
+    setTransformRef.current(
+      fitPosition.x,
+      fitPosition.y,
+      fitScale,
+      0,
+      "linear",
+    );
+  }, [
+    fitScale,
+    fitPosition,
+    isReady,
+    resetToken,
+    onScaleChange,
+    onZoomIntentChange,
+  ]);
 
   return null;
 }
