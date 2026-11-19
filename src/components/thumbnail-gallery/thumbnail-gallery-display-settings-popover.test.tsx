@@ -13,9 +13,11 @@ vi.mock("@/integrations/hydrus-api/queries/use-rating-services", () => ({
 }));
 vi.mock("@/components/settings/thumbnail-gallery-display-settings", () => ({
   THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE: "Thumbnail gallery",
+  TAGS_SIDEBAR_SETTINGS_TITLE: "Tags sidebar",
   ThumbnailGalleryDisplaySettings: () => (
     <div data-testid="thumbnail-settings" />
   ),
+  TagsSidebarSettings: () => <div data-testid="tags-sidebar-settings" />,
 }));
 vi.mock("@/components/settings/quick-actions-settings", () => ({
   QUICK_ACTIONS_SETTINGS_TITLE: "Quick actions",
@@ -41,8 +43,10 @@ test.each([true, false])(
       "thumbnail-settings",
       "quick-actions-settings",
       ...(hasRatings ? ["ratings-settings"] : []),
+      "tags-sidebar-settings",
     ]);
     expect(screen.getByText("Quick actions")).toBeTruthy();
+    expect(screen.getByText("Tags sidebar")).toBeTruthy();
     expect(screen.getByTestId("quick-actions-settings").parentElement).toBe(
       screen.getByTestId("thumbnail-settings").parentElement,
     );

@@ -33,6 +33,7 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 | Feature           | Shared File                              | Title Constant                             |
 | ----------------- | ---------------------------------------- | ------------------------------------------ |
 | Thumbnail gallery | `thumbnail-gallery-display-settings.tsx` | `THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE` |
+| Tags sidebar      | `thumbnail-gallery-display-settings.tsx` | `TAGS_SIDEBAR_SETTINGS_TITLE`              |
 | Quick actions     | `quick-actions-settings.tsx`             | `QUICK_ACTIONS_SETTINGS_TITLE`             |
 | Pages display     | `pages-display-settings.tsx`             | `PAGES_DISPLAY_SETTINGS_TITLE`             |
 | Scratchpad        | `scratchpad-settings.tsx`                | `SCRATCHPAD_SETTINGS_TITLE`                |
@@ -61,8 +62,14 @@ All configuration panels use the same muted, bordered card treatment.
 Picker and remove-button accessible labels retain their action numbers.
 In narrow containers,
 tag domain selection sits on its own line below Add/Remove controls.
-**Interaction** is the last thumbnail accordion section; it contains the
-primary and secondary click-behavior selectors, not the shared action list.
+Gallery settings use the same order in the settings page and gallery sidebar:
+**Gallery** covers layout, spacing, scroll position, and layout animations;
+**Thumbnails** covers background, metadata strip, image loading, and hover zoom;
+**Thumbnail interaction** covers quick-action display and click bindings;
+then the shared **Quick actions** and **Ratings** sections and the separate
+**Tags sidebar** section follow. The sidebar hides Ratings when there are no
+rating services. The thumbnail gallery reset still resets gallery and click
+preferences, not shared quick actions, ratings, or tag sorting.
 Grouping is chosen through the thumbnail display variant. Each
 quick action appears as a thumbnail button and at the top of the context menu.
 One or two actions appear directly; more than two are grouped together in a
@@ -148,8 +155,8 @@ Browser context menu at the top instead.
 Appearance and grouping use one display
 variant, independently of action profiles; there is no separate combining toggle.
 The thumbnail-specific **Quick actions display** selector lives under
-**Thumbnail gallery > Thumbnails**, alongside **Show footer strip**, not under
-**Interaction** or in the shared action-list settings.
+**Thumbnail gallery > Thumbnail interaction**, alongside the click bindings,
+not in the shared action-list settings.
 It is persisted as `quickActionsDisplayMode` in the gallery store:
 **Footer**, **Footer · menu**, **Hover overlay** (default), **Hover overlay · menu**,
 **Overlay**, **Overlay · menu**,
@@ -193,7 +200,7 @@ The thumbnail card resets gallery and click settings but not shared quick
 actions. The quick-actions card resets its list, and the all-appearance reset
 resets all three stores.
 
-Hover zoom remains independently configurable in **Animation** even when the
+Hover zoom remains independently configurable in **Thumbnails** even when the
 action buttons are shown. Thumbnail controls live outside the scaled visual,
 so hover zoom never moves or enlarges them. Shared page/popover settings expose
 the same controls and respect `idPrefix`.

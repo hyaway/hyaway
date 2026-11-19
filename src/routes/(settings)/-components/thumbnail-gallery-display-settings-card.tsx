@@ -37,7 +37,7 @@ export function ThumbnailGalleryDisplaySettingsCard() {
           />
         </div>
         <CardDescription>
-          Configure how images are displayed in the gallery grid.
+          Configure the gallery layout, thumbnails, and their interactions.
         </CardDescription>
       </CardHeader>
       <CardContent>

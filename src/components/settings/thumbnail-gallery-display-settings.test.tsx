@@ -13,7 +13,10 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { ThumbnailGalleryDisplaySettings } from "./thumbnail-gallery-display-settings";
+import {
+  TagsSidebarSettings,
+  ThumbnailGalleryDisplaySettings,
+} from "./thumbnail-gallery-display-settings";
 import { QuickActionsSettings } from "./quick-actions-settings";
 import {
   useGalleryQuickActionsDisplayMode,
@@ -28,6 +31,10 @@ import {
   useQuickActionButtons,
   useQuickActions,
 } from "@/stores/quick-actions-store";
+import {
+  useTagsSettingsActions,
+  useTagsSortMode,
+} from "@/stores/tags-settings-store";
 
 vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
   usePermissions: () => ({ hasPermission: () => true }),
@@ -44,10 +51,12 @@ beforeEach(() => {
   const interactions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
   const quickActions = renderHook(useQuickActions).result.current;
+  const tags = renderHook(useTagsSettingsActions).result.current;
   act(() => {
     actions.reset();
     interactions.reset();
     quickActions.reset();
+    tags.reset();
   });
 });
 afterEach(cleanup);
@@ -141,14 +150,16 @@ test("offers and persists thumbnail display modes independently of shared quick 
     screen.queryByRole("combobox", { name: "Quick actions display" }),
   ).toBeNull();
   render(<ThumbnailGalleryDisplaySettings idPrefix="thumbnail-" />);
-  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(screen.getByRole("button", { name: "Thumbnails" }));
   expect(
     screen.queryByRole("combobox", { name: "Quick actions display" }),
   ).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Thumbnails" }));
   expect(
     screen.getByRole("switch", { name: "Show footer strip" }),
   ).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thumbnail interaction" }),
+  );
   const display = screen.getByRole("combobox", {
     name: "Quick actions display",
   });
@@ -197,9 +208,61 @@ test("offers and persists thumbnail display modes independently of shared quick 
   }
 });
 
+test("groups gallery, thumbnail, and interaction controls by purpose", () => {
+  render(<ThumbnailGalleryDisplaySettings />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Gallery" }));
+  expect(screen.getByText("Between columns")).toBeTruthy();
+  expect(screen.getByText("Layout transition")).toBeTruthy();
+  expect(screen.queryByText("Hover zoom")).toBeNull();
+
+  fireEvent.click(screen.getByRole("button", { name: "Thumbnails" }));
+  expect(screen.getByText("Image background")).toBeTruthy();
+  expect(screen.getByText("Image loading")).toBeTruthy();
+  expect(screen.getByRole("switch", { name: "Hover zoom" })).toBeTruthy();
+  expect(screen.queryByText("Layout transition")).toBeNull();
+  expect(
+    screen.queryByRole("combobox", { name: "Quick actions display" }),
+  ).toBeNull();
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thumbnail interaction" }),
+  );
+  expect(
+    screen.getByRole("combobox", { name: "Quick actions display" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Primary action" })).toBeTruthy();
+});
+
+test.each([
+  ["spacing", "Gallery"],
+  ["animation", "Gallery"],
+  ["image-loading", "Thumbnails"],
+  ["tags", "Gallery"],
+])("opens a current section for previously saved %s", (saved, expected) => {
+  const actions = renderHook(useGallerySettingsActions).result.current;
+  act(() => actions.setLastOpenSection(saved));
+  render(<ThumbnailGalleryDisplaySettings defaultOpen />);
+  expect(
+    screen
+      .getByRole("button", { name: expected })
+      .getAttribute("aria-expanded"),
+  ).toBe("true");
+});
+
+test("keeps tag sorting available as a separate section", () => {
+  render(<TagsSidebarSettings idPrefix="tags-" />);
+  expect(screen.getByText("Sort tags by")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Count" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Namespace" }));
+  expect(renderHook(useTagsSortMode).result.current).toBe("namespace");
+});
+
 test("offers and persists quick-actions menus for both click bindings", async () => {
   render(<Settings idPrefix="page-" />);
-  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thumbnail interaction" }),
+  );
   for (const [label, useBinding] of [
     ["Primary action", useThumbnailPrimaryAction],
     ["Secondary action (right-click)", useThumbnailSecondaryAction],
@@ -229,7 +292,9 @@ test("offers and persists quick-actions menus for both click bindings", async ()
 
 test("keeps click behavior separate from ordered quick actions", async () => {
   render(<Settings idPrefix="page-" />);
-  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thumbnail interaction" }),
+  );
   expect(screen.queryByRole("combobox", { name: "Profile" })).toBeNull();
   expect(screen.queryByRole("button", { name: /Remove/ })).toBeNull();
   expect(
@@ -303,7 +368,7 @@ test("keeps click behavior separate from ordered quick actions", async () => {
   expect(screen.queryByText("Change ratings from thumbnail")).toBeNull();
 });
 
-test("keeps Interaction last and quick-action editing outside thumbnail settings", async () => {
+test("keeps quick-action editing outside thumbnail interaction settings", async () => {
   render(
     <>
       <div data-testid="dedicated">
@@ -316,7 +381,9 @@ test("keeps Interaction last and quick-action editing outside thumbnail settings
   );
   const dedicated = within(screen.getByTestId("dedicated"));
   const thumbnail = within(screen.getByTestId("thumbnail"));
-  fireEvent.click(thumbnail.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(
+    thumbnail.getByRole("button", { name: "Thumbnail interaction" }),
+  );
   await addQuickAction("Archive / Unarchive", "File management");
   const dedicatedPicker = dedicated.getByRole("button", {
     name: "Quick action 1",
@@ -331,16 +398,7 @@ test("keeps Interaction last and quick-action editing outside thumbnail settings
     thumbnail
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent),
-  ).toEqual([
-    "Layout",
-    "Spacing",
-    "Thumbnails",
-    "Thumbnail image loading",
-    "Animation",
-    "Tags sidebar",
-    "Interaction",
-    "Click behavior",
-  ]);
+  ).toEqual(["Gallery", "Thumbnails", "Thumbnail interaction"]);
   fireEvent.click(dedicatedPicker);
   await selectQuickAction("Download", "Open & download");
   expect(dedicatedPicker.textContent).toContain("Download");
@@ -357,8 +415,10 @@ test("keeps Interaction last and quick-action editing outside thumbnail settings
 
 test("keeps hover zoom configurable while thumbnail buttons are shown", async () => {
   render(<Settings openMultiple />);
-  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
-  fireEvent.click(screen.getByRole("button", { name: "Animation" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thumbnail interaction" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Thumbnails" }));
 
   const zoom = screen.getByRole("switch", { name: "Hover zoom" });
   expect(zoom.getAttribute("aria-checked")).toBe("true");
@@ -378,7 +438,9 @@ test("keeps hover zoom configurable while thumbnail buttons are shown", async ()
 
 test("allows click menus but not menu and page utilities as quick actions", async () => {
   render(<Settings />);
-  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thumbnail interaction" }),
+  );
   const primary = screen.getByRole("button", { name: "Primary action" });
   fireEvent.click(primary);
   fireEvent.click(
@@ -443,7 +505,9 @@ test("allows click menus but not menu and page utilities as quick actions", asyn
 
 test("keeps binding defaults at the top and nests the remaining actions", async () => {
   render(<Settings />);
-  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thumbnail interaction" }),
+  );
   const primary = screen.getByRole("button", { name: "Primary action" });
   fireEvent.click(primary);
   const primaryMenu = await screen.findByRole("menu");
@@ -574,7 +638,9 @@ test.each([
   ["Pick rating", "ratingMenu"],
 ])("opens the parameter editor for %s", async (name, type) => {
   render(<ThumbnailGalleryDisplaySettings />);
-  fireEvent.click(screen.getByRole("button", { name: "Interaction" }));
+  fireEvent.click(
+    screen.getByRole("button", { name: "Thumbnail interaction" }),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Primary action" }));
   await selectQuickAction(name, "Ratings & tags");
   expect(await screen.findByText("Rating configuration")).toBeTruthy();

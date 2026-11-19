@@ -196,8 +196,8 @@ menu for secondary, and no added quick actions. New preferences start on one
 **Default** click-binding profile; profile selection and management UI are
 intentionally not exposed yet. Binding edits target the active profile. The
 shared quick-action list is editable in its own settings card and a standalone
-section in the gallery settings sidebar, alongside Ratings. Interaction is the
-last thumbnail settings section and contains only thumbnail-specific controls.
+section in the gallery settings sidebar, alongside Ratings. Thumbnail interaction
+contains the thumbnail-specific display and click controls.
 The list is not migrated from older thumbnail preferences.
 
 Primary and secondary settings apply to full galleries. Assigning **Browser
@@ -343,8 +343,7 @@ instead of opening alongside it.
 
 Hover zoom remains independently configurable while thumbnail controls are shown.
 The interaction layer stays outside the visual, so its buttons neither move nor
-enlarge with the thumbnail. Thumbnail gallery settings, under **Thumbnails**
-(alongside **Show footer strip**),
+enlarge with the thumbnail. Thumbnail gallery settings, under **Thumbnail interaction**,
 offers nine **Quick actions display** modes:
 
 - **Hover overlay** (`hover-overlay-bottom`, default): full-width, square action segments over the bottom of the

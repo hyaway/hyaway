@@ -16,6 +16,7 @@ import {
   FileTagActionEditor as TagEditor,
 } from "./file-action-configuration-editor";
 import { FileActionPicker } from "./file-action-picker";
+import { SettingsSubheading } from "./settings-ui";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import type {
   GalleryImageLoadMode,
@@ -109,6 +110,7 @@ function useWindowWidth() {
 }
 
 export const THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE = "Thumbnail gallery";
+export const TAGS_SIDEBAR_SETTINGS_TITLE = "Tags sidebar";
 
 const QUICK_ACTIONS_DISPLAY_LABELS: Record<
   GalleryQuickActionsDisplayMode,
@@ -184,12 +186,10 @@ export function ThumbnailGalleryDisplaySettings({
   const galleryOptimizeSizeThresholdMB = useGalleryOptimizeSizeThresholdMB();
   const galleryLastOpenSection = useGalleryLastOpenSection();
   const fileViewerImageBackground = useImageBackground();
-  const tagsSortMode = useTagsSortMode();
   const { hasPermission } = usePermissions();
   const canManageDatabase = hasPermission(Permission.MANAGE_DATABASE);
   const { setImageBackground: setFileViewerImageBackground } =
     useFileViewerSettingsActions();
-  const { setSortMode: setTagsSortMode } = useTagsSettingsActions();
 
   // Check if min lanes would overflow the window width
   const minLayoutWidth =
@@ -247,9 +247,19 @@ export function ThumbnailGalleryDisplaySettings({
     : galleryImageBackground;
 
   // Track which section was last opened (only when not on settings page with multiple open)
-  const [openSections, setOpenSections] = useState<Array<string>>(() =>
-    defaultOpen && galleryLastOpenSection ? [galleryLastOpenSection] : [],
-  );
+  const [openSections, setOpenSections] = useState<Array<string>>(() => {
+    if (!defaultOpen || !galleryLastOpenSection) return [];
+    switch (galleryLastOpenSection) {
+      case "spacing":
+      case "animation":
+      case "tags":
+        return ["layout"];
+      case "image-loading":
+        return ["thumbnails"];
+      default:
+        return [galleryLastOpenSection];
+    }
+  });
 
   const handleAccordionChange = (value: Array<string>) => {
     setOpenSections(value);
@@ -287,7 +297,7 @@ export function ThumbnailGalleryDisplaySettings({
       onValueChange={handleAccordionChange}
       className="rounded-none border-0"
     >
-      <AccordionSection value="layout" title="Layout">
+      <AccordionSection value="layout" title="Gallery">
         <RangeSliderField
           id={`${idPrefix}lanes-range-slider`}
           label={`Columns ${isColumnsDestructive ? "(will shrink)" : ""}`}
@@ -350,9 +360,9 @@ export function ThumbnailGalleryDisplaySettings({
           checked={galleryShowScrollBadge}
           onCheckedChange={setShowScrollBadge}
         />
-      </AccordionSection>
-
-      <AccordionSection value="spacing" title="Spacing">
+        <SettingsSubheading className="border-border border-t pt-4">
+          Spacing
+        </SettingsSubheading>
         <SliderField
           id={`${idPrefix}horizontal-gap-slider`}
           label="Between columns"
@@ -372,6 +382,29 @@ export function ThumbnailGalleryDisplaySettings({
           step={1}
           onValueChange={setVerticalGap}
           formatValue={(v) => `${v}px`}
+        />
+        <SettingsSubheading className="border-border border-t pt-4">
+          Animation
+        </SettingsSubheading>
+        <SliderField
+          id={`${idPrefix}reflow-duration-slider`}
+          label="Layout transition"
+          value={galleryReflowDuration}
+          min={0}
+          max={MAX_GALLERY_REFLOW_DURATION}
+          step={50}
+          onValueChange={setReflowDuration}
+          formatValue={(v) => (v === 0 ? "Off" : `${v}ms`)}
+        />
+        <SliderField
+          id={`${idPrefix}entry-duration-slider`}
+          label="Entry animation"
+          value={galleryEntryDuration}
+          min={0}
+          max={MAX_GALLERY_ENTRY_DURATION}
+          step={50}
+          onValueChange={setEntryDuration}
+          formatValue={(v) => (v === 0 ? "Off" : `${v}ms`)}
         />
       </AccordionSection>
 
@@ -416,47 +449,9 @@ export function ThumbnailGalleryDisplaySettings({
           checked={galleryShowFooter}
           onCheckedChange={setShowFooter}
         />
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${idPrefix}quick-actions-display`}>
-            Quick actions display
-          </Label>
-          <Select<GalleryQuickActionsDisplayMode>
-            value={quickActionsDisplayMode}
-            onValueChange={(value) => {
-              if (value) setQuickActionsDisplayMode(value);
-            }}
-          >
-            <SelectTrigger
-              id={`${idPrefix}quick-actions-display`}
-              className="w-full"
-            >
-              <span className="truncate">
-                {QUICK_ACTIONS_DISPLAY_LABELS[quickActionsDisplayMode]}
-              </span>
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-              {QUICK_ACTIONS_DISPLAY_GROUPS.map(({ label, modes }) => (
-                <SelectGroup key={label}>
-                  <SelectLabel>{label}</SelectLabel>
-                  {modes.map((mode) => (
-                    <SelectItem key={mode} value={mode}>
-                      {QUICK_ACTIONS_DISPLAY_LABELS[mode]}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              ))}
-              <SelectSeparator />
-              <SelectGroup>
-                <SelectItem value="hidden">
-                  {QUICK_ACTIONS_DISPLAY_LABELS.hidden}
-                </SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
-      </AccordionSection>
-
-      <AccordionSection value="image-loading" title="Thumbnail image loading">
+        <SettingsSubheading className="border-border border-t pt-4">
+          Image loading
+        </SettingsSubheading>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-0.5">
             <Label>Source</Label>
@@ -528,29 +523,9 @@ export function ThumbnailGalleryDisplaySettings({
             </>
           )}
         </div>
-      </AccordionSection>
-
-      <AccordionSection value="animation" title="Animation">
-        <SliderField
-          id={`${idPrefix}reflow-duration-slider`}
-          label="Layout transition"
-          value={galleryReflowDuration}
-          min={0}
-          max={MAX_GALLERY_REFLOW_DURATION}
-          step={50}
-          onValueChange={setReflowDuration}
-          formatValue={(v) => (v === 0 ? "Off" : `${v}ms`)}
-        />
-        <SliderField
-          id={`${idPrefix}entry-duration-slider`}
-          label="Entry animation"
-          value={galleryEntryDuration}
-          min={0}
-          max={MAX_GALLERY_ENTRY_DURATION}
-          step={50}
-          onValueChange={setEntryDuration}
-          formatValue={(v) => (v === 0 ? "Off" : `${v}ms`)}
-        />
+        <SettingsSubheading className="border-border border-t pt-4">
+          Hover
+        </SettingsSubheading>
         <SwitchField
           id={`${idPrefix}enable-hover-zoom-switch`}
           label="Hover zoom"
@@ -571,29 +546,49 @@ export function ThumbnailGalleryDisplaySettings({
         )}
       </AccordionSection>
 
-      <AccordionSection value="tags" title="Tags sidebar">
-        <div className="flex flex-col gap-3">
-          <Label htmlFor={`${idPrefix}tags-sort-toggle`}>Sort tags by</Label>
-          <ToggleGroup
-            id={`${idPrefix}tags-sort-toggle`}
-            value={[tagsSortMode]}
+      <AccordionSection value="interaction" title="Thumbnail interaction">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${idPrefix}quick-actions-display`}>
+            Quick actions display
+          </Label>
+          <Select<GalleryQuickActionsDisplayMode>
+            value={quickActionsDisplayMode}
             onValueChange={(value) => {
-              const newValue = value[0] as TagsSortMode | undefined;
-              if (newValue) {
-                setTagsSortMode(newValue);
-              }
+              if (value) setQuickActionsDisplayMode(value);
             }}
-            variant="outline"
           >
-            <ToggleGroupItem value="count">Count</ToggleGroupItem>
-            <ToggleGroupItem value="namespace">Namespace</ToggleGroupItem>
-          </ToggleGroup>
+            <SelectTrigger
+              id={`${idPrefix}quick-actions-display`}
+              className="w-full"
+            >
+              <span className="truncate">
+                {QUICK_ACTIONS_DISPLAY_LABELS[quickActionsDisplayMode]}
+              </span>
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+              {QUICK_ACTIONS_DISPLAY_GROUPS.map(({ label, modes }) => (
+                <SelectGroup key={label}>
+                  <SelectLabel>{label}</SelectLabel>
+                  {modes.map((mode) => (
+                    <SelectItem key={mode} value={mode}>
+                      {QUICK_ACTIONS_DISPLAY_LABELS[mode]}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+              <SelectSeparator />
+              <SelectGroup>
+                <SelectItem value="hidden">
+                  {QUICK_ACTIONS_DISPLAY_LABELS.hidden}
+                </SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
-      </AccordionSection>
-
-      <AccordionSection value="interaction" title="Interaction">
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-medium">Click behavior</h3>
+          <SettingsSubheading className="border-border border-t pt-4">
+            Click behavior
+          </SettingsSubheading>
           {actionRows.map((binding) => {
             const { label } = binding;
             const id = `${idPrefix}thumbnail-action-${binding.id}`;
@@ -639,5 +634,28 @@ export function ThumbnailGalleryDisplaySettings({
         </div>
       </AccordionSection>
     </Accordion>
+  );
+}
+
+export function TagsSidebarSettings({ idPrefix = "" }: { idPrefix?: string }) {
+  const tagsSortMode = useTagsSortMode();
+  const { setSortMode } = useTagsSettingsActions();
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Label htmlFor={`${idPrefix}tags-sort-toggle`}>Sort tags by</Label>
+      <ToggleGroup
+        id={`${idPrefix}tags-sort-toggle`}
+        value={[tagsSortMode]}
+        onValueChange={(value) => {
+          const newValue = value[0] as TagsSortMode | undefined;
+          if (newValue) setSortMode(newValue);
+        }}
+        variant="outline"
+      >
+        <ToggleGroupItem value="count">Count</ToggleGroupItem>
+        <ToggleGroupItem value="namespace">Namespace</ToggleGroupItem>
+      </ToggleGroup>
+    </div>
   );
 }

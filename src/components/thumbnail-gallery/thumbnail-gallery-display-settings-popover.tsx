@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+  TAGS_SIDEBAR_SETTINGS_TITLE,
   THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE,
+  TagsSidebarSettings,
   ThumbnailGalleryDisplaySettings,
 } from "@/components/settings/thumbnail-gallery-display-settings";
 import {
@@ -46,6 +48,11 @@ export function ThumbnailGalleryDisplaySettingsContent() {
           <RatingsSettings idPrefix="popover-" showReviewSetting={false} />
         </>
       )}
+      <Separator className="my-2" />
+      <SettingsHeader>
+        <SettingsTitle>{TAGS_SIDEBAR_SETTINGS_TITLE}</SettingsTitle>
+      </SettingsHeader>
+      <TagsSidebarSettings idPrefix="popover-" />
     </>
   );
 }

@@ -6,6 +6,7 @@ import { FileDetailSettingsCard } from "./-components/file-detail-settings-card"
 import { FileViewerSettingsCard } from "./-components/file-viewer-settings-card";
 import { ThumbnailGalleryDisplaySettingsCard } from "./-components/thumbnail-gallery-display-settings-card";
 import { QuickActionsSettingsCard } from "./-components/quick-actions-settings-card";
+import { TagsSidebarSettingsCard } from "./-components/tags-sidebar-settings-card";
 import { PagesDisplaySettingsCard } from "./-components/pages-display-settings-card";
 import { SearchAppearanceSettingsCard } from "./-components/search-appearance-settings-card";
 import { ThemeCard } from "./-components/theme-card";
@@ -33,10 +34,11 @@ function SettingsAppearanceComponent() {
       <PagesDisplaySettingsCard />
       <ThumbnailGalleryDisplaySettingsCard />
       <QuickActionsSettingsCard />
+      <RatingsSettingsCard />
+      <TagsSidebarSettingsCard />
       <FileViewerSettingsCard />
       <FileDetailSettingsCard />
       <ReviewControlsSettingsCard />
-      <RatingsSettingsCard />
       <ResetAllAppearanceSettingsCard />
     </div>
   );
