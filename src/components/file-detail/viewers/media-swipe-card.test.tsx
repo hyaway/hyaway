@@ -1023,13 +1023,13 @@ test.each([
       };
       const dragX = (direction: "left" | "right", progress: number) =>
         250 +
-        ((direction === "left" ? -40 : 140) * progress) /
+        ((direction === "left" ? -32 : 112) * progress) /
           SWIPE_CARD_DRAG_ELASTIC;
       const midpoint = (1 + MEDIA_SWIPE_INTENT_START) / 2;
       const releaseX = dragX("left", 1.1);
       expect(background()?.style.opacity).toBe("");
       down();
-      await move(dragX("left", MEDIA_SWIPE_INTENT_START / 2));
+      await move(dragX("left", MEDIA_SWIPE_INTENT_START * 0.75));
       expect(background()?.style.opacity).toBe("");
       expect(Number(tint()?.style.opacity)).toBe(0);
       await move(dragX("left", midpoint));

@@ -226,12 +226,12 @@ test.each([
 );
 
 test.each([
-  { direction: "left", distance: 44, commits: false, target: 13 },
-  { direction: "left", distance: 45, commits: true, target: 13 },
-  { direction: "right", distance: 155, commits: false, target: 11 },
-  { direction: "right", distance: 156, commits: true, target: 11 },
+  { direction: "left", distance: 35, commits: false, target: 13 },
+  { direction: "left", distance: 36, commits: true, target: 13 },
+  { direction: "right", distance: 124, commits: false, target: 11 },
+  { direction: "right", distance: 125, commits: true, target: 11 },
 ] as const)(
-  "uses the saved $direction sensitivity at $distance pixels",
+  "uses 80% of the saved $direction threshold at $distance pixels",
   async ({ direction, distance, commits, target }) => {
     act(() => {
       settings.setThreshold("left", 10);
@@ -328,7 +328,7 @@ test.each(["left", "right"] as const)(
     });
     const { viewport, result, navigate } = setup();
     const sign = direction === "left" ? -1 : 1;
-    const threshold = direction === "left" ? 40 : 140;
+    const threshold = direction === "left" ? 32 : 112;
     const midpoint = (1 + MEDIA_SWIPE_INTENT_START) / 2;
     start(viewport);
     for (const [fraction, opacity] of [
@@ -346,7 +346,7 @@ test.each(["left", "right"] as const)(
       );
       expect(result.current.tintOpacity.get()).toBeCloseTo(opacity);
     }
-    const oppositeThreshold = direction === "left" ? 140 : 40;
+    const oppositeThreshold = direction === "left" ? 112 : 32;
     move(
       viewport,
       250 - (sign * oppositeThreshold * midpoint) / SWIPE_CARD_DRAG_ELASTIC,
@@ -393,8 +393,8 @@ test("uses the final direction's sensitivity after reversing the drag", async ()
   const { viewport, navigate } = setup();
   start(viewport);
   move(viewport, 150);
-  move(viewport, 390, 200);
-  end(viewport, 390);
+  move(viewport, 320, 150);
+  end(viewport, 320);
   await act(() => vi.advanceTimersByTimeAsync(250));
   expect(navigate).not.toHaveBeenCalled();
 });
@@ -409,7 +409,7 @@ test.each([-10, -20, 20, -44, 155, -45, 160])(
     const { viewport, result } = setup();
     start(viewport);
     move(viewport, 250 + offset);
-    const threshold = offset < 0 ? 40 : 140;
+    const threshold = offset < 0 ? 32 : 112;
     const opacity = Math.max(
       0,
       Math.min(
@@ -434,14 +434,14 @@ test("removes the tint when dragging back below its intent start or reversing di
   expect(result.current.tintOpacity.get()).toBe(1);
   move(
     viewport,
-    250 - (40 * MEDIA_SWIPE_INTENT_START) / (2 * SWIPE_CARD_DRAG_ELASTIC),
+    250 - (32 * MEDIA_SWIPE_INTENT_START) / (2 * SWIPE_CARD_DRAG_ELASTIC),
   );
   expect(result.current.tintOpacity.get()).toBe(0);
   move(viewport, 410);
   expect(result.current.tintOpacity.get()).toBe(1);
   move(
     viewport,
-    250 + (140 * MEDIA_SWIPE_INTENT_START) / (2 * SWIPE_CARD_DRAG_ELASTIC),
+    250 + (112 * MEDIA_SWIPE_INTENT_START) / (2 * SWIPE_CARD_DRAG_ELASTIC),
   );
   expect(result.current.tintOpacity.get()).toBe(0);
 });
@@ -457,9 +457,9 @@ test("shows the tint at the exact threshold used to commit navigation", async ()
   act(() => settings.setThreshold("left", 22.5));
   const { viewport, result, navigate } = setup();
   start(viewport);
-  move(viewport, 150);
+  move(viewport, 170);
   expect(result.current.tintOpacity.get()).toBe(1);
-  end(viewport, 150);
+  end(viewport, 170);
   await act(() => vi.advanceTimersByTimeAsync(250));
   expect(navigate).toHaveBeenCalledExactlyOnceWith(13);
 });
@@ -576,20 +576,20 @@ test("snaps a short slow drag back without navigating", async () => {
   const { viewport, navigate, result } = setup();
   start(viewport);
   await act(() => vi.advanceTimersByTimeAsync(300));
-  move(viewport, 220);
-  end(viewport, 220);
+  move(viewport, 235);
+  end(viewport, 235);
   await act(() => vi.advanceTimersByTimeAsync(250));
   expect(result.current.x.get()).toBe(0);
   expect(result.current.session).toBeNull();
   expect(navigate).not.toHaveBeenCalled();
 });
 
-test("uses the review-card distance threshold instead of a short flick shortcut", async () => {
+test("still requires the shorter distance threshold for a fast flick", async () => {
   const { viewport, navigate } = setup();
   start(viewport);
   await act(() => vi.advanceTimersByTimeAsync(40));
-  move(viewport, 215);
-  end(viewport, 215);
+  move(viewport, 235);
+  end(viewport, 235);
   await act(() => vi.advanceTimersByTimeAsync(250));
   expect(navigate).not.toHaveBeenCalled();
 });
@@ -907,8 +907,8 @@ test("snaps a short mouse drag back without navigating", async () => {
     buttons: 1,
   });
   await act(() => vi.advanceTimersByTimeAsync(300));
-  fireEvent.mouseMove(window, { clientX: 225, clientY: 100, buttons: 1 });
-  fireEvent.mouseUp(window, { clientX: 225, clientY: 100, button: 0 });
+  fireEvent.mouseMove(window, { clientX: 235, clientY: 100, buttons: 1 });
+  fireEvent.mouseUp(window, { clientX: 235, clientY: 100, button: 0 });
   await act(() => vi.advanceTimersByTimeAsync(250));
   expect(result.current.x.get()).toBe(0);
   expect(result.current.session).toBeNull();
@@ -1120,13 +1120,13 @@ test("switches the one under-card when the drag reverses direction", () => {
 test("vertical movement after horizontal intent cannot trigger navigation", async () => {
   const { viewport, result, navigate } = setup();
   start(viewport);
-  move(viewport, 230);
+  move(viewport, 240);
   const arcY = result.current.y.get();
-  move(viewport, 230, 400);
+  move(viewport, 240, 400);
   expect(result.current.y.get()).toBe(arcY);
-  move(viewport, 220, 400);
+  move(viewport, 235, 400);
   expect(result.current.y.get()).toBeGreaterThan(arcY);
-  end(viewport, 220);
+  end(viewport, 235);
   await act(() => vi.advanceTimersByTimeAsync(250));
   expect(navigate).not.toHaveBeenCalled();
   expect(result.current.x.get()).toBe(0);
@@ -1135,8 +1135,8 @@ test("vertical movement after horizontal intent cannot trigger navigation", asyn
 });
 
 test.each([
-  { distance: 44, commits: false },
-  { distance: 45, commits: true },
+  { distance: 35, commits: false },
+  { distance: 36, commits: true },
 ])(
   "checks the visual horizontal threshold at $distance pixels",
   async ({ distance, commits }) => {

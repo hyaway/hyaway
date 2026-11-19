@@ -124,8 +124,8 @@ export function useImageSwipe(options: SwipeOptions) {
   const [pose, setPose] = useState(() => createPose(0));
   const poseRef = useRef(pose);
   const [exits, setExits] = useState<Array<MediaSwipeExit>>([]);
-  const leftThreshold = useReviewThreshold("left");
-  const rightThreshold = useReviewThreshold("right");
+  const leftThreshold = useReviewThreshold("left") * 0.8;
+  const rightThreshold = useReviewThreshold("right") * 0.8;
   const thresholdsRef = useRef({ left: leftThreshold, right: rightThreshold });
   const reducedMotion = useReducedMotion();
   const previewScale = useMotionValue(
