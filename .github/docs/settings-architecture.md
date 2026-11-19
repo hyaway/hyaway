@@ -151,9 +151,10 @@ The thumbnail-specific **Quick actions display** selector lives under
 **Thumbnail gallery > Thumbnails**, alongside **Show footer strip**, not under
 **Interaction** or in the shared action-list settings.
 It is persisted as `quickActionsDisplayMode` in the gallery store:
-**Footer**, **Footer (combined)**, **Hover overlay** (default), **Hover overlay (combined)**,
-**Overlay**, **Overlay (combined)**,
-**Footer strip (combined)**, **Button (combined)**, and **Hidden**.
+**Footer**, **Footer · menu**, **Hover overlay** (default), **Hover overlay · menu**,
+**Overlay**, **Overlay · menu**,
+**File info strip · menu**, **Floating menu button**, and **Hidden**.
+The selector groups choices by whether they appear on or below the thumbnail.
 Footer, Hover overlay, and Overlay use full-width, icon-only segments above file info.
 Overlay variants stay visible without hover on both pointer and touch devices;
 Hover overlay variants reveal on hover, keyboard focus, or an open menu on pointer devices.

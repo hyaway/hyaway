@@ -209,8 +209,8 @@ assignment. No action on primary performs no activation.
 Review result filmstrips always open their contextual file on click and the
 normal application context menu on right-click. They ignore the configured
 primary and secondary actions. They follow the gallery display setting, overriding
-**Footer** with **Footer (combined)** and **Hover overlay** with
-**Hover overlay (combined)**, and **Overlay** with **Overlay (combined)**.
+**Footer** with **Footer · menu** and **Hover overlay** with
+**Hover overlay · menu**, and **Overlay** with **Overlay · menu**.
 Other variants, including **Hidden**, are unchanged.
 Visible controls put all assigned actions behind one bolt menu, regardless of
 tile width. Below-image action footers reserve 44 px within the fixed tile height,
@@ -349,18 +349,18 @@ offers nine **Quick actions display** modes:
 
 - **Hover overlay** (`hover-overlay-bottom`, default): full-width, square action segments over the bottom of the
   image, above file info, without additional item height.
-- **Hover overlay (combined)** (`hover-overlay-bottom-combined`): the same on-image row with one full-width bolt menu.
+- **Hover overlay · menu** (`hover-overlay-bottom-combined`): the same on-image row with one full-width bolt menu.
 - **Overlay** (`overlay-bottom`): the same segmented on-image row, always visible on both pointer and touch devices.
-- **Overlay (combined)** (`overlay-bottom-combined`): the always-visible on-image row with one full-width bolt menu.
-- **Button (combined)**: one floating 44 px bolt button inset from the image's
+- **Overlay · menu** (`overlay-bottom-combined`): the always-visible on-image row with one full-width bolt menu.
+- **Floating menu button**: one floating 44 px bolt button inset from the image's
   bottom-right corner, above file info when shown. It always opens a combined
   menu and adds no item height.
 - **Footer**: full-width, square action segments between the
   image and file-info strip. A 44 px spacer reserves their height in the content
   and masonry estimates only when controls are present.
-- **Footer (combined)**: the same reserved footer row, with all assigned actions
+- **Footer · menu**: the same reserved footer row, with all assigned actions
   behind one full-width bolt menu, even when only one action is assigned.
-- **Footer strip (combined)**: the existing 24 px file-info strip becomes the full-width action
+- **File info strip · menu**: the existing 24 px file-info strip becomes the full-width action
   target, keeping its metadata visible with space reserved for one icon on the right.
   All assigned actions open in a combined menu, including a single action.
   With no actions, the strip

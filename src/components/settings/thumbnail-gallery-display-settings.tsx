@@ -78,7 +78,10 @@ import { Switch } from "@/components/ui-primitives/switch";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
+  SelectSeparator,
   SelectTrigger,
 } from "@/components/ui-primitives/select";
 import {
@@ -112,15 +115,35 @@ const QUICK_ACTIONS_DISPLAY_LABELS: Record<
   string
 > = {
   "hover-overlay-bottom": "Hover overlay",
-  "hover-overlay-bottom-combined": "Hover overlay (combined)",
+  "hover-overlay-bottom-combined": "Hover overlay · menu",
   "overlay-bottom": "Overlay",
-  "overlay-bottom-combined": "Overlay (combined)",
-  "button-combined": "Button (combined)",
+  "overlay-bottom-combined": "Overlay · menu",
+  "button-combined": "Floating menu button",
   "footer-below": "Footer",
-  "footer-below-combined": "Footer (combined)",
-  "footer-strip-combined": "Footer strip (combined)",
+  "footer-below-combined": "Footer · menu",
+  "footer-strip-combined": "File info strip · menu",
   hidden: "Hidden",
 };
+
+const QUICK_ACTIONS_DISPLAY_GROUPS = [
+  {
+    label: "On thumbnail",
+    modes: [
+      "hover-overlay-bottom",
+      "hover-overlay-bottom-combined",
+      "overlay-bottom",
+      "overlay-bottom-combined",
+      "button-combined",
+    ],
+  },
+  {
+    label: "Below thumbnail",
+    modes: ["footer-below", "footer-below-combined", "footer-strip-combined"],
+  },
+] as const satisfies ReadonlyArray<{
+  label: string;
+  modes: ReadonlyArray<GalleryQuickActionsDisplayMode>;
+}>;
 
 export interface ThumbnailGalleryDisplaySettingsProps {
   idPrefix?: string;
@@ -407,18 +430,27 @@ export function ThumbnailGalleryDisplaySettings({
               id={`${idPrefix}quick-actions-display`}
               className="w-full"
             >
-              <span>
+              <span className="truncate">
                 {QUICK_ACTIONS_DISPLAY_LABELS[quickActionsDisplayMode]}
               </span>
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
-              {Object.entries(QUICK_ACTIONS_DISPLAY_LABELS).map(
-                ([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ),
-              )}
+              {QUICK_ACTIONS_DISPLAY_GROUPS.map(({ label, modes }) => (
+                <SelectGroup key={label}>
+                  <SelectLabel>{label}</SelectLabel>
+                  {modes.map((mode) => (
+                    <SelectItem key={mode} value={mode}>
+                      {QUICK_ACTIONS_DISPLAY_LABELS[mode]}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              ))}
+              <SelectSeparator />
+              <SelectGroup>
+                <SelectItem value="hidden">
+                  {QUICK_ACTIONS_DISPLAY_LABELS.hidden}
+                </SelectItem>
+              </SelectGroup>
             </SelectContent>
           </Select>
         </div>

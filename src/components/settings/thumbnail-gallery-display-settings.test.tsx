@@ -158,13 +158,13 @@ test("offers and persists thumbnail display modes independently of shared quick 
   );
   const displayModes = [
     ["Hover overlay", "hover-overlay-bottom"],
-    ["Hover overlay (combined)", "hover-overlay-bottom-combined"],
+    ["Hover overlay · menu", "hover-overlay-bottom-combined"],
     ["Overlay", "overlay-bottom"],
-    ["Overlay (combined)", "overlay-bottom-combined"],
-    ["Button (combined)", "button-combined"],
+    ["Overlay · menu", "overlay-bottom-combined"],
+    ["Floating menu button", "button-combined"],
     ["Footer", "footer-below"],
-    ["Footer (combined)", "footer-below-combined"],
-    ["Footer strip (combined)", "footer-strip-combined"],
+    ["Footer · menu", "footer-below-combined"],
+    ["File info strip · menu", "footer-strip-combined"],
     ["Hidden", "hidden"],
   ];
   for (const [label, mode] of displayModes) {
@@ -173,11 +173,22 @@ test("offers and persists thumbnail display modes independently of shared quick 
     expect(
       screen.getAllByRole("option").map((entry) => entry.textContent),
     ).toEqual(displayModes.map(([entryLabel]) => entryLabel));
+    expect(
+      within(screen.getByRole("group", { name: "On thumbnail" }))
+        .getAllByRole("option")
+        .map((entry) => entry.textContent),
+    ).toEqual(displayModes.slice(0, 5).map(([entryLabel]) => entryLabel));
+    expect(
+      within(screen.getByRole("group", { name: "Below thumbnail" }))
+        .getAllByRole("option")
+        .map((entry) => entry.textContent),
+    ).toEqual(displayModes.slice(5, 8).map(([entryLabel]) => entryLabel));
     fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
     fireEvent.click(option);
     expect(renderHook(useGalleryQuickActionsDisplayMode).result.current).toBe(
       mode,
     );
+    expect(display.textContent).toContain(label);
     expect(
       JSON.parse(localStorage.getItem("hyaway-gallery-settings") ?? "{}").state
         .quickActionsDisplayMode,
