@@ -65,6 +65,11 @@ export function BindingProfileControls({
     requestAnimationFrame(() => renameInputRef.current?.focus());
   }, [disabled]);
 
+  const createProfile = useCallback(() => {
+    createBindingProfile();
+    startRename();
+  }, [createBindingProfile, startRename]);
+
   const commitRename = useCallback(() => {
     const nextName = renameInputRef.current?.value.trim() ?? "";
     if (nextName) {
@@ -110,7 +115,7 @@ export function BindingProfileControls({
               value={activeProfile.id}
               onValueChange={(profileId) => {
                 if (profileId === newProfileSelectValue) {
-                  createBindingProfile();
+                  createProfile();
                   return;
                 }
                 if (profileId) setActiveBindingProfile(profileId);
@@ -170,7 +175,7 @@ export function BindingProfileControls({
           }
         />
         <DropdownMenuContent side="bottom" align="end">
-          <DropdownMenuItem onClick={() => createBindingProfile()}>
+          <DropdownMenuItem onClick={createProfile}>
             <IconPlus />
             New profile
           </DropdownMenuItem>
