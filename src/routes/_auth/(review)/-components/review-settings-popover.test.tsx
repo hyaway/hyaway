@@ -68,14 +68,20 @@ vi.mock("@/components/settings/review-controls-settings", () => ({
   REVIEW_CONTROLS_SETTINGS_TITLE: "Review controls",
   ReviewControlsSettings: ({
     hideSwipeActions,
+    swipeActionsContent,
   }: {
     hideSwipeActions: boolean;
+    swipeActionsContent?: ReactNode;
   }) => (
     <div
       data-testid="controls-settings"
       data-hide-swipe={String(hideSwipeActions)}
+      data-has-summary={String(Boolean(swipeActionsContent))}
     />
   ),
+}));
+vi.mock("./review-swipe-actions-summary", () => ({
+  ReviewSwipeActionsSummary: () => <div data-testid="swipe-summary" />,
 }));
 vi.mock("@/components/settings/thumbnail-gallery-display-settings", () => ({
   GalleryBackgroundSettings: () => <div data-testid="background-settings" />,
@@ -106,6 +112,9 @@ test.each([true, false])(
       screen.getByTestId("viewer-settings").getAttribute("data-hide-expanded"),
     ).toBe("true");
     expect(
+      screen.getByTestId("controls-settings").getAttribute("data-has-summary"),
+    ).toBe("true");
+    expect(
       Array.from(container.querySelectorAll("[data-testid]")).map((element) =>
         element.getAttribute("data-testid"),
       ),
@@ -126,6 +135,9 @@ test("prepares a review without duplicating the page's swipe editor or empty que
   expect(
     screen.getByTestId("controls-settings").getAttribute("data-hide-swipe"),
   ).toBe("true");
+  expect(
+    screen.getByTestId("controls-settings").getAttribute("data-has-summary"),
+  ).toBe("false");
   expect(
     screen.getByTestId("queue-settings").getAttribute("data-hide-clear"),
   ).toBe("true");

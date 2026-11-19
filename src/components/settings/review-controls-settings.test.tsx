@@ -76,3 +76,16 @@ test("can hide the swipe editor when the page already shows it", () => {
   expect(screen.getByRole("button", { name: "Swipe thresholds" })).toBeTruthy();
   expect(screen.getByRole("switch", { name: "Swipe gestures" })).toBeTruthy();
 });
+
+test("shows supplied swipe summary instead of the disabled editor", () => {
+  queue.count = 2;
+  render(
+    <ReviewControlsSettings
+      defaultSections={["swipe-actions"]}
+      swipeActionsContent={<p>Selected actions</p>}
+    />,
+  );
+  expect(screen.getByText("Selected actions")).toBeTruthy();
+  expect(screen.queryByTestId("swipe-bindings")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+});

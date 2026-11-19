@@ -1,6 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { ReviewSwipeActionsSummary } from "./review-swipe-actions-summary";
 import {
   FILE_VIEWER_SETTINGS_TITLE,
   FileViewerSettings,
@@ -72,6 +73,9 @@ export function ReviewSettingsPopover({
       <ReviewControlsSettings
         idPrefix="popover-"
         hideSwipeActions={preparing}
+        swipeActionsContent={
+          preparing ? undefined : <ReviewSwipeActionsSummary />
+        }
       />
       {!preparing && (
         <>

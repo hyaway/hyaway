@@ -51,7 +51,10 @@ Active Review's settings sidebar starts with **Media viewer**, **Review queue**,
 ratings sections. Review controls expose keyboard shortcuts and swipe gestures, with
 separate **Swipe actions** and **Swipe thresholds** sections. Swipe bindings
 remain locked while a review queue exists; the controls card retains its
-existing reset behavior.
+existing reset behavior. During active Review, the swipe actions section shows
+the selected profile and effective direction actions as a read-only summary;
+the editable profile and binding controls remain on the empty Review page and
+in the controls card when the queue is empty.
 
 The empty Review page offers preparation settings without duplicating its inline
 swipe-action editor or showing a disabled clear-queue action. The results summary
