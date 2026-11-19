@@ -9,6 +9,12 @@ count.txt
 .nitro
 .tanstack
 .wrangler
+.agents/skills/agent-browser/
+.agents/skills/frontend-design/
+.agents/skills/modern-web-guidance/
+.agents/skills/vercel-composition-patterns/
+.agents/skills/vercel-react-best-practices/
+.agents/skills/web-design-guidelines/
 package-lock.json
 pnpm-lock.yaml
 yarn.lock

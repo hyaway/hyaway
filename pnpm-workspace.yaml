@@ -10,7 +10,7 @@ permissions:
     skills: true
   "@tanstack/devtools-vite":
     skills: true
-  '@tanstack/react-router':
+  "@tanstack/react-router":
     skills: true
   "@tanstack/router-plugin":
     skills: true

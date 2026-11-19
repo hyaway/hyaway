@@ -28,9 +28,7 @@ it("shortens similarity hashes visually and keeps the full predicate in the tool
   const hash = `abcdef${"0".repeat(52)}123456`;
   const displayTag = `system:similar to ${hash} with distance 4`;
   const { container } = render(<TagBadgeFromString displayTag={displayTag} />);
-  expect(container.textContent).toContain(
-    "similar to ab…56 with distance 4",
-  );
+  expect(container.textContent).toContain("similar to ab…56 with distance 4");
   expect(container.textContent).not.toContain(hash);
   expect(container.firstElementChild?.getAttribute("title")).toBe(displayTag);
 });
@@ -42,9 +40,7 @@ it("shortens multiple reference hashes without changing their case", () => {
       displayTag={`system:similar to ${hash}, ${hash.toUpperCase()}`}
     />,
   );
-  expect(container.textContent).toContain(
-    "similar to ab…56, AB…56",
-  );
+  expect(container.textContent).toContain("similar to ab…56, AB…56");
 });
 
 it.each([`tag:${"a".repeat(64)}`, "system:similar to abcd with distance 4"])(
