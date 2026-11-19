@@ -13,10 +13,21 @@ All notable changes to hyAway are documented here.
 ### Added
 
 - **Close remote pages** — Close a Hydrus page from its footer’s More menu on Hydrus v696 or later
+- **Always-visible quick actions** — Keep thumbnail actions visible over images, either individually or in a combined menu
 
 ### Changed
 
 - Similarity searches now have editable reference hashes and distances in the search builder, with presets and custom distances in one field
+- Gallery settings now separate layout, thumbnails, interaction, quick actions, ratings, and the tags sidebar for easier navigation
+- Media viewer settings group display and image-loading options more clearly; Review shows settings suited to its start, active, and results pages
+- Active Review shows a read-only summary of the selected swipe profile and actions instead of a disabled editor
+- Search actions use distinct icons, and quick-action settings show numbered labels
+- Connection settings warn when the Hydrus version is too old to close remote pages
+
+### Fixed
+
+- Images stay fitted and centered when navigating between files in theater or fullscreen mode, instead of inheriting the previous image’s position while loading
+- New swipe profiles immediately focus the name field for renaming
 
 ---
 
