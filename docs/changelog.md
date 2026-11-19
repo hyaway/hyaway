@@ -10,6 +10,10 @@ All notable changes to hyAway are documented here.
 
 ## 2026-11-18
 
+### Added
+
+- **Close remote pages** — Close a Hydrus page from its footer’s More menu on Hydrus v696 or later
+
 ### Changed
 
 - Similarity searches now have editable reference hashes and distances in the search builder, with presets and custom distances in one field

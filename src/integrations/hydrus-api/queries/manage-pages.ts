@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
   addFilesToPage,
+  closePage,
   createPage,
   focusPage,
   getPageInfo,
@@ -32,6 +33,7 @@ import {
   getScratchpadPageLocation,
   getScratchpadPageName,
 } from "@/stores/scratchpad-settings-store";
+import { useLatestOpenedPageActions } from "@/stores/latest-opened-page-store";
 
 const HYAWAY_PAGE_NAME = "hyAway";
 const SCRATCHPAD_HYAWAY_PARENT_PATH = [HYAWAY_PAGE_NAME];
@@ -643,6 +645,32 @@ export const useFocusPageMutation = () => {
       return focusPage(pageKey);
     },
     mutationKey: ["focusRemotePage"],
+  });
+};
+
+export const useClosePageMutation = () => {
+  const queryClient = useQueryClient();
+  const isConfigured = useIsApiConfigured();
+  const hasPermission = useHasPermission(Permission.MANAGE_PAGES);
+  const { clearLatestOpenedPage } = useLatestOpenedPageActions();
+
+  return useMutation({
+    mutationFn: async (pageKey: string) => {
+      if (!isConfigured) {
+        throw new Error("Hydrus API session not established.");
+      }
+      if (!hasPermission) {
+        throw new Error("Hydrus API key is missing Manage pages permission.");
+      }
+      return closePage(pageKey);
+    },
+    onSuccess: (_data, pageKey) => {
+      clearLatestOpenedPage(pageKey);
+      queryClient.invalidateQueries({
+        queryKey: ["getPages"],
+      });
+    },
+    mutationKey: ["closeRemotePage"],
   });
 };
 

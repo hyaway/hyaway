@@ -1,10 +1,19 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { createFileRoute, linkOptions } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  linkOptions,
+  useNavigate,
+} from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { IconFocusCentered, IconRefreshDot } from "@tabler/icons-react";
+import {
+  IconFocusCentered,
+  IconRefreshDot,
+  IconTrash,
+} from "@tabler/icons-react";
 import { useEffect } from "react";
+import { toast } from "sonner";
 import { PageGroupPathForPage } from "./-components/page-group-path";
 import { useResolvedPage } from "./-hooks/use-resolved-page";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
@@ -23,12 +32,19 @@ import { ThumbnailGallery } from "@/components/thumbnail-gallery/thumbnail-galle
 import { ThumbnailGalleryRoot } from "@/components/thumbnail-gallery/thumbnail-gallery-context";
 import { ThumbnailGalleryDisplaySettingsPopover } from "@/components/thumbnail-gallery/thumbnail-gallery-display-settings-popover";
 import { useThumbnailGalleryModel } from "@/components/thumbnail-gallery/use-thumbnail-gallery-model";
-import { PageState } from "@/integrations/hydrus-api/models";
 import {
+  MIN_CLOSE_PAGE_CLIENT_API_VERSION,
+  PageState,
+  Permission,
+} from "@/integrations/hydrus-api/models";
+import { useApiVersionQuery } from "@/integrations/hydrus-api/queries/access";
+import {
+  useClosePageMutation,
   useFocusPageMutation,
   useGetPageInfoQuery,
   useRefreshPageMutation,
 } from "@/integrations/hydrus-api/queries/manage-pages";
+import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { useLatestOpenedPageActions } from "@/stores/latest-opened-page-store";
 
 const PAGE_STATE_LABELS: Partial<Record<PageState, string>> = {
@@ -90,6 +106,10 @@ function PageContent({
   );
   const refreshPageMutation = useRefreshPageMutation();
   const focusPageMutation = useFocusPageMutation();
+  const closePageMutation = useClosePageMutation();
+  const apiVersionQuery = useApiVersionQuery();
+  const permissions = usePermissions();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { setLatestOpenedPage } = useLatestOpenedPageActions();
   const pagePath = (
@@ -154,6 +174,39 @@ function PageContent({
     />
   );
 
+  const handleClosePage = () => {
+    closePageMutation.mutate(resolvedPageKey, {
+      onSuccess: () => {
+        toast.success("Hydrus page closed", {
+          description: resolvedPageName,
+        });
+        void navigate({ to: "/pages", replace: true });
+      },
+      onError: (closeError) => {
+        toast.error("Failed to close Hydrus page", {
+          description:
+            closeError instanceof Error ? closeError.message : "Unknown error",
+        });
+      },
+    });
+  };
+
+  const canClosePageWithClientApi =
+    (apiVersionQuery.data?.version ?? 0) >= MIN_CLOSE_PAGE_CLIENT_API_VERSION;
+  const canManagePages = permissions.hasPermission(Permission.MANAGE_PAGES);
+  const closePageDisabledTitle = !canClosePageWithClientApi
+    ? "Requires Hydrus v696"
+    : !permissions.isFetched
+      ? "Checking Hydrus permissions."
+      : !canManagePages
+        ? "Requires Manage pages permission."
+        : undefined;
+  const closePageDisabled =
+    closePageMutation.isPending ||
+    !canClosePageWithClientApi ||
+    !permissions.isFetched ||
+    !canManagePages;
+
   const routeActions: Array<FloatingFooterAction> = [
     {
       id: "refresh-remote",
@@ -169,6 +222,17 @@ function PageContent({
       icon: IconFocusCentered,
       onClick: () => focusPageMutation.mutate(resolvedPageKey),
       isPending: focusPageMutation.isPending,
+      overflowOnly: true,
+    },
+    {
+      id: "close-remote",
+      label: "Close page",
+      icon: IconTrash,
+      onClick: handleClosePage,
+      isPending: closePageMutation.isPending,
+      disabled: closePageDisabled,
+      title: closePageDisabledTitle,
+      variant: "destructive",
       overflowOnly: true,
     },
   ];

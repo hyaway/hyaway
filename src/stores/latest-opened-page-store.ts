@@ -21,6 +21,7 @@ type LatestOpenedPageState = {
   latestPage: LatestOpenedPageRef | null;
   actions: {
     setLatestOpenedPage: (page: LatestOpenedPageInput) => void;
+    clearLatestOpenedPage: (pageKey: string) => void;
   };
 };
 
@@ -71,6 +72,12 @@ const useLatestOpenedPageStore = create<LatestOpenedPageState>()(
       actions: {
         setLatestOpenedPage: (page) =>
           set({ latestPage: { ...page, openedAt: Date.now() } }),
+        clearLatestOpenedPage: (pageKey) =>
+          set((state) =>
+            state.latestPage?.pageKey === pageKey
+              ? { latestPage: null }
+              : state,
+          ),
       },
     }),
     {

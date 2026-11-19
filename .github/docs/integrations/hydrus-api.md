@@ -794,6 +794,23 @@ Used by `focusPage()`.
 
 ---
 
+#### `POST /manage_pages/close_page`
+
+Close a page immediately without prompting in the Hydrus client. Requires
+Client API version 97 (Hydrus v696) or later.
+
+**Body:**
+
+```json
+{
+  "page_key": "af98318b6eece15fef3cf0378385ce759bfe056916f6e12157cd928eb56c1f18"
+}
+```
+
+Used by `closePage()`.
+
+---
+
 ### Importing and Deleting Files
 
 #### `POST /add_files/delete_files`

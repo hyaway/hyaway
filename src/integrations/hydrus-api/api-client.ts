@@ -331,6 +331,18 @@ export async function focusPage(pageKey: string): Promise<void> {
 }
 
 /**
+ * Close a page in the Hydrus client.
+ *
+ * @permission Requires: Manage Pages (4)
+ * @see https://hydrusnetwork.github.io/hydrus/developer_api.html#manage_pages_close_page
+ */
+export async function closePage(pageKey: string): Promise<void> {
+  await sessionKeyClient.post("/manage_pages/close_page", {
+    page_key: pageKey,
+  });
+}
+
+/**
  * Create a new page in the Hydrus client.
  *
  * @permission Requires: Manage Pages (4)
