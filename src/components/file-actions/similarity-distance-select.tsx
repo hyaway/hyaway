@@ -9,6 +9,7 @@ import {
   InputGroupInput,
 } from "@/components/ui-primitives/input-group";
 import { cn } from "@/lib/utils";
+import { isImeConfirmingEnter } from "@/lib/keyboard-utils";
 
 const DISTANCES = [
   { value: "0", label: "Exact match (0)" },
@@ -62,6 +63,10 @@ export function SimilarityDistanceSelect({
             onFocus={() => setOpen(true)}
             onBlur={commit}
             onKeyDown={(event) => {
+              if (isImeConfirmingEnter(event.nativeEvent)) {
+                event.preventBaseUIHandler();
+                return;
+              }
               if (event.key === "Enter") commit();
             }}
           />

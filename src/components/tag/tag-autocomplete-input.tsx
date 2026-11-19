@@ -21,6 +21,7 @@ import {
 } from "@/integrations/hydrus-api/queries/tags";
 import { useTagColor } from "@/integrations/hydrus-api/queries/options";
 import { cn } from "@/lib/utils";
+import { isImeConfirmingEnter } from "@/lib/keyboard-utils";
 import { SYSTEM_TAG_SUGGESTIONS } from "@/routes/_auth/(search)/-lib/query-builder-fields";
 
 // ---------------------------------------------------------------------------
@@ -200,6 +201,7 @@ export function TagAutocompleteInput({
           }
         }}
         onKeyDown={(e) => {
+          if (isImeConfirmingEnter(e.nativeEvent)) return;
           if (
             e.key === "Enter" &&
             onSubmit &&

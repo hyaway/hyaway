@@ -5,6 +5,11 @@
  * Shared utilities for keyboard event handling across the app.
  */
 
+export function isImeConfirmingEnter(event: KeyboardEvent): boolean {
+  // Safari can end composition before Enter; keyCode 229 still identifies it.
+  return event.key === "Enter" && (event.isComposing || event.keyCode === 229);
+}
+
 /**
  * Returns true if the target is a text input-like element where keyboard
  * shortcuts should be disabled to allow normal typing.

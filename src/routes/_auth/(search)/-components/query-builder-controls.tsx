@@ -76,6 +76,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui-primitives/popover";
 import { cn } from "@/lib/utils";
+import { isImeConfirmingEnter } from "@/lib/keyboard-utils";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { useActiveTheme } from "@/stores/theme-store";
 import { TagAutocompleteInput } from "@/components/tag/tag-autocomplete-input";
@@ -1111,6 +1112,7 @@ function TextValueEditor({
       onChange={(e) => handleChange(e.target.value)}
       onBlur={() => commitValue()}
       onKeyDown={(e) => {
+        if (isImeConfirmingEnter(e.nativeEvent)) return;
         if (e.key === "Enter") {
           e.preventDefault();
           const nextValue = e.currentTarget.value;

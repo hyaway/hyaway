@@ -43,6 +43,16 @@ Open sidebar drawers pause global image and Review keyboard shortcuts.
 | Toggle      | `toggle.tsx`       | Toggle button                  |
 | ToggleGroup | `toggle-group.tsx` | Group of toggle buttons        |
 
+Custom Enter-to-commit handlers must check
+`isImeConfirmingEnter(event.nativeEvent)` from
+[`keyboard-utils.ts`](../../../src/lib/keyboard-utils.ts) before committing,
+clearing input, closing suggestions, or blurring. It checks native composition
+state and the Safari `keyCode === 229` fallback. Base UI's internal guards do not
+protect application callbacks. Preserve ordinary Enter actions and blur commits.
+For a Base UI combobox with a custom Enter handler, also call
+`event.preventBaseUIHandler()` for that IME-confirming Enter only, so a
+highlighted option is not selected by the internal handler.
+
 ### Overlays & Dialogs
 
 | Component    | File                | Description                                                             |

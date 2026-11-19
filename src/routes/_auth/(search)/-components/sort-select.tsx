@@ -41,6 +41,7 @@ import {
 } from "@/components/ui-primitives/popover";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
+import { isImeConfirmingEnter } from "@/lib/keyboard-utils";
 import { useActiveTheme } from "@/stores/theme-store";
 import {
   formatNamespaceSortValue,
@@ -491,6 +492,7 @@ function NamespaceSortSelect({
             submitTypedValue();
           }}
           onKeyDown={(event) => {
+            if (isImeConfirmingEnter(event.nativeEvent)) return;
             if (
               event.key === "Enter" &&
               (inputIsEmpty || customNamespaces.length > 0)

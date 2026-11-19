@@ -9,6 +9,7 @@ import {
 } from "@/integrations/hydrus-api/queries/options";
 import { getConfiguredNamespaces } from "@/lib/tag-utils";
 import { cn } from "@/lib/utils";
+import { isImeConfirmingEnter } from "@/lib/keyboard-utils";
 import {
   Command,
   CommandItem,
@@ -122,6 +123,7 @@ export function NamespaceSelect({
         onFocus={() => setOpen(true)}
         onBlur={submitInput}
         onKeyDown={(event) => {
+          if (isImeConfirmingEnter(event.nativeEvent)) return;
           if (event.key === "Enter") {
             event.preventDefault();
             submitInput();

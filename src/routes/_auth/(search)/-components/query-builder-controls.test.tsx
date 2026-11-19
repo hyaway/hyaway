@@ -3,6 +3,7 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -130,6 +131,48 @@ it("edits a similarity reference hash and custom distance in the search query", 
   expect(queryToHydrusSearch(query)).toEqual([
     `system:similar to ${"b".repeat(64)} with distance 6`,
   ]);
+});
+
+it.each([
+  ["active composition", { isComposing: true, keyCode: 13 }],
+  ["Safari composition confirmation", { isComposing: false, keyCode: 229 }],
+])("does not commit or blur a text value during %s", (_, keyboardEvent) => {
+  const onQueryChange = vi.fn();
+  render(
+    <QueryBuilder
+      fields={fieldGroups}
+      defaultQuery={{
+        combinator: "and",
+        rules: [
+          {
+            id: "similarity",
+            field: "similar_to",
+            operator: "=",
+            value: "4",
+            similarHash: "a".repeat(64),
+          },
+        ],
+      }}
+      onQueryChange={onQueryChange}
+      controlElements={{ valueEditor: QBValueEditor }}
+    />,
+  );
+  const input = screen.getByTitle<HTMLInputElement>("Reference hash");
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: "b".repeat(64) } });
+  onQueryChange.mockClear();
+
+  fireEvent.keyDown(input, { key: "Enter", ...keyboardEvent });
+
+  expect(onQueryChange).not.toHaveBeenCalled();
+  expect(input.value).toBe("b".repeat(64));
+  expect(document.activeElement).toBe(input);
+
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(queryToHydrusSearch(onQueryChange.mock.lastCall![0])).toEqual([
+    `system:similar to ${"b".repeat(64)} with distance 4`,
+  ]);
+  expect(document.activeElement).not.toBe(input);
 });
 
 describe("namespace count input", () => {

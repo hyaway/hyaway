@@ -94,3 +94,26 @@ it("commits an empty value instead of restoring the previous namespace", () => {
   fireEvent.blur(input);
   expect(onChange).toHaveBeenCalledExactlyOnceWith("");
 });
+
+it.each([
+  ["active composition", { isComposing: true, keyCode: 13 }],
+  ["Safari composition confirmation", { isComposing: false, keyCode: 229 }],
+])("does not commit a namespace during %s", async (_, keyboardEvent) => {
+  const onChange = vi.fn();
+  render(<NamespaceSelect value="creator" onChange={onChange} />);
+  const input = screen.getByRole<HTMLInputElement>("textbox", {
+    name: "Namespace",
+  });
+  fireEvent.change(input, { target: { value: "custom namespace" } });
+  await screen.findByRole("option", { name: /custom namespace/ });
+
+  fireEvent.keyDown(input, { key: "Enter", ...keyboardEvent });
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(input.value).toBe("custom namespace");
+  expect(screen.getByRole("listbox")).toBeTruthy();
+
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(onChange).toHaveBeenCalledExactlyOnceWith("custom namespace");
+  expect(screen.queryByRole("listbox")).toBeNull();
+});

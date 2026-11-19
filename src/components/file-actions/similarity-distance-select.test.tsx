@@ -61,3 +61,51 @@ test("selects a preset with the keyboard and keeps the numeric field value", asy
   expect(screen.getByRole("status").textContent).toBe("0");
   expect((input as HTMLInputElement).value).toBe("0");
 });
+
+test.each([
+  ["active composition", { isComposing: true, keyCode: 13 }],
+  ["Safari composition confirmation", { isComposing: false, keyCode: 229 }],
+])("does not commit a custom distance during %s", (_, keyboardEvent) => {
+  render(<Harness />);
+  const input = screen.getByRole<HTMLInputElement>("combobox");
+  fireEvent.change(input, { target: { value: "6" } });
+
+  fireEvent.keyDown(input, { key: "Enter", ...keyboardEvent });
+
+  expect(screen.getByRole("status").textContent).toBe("4");
+  expect(input.value).toBe("6");
+
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(screen.getByRole("status").textContent).toBe("6");
+});
+
+test("still commits a custom distance on blur", () => {
+  render(<Harness />);
+  const input = screen.getByRole("combobox");
+  fireEvent.change(input, { target: { value: "6" } });
+  fireEvent.blur(input);
+  expect(screen.getByRole("status").textContent).toBe("6");
+});
+
+test.each([
+  ["active composition", { isComposing: true, keyCode: 13 }],
+  ["Safari composition confirmation", { isComposing: false, keyCode: 229 }],
+])(
+  "does not select a highlighted preset during %s",
+  async (_, keyboardEvent) => {
+    render(<Harness />);
+    const input = screen.getByRole<HTMLInputElement>("combobox");
+    fireEvent.focus(input);
+    await screen.findByRole("option", { name: "Exact match (0)" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+
+    fireEvent.keyDown(input, { key: "Enter", ...keyboardEvent });
+
+    expect(screen.getByRole("status", { hidden: true }).textContent).toBe("4");
+    expect(input.value).toBe("4");
+    expect(screen.getByRole("listbox")).toBeTruthy();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(screen.getByRole("status").textContent).toBe("0");
+  },
+);
