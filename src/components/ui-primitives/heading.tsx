@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import clsx from "clsx";
+import { clsx } from "cn";
 
 type HeadingProps = {
   level?: 1 | 2 | 3 | 4 | 5 | 6;
