@@ -151,9 +151,12 @@ The thumbnail-specific **Quick actions display** selector lives under
 **Thumbnail gallery > Thumbnails**, alongside **Show footer strip**, not under
 **Interaction** or in the shared action-list settings.
 It is persisted as `quickActionsDisplayMode` in the gallery store:
-**Footer**, **Footer (combined)**, **Overlay** (default), **Overlay (combined)**,
+**Footer**, **Footer (combined)**, **Hover overlay** (default), **Hover overlay (combined)**,
+**Overlay**, **Overlay (combined)**,
 **Footer strip (combined)**, **Button (combined)**, and **Hidden**.
-Footer and Overlay use full-width, icon-only segments above file info.
+Footer, Hover overlay, and Overlay use full-width, icon-only segments above file info.
+Overlay variants stay visible without hover on both pointer and touch devices;
+Hover overlay variants reveal on hover, keyboard focus, or an open menu on pointer devices.
 Their combined variants put every assigned action behind one full-width bolt
 menu, including a lone action. Both Footer variants reserve 44 px in masonry
 when controls can render. Footer strip makes the existing 24 px file-info strip
@@ -167,9 +170,9 @@ overflow: five actions if all fit, otherwise at most four plus the three-dot
 menu. Narrower rows overflow sooner. Footer slots need 44 px each.
 Minimum columns may force tiles below this width, hiding expanded controls.
 Review filmstrips ignore the primary and secondary settings: click opens the
-contextual file and right-click opens its normal context menu. When any quick
-actions are assigned, filmstrips explicitly use **Button (combined)**,
-independently of the configured gallery display mode.
+contextual file and right-click opens its normal context menu. Filmstrips follow
+the gallery display mode, using the combined variant of Footer, Hover overlay,
+and Overlay. Other modes, including Hidden, are unchanged.
 
 `quick-actions-store.ts` persists a profile-backed shared list of
 `{ id, action }` buttons at `hyaway-quick-actions`.

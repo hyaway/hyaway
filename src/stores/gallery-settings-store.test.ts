@@ -63,7 +63,7 @@ test("hydrates the display mode independently and resets it to overlay", async (
   expect(mode.result.current).toBe("footer-below");
   expect(renderHook(store.useGalleryShowFooter).result.current).toBe(false);
   act(() => actions.reset());
-  expect(mode.result.current).toBe("overlay-bottom");
+  expect(mode.result.current).toBe("hover-overlay-bottom");
 });
 
 test("keeps interaction preferences independent of gallery persistence and reset", async () => {

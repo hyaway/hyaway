@@ -180,6 +180,8 @@ test("keeps fixed filmstrip click and right-click with no assigned buttons", asy
 test.each([
   ["footer-below", "footer-below-combined"],
   ["footer-below-combined", "footer-below-combined"],
+  ["hover-overlay-bottom", "hover-overlay-bottom-combined"],
+  ["hover-overlay-bottom-combined", "hover-overlay-bottom-combined"],
   ["overlay-bottom", "overlay-bottom-combined"],
   ["overlay-bottom-combined", "overlay-bottom-combined"],
   ["footer-strip-combined", "footer-strip-combined"],
@@ -236,6 +238,7 @@ test("filmstrip Hidden mode hides assigned buttons but preserves its contextual 
 
 test.each([
   ["footer-below", "footer-below-combined"],
+  ["hover-overlay-bottom", "hover-overlay-bottom-combined"],
   ["overlay-bottom", "overlay-bottom-combined"],
 ] as const)(
   "%s switches between split actions and its combined variant",

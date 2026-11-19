@@ -56,6 +56,8 @@ const quickActionRowVariants = cva("absolute flex", {
       "footer-below": "text-card-foreground bg-card/95 inset-x-0 bottom-0 h-11",
       "footer-below-combined":
         "text-card-foreground bg-card/95 inset-x-0 bottom-0 h-11",
+      "hover-overlay-bottom": "inset-x-0 bottom-0 h-11",
+      "hover-overlay-bottom-combined": "inset-x-0 bottom-0 h-11",
       "overlay-bottom": "inset-x-0 bottom-0 h-11",
       "overlay-bottom-combined": "inset-x-0 bottom-0 h-11",
       "footer-strip-combined":
@@ -65,7 +67,7 @@ const quickActionRowVariants = cva("absolute flex", {
   },
   compoundVariants: [
     {
-      displayMode: ["overlay-bottom", "overlay-bottom-combined"],
+      displayMode: ["hover-overlay-bottom", "hover-overlay-bottom-combined"],
       className:
         "pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 opacity-100 transition-opacity duration-(--gallery-hover-zoom-duration) ease-out group-has-[:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:opacity-100 group-data-menu-open:opacity-100 focus-within:opacity-100",
     },
@@ -80,6 +82,8 @@ const quickActionButtonVariants = cva(
         "button-combined": "size-11 min-w-11",
         "footer-below": "h-11 w-auto min-w-11 flex-1",
         "footer-below-combined": "h-11 w-auto min-w-11 flex-1",
+        "hover-overlay-bottom": "h-11 w-auto min-w-11 flex-1",
+        "hover-overlay-bottom-combined": "h-11 w-auto min-w-11 flex-1",
         "overlay-bottom": "h-11 w-auto min-w-11 flex-1",
         "overlay-bottom-combined": "h-11 w-auto min-w-11 flex-1",
         "footer-strip-combined":
@@ -100,6 +104,8 @@ const quickActionButtonVariants = cva(
       {
         displayMode: [
           "button-combined",
+          "hover-overlay-bottom",
+          "hover-overlay-bottom-combined",
           "overlay-bottom",
           "overlay-bottom-combined",
         ],
@@ -109,6 +115,8 @@ const quickActionButtonVariants = cva(
       {
         displayMode: [
           "button-combined",
+          "hover-overlay-bottom",
+          "hover-overlay-bottom-combined",
           "overlay-bottom",
           "overlay-bottom-combined",
         ],
@@ -176,7 +184,7 @@ export function ThumbnailGalleryItemPrimaryAction({
   primaryAction = DEFAULT_PRIMARY_ACTION,
   commands,
   buttons = EMPTY_BUTTONS,
-  displayMode = "overlay-bottom",
+  displayMode = "hover-overlay-bottom",
   buttonsClassName,
   stripContent,
   secondaryAction = DEFAULT_SECONDARY_ACTION,

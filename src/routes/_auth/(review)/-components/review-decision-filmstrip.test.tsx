@@ -28,7 +28,7 @@ const preferences = vi.hoisted(
     secondaryAction: { type: "none" },
     buttons: [],
     enableHoverZoom: true,
-    displayMode: "overlay-bottom",
+    displayMode: "hover-overlay-bottom",
     width: 640,
     height: 480,
   }),
@@ -175,7 +175,7 @@ beforeEach(() => {
   preferences.secondaryAction = { type: "none" };
   preferences.buttons = [];
   preferences.enableHoverZoom = true;
-  preferences.displayMode = "overlay-bottom";
+  preferences.displayMode = "hover-overlay-bottom";
   preferences.width = 640;
   preferences.height = 480;
 });
@@ -211,7 +211,7 @@ test("keeps fixed filmstrip actions and puts configured buttons in one menu", ()
   expect(primary.getAttribute("data-primary-action")).toBe("open");
   expect(primary.getAttribute("data-secondary-action")).toBe("contextMenu");
   expect(primary.getAttribute("data-display-mode")).toBe(
-    "overlay-bottom-combined",
+    "hover-overlay-bottom-combined",
   );
   expect(
     JSON.parse(primary.getAttribute("data-button-actions") ?? "[]"),
@@ -225,6 +225,14 @@ test("keeps fixed filmstrip actions and puts configured buttons in one menu", ()
 test.each([
   ["footer-below", "footer-below-combined", 44, true, 176],
   ["footer-below-combined", "footer-below-combined", 44, true, 176],
+  ["hover-overlay-bottom", "hover-overlay-bottom-combined", 0, true, 235],
+  [
+    "hover-overlay-bottom-combined",
+    "hover-overlay-bottom-combined",
+    0,
+    true,
+    235,
+  ],
   ["overlay-bottom", "overlay-bottom-combined", 0, true, 235],
   ["overlay-bottom-combined", "overlay-bottom-combined", 0, true, 235],
   ["footer-strip-combined", "footer-strip-combined", 24, false, 235],

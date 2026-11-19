@@ -210,7 +210,8 @@ Review result filmstrips always open their contextual file on click and the
 normal application context menu on right-click. They ignore the configured
 primary and secondary actions. They follow the gallery display setting, overriding
 **Footer** with **Footer (combined)** and **Hover overlay** with
-**Hover overlay (combined)**. Other variants, including **Hidden**, are unchanged.
+**Hover overlay (combined)**, and **Overlay** with **Overlay (combined)**.
+Other variants, including **Hidden**, are unchanged.
 Visible controls put all assigned actions behind one bolt menu, regardless of
 tile width. Below-image action footers reserve 44 px within the fixed tile height,
 and image widths follow the remaining image height. Footer strip keeps its
@@ -344,11 +345,13 @@ Hover zoom remains independently configurable while thumbnail controls are shown
 The interaction layer stays outside the visual, so its buttons neither move nor
 enlarge with the thumbnail. Thumbnail gallery settings, under **Thumbnails**
 (alongside **Show footer strip**),
-offers seven **Quick actions display** modes:
+offers nine **Quick actions display** modes:
 
-- **Hover overlay** (`overlay-bottom`, default): full-width, square action segments over the bottom of the
+- **Hover overlay** (`hover-overlay-bottom`, default): full-width, square action segments over the bottom of the
   image, above file info, without additional item height.
-- **Hover overlay (combined)** (`overlay-bottom-combined`): the same on-image row with one full-width bolt menu.
+- **Hover overlay (combined)** (`hover-overlay-bottom-combined`): the same on-image row with one full-width bolt menu.
+- **Overlay** (`overlay-bottom`): the same segmented on-image row, always visible on both pointer and touch devices.
+- **Overlay (combined)** (`overlay-bottom-combined`): the always-visible on-image row with one full-width bolt menu.
 - **Button (combined)**: one floating 44 px bolt button inset from the image's
   bottom-right corner, above file info when shown. It always opens a combined
   menu and adds no item height.
@@ -365,10 +368,10 @@ offers seven **Quick actions display** modes:
 - **Hidden**: no quick-action controls or reserved action height. Metadata,
   primary clicks, and right-click behavior remain unchanged.
 
-Footer and Hover overlay also work with the file-info strip hidden. Their controls
+Footer, Overlay, and Hover overlay also work with the file-info strip hidden. Their controls
 are icon-only and use at least 44 px targets. All modes retain
 accessible names and hover titles. Button states
-do not animate. Hover overlay and Button use dark backgrounds at 15% opacity with light
+do not animate. Overlay, Hover overlay, and Button use dark backgrounds at 15% opacity with light
 icons at rest in either theme. Button controls remain visible, including in
 review filmstrips. On fine-pointer devices, Hover overlay
 controls appear only while the card is hovered, the card or a control has keyboard focus,
@@ -380,7 +383,7 @@ without opacity-based color adjustments.
 At rest, Footer strip matches the non-interactive metadata strip's muted
 background, text color, and normal font weight.
 The interactive strip renders its metadata inside the button so its background
-does not cover the text. Hover overlay and Button controls
+does not cover the text. Overlay, Hover overlay, and Button controls
 use menu-style accent colors on hover, keyboard focus, or
 an open overflow menu: the light theme's accent at 80% opacity or the dark theme's
 primary color at 50% opacity. On-image backgrounds paint once per button, without

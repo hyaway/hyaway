@@ -111,8 +111,10 @@ const QUICK_ACTIONS_DISPLAY_LABELS: Record<
   GalleryQuickActionsDisplayMode,
   string
 > = {
-  "overlay-bottom": "Hover overlay",
-  "overlay-bottom-combined": "Hover overlay (combined)",
+  "hover-overlay-bottom": "Hover overlay",
+  "hover-overlay-bottom-combined": "Hover overlay (combined)",
+  "overlay-bottom": "Overlay",
+  "overlay-bottom-combined": "Overlay (combined)",
   "button-combined": "Button (combined)",
   "footer-below": "Footer",
   "footer-below-combined": "Footer (combined)",

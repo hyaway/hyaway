@@ -154,11 +154,13 @@ test("offers and persists thumbnail display modes independently of shared quick 
   });
   expect(display.textContent).toContain("Hover overlay");
   expect(renderHook(useGalleryQuickActionsDisplayMode).result.current).toBe(
-    "overlay-bottom",
+    "hover-overlay-bottom",
   );
   const displayModes = [
-    ["Hover overlay", "overlay-bottom"],
-    ["Hover overlay (combined)", "overlay-bottom-combined"],
+    ["Hover overlay", "hover-overlay-bottom"],
+    ["Hover overlay (combined)", "hover-overlay-bottom-combined"],
+    ["Overlay", "overlay-bottom"],
+    ["Overlay (combined)", "overlay-bottom-combined"],
     ["Button (combined)", "button-combined"],
     ["Footer", "footer-below"],
     ["Footer (combined)", "footer-below-combined"],

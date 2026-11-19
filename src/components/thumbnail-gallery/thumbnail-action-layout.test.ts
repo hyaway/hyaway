@@ -16,6 +16,36 @@ const buttons: Array<QuickActionButton> = Array.from(
   }),
 );
 
+test.each(["hover-overlay-bottom", "overlay-bottom"] as const)(
+  "%s fits actions and overflow into 44px slots",
+  (mode) => {
+    for (const [width, slots] of [
+      [0, 0],
+      [43, 0],
+      [44, 1],
+      [88, 2],
+      [220, 5],
+      [1000, 5],
+    ]) {
+      const layout = getThumbnailActionLayout(buttons, width, mode);
+      expect(layout.visibleButtons).toEqual(
+        buttons.slice(0, Math.max(0, slots - 1)),
+      );
+      expect(layout.overflowButtons).toEqual(
+        buttons.slice(Math.max(0, slots - 1)),
+      );
+      expect(layout.showOverflow).toBe(slots > 0);
+      expect(layout.isCombined).toBe(false);
+    }
+    expect(getThumbnailActionLayout(buttons.slice(0, 2), 88, mode)).toEqual({
+      visibleButtons: buttons.slice(0, 2),
+      overflowButtons: [],
+      showOverflow: false,
+      isCombined: false,
+    });
+  },
+);
+
 test.each([
   [0, 0],
   [43, 0],
@@ -72,6 +102,8 @@ test("reserves height only for a below-image footer with renderable controls", (
     0,
   );
   for (const mode of [
+    "hover-overlay-bottom",
+    "hover-overlay-bottom-combined",
     "overlay-bottom",
     "overlay-bottom-combined",
     "footer-strip-combined",
@@ -84,6 +116,7 @@ test("reserves height only for a below-image footer with renderable controls", (
 
 test.each([
   "footer-below-combined",
+  "hover-overlay-bottom-combined",
   "overlay-bottom-combined",
   "footer-strip-combined",
   "button-combined",

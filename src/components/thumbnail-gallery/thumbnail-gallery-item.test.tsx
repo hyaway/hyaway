@@ -160,7 +160,7 @@ test.each([
   },
 );
 
-test.each(["footer-below", "overlay-bottom"] as const)(
+test.each(["footer-below", "hover-overlay-bottom", "overlay-bottom"] as const)(
   "keeps %s controls full-width and stationary with image-only hover zoom",
   (mode) => {
     const actions = renderHook(useGallerySettingsActions).result.current;

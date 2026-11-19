@@ -12,6 +12,7 @@ export const FILMSTRIP_DISPLAY_MODE_OVERRIDES: Partial<
   Record<GalleryQuickActionsDisplayMode, GalleryQuickActionsDisplayMode>
 > = {
   "footer-below": "footer-below-combined",
+  "hover-overlay-bottom": "hover-overlay-bottom-combined",
   "overlay-bottom": "overlay-bottom-combined",
 };
 
@@ -30,7 +31,7 @@ export function getThumbnailActionFooterHeight(
 export function getThumbnailActionLayout(
   buttons: Array<QuickActionButton>,
   width: number,
-  mode: GalleryQuickActionsDisplayMode = "overlay-bottom",
+  mode: GalleryQuickActionsDisplayMode = "hover-overlay-bottom",
 ) {
   if (mode === "hidden") {
     return {
@@ -40,7 +41,11 @@ export function getThumbnailActionLayout(
       isCombined: false,
     };
   }
-  if (mode !== "footer-below" && mode !== "overlay-bottom") {
+  if (
+    mode !== "footer-below" &&
+    mode !== "hover-overlay-bottom" &&
+    mode !== "overlay-bottom"
+  ) {
     return {
       visibleButtons: [],
       overflowButtons: buttons,

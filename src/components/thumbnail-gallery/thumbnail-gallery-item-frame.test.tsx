@@ -344,6 +344,32 @@ test("keeps Button (combined) visible without hovering", () => {
 });
 
 test.each(["overlay-bottom", "overlay-bottom-combined"] as const)(
+  "keeps %s visible without hover while retaining on-image button styling",
+  (displayMode) => {
+    renderInteractiveItem({
+      displayMode,
+      buttons: [{ id: "archive", action: { type: "archive" } }],
+    });
+
+    const row = document.querySelector('[data-slot="thumbnail-quick-actions"]');
+    expect(row?.getAttribute("data-appearance")).toBe(displayMode);
+    expect(row?.className).toContain("inset-x-0");
+    expect(row?.className).toContain("bottom-0");
+    expect(row?.className).not.toContain("opacity-0");
+    expect(row?.className).not.toContain("transition-opacity");
+    const button = screen.getByRole("button", {
+      name:
+        displayMode === "overlay-bottom"
+          ? "Archive / Unarchive for File 42"
+          : "More actions for File 42",
+    });
+    expect(button.className).toContain("bg-neutral-900/15");
+    expect(button.className).toContain("text-neutral-50");
+    expect(button.className).toContain("h-11");
+  },
+);
+
+test.each(["hover-overlay-bottom", "hover-overlay-bottom-combined"] as const)(
   "reveals %s on fine-pointer hover, focus, or an open menu",
   (displayMode) => {
     renderInteractiveItem({
