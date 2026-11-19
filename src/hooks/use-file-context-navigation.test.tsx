@@ -134,7 +134,7 @@ test.each(["[", "]", "{", "}"])(
     let time = 0;
     vi.spyOn(performance, "now").mockImplementation(() => time);
     setup();
-    const interval = KEYBOARD_NAVIGATION_INTERVAL_MS * 2;
+    const interval = KEYBOARD_NAVIGATION_INTERVAL_MS;
     for (const timestamp of [
       0,
       interval / 4,
@@ -241,6 +241,75 @@ test("a discrete press supersedes a queued repeat without waiting or navigating 
   expect(navigate).toHaveBeenCalledOnce();
 });
 
+test.each([
+  { key: "[", release: "[" },
+  { key: "]", release: "]" },
+  { key: "{", release: "[" },
+  { key: "}", release: "]" },
+  { key: "}", release: "]", code: "BracketRight" },
+])("cancels a queued $key repeat on release", ({ key, release, code }) => {
+  setup();
+  fireEvent.keyDown(window, { key, code, repeat: true });
+  fireEvent.keyUp(window, { key: release, code });
+  expect(frames.size).toBe(0);
+  renderFrame();
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+test("releasing another key does not discard the latest coalesced repeat", () => {
+  setup();
+  fireEvent.keyDown(window, { key: "]", repeat: true });
+  fireEvent.keyDown(window, { key: "[", repeat: true });
+  fireEvent.keyUp(window, { key: "]" });
+  fireEvent.keyUp(window, { key: "Shift" });
+  expect(frames.size).toBe(1);
+  renderFrame();
+  expect(navigate).toHaveBeenCalledExactlyOnceWith({
+    to: "/history/$fileId",
+    params: { fileId: "1" },
+    replace: true,
+  });
+});
+
+test.each(["blur", "hidden"])("cancels a queued repeat on %s", (reason) => {
+  setup();
+  fireEvent.keyDown(window, { key: "]", repeat: true });
+  if (reason === "blur") {
+    fireEvent.blur(window);
+  } else {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    fireEvent(document, new Event("visibilitychange"));
+  }
+  expect(frames.size).toBe(0);
+  renderFrame();
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+test.each(["input", "overlay", "hidden"])(
+  "drops a queued repeat if %s blocks navigation before its frame",
+  (reason) => {
+    setup();
+    fireEvent.keyDown(window, { key: "]", repeat: true });
+    const element = document.createElement(
+      reason === "input" ? "input" : "div",
+    );
+    document.body.append(element);
+    try {
+      if (reason === "input") element.focus();
+      if (reason === "overlay") {
+        element.setAttribute("data-slot", "popover-content");
+        element.setAttribute("data-open", "");
+      }
+      if (reason === "hidden")
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      renderFrame();
+      expect(navigate).not.toHaveBeenCalled();
+    } finally {
+      element.remove();
+    }
+  },
+);
+
 test("measures the throttle from the navigation frame, not the earlier key event", () => {
   let time = 0;
   vi.spyOn(performance, "now").mockImplementation(() => time);
@@ -248,7 +317,7 @@ test("measures the throttle from the navigation frame, not the earlier key event
   fireEvent.keyDown(window, { key: "]", repeat: true });
   time = 16;
   renderFrame();
-  time = KEYBOARD_NAVIGATION_INTERVAL_MS + 20;
+  time = KEYBOARD_NAVIGATION_INTERVAL_MS;
   fireEvent.keyDown(window, { key: "[", repeat: true });
   expect(frames.size).toBe(0);
   time += 16;

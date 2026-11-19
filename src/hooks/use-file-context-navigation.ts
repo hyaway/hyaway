@@ -8,7 +8,11 @@ import type { FloatingFooterAction } from "@/components/page-shell/page-floating
 import type { ImageSwipeNavigation } from "@/components/file-detail/viewers/use-image-swipe";
 import { usePrefetchFileImage } from "@/hooks/use-url-with-api-key";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
-import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
+import {
+  isInOpenOverlay,
+  isTextInputTarget,
+  shouldIgnoreKeyboardEvent,
+} from "@/lib/keyboard-utils";
 
 export const KEYBOARD_NAVIGATION_INTERVAL_MS = 50;
 
@@ -57,12 +61,14 @@ export function useFileContextNavigation({
   const lastKeyboardNavigationRef = useRef<number | null>(null);
   const keyboardFrameRef = useRef<number | null>(null);
   const keyboardTargetRef = useRef<number | null>(null);
+  const keyboardKeyRef = useRef<string | null>(null);
   const cancelKeyboardFrame = useCallback(() => {
     if (keyboardFrameRef.current !== null) {
       cancelAnimationFrame(keyboardFrameRef.current);
       keyboardFrameRef.current = null;
     }
     keyboardTargetRef.current = null;
+    keyboardKeyRef.current = null;
   }, []);
 
   // Discard repeats queued for a file/context that is no longer being viewed.
@@ -109,15 +115,19 @@ export function useFileContextNavigation({
   }, [shouldFallback, fileId, navigate]);
 
   useEffect(() => {
+    const getDirection = (key: string) =>
+      key === "[" || key === "{"
+        ? "previous"
+        : key === "]" || key === "}"
+          ? "next"
+          : null;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (shouldIgnoreKeyboardEvent(event)) return;
-
-      const direction =
-        event.key === "[" || event.key === "{"
-          ? "previous"
-          : event.key === "]" || event.key === "}"
-            ? "next"
-            : null;
+      if (
+        document.visibilityState === "hidden" ||
+        shouldIgnoreKeyboardEvent(event, { checkOverlays: true })
+      )
+        return;
+      const direction = getDirection(event.key);
       if (!direction) return;
       const targetId = direction === "previous" ? prevId : nextId;
       if (targetId === null) return;
@@ -138,20 +148,30 @@ export function useFileContextNavigation({
       // keep the latest target instead of scheduling another navigation.
       if (keyboardFrameRef.current !== null) {
         keyboardTargetRef.current = targetId;
+        keyboardKeyRef.current = event.code || direction;
         return;
       }
       const time = performance.now();
       const last = lastKeyboardNavigationRef.current;
-      // Cap held-key navigation at roughly 14 files/second (50 + 20 ms).
-      // Repeats inside this window are dropped, not queued for later.
-      if (last !== null && time - last < KEYBOARD_NAVIGATION_INTERVAL_MS + 20)
+      // Allow at most 20 held-key navigations/second; rendering and OS repeat
+      // timing can make the actual rate lower. Drop early repeats, don't queue them.
+      if (last !== null && time - last < KEYBOARD_NAVIGATION_INTERVAL_MS)
         return;
       keyboardTargetRef.current = targetId;
+      keyboardKeyRef.current = event.code || direction;
       keyboardFrameRef.current = requestAnimationFrame(() => {
         keyboardFrameRef.current = null;
         const pendingTarget = keyboardTargetRef.current;
         keyboardTargetRef.current = null;
-        if (pendingTarget === null) return;
+        keyboardKeyRef.current = null;
+        // Focus or overlay state can change after the repeat was queued.
+        if (
+          pendingTarget === null ||
+          document.visibilityState === "hidden" ||
+          isTextInputTarget(document.activeElement) ||
+          isInOpenOverlay(document.activeElement)
+        )
+          return;
         // Start the next throttle window when navigation actually runs.
         lastKeyboardNavigationRef.current = performance.now();
         navigate({
@@ -161,9 +181,27 @@ export function useFileContextNavigation({
         });
       });
     };
+    const handleKeyUp = (event: KeyboardEvent) => {
+      if (
+        keyboardKeyRef.current !== null &&
+        (event.code || getDirection(event.key)) === keyboardKeyRef.current
+      )
+        cancelKeyboardFrame();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") cancelKeyboardFrame();
+    };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", cancelKeyboardFrame);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", cancelKeyboardFrame);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [
     buildParams,
     cancelKeyboardFrame,

@@ -10,7 +10,7 @@ import {
   shouldIgnoreKeyboardEvent,
 } from "@/lib/keyboard-utils";
 
-// Held repeats share the pages' 70 ms cadence.
+// Review actions retain a more conservative repeat cadence than viewer browsing.
 const HELD_REPEAT_INTERVAL_MS = 70;
 
 /**

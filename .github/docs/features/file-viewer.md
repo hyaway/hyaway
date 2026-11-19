@@ -189,7 +189,7 @@ Normal Review's deck cancels the app shell's bottom padding with `-mb-4`, so its
 
 Opaque exits use a 120 ms native transform animation with measured deck dimensions and rotation/shadow clearance. Entry and exit share the pointer-release timestamp, avoiding per-frame JavaScript transition updates and allowing another gesture before an exit finishes. Interrupted media promotion captures its current native scale without snapping. Retiring images/blurhashes preserve zoom/pan while interaction and pending detail work stop. The three-file metadata prefetch window is unchanged; `usePrefetchFileImage` warms the second upcoming initial image without rendering another card or fetching detail checkpoints. Decision bindings and footer actions are unchanged. Keyboard actions skip animations but use the frame-aligned scheduling below. Reduced motion uses full-size media with no growth or tilt and immediate exits.
 
-Review keyboard decisions and Undo dispatch immediately for a separate press when no action is queued, frame is scheduled, or selection commit is pending. Separate presses retain FIFO order; queued actions dispatch at most once per animation frame, and the next dispatch waits until the updated queue position/file selection commits, so delayed rendering cannot apply another decision to the previous card. Held repeats remain frame-scheduled and use the pages' 70 ms cadence without building a backlog; key release discards pending repeat events, while separate presses remain queued. No-op Undo reports that no selection change occurred, allowing following commands to proceed during active review. Completion concludes the review: shortcuts unregister, pending actions are discarded, and the Undo handler refuses to reopen results. Recorded history remains available for completion/result browsing. Blur, hidden tabs, disabling shortcuts, unmount, text-input focus, and open overlays also clear pending work. Theater toggle remains immediate and ignores repeat events during active review. This limits keyboard dispatch, not gesture/footer actions, network completion, or image decoding.
+Review keyboard decisions and Undo dispatch immediately for a separate press when no action is queued, frame is scheduled, or selection commit is pending. Separate presses retain FIFO order; queued actions dispatch at most once per animation frame, and the next dispatch waits until the updated queue position/file selection commits, so delayed rendering cannot apply another decision to the previous card. Held repeats remain frame-scheduled and use a conservative 70 ms interval, independent of viewer browsing, without building a backlog; key release discards pending repeat events, while separate presses remain queued. No-op Undo reports that no selection change occurred, allowing following commands to proceed during active review. Completion concludes the review: shortcuts unregister, pending actions are discarded, and the Undo handler refuses to reopen results. Recorded history remains available for completion/result browsing. Blur, hidden tabs, disabling shortcuts, unmount, text-input focus, and open overlays also clear pending work. Theater toggle remains immediate and ignores repeat events during active review. This limits keyboard dispatch, not gesture/footer actions, network completion, or image decoding.
 
 Review Undo also accepts **Ctrl+Z**, alongside Z and Backspace, through the same ordered keyboard queue. Native text-editing Undo and open overlays keep the shortcut; Ctrl+Shift+Z and composing input are not intercepted.
 
@@ -253,7 +253,13 @@ const { navActions, shouldFallback, currentPosition, totalCount } =
 - Tracks position in list (e.g., "3 of 50")
 - Individual bracket-key presses navigate immediately without a frame delay or
   dropping rapid separate presses. Held-key repeats remain frame-coalesced and
-  throttled, and a new press supersedes any queued repeat.
+  throttled to a minimum 50 ms interval between dispatches (at most 20 per second;
+  OS repeat timing and rendering can lower the actual rate), and a new press
+  supersedes any queued repeat. Releasing the key for the latest queued repeat,
+  window blur, hiding the tab, changing the current file/context, or unmounting
+  cancels that repeat. Text-input focus and open overlays are checked again
+  before a queued repeat dispatches, so work accepted earlier cannot interrupt
+  typing or menus.
 
 ### `useFileActions`
 
