@@ -215,6 +215,48 @@ test("labels quick actions and renumbers them after removal", async () => {
   expect(remainingPicker.textContent).toContain("Open details");
 });
 
+test("reordering keeps quick-action controls and configuration with their stable entries", () => {
+  const actions = renderHook(useQuickActions).result.current;
+  act(() => {
+    actions.addButton({ type: "download" });
+    actions.addButton({ type: "tagSearch", namespace: "creator" });
+  });
+  const buttons = renderHook(useQuickActionButtons).result.current;
+  render(<QuickActionsSettings />);
+  const list = screen.getByRole("list", { name: "Quick actions" });
+  const original = within(list).getAllByRole("listitem");
+  const picker = within(original[1]).getByRole("button", {
+    name: "Quick action 2",
+  });
+  const handle = within(original[1]).getByRole("button", {
+    name: "Reorder quick action 2: Search by namespace",
+  });
+  const configuration = within(original[1]).getByText(
+    "Tag search configuration",
+  );
+
+  act(() => actions.moveButton(buttons[1].id, 0));
+
+  const reordered = within(list).getAllByRole("listitem");
+  expect(reordered).toEqual([original[1], original[0]]);
+  expect(
+    within(reordered[0]).getByRole("button", { name: "Quick action 1" }),
+  ).toBe(picker);
+  expect(
+    within(reordered[0]).getByRole("button", {
+      name: "Reorder quick action 1: Search by namespace",
+    }),
+  ).toBe(handle);
+  expect(within(reordered[0]).getByText("Tag search configuration")).toBe(
+    configuration,
+  );
+  fireEvent.click(
+    within(reordered[0]).getByRole("button", { name: "Remove quick action 1" }),
+  );
+  expect(within(list).getAllByRole("listitem")).toEqual([original[0]]);
+  expect(screen.queryByText("Tag search configuration")).toBeNull();
+});
+
 test("offers and persists thumbnail display modes independently of shared quick actions settings", async () => {
   render(<QuickActionsSettings idPrefix="quick-" />);
   expect(

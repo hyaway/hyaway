@@ -6,6 +6,13 @@
 
 This document covers CSS patterns for animations, transitions, and using CSS custom properties to avoid unnecessary React re-renders.
 
+## Drag-and-drop cascade layer
+
+`src/styles.css` declares the `dnd-kit` layer before Tailwind's layers so the
+drag feedback plugin's top-layer popover resets do not override component
+backgrounds, borders, or spacing. Quick-action drag handles scope `touch-none`
+to the handle, leaving scrolling and form interactions available elsewhere.
+
 ## Immersive Viewer Scroll Locking
 
 The persistent media-swipe boundary sets `data-media-immersive` in theater and

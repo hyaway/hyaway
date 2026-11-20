@@ -83,6 +83,45 @@ test("does not copy old thumbnail button preferences", async () => {
   read.mockRestore();
 });
 
+test("reorders by stable ID in both directions and persists action configuration", async () => {
+  const store = await import("./quick-actions-store");
+  const actions = renderHook(store.useQuickActions).result.current;
+  const buttons = renderHook(store.useQuickActionButtons);
+  act(() => {
+    actions.addButton({ type: "archive" });
+    actions.addButton({ type: "tagSearch", namespace: "creator" });
+    actions.addButton({ type: "download" });
+  });
+  const [first, second, third] = buttons.result.current;
+  act(() => actions.moveButton(first.id, 2));
+  expect(buttons.result.current).toEqual([second, third, first]);
+  act(() => actions.moveButton(first.id, 0));
+  expect(buttons.result.current).toEqual([first, second, third]);
+  act(() => actions.moveButton(second.id, 0));
+  cleanup();
+  vi.resetModules();
+  const restored = await import("./quick-actions-store");
+  expect(renderHook(restored.useQuickActionButtons).result.current).toEqual([
+    second,
+    first,
+    third,
+  ]);
+});
+
+test("rejects invalid reorders without changing the list", async () => {
+  const store = await import("./quick-actions-store");
+  const actions = renderHook(store.useQuickActions).result.current;
+  const buttons = renderHook(store.useQuickActionButtons);
+  act(() => actions.addButton({ type: "archive" }));
+  const original = buttons.result.current;
+  for (const index of [-1, 1, 0.5, NaN])
+    expect(() => actions.moveButton(original[0].id, index)).toThrow(RangeError);
+  expect(() => actions.moveButton("missing", 0)).toThrow(RangeError);
+  expect(buttons.result.current).toBe(original);
+  act(() => actions.moveButton(original[0].id, 0));
+  expect(buttons.result.current).toBe(original);
+});
+
 test("quick-action edits target the active profile independently of thumbnail profiles", async () => {
   localStorage.setItem(
     "hyaway-quick-actions",

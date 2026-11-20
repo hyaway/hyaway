@@ -141,10 +141,25 @@ section after **File details**, even when no rating services are available; empt
 Review and the results summary also expose it.
 Edits apply to the same action list across galleries, file viewers, and Review;
 thumbnail-only display and click-behavior settings remain in gallery settings.
-Actions have numbered visible labels, with subtle dividers separating entries
-and the Add quick action button. Each remove button aligns with its dropdown;
+Actions can be reordered by dragging their left-side handles with a mouse or
+touch, or by focusing a handle, pressing Space to pick up, using the up/down
+arrows, and pressing Space to drop (Escape cancels). Reordering saves the shared
+list only on drop, preserving action IDs and configuration. Handles have
+numbered, action-specific accessible names and sit beside the action titles.
+Each row keeps equal top and bottom padding, including while picked up.
+The sortable list uses dnd-kit's built-in keyboard
+instructions and drag announcements.
+Actions have numbered visible labels within subtly bordered, rounded cards,
+with spacing between entries and a separate full-width Add quick action button.
+Each card contains its title, action picker, remove button, and configuration;
+horizontal padding keeps these groups clear in narrow settings sidebars.
+The handle, title, and remove button share the card's header row.
+The action picker spans the card's full content width beneath the header;
 configuration sits underneath, aligned with the dropdown's left edge.
-All configuration panels use the same muted, bordered card treatment.
+Configuration panels use a muted, bordered treatment when standalone.
+Inside a quick-action card, their immediate panel wrapper is flattened
+(no border, background, or extra padding) so the outer card alone groups the
+action's controls. Individual input and selection controls retain their styling.
 Picker and remove-button accessible labels include their action numbers.
 In narrow containers,
 tag domain selection sits on its own line below Add/Remove controls.
