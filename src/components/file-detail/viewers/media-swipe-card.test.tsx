@@ -1200,6 +1200,40 @@ test.each(["video", "audio"] as const)(
   },
 );
 
+test("lowers outgoing image priority while prioritizing the incoming swipe preview", () => {
+  queryMetadata.mockImplementation((fileId) => ({
+    data: fileId === 43 ? previewMetadata : undefined,
+    isError: false,
+  }));
+  const { container } = render(
+    <ImageViewer
+      fileId={42}
+      fileUrl="/image.png"
+      width={640}
+      height={360}
+      onLoad={vi.fn()}
+      onError={vi.fn()}
+      navigation={{
+        previous: { fileId: 41 },
+        next: { fileId: 43 },
+        navigate: vi.fn().mockResolvedValue(undefined),
+      }}
+    />,
+  );
+  const image = screen.getByAltText<HTMLImageElement>("File 42");
+  expect(image.getAttribute("fetchpriority")).toBe("high");
+  fireEvent.load(image);
+  mouseDrag(image, true);
+
+  expect(container.querySelector("[data-swipe-exit] img")).toBe(image);
+  expect(image.fetchPriority).toBe("low");
+  expect(
+    container
+      .querySelector('[data-swipe-active-preview="43"] img')
+      ?.getAttribute("fetchpriority"),
+  ).toBe("high");
+});
+
 test.each(["video", "audio"] as const)(
   "retains the actual outgoing %s card as a passive layer while the incoming card is draggable",
   async (kind) => {

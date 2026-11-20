@@ -155,6 +155,18 @@ afterEach(() => {
   unmount();
 });
 
+test("promotes a neighbor image when it becomes the active preview", () => {
+  const file = { ...metadata, mime: "image/png" };
+  const { container, rerender } = render(<Preview file={file} />);
+  const image = container.querySelector("img");
+  expect(image).not.toBeNull();
+  expect(image?.getAttribute("fetchpriority")).toBe("low");
+
+  rerender(<Preview file={file} kind="active" />);
+  expect(container.querySelector("img")).toBe(image);
+  expect(image?.getAttribute("fetchpriority")).toBe("high");
+});
+
 test.each([
   { kind: "neighbor", mime: "image/png", source: "/file.png" },
   { kind: "active", mime: "image/png", source: "/file.png" },

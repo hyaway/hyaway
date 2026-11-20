@@ -699,6 +699,7 @@ function ImageViewerContent({
         hasNavigation={!!navigation}
         fileUrl={imageSource.url}
         fileId={fileId}
+        fetchPriority={isActiveImage && !isOverlayActive ? "high" : "low"}
         averageColor={averageColor}
         loaded={loaded}
         isOriginalLoading={isOriginalLoading && !isOverlayActive}
@@ -875,6 +876,7 @@ function ImageViewerContent({
                           <img
                             src={imageSource.url}
                             alt={`File ${fileId}`}
+                            fetchPriority={isActiveImage ? "high" : "low"}
                             style={{
                               ...imageStyle,
                               ...originalDimensions,
@@ -954,6 +956,7 @@ function InlineViewer({
   hasNavigation,
   fileUrl,
   fileId,
+  fetchPriority,
   averageColor,
   loaded,
   isOriginalLoading,
@@ -981,6 +984,7 @@ function InlineViewer({
   hasNavigation: boolean;
   fileUrl: string;
   fileId: number;
+  fetchPriority: "high" | "low";
   averageColor: string | undefined;
   loaded: boolean;
   isOriginalLoading: boolean;
@@ -1148,6 +1152,7 @@ function InlineViewer({
           <img
             src={fileUrl}
             alt={`File ${fileId}`}
+            fetchPriority={fetchPriority}
             style={{
               ...imageStyle,
               ...(isExpanded && originalDimensions

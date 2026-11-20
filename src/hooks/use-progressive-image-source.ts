@@ -312,6 +312,7 @@ export function useProgressiveImageSource(options: ProgressiveImageOptions) {
         },
       );
     };
+    image.fetchPriority = "high";
     image.decoding = "async";
     image.onload = () => {
       if (!isCurrent() || decoding) return;

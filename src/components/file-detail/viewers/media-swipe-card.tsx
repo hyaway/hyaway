@@ -472,6 +472,9 @@ function MediaSwipeCardFrame({
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node || !exit) return;
+    for (const image of node.querySelectorAll("img")) {
+      image.fetchPriority = "low";
+    }
     for (const media of node.querySelectorAll("video, audio")) {
       if (media instanceof HTMLMediaElement && !media.paused) media.pause();
     }

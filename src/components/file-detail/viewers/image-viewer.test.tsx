@@ -148,6 +148,42 @@ afterEach(() => {
 });
 
 test.each(["inline", "theater", "fullscreen"] as const)(
+  "prioritizes only the visible image in %s mode",
+  async (mode) => {
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value: vi.fn().mockResolvedValue(undefined),
+    });
+    const { container } = render(
+      <ImageViewer
+        fileId={42}
+        fileUrl="/image.png"
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+    fireEvent.load(screen.getByAltText("File 42"));
+    if (mode !== "inline") {
+      fireEvent.keyDown(window, { key: mode === "theater" ? "t" : "f" });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    }
+    const images = screen.getAllByAltText("File 42");
+    const highPriority = images.filter(
+      (image) => image.getAttribute("fetchpriority") === "high",
+    );
+    expect(highPriority).toHaveLength(1);
+    expect(highPriority[0].closest("[data-viewer-overlay]")).toBe(
+      mode === "inline"
+        ? null
+        : container.querySelector("[data-viewer-overlay]"),
+    );
+    for (const image of images.filter((node) => node !== highPriority[0])) {
+      expect(image.getAttribute("fetchpriority")).toBe("low");
+    }
+  },
+);
+
+test.each(["inline", "theater", "fullscreen"] as const)(
   "keeps quick actions in the stationary %s image toolbar",
   async (mode) => {
     Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {

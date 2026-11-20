@@ -186,6 +186,7 @@ export function ImageSwipePreview({
           }}
           src={media.url}
           alt=""
+          fetchPriority={kind === "active" ? "high" : "low"}
           draggable={false}
           width={imageSize ? metadata.width : undefined}
           height={imageSize ? metadata.height : undefined}

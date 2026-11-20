@@ -836,6 +836,7 @@ test("does not request originals for background cards and cancels unfinished upg
   rerender(<ReviewImageViewer {...props} isTop={true} />);
   await tick();
   fireEvent.keyDown(window, { key: "o" });
+  expect(originals[0].fetchPriority).toBe("high");
   await act(() => vi.advanceTimersByTimeAsync(200));
   expect(
     screen.getByRole("status", { name: "Loading image detail" }),

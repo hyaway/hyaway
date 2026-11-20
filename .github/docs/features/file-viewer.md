@@ -170,6 +170,8 @@ Video swipe previews, active loading previews, and the file-detail player's post
 
 Adjacent metadata remains observed, providing the blurhash as well as dimensions. Once metadata is available, adjacent image prefetching uses the exact same source selection as the upcoming card, including the optimized render URL instead of unnecessarily fetching a huge original. The former file-ID-only thumbnail warming is removed. No wider metadata window or unbounded visited-image cache is added.
 
+The active image in the visible inline, theater, or fullscreen viewer and its active swipe preview request high fetch priority. Hidden inline images, neighboring swipe previews, and adjacent image prefetches use low priority. Retiring swipe cards lower their image priority as the exit starts. Active detail/checkpoint requests also use high priority, set before their source starts loading. These are browser scheduling hints, not guarantees; source selection, prefetch bounds, and reveal timing are unchanged.
+
 An eligible progressive viewer also uses the existing active-preview path on first entry, so its initial blurhash can give way to the optimized image without preventing swipe navigation while loading. A display-quality upgrade does not change the media-swipe identity or produce a zoom-level badge.
 
 **Stationary toolbars:** Image-viewer menus are viewport-anchored siblings of the swipe cards in inline, theater, and fullscreen modes. They stay mounted above active and retiring cards instead of translating, rotating, or scaling with an image. Ratings still move with the card, and audio/video player controls are unchanged. Fit and 1x stay disabled while the logically selected image is still showing a loading preview; background and mode controls remain available.

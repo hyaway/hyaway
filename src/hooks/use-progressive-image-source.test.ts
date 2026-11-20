@@ -93,7 +93,7 @@ async function finishImage(index: number) {
   });
 }
 
-test("waits exactly 150 ms before starting a scheduled detail load", () => {
+test("waits exactly 150 ms before starting a high-priority scheduled detail load", () => {
   const { result } = setup();
   act(() => result.current.scheduleDetail(0.8));
   expect(result.current.isDetailLoading).toBe(false);
@@ -101,6 +101,7 @@ test("waits exactly 150 ms before starting a scheduled detail load", () => {
   expect(images).toHaveLength(0);
   act(() => vi.advanceTimersByTime(1));
   expect(images).toHaveLength(1);
+  expect(images[0].fetchPriority).toBe("high");
   expect(result.current.isDetailLoading).toBe(true);
 });
 
