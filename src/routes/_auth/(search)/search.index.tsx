@@ -64,6 +64,7 @@ import { useActiveTheme } from "@/stores/theme-store";
 import { Separator } from "@/components/ui-primitives/separator";
 import { SearchSortTag } from "./-components/search-sort-tag";
 import { SearchIndexSettingsPopover } from "./-components/search-index-settings-popover";
+import { SearchEntryDates } from "./-components/search-entry-dates";
 import { useHydrusSearchPageActions } from "./-components/hydrus-search-page-actions";
 import {
   getSearchSortColorHex,
@@ -447,7 +448,7 @@ function SearchEntryCard({ searchId }: { searchId: string }) {
                 </Button>
               }
             />
-            <DropdownMenuContent side="bottom" align="end">
+            <DropdownMenuContent side="bottom" align="end" className="w-max">
               <DropdownMenuItem onClick={handleTogglePinned}>
                 {isPinned ? <IconPinnedOff /> : <IconPin />}
                 {isPinned ? "Unpin" : "Pin"}
@@ -475,6 +476,8 @@ function SearchEntryCard({ searchId }: { searchId: string }) {
                 <IconTrash />
                 Delete
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <SearchEntryDates entry={entry} />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

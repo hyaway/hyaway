@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import slugify from "slug";
+import { DAY_IN_MS, HOUR_IN_MS, MINUTE_IN_MS } from "./time-constants";
 
 /** Length of truncated page_key suffix appended to slugs */
 const PAGE_KEY_SUFFIX_LENGTH = 8;
@@ -152,8 +153,10 @@ export function formatViewtimeCompact(seconds: number): string {
   return formatHoursCompact(hours);
 }
 
+const RELATIVE_MONTH_IN_MS = 30 * DAY_IN_MS;
+
 const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, {
-  numeric: "auto",
+  numeric: "always",
   style: "narrow",
 });
 
@@ -163,22 +166,26 @@ const relativeTimeFormatter = new Intl.RelativeTimeFormat(undefined, {
  * @returns Formatted string like "2h ago", "3d ago", "1mo ago"
  */
 export function formatRelativeTimeCompact(timestamp: number): string {
-  const now = Date.now();
-  const diffMs = timestamp - now;
-  const diffSeconds = Math.floor(diffMs / 1000);
-  const diffMinutes = Math.floor(diffSeconds / 60);
-  const diffHours = Math.floor(diffMinutes / 60);
-  const diffDays = Math.floor(diffHours / 24);
+  const diffMs = timestamp - Date.now();
+  const absDiffMs = Math.abs(diffMs);
 
-  if (Math.abs(diffMinutes) < 60) {
-    return relativeTimeFormatter.format(diffMinutes, "minute");
+  if (absDiffMs < HOUR_IN_MS) {
+    return relativeTimeFormatter.format(
+      Math.trunc(diffMs / MINUTE_IN_MS),
+      "minute",
+    );
   }
-  if (Math.abs(diffHours) < 24) {
-    return relativeTimeFormatter.format(diffHours, "hour");
+  if (absDiffMs <= DAY_IN_MS) {
+    return relativeTimeFormatter.format(
+      Math.trunc(diffMs / HOUR_IN_MS),
+      "hour",
+    );
   }
-  if (Math.abs(diffDays) < 30) {
-    return relativeTimeFormatter.format(diffDays, "day");
+  if (absDiffMs < RELATIVE_MONTH_IN_MS) {
+    return relativeTimeFormatter.format(Math.trunc(diffMs / DAY_IN_MS), "day");
   }
-  const diffMonths = Math.floor(diffDays / 30);
-  return relativeTimeFormatter.format(diffMonths, "month");
+  return relativeTimeFormatter.format(
+    Math.trunc(diffMs / RELATIVE_MONTH_IN_MS),
+    "month",
+  );
 }

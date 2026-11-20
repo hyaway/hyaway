@@ -62,6 +62,15 @@ Retention preferences are stored as numeric millisecond durations in
 These are new settings fields and require no persistence migration. The saved
 search store uses explicit versioned persisted-state types and one V0-to-V1
 migration to add missing opening timestamps.
+
+Saved-search card dropdowns include a read-only date section after the actions:
+relative creation, last-opened, and last-edited times. Exact timestamps are
+exposed through semantic `time` elements and their accessible labels.
+Relative times use minutes below an hour and hours through 24h. All units use
+numeric values rather than phrases such as **yesterday** or **last month**.
+Only hidden searches with automatic deletion enabled also show **Will delete**,
+with a relative time until deletion is due, then static **Soon** text without a
+timestamp (cleanup occurs on rehydration). Hiding timestamps are not displayed.
 Unpinned searches are hidden after 30 days by default,
 using the more recent of last opened and last modified. The hiding age is
 configurable from 1–30 days or can be disabled. Both age sliders put **Never**

@@ -2,7 +2,65 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createPageSlug } from "./format-utils";
+import { createPageSlug, formatRelativeTimeCompact } from "./format-utils";
+import { DAY_IN_MS, HOUR_IN_MS } from "./time-constants";
+
+describe("formatRelativeTimeCompact", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each([
+    [-(HOUR_IN_MS - 1), -59, "minute"],
+    [-HOUR_IN_MS, -1, "hour"],
+    [-(DAY_IN_MS - 1), -23, "hour"],
+    [-DAY_IN_MS, -24, "hour"],
+    [-(DAY_IN_MS + 1), -1, "day"],
+    [DAY_IN_MS - 1, 23, "hour"],
+    [DAY_IN_MS, 24, "hour"],
+    [DAY_IN_MS + 1, 1, "day"],
+    [HOUR_IN_MS - 1, 59, "minute"],
+    [HOUR_IN_MS, 1, "hour"],
+    [-(30 * DAY_IN_MS - 1), -29, "day"],
+    [-30 * DAY_IN_MS, -1, "month"],
+    [30 * DAY_IN_MS - 1, 29, "day"],
+    [30 * DAY_IN_MS, 1, "month"],
+  ] as const)(
+    "selects the expected unit at duration boundaries: %i ms",
+    (offset, value, unit) => {
+      const now = 1_000_000_000_000;
+      vi.spyOn(Date, "now").mockReturnValue(now);
+      const formatter = new Intl.RelativeTimeFormat(undefined, {
+        numeric: "always",
+        style: "narrow",
+      });
+      expect(formatRelativeTimeCompact(now + offset)).toBe(
+        formatter.format(value, unit),
+      );
+    },
+  );
+
+  it.each([
+    [0, 0, "minute"],
+    [-(59 * 60 * 1000 + 59_000), -59, "minute"],
+    [-(2 * 60 * 60 * 1000 + 1), -2, "hour"],
+    [-(10 * DAY_IN_MS + 1), -10, "day"],
+    [-(31 * DAY_IN_MS + 1), -1, "month"],
+    [2 * 60 * 60 * 1000 + 1, 2, "hour"],
+    [31 * DAY_IN_MS + 1, 1, "month"],
+  ] as const)(
+    "does not overstate completed units at an offset of %i ms",
+    (offset, value, unit) => {
+      const now = 1_000_000_000_000;
+      vi.spyOn(Date, "now").mockReturnValue(now);
+      const formatter = new Intl.RelativeTimeFormat(undefined, {
+        numeric: "always",
+        style: "narrow",
+      });
+      expect(formatRelativeTimeCompact(now + offset)).toBe(
+        formatter.format(value, unit),
+      );
+    },
+  );
+});
 
 describe("createPageSlug", () => {
   it.each([
