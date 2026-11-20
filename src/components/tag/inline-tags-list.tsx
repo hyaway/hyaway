@@ -12,9 +12,8 @@ import { TagActionMenu, isSystemTag } from "@/components/tag/tag-actions";
 import { useFileTagsFilter } from "@/components/tag/file-tags-filter-context";
 import { useRovingTagActionTriggers } from "@/components/tag/tag-list-focus";
 import { useFileTagsDisplaySortMode } from "@/components/settings/file-tags-settings";
-import { createTagItems } from "@/lib/tag-sidebar-items";
-import { sortTagItems } from "@/lib/tag-sidebar-sort";
 import { cn } from "@/lib/utils";
+import { useDeferredFileTags } from "./use-deferred-file-tags";
 import type { TagItem } from "@/lib/tag-sidebar-types";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ReactNode } from "react";
@@ -29,12 +28,16 @@ export function InlineTagsList({ data }: { data: FileMetadata }) {
   const { filterValue, setFilterValue } = useFileTagsFilter();
   const deferredSearch = useDeferredValue(filterValue);
 
-  const tags = useMemo(() => {
-    return sortTagItems(
-      createTagItems([data], allTagsServiceId),
-      fileSortMode,
-    ).map(fullTag);
-  }, [allTagsServiceId, data, fileSortMode]);
+  const {
+    tags: tagItems,
+    fileId: tagsFileId,
+    isStale,
+  } = useDeferredFileTags({
+    metadata: data,
+    allTagsServiceId,
+    sortMode: fileSortMode,
+  });
+  const tags = useMemo(() => tagItems.map(fullTag), [tagItems]);
 
   const filteredTagsSet = useMemo(() => {
     if (!deferredSearch.trim()) return null;
@@ -60,7 +63,12 @@ export function InlineTagsList({ data }: { data: FileMetadata }) {
 
   if (tags.length === 0) {
     return (
-      <p className="text-muted-foreground text-sm">No tags for this file.</p>
+      <p
+        className="text-muted-foreground text-sm"
+        role={isStale ? "status" : undefined}
+      >
+        {isStale ? "Loading tags…" : "No tags for this file."}
+      </p>
     );
   }
 
@@ -86,7 +94,11 @@ export function InlineTagsList({ data }: { data: FileMetadata }) {
         }
       />
       <TagActionMenu>
-        <div className="flex flex-wrap gap-0.5">
+        <div
+          className="flex flex-wrap gap-0.5"
+          inert={tagsFileId !== data.file_id}
+          aria-busy={isStale}
+        >
           {tags.map((tag, index) => {
             const isVisible = !filteredTagsSet || filteredTagsSet.has(tag);
             return (

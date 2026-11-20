@@ -105,6 +105,19 @@ import { TagsSidebar } from "@/components/tag/tags-sidebar";
 - Virtualized list for performance with many tags
 - Uses `useDeferredValue` for responsive filtering
 
+### Single-file tag preparation
+
+`FileTagsSidebar`, `InlineTagsList`, and `FileTagsSheet` share
+`useDeferredFileTags`. It defers a memoized snapshot of metadata, the all known
+tags service key, and the file sort preference before aggregating and sorting.
+Sort controls and filter inputs remain immediate; tag preparation runs with the
+deferred snapshot rather than recalculating during the urgent update.
+
+The hook returns the displayed file ID and a stale flag with the tag items.
+Consumers mark pending tag content `aria-busy` and make tags belonging to a
+previous file `inert`, so navigation cannot expose actionable tags under the
+wrong file identity. The sheet retains its loading/error/retry states.
+
 ## Utilities
 
 ### `parseTag(displayTag)`

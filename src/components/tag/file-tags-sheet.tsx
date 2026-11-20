@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ThumbnailImage } from "@/components/thumbnail/thumbnail-image";
 import {
@@ -15,11 +14,10 @@ import { useFileTagsDisplaySortMode } from "@/components/settings/file-tags-sett
 import { useAllKnownTagsServiceQuery } from "@/integrations/hydrus-api/queries/services";
 import { singleFileMetadataOptions } from "@/integrations/hydrus-api/queries/file-metadata-query-options";
 import { useIsApiConfigured } from "@/integrations/hydrus-api/hydrus-config-store";
-import { createTagItems } from "@/lib/tag-sidebar-items";
-import { sortTagItems } from "@/lib/tag-sidebar-sort";
 import { formatBytes, formatDuration } from "@/lib/format-utils";
 import { FileTagsSidebarSortControls } from "./file-tags-sidebar-sort-controls";
 import { TagsSidebar } from "./tags-sidebar";
+import { useDeferredFileTags } from "./use-deferred-file-tags";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 
 export function FileTagsSheet({
@@ -53,18 +51,20 @@ export function FileTagsSheet({
   ]
     .filter(Boolean)
     .join(" / ");
-  const tags = useMemo(
-    () =>
-      sortTagItems(
-        createTagItems(metadata.data ? [metadata.data] : [], services.data),
-        sortMode,
-      ),
-    [metadata.data, services.data, sortMode],
-  );
+  const {
+    tags,
+    fileId: tagsFileId,
+    isStale,
+  } = useDeferredFileTags({
+    metadata: metadata.data,
+    allTagsServiceId: services.data,
+    sortMode,
+  });
   const loading =
     metadata.isPending ||
     (metadata.isFetching && metadata.data?.tags === undefined) ||
-    services.isPending;
+    services.isPending ||
+    (isStale && tags.length === 0);
   const error = metadata.isError
     ? "Could not load this file's tags."
     : services.isError
@@ -119,13 +119,19 @@ export function FileTagsSheet({
         ) : tags.length === 0 ? (
           <p className="text-muted-foreground p-2">No tags for this file.</p>
         ) : (
-          <TagsSidebar
-            tags={tags}
-            itemsCount={1}
-            title="File tags"
-            showIndex={false}
-            headerControls={<FileTagsSidebarSortControls />}
-          />
+          <div
+            className="contents"
+            inert={tagsFileId !== fileId}
+            aria-busy={isStale}
+          >
+            <TagsSidebar
+              tags={tags}
+              itemsCount={1}
+              title="File tags"
+              showIndex={false}
+              headerControls={<FileTagsSidebarSortControls />}
+            />
+          </div>
         )}
       </SheetContent>
     </Sheet>
