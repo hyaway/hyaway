@@ -8,6 +8,32 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-19
+
+### Added
+
+- **Reorder quick actions** — Drag the handle beside an action's title to change its position, or use Space and the arrow keys to reorder with the keyboard. The saved order applies across galleries, file viewers, and Review
+- **Last-opened search sorting** — Find searches you used most recently in the search list and tag menus
+- **Search retention** — Unpinned searches move into a collapsed Hidden searches section after 30 days without use, with an adjustable age or the option to keep them visible indefinitely. Reopening or editing restores them, pinned searches are preserved, and automatic deletion is optional and disabled by default
+- **Search cleanup** — Delete hidden, unpinned, or all saved searches from shared settings, with counts shown before deletion
+- **Search dates** — Saved-search menus show when a search was created, last opened, and last edited; hidden searches also show when automatic deletion is due, if enabled
+
+### Changed
+
+- Quick-action settings use clearly separated cards, with remove buttons beside their titles and configuration controls grouped without nested boxes
+- Video loading and swipe previews use a dimmed blurhash over black instead of a thumbnail, keeping the video's proportions and fading away when its first frame appears
+- Inline image expansion and video zoom-to-fill choices stay active when navigating between media types, without changing saved defaults
+- Swiping between files requires a shorter drag than Review decisions
+
+### Fixed
+
+- Confirming text with an input method no longer prematurely commits tags, namespaces, similarity distances, or search sort values, or selects a highlighted suggestion
+- The saved-search sort menu opens beside its button instead of overlapping it and accidentally highlighting an option
+- Swiping from audio or video to an expanded image keeps the incoming image's height and alignment stable, avoiding a vertical bounce during the transition
+- Dragging beyond the first or last file reveals the page background instead of the current image's average color; incoming cards stay shadowless while growing into place
+
+---
+
 ## 2026-11-18
 
 ### Added
