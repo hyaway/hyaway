@@ -13,7 +13,7 @@ import type {
   FileItemActions,
 } from "./file-action-executor";
 import type { QuickAction } from "@/lib/quick-actions";
-import type { LinkOptions } from "@tanstack/react-router";
+import type { FileOpenAction } from "./file-open-action";
 
 export function FileCommandMenuItem({ action }: { action: FileCommand }) {
   return (
@@ -39,7 +39,7 @@ export function FileQuickActionItem({
 }: {
   action: QuickAction;
   getCommand: FileItemActions["getCommand"];
-  fileLink?: LinkOptions;
+  fileLink?: FileOpenAction;
   item: FileItemActionData;
 }) {
   if (action.type === "ratingMenu") {
@@ -54,9 +54,7 @@ export function FileQuickActionItem({
     if (!fileLink) return null;
     const { icon: Icon, label } = QUICK_ACTION_DEFINITIONS.open;
     return (
-      <ContextMenuItem
-        render={<Link to={fileLink.to} params={fileLink.params} />}
-      >
+      <ContextMenuItem render={<Link {...fileLink} />}>
         <Icon />
         {label}
       </ContextMenuItem>

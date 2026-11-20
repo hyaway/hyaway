@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
   navigate: vi.fn(),
   setRating: vi.fn(),
+  prepareOpen: vi.fn(),
 }));
 
 vi.mock("@tanstack/react-router", async (original) => ({
@@ -38,6 +39,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
     to,
     params,
     ref,
+    onClick,
     ...props
   }: React.ComponentProps<"a"> & {
     to: string;
@@ -50,6 +52,10 @@ vi.mock("@tanstack/react-router", async (original) => ({
         .replace("$direction", params?.direction ?? "")
         .replace("$fileId", params?.fileId ?? "")}
       {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+      }}
     />
   ),
 }));
@@ -150,6 +156,7 @@ function TestTile({
       fileLink={{
         to: "/review/results/$direction/$fileId",
         params: { direction: "right", fileId: "42" },
+        onClick: mocks.prepareOpen,
       }}
       width={width}
       itemIndex={0}
@@ -161,6 +168,66 @@ function TestTile({
     </Interactions>
   );
 }
+
+test.each(["primary", "secondary", "button", "overflow", "context menu"])(
+  "prepares metadata only when the %s open action is activated",
+  async (action) => {
+    mocks.primary.mockReturnValue({
+      type:
+        action === "primary"
+          ? "open"
+          : action === "context menu"
+            ? "contextMenu"
+            : "archive",
+    });
+    mocks.secondary.mockReturnValue({
+      type: action === "secondary" ? "open" : "none",
+    });
+    mocks.buttons =
+      action === "button" || action === "overflow"
+        ? [{ id: "open", action: { type: "open" } }]
+        : [];
+    const settings = renderHook(useGallerySettingsActions).result.current;
+    act(() =>
+      settings.setQuickActionsDisplayMode(
+        action === "overflow" ? "button-combined" : "footer-below",
+      ),
+    );
+    render(<TestTile surface="gallery" />);
+    expect(mocks.prepareOpen).not.toHaveBeenCalled();
+
+    if (action === "primary") {
+      fireEvent.click(screen.getByRole("link", { name: "File 42" }));
+    } else if (action === "secondary") {
+      fireEvent.contextMenu(screen.getByRole("button", { name: "File 42" }));
+    } else if (action === "button") {
+      fireEvent.click(
+        screen.getByRole("link", { name: "Open details for File 42" }),
+      );
+    } else {
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: action === "overflow" ? "More actions for File 42" : "File 42",
+        }),
+      );
+      if (action === "context menu") {
+        fireEvent.click(await screen.findByRole("menuitem", { name: "Open" }));
+      }
+      fireEvent.click(
+        await screen.findByRole("menuitem", {
+          name: "Open details",
+        }),
+      );
+    }
+
+    expect(mocks.prepareOpen).toHaveBeenCalledOnce();
+    if (action === "secondary") {
+      expect(mocks.prepareOpen.mock.invocationCallOrder[0]).toBeLessThan(
+        mocks.navigate.mock.invocationCallOrder[0],
+      );
+    }
+  },
+);
 
 test("keeps fixed filmstrip click and right-click with no assigned buttons", async () => {
   mocks.buttons = [];

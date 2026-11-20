@@ -33,7 +33,7 @@ import { getThumbnailActionLayout } from "./thumbnail-action-layout";
 import type { FileItemActions } from "@/components/file-actions/file-action-executor";
 
 import type { ComponentProps, ReactNode } from "react";
-import type { LinkOptions } from "@tanstack/react-router";
+import type { FileOpenAction } from "@/components/file-actions/file-open-action";
 import type { VariantProps } from "class-variance-authority";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { FileCommandAction } from "@/lib/file-commands";
@@ -144,7 +144,7 @@ export function ThumbnailGalleryItemFrame({
 }
 
 interface ThumbnailGalleryItemPrimaryActionProps {
-  fileLink: LinkOptions;
+  fileLink: FileOpenAction;
   width: number;
   itemIndex: number;
   tabIndex: number;
@@ -245,9 +245,7 @@ export function ThumbnailGalleryItemPrimaryAction({
       );
       break;
     case "open":
-      primary = (
-        <Link {...primaryProps} to={fileLink.to} params={fileLink.params} />
-      );
+      primary = <Link {...fileLink} {...primaryProps} />;
       break;
     case "contextMenu":
     case "quickActions":
@@ -366,6 +364,7 @@ export function ThumbnailGalleryItemPrimaryAction({
           onContextMenu={(event) => {
             event.preventDefault();
             event.stopPropagation();
+            fileLink.onClick?.();
             void navigate({ to: fileLink.to, params: fileLink.params });
           }}
         >
@@ -442,7 +441,7 @@ function ThumbnailActionButton({
 }: {
   action: QuickActionButton["action"];
   commands?: FileItemActions;
-  fileLink: LinkOptions;
+  fileLink: FileOpenAction;
   fileLabel: string;
   tabIndex: number;
   className: string;
@@ -492,7 +491,7 @@ function ThumbnailActionButton({
           {...buttonProps}
           nativeButton={false}
           role="link"
-          render={<Link to={fileLink.to} params={fileLink.params} />}
+          render={<Link {...fileLink} />}
         >
           <ActionIcon className="size-5" />
         </Button>
@@ -534,7 +533,7 @@ function ThumbnailOverflowAction({
 }: {
   action: QuickActionButton["action"];
   commands?: FileItemActions;
-  fileLink: LinkOptions;
+  fileLink: FileOpenAction;
   ratingMenu?: (action: QuickRatingMenuAction) => ReactNode;
 }) {
   const { icon: ActionIcon, label } = THUMBNAIL_ACTION_DEFINITIONS[action.type];
@@ -546,9 +545,7 @@ function ThumbnailOverflowAction({
       return ratingMenu(action);
     case "open":
       return (
-        <DropdownMenuItem
-          render={<Link to={fileLink.to} params={fileLink.params} />}
-        >
+        <DropdownMenuItem render={<Link {...fileLink} />}>
           <ActionIcon />
           {label}
         </DropdownMenuItem>

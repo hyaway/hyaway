@@ -35,7 +35,6 @@ import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 import { getContainedImageStyle } from "@/lib/optimize-image-settings";
 import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
-import { useBlurhashReveal } from "@/hooks/use-blurhash-reveal";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { ImageDetailLoadingIndicator } from "@/components/file-detail/viewers/image-detail-loading-indicator";
 import { Toggle } from "@/components/ui-primitives/toggle";
@@ -205,12 +204,6 @@ export function ReviewImageViewer({
   const [isDragging, setIsDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
-  const reveal = useBlurhashReveal({
-    source: fileUrl,
-    ready: loaded,
-    imageRef,
-    enabled: !!blurhash,
-  });
 
   // Double-tap / double-click detection for zoom toggle
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(
@@ -1167,15 +1160,12 @@ export function ReviewImageViewer({
             isTop && isZoomed && "touch-none select-none",
           )}
         />
-        {(reveal.visible || failedUrl === fileUrl) && (
+        {(!loaded || failedUrl === fileUrl) && (
           <motion.div
             data-review-placeholder=""
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
-              reveal.covering ? "z-10" : "z-0",
-              reveal.fading &&
-                "opacity-0 transition-opacity duration-100 motion-reduce:transition-none",
+              "pointer-events-none absolute top-1/2 left-1/2 z-0 -translate-x-1/2 -translate-y-1/2",
               !fillCanvasBackground &&
                 imageBackground === "checkerboard" &&
                 "bg-(image:--checkerboard-bg) bg-size-[20px_20px]",

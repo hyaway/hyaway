@@ -70,9 +70,35 @@ The metadata hook, Review prefetching, and single-file cache reader use this
 definition. Its tagged key gives `getQueryData` the fetch function's result type.
 
 The hook supplies connection gating, optional previous-data placeholders, and
-ten-second inactive-cache retention. Review prefetching supplies a thirty-second
-freshness window. These options belong to their call sites; the shared definition
-does not override the query client's `staleTime: Infinity` default.
+ten-second inactive-cache retention. Opening a gallery thumbnail seeds the
+canonical single-file cache directly from its full metadata object, without
+searching for it again. The seed has the same ten-second inactive retention even
+before the viewer mounts. When no direct seed or single-file data exists, the
+hook makes a bounded, best-effort lookup in complete, non-invalidated batch or
+infinite-gallery metadata, preferring the newest match it checks. Basic-only metadata is not eligible. Existing
+single-file data always wins, and a matching gallery file takes precedence over
+a previous-file placeholder.
+
+Batch and infinite-gallery readers retain a weakly held page/index hint per
+cached data object. Viewer seeding checks up to four nearby entries in both
+directions, including across page boundaries, with a shared budget of 64 query,
+entry, and page-boundary checks. Without a hint it starts at the beginning.
+On a miss it lets the single-file request run instead of searching the full
+gallery. Cache query discovery still enumerates the query cache, but reading
+candidate data directly avoids rehashing batch keys containing large ID arrays.
+This keeps metadata inspection bounded even when previous/next prefetches
+interleave or pages are empty. Every hit verifies the file ID; replacing cached
+data resets its hint. Direct thumbnail seeding needs no lookup and does not
+establish a source position. Exact action readers retain their full ID-search
+fallback. No full metadata index or additional retained gallery data is needed;
+single-file refresh behavior is unchanged.
+
+Gallery seeds use an update timestamp of zero. The shared definition treats that
+timestamp as stale until the single-file request completes, then retains the
+normal `staleTime: Infinity` behavior. This lets viewers, adjacent-image prefetch,
+Review, and cache-backed actions use the selected file immediately without
+suppressing its refresh. Refresh errors still use the query's error state.
+Review prefetching continues to supply its thirty-second freshness window.
 
 ### Query with Transform
 

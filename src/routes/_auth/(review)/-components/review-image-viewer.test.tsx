@@ -250,17 +250,15 @@ test("shows a fitted blurhash and optimized preview without requesting a thumbna
   expect(blurhash?.parentElement?.className).not.toContain(
     "animate-blurhash-pulse",
   );
-  expect(blurhash?.parentElement?.className).toContain("z-10");
+  expect(blurhash?.parentElement?.className).toContain("z-0");
   expect(blurhash?.parentElement?.style.width).toBe(image.style.width);
   expect(blurhash?.parentElement?.style.height).toBe(image.style.height);
   expect(image.style.width).toBe("800px");
   expect(image.style.height).toBe("400px");
   fireEvent.load(image);
   await tick();
-  expect(blurhash?.parentElement?.className).toContain("opacity-0");
-  expect(blurhash?.parentElement?.className).toContain("duration-100");
-  await tick();
   expect(root.querySelector("[data-review-blurhash]")).toBeNull();
+  expect(root.querySelector("[data-review-placeholder]")).toBeNull();
   act(() => vi.advanceTimersByTime(60_000));
   expect(originals).toHaveLength(0);
   expect(screen.queryByTitle("Toggle original/optimized (O)")).toBeNull();
@@ -286,18 +284,22 @@ test.each([true, false])(
     expect(root.querySelectorAll("canvas")).toHaveLength(1);
     expect(root.querySelectorAll("img")).toHaveLength(1);
     expect(image.classList.contains("invisible")).toBe(false);
+    expect(image.classList.contains("z-10")).toBe(true);
+    expect(blurhash?.parentElement?.classList.contains("z-0")).toBe(true);
     await act(() => {
       finish?.();
       return decoded;
     });
-    expect(
-      root.querySelector("[data-review-placeholder]")?.className,
-    ).toContain("opacity-0");
-    await act(() => vi.advanceTimersByTimeAsync(100));
     expect(root.querySelector("[data-review-blurhash]")).toBeNull();
+    expect(root.querySelector("[data-review-placeholder]")).toBeNull();
 
     act(() => actions.setInitialPreviewQuality(80));
-    expect(root.querySelector("[data-review-blurhash]")).toBeNull();
+    expect(
+      root
+        .querySelector("[data-review-blurhash]")
+        ?.parentElement?.classList.contains("z-0"),
+    ).toBe(true);
+    expect(image.classList.contains("invisible")).toBe(false);
     fireEvent.error(image);
     expect(screen.getByText("Preview unavailable")).not.toBeNull();
     expect(root.querySelector("[data-review-blurhash]")).not.toBeNull();
@@ -314,7 +316,7 @@ test("keeps a plain fitted background when Review blurhash is missing", () => {
   expect(root.querySelectorAll("img")).toHaveLength(1);
 });
 
-test("does not flash a blurhash over a prefetched Review image while its decode promise is pending", async () => {
+test("keeps the blurhash beneath a prefetched Review image while its decode promise is pending", async () => {
   vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
   const { root, image } = setup({ blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj" });
   let finish: (() => void) | undefined;
@@ -322,11 +324,14 @@ test("does not flash a blurhash over a prefetched Review image while its decode 
     finish = resolve;
   });
   Object.defineProperty(image, "decode", { value: () => decoded });
-  expect(root.querySelector("[data-review-placeholder]")).toBeNull();
+  expect(
+    root.querySelector("[data-review-placeholder]")?.classList.contains("z-0"),
+  ).toBe(true);
   fireEvent.load(image);
   await tick();
-  expect(root.querySelector("[data-review-blurhash]")).toBeNull();
+  expect(root.querySelector("[data-review-blurhash]")).not.toBeNull();
   expect(image.classList.contains("invisible")).toBe(false);
+  expect(image.classList.contains("z-10")).toBe(true);
   await act(() => {
     finish?.();
     return decoded;

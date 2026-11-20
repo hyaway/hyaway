@@ -213,7 +213,7 @@ test.each([
       );
       expect(image.style.backgroundColor).toBe("");
       expect(image.classList.contains("z-10")).toBe(true);
-      expect(placeholder?.classList.contains("z-10")).toBe(true);
+      expect(placeholder?.classList.contains("z-0")).toBe(true);
       fireEvent.load(image);
       expect(container.querySelector("[data-swipe-blurhash]")).toBe(blurhash);
       expect(image.classList.contains("invisible")).toBe(false);
@@ -221,17 +221,7 @@ test.each([
         finishDecode?.();
         return decoded;
       });
-      expect(placeholder?.classList.contains("opacity-0")).toBe(true);
-      expect(
-        blurhash.classList.contains("motion-safe:animate-blurhash-pulse"),
-      ).toBe(true);
-      expect(placeholder?.classList.contains("duration-100")).toBe(true);
-      expect(
-        placeholder?.classList.contains("motion-reduce:transition-none"),
-      ).toBe(true);
-      await waitFor(() =>
-        expect(container.querySelector("[data-swipe-blurhash]")).toBeNull(),
-      );
+      expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
       expect(image.classList.contains("invisible")).toBe(false);
       expect(image.className).not.toMatch(/transition-opacity|opacity-0/);
     } finally {
@@ -318,7 +308,7 @@ test("removes the blurhash after a cached full image is ready", async () => {
   }
 });
 
-test("does not hide cached full pixels while a new decode call is pending", async () => {
+test("keeps the blurhash below cached full pixels while a new decode call is pending", async () => {
   let finishDecode: (() => void) | undefined;
   const decoded = new Promise<void>((resolve) => {
     finishDecode = resolve;
@@ -337,8 +327,13 @@ test("does not hide cached full pixels while a new decode call is pending", asyn
     );
     const image = container.querySelector("img");
     expect(image?.classList.contains("invisible")).toBe(false);
-    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
-    expect(container.querySelector("[data-swipe-placeholder]")).toBeNull();
+    expect(container.querySelector("[data-swipe-blurhash]")).not.toBeNull();
+    expect(
+      container
+        .querySelector("[data-swipe-placeholder]")
+        ?.classList.contains("z-0"),
+    ).toBe(true);
+    expect(image?.classList.contains("z-10")).toBe(true);
   } finally {
     await act(() => {
       finishDecode?.();
@@ -467,7 +462,7 @@ test("uses the fitted background without requesting a thumbnail when blurhash is
 
 test.each(["average", "checkerboard"] as const)(
   "keeps the %s image-only background behind the blurhash until the full source decodes",
-  async (background) => {
+  (background) => {
     const { container } = render(
       <Preview
         file={{ ...metadata, mime: "image/png" }}
@@ -489,10 +484,7 @@ test.each(["average", "checkerboard"] as const)(
       );
     else expect(placeholder.className).toContain("checkerboard");
     fireEvent.load(image);
-    expect(placeholder.classList.contains("opacity-0")).toBe(true);
-    await waitFor(() =>
-      expect(container.querySelector("[data-swipe-placeholder]")).toBeNull(),
-    );
+    expect(container.querySelector("[data-swipe-placeholder]")).toBeNull();
     if (background === "average")
       expect(image.style.backgroundColor).toBe(
         getAverageColorFromBlurhash(metadata.blurhash ?? undefined),

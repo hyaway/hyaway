@@ -3,7 +3,7 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { linkOptions } from "@tanstack/react-router";
-
+import { useFileOpenActionBuilder } from "@/components/file-actions/file-open-action";
 import { cn } from "@/lib/utils";
 import {
   useGalleryEnableHoverZoom,
@@ -71,6 +71,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   getFileLink = defaultFileLinkBuilder,
   ...props
 }: ThumbnailGalleryItemProps) {
+  const buildFileLink = useFileOpenActionBuilder(getFileLink);
   const [active, setActive] = useState(false);
   const enableHoverZoom = useGalleryEnableHoverZoom();
   const imageLoadMode = useGalleryImageLoadMode();
@@ -83,7 +84,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
     showFooter &&
     quickActionsDisplayMode === "footer-strip-combined" &&
     quickActionButtons.length > 0;
-  const fileLink = getFileLink(item.file_id);
+  const fileLink = buildFileLink(item);
   const pixelRatio =
     Number.isFinite(window.devicePixelRatio) && window.devicePixelRatio > 0
       ? window.devicePixelRatio

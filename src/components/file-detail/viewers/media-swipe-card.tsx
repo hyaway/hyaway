@@ -537,29 +537,12 @@ export function MediaSwipeContent({
   const {
     activePreview,
     imageBackground,
-    swipe,
     viewerMode,
     inlineExpanded,
     videoZoomFill,
   } = useMediaSwipe();
   const fillCanvasBackground = useFillCanvasBackground();
   const scale = useMotionValue(1);
-  const [reveal, setReveal] = useState({
-    target: activePreview,
-    pending: false,
-    key: swipe.key,
-  });
-  if (
-    reveal.key !== swipe.key ||
-    (activePreview && activePreview.fileId !== reveal.target?.fileId)
-  )
-    setReveal({ target: activePreview, pending: false, key: swipe.key });
-  const preview = activePreview ?? (reveal.pending ? reveal.target : null);
-  const onRevealPendingChange = useCallback((pending: boolean) => {
-    setReveal((current) =>
-      current.pending === pending ? current : { ...current, pending },
-    );
-  }, []);
   return (
     <>
       <div
@@ -568,14 +551,14 @@ export function MediaSwipeContent({
       >
         {children}
       </div>
-      {preview && (
+      {activePreview && (
         <div
           className="pointer-events-none absolute inset-0 z-10"
           data-swipe-active=""
         >
           <ImageSwipePreview
-            key={preview.fileId}
-            target={preview}
+            key={activePreview.fileId}
+            target={activePreview}
             kind="active"
             scale={scale}
             imageBackground={imageBackground}
@@ -585,7 +568,6 @@ export function MediaSwipeContent({
               (viewerMode === "inline" && inlineExpanded ? "expanded" : "fit")
             }
             videoSizing={videoZoomFill ? "fill" : "natural"}
-            onRevealPendingChange={onRevealPendingChange}
           />
         </div>
       )}

@@ -20,14 +20,14 @@ import {
   ContextMenuSubTrigger,
 } from "@/components/ui-primitives/context-menu";
 import { useThumbnailGalleryItemContext } from "./thumbnail-gallery-context";
-import type { LinkOptions } from "@tanstack/react-router";
+import type { FileOpenAction } from "@/components/file-actions/file-open-action";
 import type { FileItemActionData } from "@/components/file-actions/file-action-executor";
 
 interface ThumbnailGalleryItemContextMenuProps {
   item: FileItemActionData;
   hideReviewActions?: boolean;
   anchor?: Element;
-  fileLink?: LinkOptions;
+  fileLink?: FileOpenAction;
   showOpenFile?: boolean;
   quickActionsOnly?: boolean;
   ratingServiceKey?: string;

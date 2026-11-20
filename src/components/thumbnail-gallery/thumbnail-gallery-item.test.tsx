@@ -12,7 +12,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { FileMetadataSchema } from "@/integrations/hydrus-api/models";
+import { getCachedSingleFileMetadata } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 import {
@@ -33,6 +35,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
     to,
     params,
     ref,
+    onClick,
     ...props
   }: React.ComponentProps<"a"> & {
     to: string;
@@ -43,6 +46,10 @@ vi.mock("@tanstack/react-router", async (original) => ({
       ref={ref}
       href={to.replace("$fileId", params?.fileId ?? "")}
       {...props}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+      }}
     />
   ),
 }));
@@ -102,7 +109,10 @@ const item = FileMetadataSchema.parse({
   size: 1024,
 });
 
+let client: QueryClient;
+
 beforeEach(() => {
+  client = new QueryClient();
   const actions = renderHook(useGallerySettingsActions).result.current;
   const interactions = renderHook(useThumbnailInteractionSettingsActions).result
     .current;
@@ -115,6 +125,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  client.clear();
   vi.unstubAllGlobals();
 });
 
@@ -122,17 +133,26 @@ function renderItem(
   props: Partial<React.ComponentProps<typeof ThumbnailGalleryItem>> = {},
 ) {
   render(
-    <ThumbnailGalleryItem
-      item={item}
-      virtualRow={{ lane: 0, index: 0, start: 0 }}
-      lanes={3}
-      width={200}
-      height={150}
-      scrollMargin={0}
-      {...props}
-    />,
+    <QueryClientProvider client={client}>
+      <ThumbnailGalleryItem
+        item={item}
+        virtualRow={{ lane: 0, index: 0, start: 0 }}
+        lanes={3}
+        width={200}
+        height={150}
+        scrollMargin={0}
+        {...props}
+      />
+    </QueryClientProvider>,
   );
 }
+
+test("hands the thumbnail's metadata object directly to the file cache when opened", () => {
+  renderItem();
+  expect(getCachedSingleFileMetadata(client, 42)).toBeUndefined();
+  fireEvent.click(screen.getByRole("link", { name: "File 42, image" }));
+  expect(getCachedSingleFileMetadata(client, 42)).toBe(item);
+});
 
 test.each([
   [undefined, 1, 287],

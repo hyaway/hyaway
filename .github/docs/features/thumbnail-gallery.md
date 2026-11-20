@@ -116,6 +116,23 @@ Review. Queue deduplication and source tracking remain in the existing store.
 
 Individual item component (memoized). Renders thumbnail, blurhash placeholder, status badges, and handles hover/focus states.
 
+Opening a gallery thumbnail hands its full metadata object directly to the
+canonical single-file cache, unless single-file data already exists. The primary
+link, secondary open action, quick-action links, and context-menu open link use
+the same `FileOpenAction`: router link-component props with an optional synchronous,
+event-independent `onClick` callback, carried together as `fileLink` rather than
+as a separate Open prop. Links spread these props directly; secondary Open
+invokes the callback before programmatic navigation without a fabricated event.
+`useFileOpenActionBuilder` accepts the default or contextual destination builder
+and returns a builder taking the full metadata object. It attaches cache
+preparation, leaving the thumbnail responsible only for `buildFileLink(item)`.
+Preparation runs only on activation and before programmatic navigation.
+No cache search or metadata index is needed for this first file. The viewer can
+select its image immediately while refreshing metadata. Later navigation makes
+only a bounded nearby file-ID lookup; without a usable locality hint it fetches
+instead of scanning the full gallery. Direct thumbnail seeding does not search
+for or retain the item's source position.
+
 **Features:**
 
 - Blurhash placeholder while image loads

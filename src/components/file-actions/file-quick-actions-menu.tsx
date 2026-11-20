@@ -16,7 +16,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useSidebarStoreActions } from "@/stores/sidebar-store";
 import { FileQuickActionItem } from "./file-quick-action-item";
 import { useFileItemActions } from "./file-action-executor";
-import type { LinkOptions } from "@tanstack/react-router";
+import type { FileOpenAction } from "./file-open-action";
 import type { QuickActionButton } from "@/lib/quick-actions";
 import type { FileItemActionData } from "./file-action-executor";
 
@@ -38,7 +38,7 @@ function QuickActionItems({
 }: {
   data: FileItemActionData;
   buttons: ReadonlyArray<QuickActionButton>;
-  fileLink?: LinkOptions;
+  fileLink?: FileOpenAction;
   tagsPresentation: "sheet" | "sidebar" | "mobile-sidebar";
 }) {
   const isMobile = useIsMobile();
@@ -74,7 +74,7 @@ export function FileQuickActionsMenu({
 }: {
   data: FileItemActionData;
   buttons: ReadonlyArray<QuickActionButton>;
-  fileLink?: LinkOptions;
+  fileLink?: FileOpenAction;
   tagsPresentation?: "sheet" | "sidebar" | "mobile-sidebar";
   variant?: "outline" | "muted" | "vidstack";
   className?: string;

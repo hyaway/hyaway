@@ -25,11 +25,94 @@ type InfiniteMetadataData = {
   pageParams: Array<number>;
 };
 
+type MetadataLocation = {
+  pageIndex: number;
+  metadataIndex: number;
+};
+
+const metadataLocalityHints = new WeakMap<
+  BatchMetadataData | InfiniteMetadataData,
+  MetadataLocation
+>();
+
+function findNearbyCachedMetadata(
+  data: BatchMetadataData | InfiniteMetadataData | undefined,
+  fileId: number,
+  budget: { remaining: number },
+): FileMetadata | undefined {
+  if (!data) return undefined;
+  const pages = "pages" in data ? data.pages : [data];
+  const hint = metadataLocalityHints.get(data) ?? {
+    pageIndex: 0,
+    metadataIndex: 0,
+  };
+
+  // Both neighbors are prefetched, so lookup order is not navigation direction.
+  for (const direction of [-1, 1]) {
+    let { pageIndex, metadataIndex } = hint;
+    for (let distance = 0; distance <= 4; distance++) {
+      while (
+        pageIndex >= 0 &&
+        pageIndex < pages.length &&
+        (metadataIndex < 0 || metadataIndex >= pages[pageIndex].metadata.length)
+      ) {
+        if (budget.remaining-- <= 0) return undefined;
+        pageIndex += direction;
+        metadataIndex =
+          direction === 1 ? 0 : (pages[pageIndex]?.metadata.length ?? 0) - 1;
+      }
+      if (pageIndex < 0 || pageIndex >= pages.length) break;
+      if (budget.remaining-- <= 0) return undefined;
+      const file = pages[pageIndex].metadata[metadataIndex];
+      if (file.file_id === fileId) {
+        metadataLocalityHints.set(data, { pageIndex, metadataIndex });
+        return file;
+      }
+      metadataIndex += direction;
+    }
+  }
+  return undefined;
+}
+
+function findCachedMetadata(
+  data: InfiniteMetadataData | undefined,
+  fileId: number,
+): FileMetadata | undefined {
+  const nearby = findNearbyCachedMetadata(data, fileId, {
+    remaining: Infinity,
+  });
+  if (nearby || !data) return nearby;
+  const pages = data.pages;
+  for (let pageIndex = 0; pageIndex < pages.length; pageIndex++) {
+    const metadata = pages[pageIndex].metadata;
+    const metadataIndex = metadata.findIndex((file) => file.file_id === fileId);
+    if (metadataIndex !== -1) {
+      metadataLocalityHints.set(data, { pageIndex, metadataIndex });
+      return metadata[metadataIndex];
+    }
+  }
+  return undefined;
+}
+
 export function getCachedSingleFileMetadata(
   queryClient: QueryClient,
   fileId: number,
 ): FileMetadata | undefined {
   return queryClient.getQueryData(singleFileMetadataOptions(fileId).queryKey);
+}
+
+export function seedSingleFileMetadata(
+  queryClient: QueryClient,
+  metadata: FileMetadata,
+): void {
+  const options = queryClient.defaultQueryOptions({
+    ...singleFileMetadataOptions(metadata.file_id),
+    gcTime: 10 * 1000,
+  });
+  // Build with the viewer's retention before setQueryData can use the global default.
+  const query = queryClient.getQueryCache().build(queryClient, options);
+  if (query.state.data !== undefined) return;
+  queryClient.setQueryData(options.queryKey, metadata, { updatedAt: 0 });
 }
 
 export function getInfiniteFileMetadataQueryKey(
@@ -49,11 +132,44 @@ export function getCachedInfiniteFileMetadata(
   queryKey: ReadonlyArray<unknown>,
 ): FileMetadata | undefined {
   const data = queryClient.getQueryData<InfiniteMetadataData>(queryKey);
-  for (const page of data?.pages ?? []) {
-    const metadata = page.metadata.find((file) => file.file_id === fileId);
-    if (metadata) return metadata;
+  return findCachedMetadata(data, fileId);
+}
+
+export function getCachedGalleryFileMetadata(
+  queryClient: QueryClient,
+  fileId: number,
+): FileMetadata | undefined {
+  const queries = queryClient.getQueryCache().getAll();
+  const budget = { remaining: 64 };
+  let metadata: FileMetadata | undefined;
+  let updatedAt = -1;
+  for (
+    let index = queries.length - 1;
+    index >= 0 && budget.remaining > 0;
+    index--
+  ) {
+    budget.remaining--;
+    const query = queries[index];
+    if (
+      (query.queryKey[0] !== "getFilesMetadata" &&
+        query.queryKey[0] !== "infiniteGetFilesMetadata") ||
+      query.queryKey[2] !== false ||
+      query.state.isInvalidated ||
+      query.state.dataUpdatedAt < updatedAt
+    )
+      continue;
+    // Read the matching query directly; hashing a batch key walks all its IDs.
+    const candidate = findNearbyCachedMetadata(
+      query.state.data as BatchMetadataData | InfiniteMetadataData | undefined,
+      fileId,
+      budget,
+    );
+    if (candidate) {
+      metadata = candidate;
+      updatedAt = query.state.dataUpdatedAt;
+    }
   }
-  return undefined;
+  return metadata;
 }
 
 export type ViewCacheData = object & {

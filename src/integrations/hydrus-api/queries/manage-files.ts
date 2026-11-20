@@ -20,6 +20,7 @@ import {
 import { CanvasType } from "../models";
 import { useIsApiConfigured } from "../hydrus-config-store";
 import {
+  getCachedGalleryFileMetadata,
   getInfiniteFileMetadataQueryKey,
   hideFileIdsInViewCaches,
   updateFileMetadataCaches,
@@ -44,10 +45,13 @@ export const useGetSingleFileMetadata = (
   { keepPreviousData = false }: { keepPreviousData?: boolean } = {},
 ) => {
   const isConfigured = useIsApiConfigured();
+  const queryClient = useQueryClient();
 
   return useQuery({
     ...singleFileMetadataOptions(fileId),
     enabled: isConfigured && !!fileId,
+    initialData: () => getCachedGalleryFileMetadata(queryClient, fileId),
+    initialDataUpdatedAt: 0,
     placeholderData: keepPreviousData
       ? (previousData) => previousData
       : undefined,

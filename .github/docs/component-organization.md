@@ -91,6 +91,13 @@ presentation. Its provider accepts a metadata reader, configured action types,
 and optional review context. It does not import gallery or file-detail modules
 or thumbnail interaction settings. Gallery, file details, and Review consume this
 shared module; consumers do not own one another's quick-action implementations.
+`FileOpenAction` uses router link-component props with an optional synchronous,
+event-independent `onClick` callback. Gallery and shared menu Open surfaces
+receive it as `fileLink` and spread it directly into links. Secondary Open
+invokes that callback before programmatic navigation without a fabricated event.
+No extra callback prop or provider is needed. `useFileOpenActionBuilder` composes
+a destination builder with metadata-cache preparation; callers supply the full
+file metadata object.
 ESLint enforces
 these import restrictions for production modules.
 

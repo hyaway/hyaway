@@ -20,13 +20,13 @@ import {
 import type { FileItemActionData } from "@/components/file-actions/file-action-executor";
 import type { ThumbnailAction } from "@/stores/thumbnail-interaction-settings-store";
 import type { QuickActionButton } from "@/lib/quick-actions";
-import type { LinkOptions } from "@tanstack/react-router";
+import type { FileOpenAction } from "@/components/file-actions/file-open-action";
 import type { ReactNode } from "react";
 import type { GalleryQuickActionsDisplayMode } from "@/stores/gallery-settings-store";
 
 interface ThumbnailGalleryItemInteractionsProps {
   item: FileItemActionData;
-  fileLink: LinkOptions;
+  fileLink: FileOpenAction;
   width: number;
   itemIndex: number;
   tabIndex: number;
