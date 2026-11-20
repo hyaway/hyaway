@@ -1231,6 +1231,7 @@ test.each(["video", "audio"] as const)(
     if (!activeCard) throw new Error("Incoming card did not mount");
     expect(activeCard).not.toBe(oldCard);
     expect(activeCard.style.transform).not.toContain("scale");
+    expect(activeCard.style.boxShadow).toBe("none");
     const entryIndex = nativeAnimations.mock.contexts.indexOf(activeCard);
     const exitIndex = nativeAnimations.mock.contexts.indexOf(oldCard);
     expect(nativeAnimations.mock.calls[entryIndex]?.[0]).toEqual([
@@ -1272,6 +1273,7 @@ test.each(["video", "audio"] as const)(
     expect(oldCard?.isConnected).toBe(true);
     await act(() => vi.advanceTimersByTimeAsync(220));
     expect(oldCard?.isConnected).toBe(false);
+    expect(activeCard.style.boxShadow).toBe("");
     expect(container.querySelector("[data-swipe-card]")).toBe(activeCard);
     fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
     await act(() => vi.advanceTimersByTimeAsync(20));

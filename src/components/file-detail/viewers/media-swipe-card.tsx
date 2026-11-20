@@ -439,6 +439,7 @@ function MediaSwipeCardFrame({
     const node = ref.current;
     const entry = frame.entry;
     if (!node || !entry || entry.scale >= 1) return;
+    node.style.boxShadow = "none";
     const animation = node.animate(
       [
         {
@@ -457,11 +458,13 @@ function MediaSwipeCardFrame({
         if (entryAnimationRef.current !== animation) return;
         animation.cancel();
         entryAnimationRef.current = null;
+        node.style.removeProperty("box-shadow");
       },
       { once: true },
     );
     return () => {
       animation.cancel();
+      node.style.removeProperty("box-shadow");
       if (entryAnimationRef.current === animation)
         entryAnimationRef.current = null;
     };
