@@ -16,6 +16,16 @@ The thumbnail gallery displays file thumbnails in a responsive masonry grid with
 - **Context menu** - Right-click for file actions
 - **Scroll restoration** - Returns to previous position on back navigation
 
+The aggregated tags sidebar keeps its portal registered while closed but
+unmounts service subscriptions, tag aggregation, sorting, and tag controls.
+Opening it shows the shared sidebar skeleton before preparing tags after a paint
+opportunity in a background React transition. The metadata items, tags service,
+and sort mode form one deferred snapshot; superseded snapshots are canceled
+before preparation, and pending counts are marked busy. Search remains immediate
+and its text survives closing/reopening. Desktop, mobile, and explicitly opened
+desktop drawers use the same visibility rules as the single-file tags sidebar.
+This changes scheduling, not which loaded files contribute to tag counts.
+
 ## Components
 
 ### `ThumbnailGallery`

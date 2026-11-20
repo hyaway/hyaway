@@ -6,6 +6,7 @@ import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { SectionHeading } from "@/components/page-shell/section-heading";
 import { Separator } from "@/components/ui-primitives/separator";
+import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { InlineTagsListSkeleton } from "@/components/tag/inline-tags-list";
 import { TagsSidebarSkeleton } from "@/components/tag/tags-sidebar-skeleton";
 import { LOADING_ACTIONS } from "@/hooks/use-file-actions";
@@ -38,21 +39,7 @@ export function FileDetailSkeleton({
           <FileViewerSkeleton hasNavigation={hasImageNavigation} />
         </div>
         <FilePageHeader fileId={fileId} />
-        <Separator className="my-2" />
-        <div className="flex items-center justify-between gap-2">
-          <FileStatusBadgesSkeleton />
-        </div>
-        <Separator className="my-2" />
-
-        <div className="@container flex flex-col gap-2">
-          <SectionHeading title="File metadata" />
-          <div className="grid gap-2 @lg:grid-cols-2">
-            <MetadataListSkeleton rows={5} />
-            <MetadataListSkeleton rows={5} />
-          </div>
-        </div>
-        <Separator className="my-2" />
-        <InlineTagsListSkeleton />
+        <FileDetailMetadataSkeleton />
       </div>
       <PageHeaderActions>
         <FileViewerSettingsPopover />
@@ -60,6 +47,42 @@ export function FileDetailSkeleton({
       <PageFloatingFooter
         actions={[...(prependActions ?? []), ...LOADING_ACTIONS]}
       />
+    </>
+  );
+}
+
+export function FileDetailMetadataSkeleton() {
+  return (
+    <>
+      <Separator className="my-2" />
+      <div className="flex items-center justify-between gap-2">
+        <FileStatusBadgesSkeleton />
+      </div>
+      <Separator className="my-2" />
+      <div className="@container flex flex-col gap-2">
+        <SectionHeading title="File metadata" />
+        <div className="grid gap-2 @lg:grid-cols-2">
+          <MetadataListSkeleton rows={5} />
+          <MetadataListSkeleton rows={5} />
+        </div>
+      </div>
+      <Separator className="my-2" />
+      <div className="flex flex-col gap-4">
+        <SectionHeading title="Ratings" />
+        <Skeleton className="h-18 rounded-lg border" />
+      </div>
+      <Separator className="my-2" />
+      <div className="flex flex-col gap-4">
+        <SectionHeading title="Notes" />
+        <Skeleton className="h-24 rounded-sm" />
+      </div>
+      <Separator className="my-2" />
+      <div className="@container flex flex-col gap-2">
+        <SectionHeading title="Viewing statistics" />
+        <Skeleton className="h-18 rounded-sm" />
+      </div>
+      <Separator className="my-2" />
+      <InlineTagsListSkeleton />
     </>
   );
 }

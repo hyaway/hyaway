@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { memo, useCallback, useDeferredValue } from "react";
+import { memo, useCallback } from "react";
 import { IconAlertCircle } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -14,6 +14,7 @@ import { Separator } from "@/components/ui-primitives/separator";
 import { FileTagsFilterProvider } from "@/components/tag/file-tags-filter-context";
 import { FileTagsSidebar } from "@/components/tag/file-tags-sidebar";
 import { LOADING_ACTIONS, useFileActions } from "@/hooks/use-file-actions";
+import { useAfterPaintValue } from "@/hooks/use-after-paint-value";
 import {
   useLocalWatchHistoryTracker,
   useRemoteFileViewTimeTracker,
@@ -21,7 +22,10 @@ import {
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { InlineTagsList } from "@/components/tag/inline-tags-list";
 import { ContentDetailsTable } from "./content-details-table";
-import { FileDetailSkeleton } from "./file-detail-skeleton";
+import {
+  FileDetailMetadataSkeleton,
+  FileDetailSkeleton,
+} from "./file-detail-skeleton";
 import { FileInfoTable } from "./file-info-table";
 import { FileNotesSection } from "./file-notes-section";
 import { FilePageHeader } from "./file-page-header";
@@ -124,7 +128,7 @@ function FileDetailContent({
   imageNavigation?: ImageSwipeNavigation;
   trackLocalWatchHistory: boolean;
 }) {
-  const deferredData = useDeferredValue(data);
+  const deferredData = useAfterPaintValue(data);
   const isMetadataStale = deferredData !== data;
 
   return (
@@ -146,7 +150,11 @@ function FileDetailContent({
             inert={isMetadataStale}
             aria-busy={isMetadataStale}
           >
-            <FileDetailMetadata data={deferredData} />
+            {deferredData ? (
+              <FileDetailMetadata data={deferredData} />
+            ) : (
+              <FileDetailMetadataSkeleton />
+            )}
           </div>
         </div>
         <FileTagsSidebar fileId={fileId} />

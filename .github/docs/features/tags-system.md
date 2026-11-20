@@ -105,6 +105,13 @@ import { TagsSidebar } from "@/components/tag/tags-sidebar";
 - Virtualized list for performance with many tags
 - Uses `useDeferredValue` for responsive filtering
 
+The gallery wrapper, `ThumbnailGalleryTagsSidebar`, skips tag aggregation and
+sorting while its right sidebar is closed, without unregistering the enclosing
+portal. On opening it uses `useAfterPaintValue` and the shared sidebar skeleton
+to let thumbnails commit before tag preparation. Gallery items, the tags service
+key, and sort mode catch up together; pending counts are marked busy, and search
+text is retained across closing/reopening.
+
 ### Single-file tag preparation
 
 `FileTagsSidebar`, `InlineTagsList`, and `FileTagsSheet` share
@@ -117,6 +124,15 @@ The hook returns the displayed file ID and a stale flag with the tag items.
 Consumers mark pending tag content `aria-busy` and make tags belonging to a
 previous file `inert`, so navigation cannot expose actionable tags under the
 wrong file identity. The sheet retains its loading/error/retry states.
+
+`FileTagsSidebar` keeps its portal registered but does not mount its metadata
+query, tag preparation, or controls while the right sidebar is closed. Visibility
+accounts for the desktop sidebar, mobile breakpoint, and explicitly opened
+mobile drawer on desktop. On opening and first entry it shows the sidebar
+skeleton before preparing content after a paint opportunity in a background
+React transition. Navigation keeps old
+sidebar content inert until the deferred file ID and tags catch up. This applies
+to both file pages and active Review; it does not wait for image loading.
 
 ## Utilities
 

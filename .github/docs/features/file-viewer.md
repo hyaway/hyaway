@@ -93,9 +93,19 @@ import { FileDetail } from "@/components/file-detail/file-detail";
 - `PageFloatingFooter` - Action buttons
 
 File images update ahead of the heavier metadata, ratings, notes, and inline-tag
-rendering during navigation. Details catch up in a deferred render; previous-file
-details are marked busy and inert until then, preventing actions on stale data.
-The image, footer actions, and tags sidebar always use the current file.
+rendering on first entry as well as during navigation. Details initially show the
+shared metadata skeleton and catch up after a paint opportunity, in a background
+React transition; previous-file details
+are marked busy and inert until then, preventing actions on stale data.
+The image and footer actions always use the current file. The tags sidebar does
+not mount its metadata query or tag preparation while closed; visible content
+also catches up in a deferred render with stale tags inert. The sidebar portal
+remains registered while closed so its trigger stays available. This schedules
+secondary rendering later even when route navigation is already a transition,
+without delaying the media request or waiting for the
+image to load/decode; the metadata endpoint still returns one complete payload.
+The shared `useAfterPaintValue` hook waits two animation frames and cancels
+superseded/unmounted work, so rapid navigation skips intermediate detail renders.
 
 ### `FileViewer`
 
