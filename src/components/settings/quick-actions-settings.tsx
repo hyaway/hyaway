@@ -18,22 +18,64 @@ import {
   FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
 import { FileActionPicker } from "./file-action-picker";
-import type { ReactNode } from "react";
+import type { ReactElement } from "react";
+import type { QuickAction, QuickActionButton } from "@/lib/quick-actions";
 
 export const QUICK_ACTIONS_SETTINGS_TITLE = "Quick actions";
 
-function SortableQuickAction({
-  id,
-  index,
-  label,
-  children,
+function QuickActionConfiguration({
+  action,
+  onChange,
 }: {
-  id: string;
-  index: number;
-  label: string;
-  children: ReactNode;
+  action: QuickAction;
+  onChange: (action: QuickAction) => void;
 }) {
-  const { ref, handleRef, isDragSource } = useSortable({ id, index });
+  let editor: ReactElement;
+  switch (action.type) {
+    case "rating":
+    case "ratingMenu":
+      editor = <FileRatingActionEditor action={action} onChange={onChange} />;
+      break;
+    case "tag":
+      editor = <FileTagActionEditor action={action} onChange={onChange} />;
+      break;
+    case "tagSearch":
+      editor = (
+        <FileTagSearchActionEditor action={action} onChange={onChange} />
+      );
+      break;
+    case "similarSearch":
+      editor = (
+        <FileSimilarSearchActionEditor action={action} onChange={onChange} />
+      );
+      break;
+    default:
+      return null;
+  }
+
+  return (
+    <div className="col-span-3 min-w-0 [&>div]:border-0 [&>div]:bg-transparent [&>div]:p-0">
+      {editor}
+    </div>
+  );
+}
+
+function SortableQuickAction({
+  button,
+  index,
+  idPrefix,
+}: {
+  button: QuickActionButton;
+  index: number;
+  idPrefix: string;
+}) {
+  const { ref, handleRef, isDragSource } = useSortable({
+    id: button.id,
+    index,
+  });
+  const { setButtonAction, removeButton } = useQuickActions();
+  const id = `${idPrefix}quick-action-${button.id}`;
+  const setAction = (action: QuickAction) => setButtonAction(button.id, action);
 
   return (
     <li
@@ -46,19 +88,45 @@ function SortableQuickAction({
         variant="ghost"
         size="icon-xs"
         className="text-muted-foreground cursor-grab touch-none select-none active:cursor-grabbing"
-        aria-label={`Reorder quick action ${index + 1}: ${label}`}
+        aria-label={`Reorder quick action ${index + 1}: ${QUICK_ACTION_DEFINITIONS[button.action.type].label}`}
       >
         <IconGripVertical className="size-5" />
       </Button>
-      {children}
+      <Label htmlFor={id} className="min-w-0">
+        Quick action {index + 1}
+      </Label>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={`Remove quick action ${index + 1}`}
+        onClick={() => removeButton(button.id)}
+      >
+        <IconX className="size-5" />
+      </Button>
+      <div className="col-span-3 min-w-0">
+        <FileActionPicker
+          id={id}
+          label={`Quick action ${index + 1}`}
+          action={button.action}
+          mode="quick"
+          onChange={(action) => {
+            if (
+              action.type !== "none" &&
+              action.type !== "contextMenu" &&
+              action.type !== "quickActions"
+            )
+              setAction(action);
+          }}
+        />
+      </div>
+      <QuickActionConfiguration action={button.action} onChange={setAction} />
     </li>
   );
 }
 
 export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
   const buttons = useQuickActionButtons();
-  const { addButton, setButtonAction, removeButton, moveButton } =
-    useQuickActions();
+  const { addButton, moveButton } = useQuickActions();
 
   return (
     <div className="flex flex-col gap-4">
@@ -72,83 +140,14 @@ export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
           }}
         >
           <ol aria-label="Quick actions" className="flex flex-col gap-3">
-            {buttons.map((button, index) => {
-              const id = `${idPrefix}quick-action-${button.id}`;
-              return (
-                <SortableQuickAction
-                  key={button.id}
-                  id={button.id}
-                  index={index}
-                  label={QUICK_ACTION_DEFINITIONS[button.action.type].label}
-                >
-                  <Label htmlFor={id} className="min-w-0">
-                    Quick action {index + 1}
-                  </Label>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Remove quick action ${index + 1}`}
-                    onClick={() => removeButton(button.id)}
-                  >
-                    <IconX className="size-5" />
-                  </Button>
-                  <div className="col-span-3 min-w-0">
-                    <FileActionPicker
-                      id={id}
-                      label={`Quick action ${index + 1}`}
-                      action={button.action}
-                      mode="quick"
-                      onChange={(action) => {
-                        if (
-                          action.type !== "none" &&
-                          action.type !== "contextMenu" &&
-                          action.type !== "quickActions"
-                        )
-                          setButtonAction(button.id, action);
-                      }}
-                    />
-                  </div>
-                  {(button.action.type === "rating" ||
-                    button.action.type === "ratingMenu" ||
-                    button.action.type === "tag" ||
-                    button.action.type === "tagSearch" ||
-                    button.action.type === "similarSearch") && (
-                    <div className="col-span-3 min-w-0 [&>div]:border-0 [&>div]:bg-transparent [&>div]:p-0">
-                      {button.action.type === "rating" ||
-                      button.action.type === "ratingMenu" ? (
-                        <FileRatingActionEditor
-                          action={button.action}
-                          onChange={(action) =>
-                            setButtonAction(button.id, action)
-                          }
-                        />
-                      ) : button.action.type === "tag" ? (
-                        <FileTagActionEditor
-                          action={button.action}
-                          onChange={(action) =>
-                            setButtonAction(button.id, action)
-                          }
-                        />
-                      ) : button.action.type === "tagSearch" ? (
-                        <FileTagSearchActionEditor
-                          action={button.action}
-                          onChange={(action) =>
-                            setButtonAction(button.id, action)
-                          }
-                        />
-                      ) : (
-                        <FileSimilarSearchActionEditor
-                          action={button.action}
-                          onChange={(action) =>
-                            setButtonAction(button.id, action)
-                          }
-                        />
-                      )}
-                    </div>
-                  )}
-                </SortableQuickAction>
-              );
-            })}
+            {buttons.map((button, index) => (
+              <SortableQuickAction
+                key={button.id}
+                button={button}
+                index={index}
+                idPrefix={idPrefix}
+              />
+            ))}
           </ol>
         </DragDropProvider>
       )}

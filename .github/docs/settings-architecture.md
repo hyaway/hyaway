@@ -154,6 +154,12 @@ with spacing between entries and a separate full-width Add quick action button.
 Each card contains its title, action picker, remove button, and configuration;
 horizontal padding keeps these groups clear in narrow settings sidebars.
 The handle, title, and remove button share the card's header row.
+Each complete sortable card is a separate React component receiving its stable
+button object, index, and ID prefix; card controls and callbacks live in that
+component, while the parent manages the list, adding actions, and drag completion.
+The `QuickActionConfiguration` component owns the panel wrapper and uses one
+type-narrowing switch to select its editor, returning no panel for actions
+without options; there is no separate configurable-action type list.
 The action picker spans the card's full content width beneath the header;
 configuration sits underneath, aligned with the dropdown's left edge.
 Configuration panels use a muted, bordered treatment when standalone.
