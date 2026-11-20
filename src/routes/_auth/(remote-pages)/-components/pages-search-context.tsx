@@ -1,7 +1,14 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 interface PagesSearchContextValue {
   query: string;
@@ -9,6 +16,7 @@ interface PagesSearchContextValue {
 }
 
 const PagesSearchContext = createContext<PagesSearchContextValue | null>(null);
+const DeferredPagesSearchContext = createContext<string | null>(null);
 
 export function PagesSearchProvider({
   children,
@@ -18,6 +26,7 @@ export function PagesSearchProvider({
   initialQuery?: string;
 }) {
   const [query, setQuery] = useState(initialQuery ?? "");
+  const deferredQuery = useDeferredValue(query.trim());
 
   useEffect(() => {
     if (initialQuery !== undefined) {
@@ -29,7 +38,9 @@ export function PagesSearchProvider({
 
   return (
     <PagesSearchContext.Provider value={value}>
-      {children}
+      <DeferredPagesSearchContext.Provider value={deferredQuery}>
+        {children}
+      </DeferredPagesSearchContext.Provider>
     </PagesSearchContext.Provider>
   );
 }
@@ -40,4 +51,14 @@ export function usePagesSearch() {
     throw new Error("usePagesSearch must be used within PagesSearchProvider");
   }
   return context;
+}
+
+export function useDeferredPagesSearch() {
+  const query = useContext(DeferredPagesSearchContext);
+  if (query === null) {
+    throw new Error(
+      "useDeferredPagesSearch must be used within PagesSearchProvider",
+    );
+  }
+  return query;
 }

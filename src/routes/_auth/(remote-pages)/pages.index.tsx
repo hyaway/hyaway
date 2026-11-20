@@ -45,7 +45,7 @@ import { PagesIndexRightSidebar } from "./-components/pages-index-right-sidebar"
 import { PagesSearchInput } from "./-components/pages-search-input";
 import {
   PagesSearchProvider,
-  usePagesSearch,
+  useDeferredPagesSearch,
 } from "./-components/pages-search-context";
 import { PagesDisplaySettingsPopover } from "./-components/pages-display-settings-popover";
 import { usePageOfPagesActions } from "./-components/page-of-pages-actions";
@@ -121,7 +121,7 @@ function PagesIndex() {
 }
 
 function PagesIndexContent() {
-  const { query: searchQuery } = usePagesSearch();
+  const normalizedQuery = useDeferredPagesSearch();
   const {
     data: pages,
     isPending,
@@ -142,7 +142,6 @@ function PagesIndexContent() {
   const expandCards = usePagesExpandCards();
   const showLatestOpenedPage = usePagesShowLatestOpenedPage();
   const containerRef = useRef<HTMLDivElement>(null);
-  const normalizedQuery = searchQuery.trim();
 
   const { tree: filteredPagesTree } = useMemo(
     () => filterPagesTree(pagesTree ?? null, normalizedQuery),
@@ -278,6 +277,7 @@ function PagesIndexContent() {
       <PagesIndexRightSidebar
         tree={pagesTree}
         latestPage={visibleLatestPage}
+        query={normalizedQuery}
         treeEmptyMessage={treeSidebarEmptyMessage}
       />
       <PageHeaderActions>

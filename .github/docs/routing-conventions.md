@@ -114,6 +114,13 @@ hidden-search disclosure in `search.index.tsx`. Its route-local modules in
 renaming via `searchId`), `search-entry-list.tsx` (virtualization via `searchKeys`),
 and `quick-tag-search.tsx` (form interaction via `onSearch`).
 
+The Pages index keeps live search input state in `usePagesSearch`, while
+`useDeferredPagesSearch` exposes a shared, trimmed deferred query through a
+separate context. Result consumers must not subscribe to the live input context:
+the grid's filtering, counts, empty states, and highlights use the deferred query,
+which is also passed to the sidebar tree for filtering, expansion, and highlights.
+Both search inputs stay synchronized immediately, without a debounce delay.
+
 ### From Shared Components
 
 Use **`@/` alias** for shared components:

@@ -12,7 +12,6 @@ import {
 import { Heading } from "@/components/ui-primitives/heading";
 import { ScrollArea } from "@/components/ui-primitives/scroll-area";
 import { PagesSearchInput } from "./pages-search-input";
-import { usePagesSearch } from "./pages-search-context";
 import { PagesTreeView } from "./pages-tree-view";
 import type { MediaPage } from "@/integrations/hydrus-api/models";
 import type { PagesTreeNode } from "@/integrations/hydrus-api/queries/manage-pages";
@@ -20,16 +19,16 @@ import type { PagesTreeNode } from "@/integrations/hydrus-api/queries/manage-pag
 interface PagesIndexRightSidebarProps {
   tree: PagesTreeNode | null;
   latestPage: MediaPage | null;
+  query: string;
   treeEmptyMessage?: string;
 }
 
 export function PagesIndexRightSidebar({
   tree,
   latestPage,
+  query,
   treeEmptyMessage,
 }: PagesIndexRightSidebarProps) {
-  const { query } = usePagesSearch();
-
   return (
     <RightSidebarPortal>
       <div className="flex h-full flex-col overflow-hidden">
