@@ -91,7 +91,7 @@ function SearchPage() {
   const theme = useActiveTheme();
   const isDirty = useSearchDirty(searchId);
   const isPinned = useSearchPinned(searchId);
-  const { duplicateSearchEntry, removeSearchEntry, setSearchPinned } =
+  const { duplicateSearchEntry, deleteSearchEntry, setSearchPinned } =
     useSearchQueriesActions();
   const entry = useSearchQueryEntry(searchId);
   const { setDefaultQuery } = useSearchSettingsActions();
@@ -187,9 +187,9 @@ function SearchPage() {
   ]);
 
   const handleDelete = useCallback(() => {
-    removeSearchEntry(searchId);
+    deleteSearchEntry(searchId);
     navigate({ to: "/search" });
-  }, [searchId, removeSearchEntry, navigate]);
+  }, [searchId, deleteSearchEntry, navigate]);
 
   const handleTogglePinned = useCallback(() => {
     setSearchPinned(searchId, !isPinned);

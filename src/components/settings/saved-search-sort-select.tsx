@@ -19,6 +19,7 @@ const SAVED_SEARCH_SORT_LABELS = {
   "newest-first": "Newest",
   "oldest-first": "Oldest",
   "modified-desc": "Last modified",
+  "opened-desc": "Last opened",
 } satisfies Record<SavedSearchSort, string>;
 
 const SAVED_SEARCH_SORT_OPTIONS = SAVED_SEARCH_SORT_VALUES.map((value) => ({

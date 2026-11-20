@@ -16,20 +16,20 @@ export function useResetConnection() {
   const { reset: resetAuth } = useAuthActions();
   const { clearQueue } = useReviewQueueActions();
   const { clearHistory } = useWatchHistoryActions();
-  const { clearSavedSearches } = useSearchQueriesActions();
+  const { deleteAllSavedSearches } = useSearchQueriesActions();
   const { resetDefaultQuery } = useSearchSettingsActions();
 
   return useCallback(() => {
     resetAuth();
     clearQueue();
     clearHistory();
-    clearSavedSearches();
+    deleteAllSavedSearches();
     resetDefaultQuery();
   }, [
     resetAuth,
     resetDefaultQuery,
     clearQueue,
     clearHistory,
-    clearSavedSearches,
+    deleteAllSavedSearches,
   ]);
 }

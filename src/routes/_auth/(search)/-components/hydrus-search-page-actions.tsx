@@ -73,7 +73,7 @@ export function useHydrusSearchPageActions({
   const createHydrusPageMutation = useCreatePageMutation();
   const { data: pagesData } = useGetPagesQuery();
   const deleteSearchAfterPageSave = useDeleteSearchAfterPageSave();
-  const { removeSearchEntry } = useSearchQueriesActions();
+  const { deleteSearchEntry } = useSearchQueriesActions();
 
   const pageOfPagesSections = useMemo(
     () =>
@@ -108,13 +108,13 @@ export function useHydrusSearchPageActions({
       }
 
       if (shouldDeleteSearch && searchId) {
-        removeSearchEntry(searchId);
+        deleteSearchEntry(searchId);
       }
     },
     [
       deleteSearchAfterPageSave,
       handleOpenCreatedPage,
-      removeSearchEntry,
+      deleteSearchEntry,
       searchId,
     ],
   );

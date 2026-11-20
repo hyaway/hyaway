@@ -373,6 +373,8 @@ export type SearchQueryEntry = {
   createdAt: number;
   /** Unix timestamp in milliseconds for the most recent entry change. */
   modifiedAt: number;
+  /** Unix timestamp in milliseconds for creation or the most recent page opening. */
+  lastOpenedAt: number;
   /** User-facing name. Falls back to the entry key when absent. */
   displayName?: string;
   /** Whether the search should appear in pinned search lists. */

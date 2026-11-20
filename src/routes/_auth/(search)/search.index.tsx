@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+  IconChevronRight,
   IconCopy,
   IconDots,
   IconEdit,
@@ -16,7 +17,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { Fragment, useCallback, useMemo, useRef, useState } from "react";
-import { copySearchCache } from "@/lib/search-entry-utils";
+import { copySearchCache, isSearchHidden } from "@/lib/search-entry-utils";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { SavedSearchSortSelect } from "@/components/settings/saved-search-sort-select";
 import { OverflowActionItem } from "@/components/page-shell/page-floating-footer";
@@ -32,6 +33,11 @@ import {
 } from "@/components/ui-primitives/alert";
 import { Button } from "@/components/ui-primitives/button";
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui-primitives/collapsible";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -41,6 +47,7 @@ import {
 import { Input } from "@/components/ui-primitives/input";
 import {
   nextDraftName,
+  useExistingSearchQueryEntries,
   useOtherSearchKeys,
   usePinnedSearchKeys,
   useSearchDisplayName,
@@ -49,6 +56,7 @@ import {
   useSearchQueryEntry,
 } from "@/stores/search-queries-store";
 import {
+  useHideUnpinnedSearchesAfterMs,
   useSavedSearchSort,
   useSearchSettingsActions,
 } from "@/stores/search-settings-store";
@@ -70,7 +78,20 @@ export const Route = createFileRoute("/_auth/(search)/search/")({
 
 function SearchIndex() {
   const pinnedSearchKeys = usePinnedSearchKeys();
-  const otherSearchKeys = useOtherSearchKeys();
+  const allOtherSearchKeys = useOtherSearchKeys();
+  const otherEntries = useExistingSearchQueryEntries(allOtherSearchKeys);
+  const hideAfterMs = useHideUnpinnedSearchesAfterMs();
+  const { otherSearchKeys, hiddenSearchKeys } = useMemo(() => {
+    const visible: Array<string> = [];
+    const hidden: Array<string> = [];
+    const now = Date.now();
+    for (const key of allOtherSearchKeys) {
+      const entry = otherEntries[key];
+      const isHidden = entry && isSearchHidden(entry, hideAfterMs, now);
+      (isHidden ? hidden : visible).push(key);
+    }
+    return { otherSearchKeys: visible, hiddenSearchKeys: hidden };
+  }, [allOtherSearchKeys, otherEntries, hideAfterMs]);
   const searchKeys = useMemo(
     () => [...pinnedSearchKeys, ...otherSearchKeys],
     [pinnedSearchKeys, otherSearchKeys],
@@ -106,15 +127,38 @@ function SearchIndex() {
       <div className="flex flex-col gap-3 pt-2 sm:gap-4">
         <QuickTagSearch onSearch={handleQuickSearch} />
         <Separator />
-        {searchKeys.length > 0 && (
+        {searchKeys.length + hiddenSearchKeys.length > 0 && (
           <SavedSearchHeader
-            count={searchKeys.length}
+            count={searchKeys.length + hiddenSearchKeys.length}
             pinnedCount={pinnedSearchKeys.length}
             sort={savedSearchSort}
             onSortChange={setSavedSearchSort}
           />
         )}
         <SearchEntryList searchKeys={searchKeys} />
+        {hiddenSearchKeys.length > 0 && (
+          <Collapsible>
+            <h2>
+              <CollapsibleTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    className="group w-full justify-start"
+                  />
+                }
+              >
+                <IconChevronRight
+                  aria-hidden="true"
+                  className="size-4 group-aria-expanded:rotate-90"
+                />
+                Hidden searches ({hiddenSearchKeys.length})
+              </CollapsibleTrigger>
+            </h2>
+            <CollapsibleContent>
+              <SearchEntryList searchKeys={hiddenSearchKeys} />
+            </CollapsibleContent>
+          </Collapsible>
+        )}
         {searchKeys.length > 0 && (
           <>
             <Separator />
@@ -233,7 +277,7 @@ function SearchEntryCard({ searchId }: { searchId: string }) {
   const isPinned = useSearchPinned(searchId);
   const {
     duplicateSearchEntry,
-    removeSearchEntry,
+    deleteSearchEntry,
     renameSearchEntry,
     setSearchPinned,
   } = useSearchQueriesActions();
@@ -276,9 +320,9 @@ function SearchEntryCard({ searchId }: { searchId: string }) {
     (e?: React.MouseEvent) => {
       e?.preventDefault();
       e?.stopPropagation();
-      removeSearchEntry(searchId);
+      deleteSearchEntry(searchId);
     },
-    [searchId, removeSearchEntry],
+    [searchId, deleteSearchEntry],
   );
 
   const handleStartRename = useCallback((e?: React.MouseEvent) => {

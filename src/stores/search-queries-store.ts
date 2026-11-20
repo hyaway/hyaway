@@ -15,9 +15,10 @@ import { setupCrossTabSync } from "@/lib/cross-tab-sync";
 import {
   getDefaultQuery,
   getSearchResultsInstantDefault,
+  getSearchRetentionSettings,
   useSavedSearchSort,
 } from "@/stores/search-settings-store";
-import { generateSearchId } from "@/lib/search-entry-utils";
+import { generateSearchId, isSearchHidden } from "@/lib/search-entry-utils";
 import { isIgnorableTagRuleValue } from "@/lib/search-rule-utils";
 import { getNextUniqueName } from "@/lib/unique-name";
 import { systemTagToRule } from "@/routes/_auth/(search)/-lib/query-builder-fields";
@@ -82,6 +83,7 @@ function defaultEntry(): SearchQueryEntry {
     committed: undefined,
     createdAt: now,
     modifiedAt: now,
+    lastOpenedAt: now,
     pinned: false,
   };
 }
@@ -111,6 +113,9 @@ function compareSearchEntries(
       break;
     case "modified-desc":
       timeComparison = rightEntry.modifiedAt - leftEntry.modifiedAt;
+      break;
+    case "opened-desc":
+      timeComparison = rightEntry.lastOpenedAt - leftEntry.lastOpenedAt;
       break;
   }
 
@@ -193,6 +198,8 @@ export function nextDraftName(): string {
 type SearchQueriesState = {
   entries: Record<string, SearchQueryEntry>;
   actions: {
+    markSearchOpened: (key: string) => void;
+    deleteExpiredSearches: () => void;
     /** Update the staged query for an entry (creates if missing). */
     setSearchStagedQuery: (
       key: string,
@@ -216,12 +223,13 @@ type SearchQueriesState = {
     resetSearchEntryToLastCommit: (key: string) => void;
     /** Reset staged state to an empty query. */
     resetSearchEntryToEmpty: (key: string) => void;
-    /** Clear all search entries. */
-    clearSavedSearches: () => void;
-    /** Clear unpinned search entries while preserving pinned searches. */
-    clearUnpinnedSearches: () => void;
-    /** Remove an entry entirely. */
-    removeSearchEntry: (key: string) => void;
+    /** Delete all saved search entries. */
+    deleteAllSavedSearches: () => void;
+    /** Delete unpinned search entries while preserving pinned searches. */
+    deleteUnpinnedSearches: () => void;
+    deleteHiddenSearches: () => void;
+    /** Delete an entry entirely. */
+    deleteSearchEntry: (key: string) => void;
     /** Create a new search entry and return its key. */
     createSearchEntry: (
       displayName: string,
@@ -247,11 +255,57 @@ type SearchQueriesState = {
   };
 };
 
+type PersistedSearchQueriesStateV0 = {
+  entries: Record<
+    string,
+    Omit<SearchQueryEntry, "lastOpenedAt"> & { lastOpenedAt?: number }
+  >;
+};
+
+type PersistedSearchQueriesStateV1 = Omit<SearchQueriesState, "actions">;
+
 const useSearchQueriesStore = create<SearchQueriesState>()(
   persist(
     (set, get) => ({
       entries: defaultEntries(),
       actions: {
+        markSearchOpened: (key) => {
+          const { entries } = get();
+          const entry = entries[key] ?? defaultEntry();
+          set({
+            entries: {
+              ...entries,
+              [key]: {
+                ...entry,
+                lastOpenedAt: Date.now(),
+              },
+            },
+          });
+        },
+
+        deleteExpiredSearches: () => {
+          const { hideUnpinnedSearchesAfterMs, deleteHiddenSearchesAfterMs } =
+            getSearchRetentionSettings();
+          const { entries } = get();
+          if (
+            hideUnpinnedSearchesAfterMs === null ||
+            deleteHiddenSearchesAfterMs === null
+          ) {
+            return;
+          }
+          const cutoff =
+            Date.now() -
+            (hideUnpinnedSearchesAfterMs + deleteHiddenSearchesAfterMs);
+          const retained = Object.entries(entries).filter(
+            ([, entry]) =>
+              entry.pinned ||
+              Math.max(entry.modifiedAt, entry.lastOpenedAt) > cutoff,
+          );
+          if (retained.length !== Object.keys(entries).length) {
+            set({ entries: Object.fromEntries(retained) });
+          }
+        },
+
         setSearchStagedQuery: (key, query, displayName) => {
           const { entries } = get();
           const existing = key in entries;
@@ -364,11 +418,25 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
           });
         },
 
-        clearSavedSearches: () => {
+        deleteHiddenSearches: () => {
+          const { entries } = get();
+          const { hideUnpinnedSearchesAfterMs } = getSearchRetentionSettings();
+          const now = Date.now();
+          set({
+            entries: Object.fromEntries(
+              Object.entries(entries).filter(
+                ([, entry]) =>
+                  !isSearchHidden(entry, hideUnpinnedSearchesAfterMs, now),
+              ),
+            ),
+          });
+        },
+
+        deleteAllSavedSearches: () => {
           set({ entries: defaultEntries() });
         },
 
-        clearUnpinnedSearches: () => {
+        deleteUnpinnedSearches: () => {
           const { entries } = get();
           const pinnedEntries = Object.fromEntries(
             Object.entries(entries).filter(([, entry]) => entry.pinned),
@@ -382,7 +450,7 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
           });
         },
 
-        removeSearchEntry: (key) => {
+        deleteSearchEntry: (key) => {
           const { entries } = get();
           const { [key]: _, ...rest } = entries;
           set({
@@ -405,6 +473,7 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
                 committed: options?.commit ? state : undefined,
                 createdAt: now,
                 modifiedAt: now,
+                lastOpenedAt: now,
                 displayName,
                 pinned: false,
               },
@@ -433,6 +502,7 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
                 committed: source.committed ?? source.staged,
                 createdAt: now,
                 modifiedAt: now,
+                lastOpenedAt: now,
                 displayName: cloneName,
                 pinned: false,
               },
@@ -562,11 +632,35 @@ const useSearchQueriesStore = create<SearchQueriesState>()(
     }),
     {
       name: "hyaway-search-queries",
+      version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: ({ actions, ...rest }) => rest,
+      migrate: (persisted, version) =>
+        version < 1
+          ? migrateSearchQueriesStateV0ToV1(
+              persisted as PersistedSearchQueriesStateV0,
+            )
+          : (persisted as PersistedSearchQueriesStateV1),
+      onRehydrateStorage: () => (state) =>
+        state?.actions.deleteExpiredSearches(),
     },
   ),
 );
+
+function migrateSearchQueriesStateV0ToV1(
+  state: PersistedSearchQueriesStateV0,
+): PersistedSearchQueriesStateV1 {
+  const now = Date.now();
+  return {
+    ...state,
+    entries: Object.fromEntries(
+      Object.entries(state.entries).map(([key, entry]) => [
+        key,
+        { ...entry, lastOpenedAt: entry.lastOpenedAt ?? now },
+      ]),
+    ),
+  };
+}
 
 setupCrossTabSync(useSearchQueriesStore);
 

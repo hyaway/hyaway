@@ -41,10 +41,62 @@ Settings follow a **shared controls + thin wrappers** pattern to eliminate dupli
 | File details      | `file-detail-settings.tsx`               | `FILE_DETAIL_SETTINGS_TITLE`               |
 | Watch history     | `history-settings.tsx`                   | `WATCH_HISTORY_SETTINGS_TITLE`             |
 | Search limits     | `search-limits-settings.tsx`             | `SEARCH_LIMITS_SETTINGS_TITLE`             |
+| Search retention  | `search-retention-settings.tsx`          | `SEARCH_RETENTION_SETTINGS_TITLE`          |
+| Search deletion   | `search-deletion-settings.tsx`           | `SEARCH_DELETION_SETTINGS_TITLE`           |
 | Random inbox      | `random-inbox-settings.tsx`              | `RANDOM_INBOX_SETTINGS_TITLE`              |
 | Recent files      | `recent-files-settings.tsx`              | `RECENT_FILES_SETTINGS_TITLE`              |
 | Review controls   | `review-controls-settings.tsx`           | `REVIEW_CONTROLS_SETTINGS_TITLE`           |
 | Review queue      | `review-queue-settings.tsx`              | `REVIEW_QUEUE_SETTINGS_TITLE`              |
+
+### Saved search retention
+
+The Search data settings card and Search index popover share
+`SearchRetentionSettings`, ordered as a **Search retention** heading, age sliders,
+then a short description. Search UI uses **Delete** for removing saved searches
+(including bulk actions) and **Clear** for emptying query fields.
+Search store actions use `deleteSearchEntry`, `deleteHiddenSearches`,
+`deleteUnpinnedSearches`, `deleteAllSavedSearches`, and `deleteExpiredSearches`.
+Retention preferences are stored as numeric millisecond durations in
+`hideUnpinnedSearchesAfterMs` and `deleteHiddenSearchesAfterMs`, with `null` for
+**Never**. The sliders convert between days and milliseconds using `DAY_IN_MS`.
+These are new settings fields and require no persistence migration. The saved
+search store uses explicit versioned persisted-state types and one V0-to-V1
+migration to add missing opening timestamps.
+Unpinned searches are hidden after 30 days by default,
+using the more recent of last opened and last modified. The hiding age is
+configurable from 1–30 days or can be disabled. Both age sliders put **Never**
+at the maximum position. Hidden searches appear in a closed **Hidden
+searches** section using the shared Collapsible primitive without an enclosing
+box on the Search index.
+
+Automatic deletion is disabled by default (**Never**); users can select 1–30
+additional days beyond the hiding age. Hiding is derived by the
+Search index; it does not persist a separate hidden state. Opening, editing,
+renaming, or pinning a hidden search restores it. Pinned searches are exempt.
+Disabling hiding restores hidden searches and prevents automatic deletion.
+
+New searches and clones are considered opened at creation. The required
+`lastOpenedAt` timestamp is initialized to the creation time; persistence version
+1 fills missing opening timestamps with the migration time before expiry cleanup,
+preserving existing timestamps.
+
+The search layout records `lastOpenedAt` when its search ID changes, including
+direct loads and contextual file pages, not router preloads or individual file
+navigation. Expired searches are removed and persisted only when the store
+rehydrates (including startup and cross-tab synchronization); there are no
+cleanup timers. Deletion uses the combined hiding and deletion ages, measured
+from the more recent opened/modified timestamp. Clones start with fresh timestamps.
+Search list sorting includes **Last opened** for both the Search index and tag
+menus; tag menus and bulk-deletion counts retain all unpinned searches, including
+hidden ones.
+
+The shared **Delete searches** section groups hidden, unpinned, and all saved
+search deletion actions in both settings surfaces. Each action shows its count
+and is disabled when empty. Hidden-search deletion uses the same age predicate
+as the Search list, recalculated when clicked, and preserves pinned and recently
+opened or modified searches.
+
+### Review settings
 
 Active Review's settings sidebar starts with **Media viewer**, **Review queue**, and
 **Review controls**, followed by the shared file details, quick actions, and

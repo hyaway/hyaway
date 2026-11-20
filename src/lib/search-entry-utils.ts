@@ -2,9 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import type { QueryClient } from "@tanstack/react-query";
+import type { SearchQueryEntry } from "@/stores/search-defaults";
 
 export const committedSearchQueryKey = (entryKey: string) =>
   ["searchFiles", "searchPage", entryKey] as const;
+
+export function isSearchHidden(
+  entry: Pick<SearchQueryEntry, "modifiedAt" | "lastOpenedAt" | "pinned">,
+  hideAfterMs: number | null,
+  now: number,
+): boolean {
+  return (
+    !entry.pinned &&
+    hideAfterMs !== null &&
+    Math.max(entry.modifiedAt, entry.lastOpenedAt) <= now - hideAfterMs
+  );
+}
 
 function randomHash(): string {
   return Math.random().toString(36).slice(2, 10);

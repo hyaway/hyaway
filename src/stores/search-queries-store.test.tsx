@@ -4,9 +4,12 @@
 
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { setupCrossTabSync } from "@/lib/cross-tab-sync";
+import { DAY_IN_MS as DAY } from "@/lib/time-constants";
 import { queryToHydrusSearch } from "@/routes/_auth/(search)/-lib/query-to-hydrus-search";
 import { getRootSectionId } from "@/routes/_auth/(search)/-lib/system-predicate-builder-helpers";
 import {
+  useOtherSearchKeys,
   useSearchQueriesActions,
   useSearchQueryCount,
   useSearchQueryEntry,
@@ -19,12 +22,19 @@ import { createSearchRule } from "./search-defaults";
 
 vi.mock("@/lib/cross-tab-sync", () => ({ setupCrossTabSync: vi.fn() }));
 
+const searchStore = vi
+  .mocked(setupCrossTabSync)
+  .mock.calls.map(([store]) => store)
+  .find(
+    (store) => store.persist.getOptions().name === "hyaway-search-queries",
+  )!;
+
 beforeEach(() => {
   const settings = renderHook(useSearchSettingsActions).result.current;
   const searches = renderHook(useSearchQueriesActions).result.current;
   act(() => {
     settings.reset();
-    searches.clearSavedSearches();
+    searches.deleteAllSavedSearches();
   });
 });
 afterEach(() => {
@@ -381,3 +391,180 @@ test("does not reuse a matching committed search when its draft has different fi
     before,
   );
 });
+
+test("persists openings independently of edits and sorts by last opened", () => {
+  const now = vi.spyOn(Date, "now").mockReturnValue(DAY);
+  const searches = renderHook(useSearchQueriesActions).result.current;
+  const settings = renderHook(useSearchSettingsActions).result.current;
+  let first = "";
+  let second = "";
+  act(() => {
+    first = searches.createSearchEntry("First");
+    now.mockReturnValue(2 * DAY);
+    second = searches.createSearchEntry("Second");
+    now.mockReturnValue(3 * DAY);
+    searches.markSearchOpened(first);
+    settings.setSavedSearchSort("opened-desc");
+  });
+  const entry = renderHook(() => useSearchQueryEntry(first)).result.current;
+  expect(entry.lastOpenedAt).toBe(3 * DAY);
+  expect(entry.modifiedAt).toBe(DAY);
+  expect(
+    renderHook(() => useSearchQueryEntry(second)).result.current.lastOpenedAt,
+  ).toBe(2 * DAY);
+  expect(renderHook(useOtherSearchKeys).result.current).toEqual([
+    first,
+    second,
+  ]);
+  const saved = JSON.parse(localStorage.getItem("hyaway-search-queries")!);
+  expect(saved.state.entries[first].lastOpenedAt).toBe(3 * DAY);
+  act(() => {
+    now.mockReturnValue(4 * DAY);
+    searches.setSearchDisplayName(second, "Edited second");
+  });
+  expect(renderHook(useOtherSearchKeys).result.current).toEqual([
+    first,
+    second,
+  ]);
+});
+
+test("rehydration deletes at the total age boundary using the younger of opened and modified", async () => {
+  const now = vi.spyOn(Date, "now").mockReturnValue(DAY);
+  const searches = renderHook(useSearchQueriesActions).result.current;
+  const settings = renderHook(useSearchSettingsActions).result.current;
+  let opened = "";
+  let edited = "";
+  let pinned = "";
+  act(() => {
+    opened = searches.createSearchEntry("Opened");
+    edited = searches.createSearchEntry("Edited");
+    pinned = searches.createSearchEntry("Pinned");
+    searches.setSearchPinned(pinned, true);
+    settings.setDeleteHiddenSearchesAfterMs(30 * DAY);
+    now.mockReturnValue(10 * DAY);
+    searches.markSearchOpened(opened);
+    searches.setSearchDisplayName(edited, "Recently edited");
+    now.mockReturnValue(70 * DAY - 1);
+  });
+  await rehydrateSearches();
+  expect(renderHook(useSearchQueryCount).result.current).toBe(3);
+  act(() => {
+    now.mockReturnValue(70 * DAY);
+  });
+  await rehydrateSearches();
+  expect(renderHook(useSearchQueryCount).result.current).toBe(1);
+  const saved = JSON.parse(localStorage.getItem("hyaway-search-queries")!);
+  expect(Object.keys(saved.state.entries)).toEqual([pinned]);
+});
+
+test.each(["default", "hiding-disabled"] as const)(
+  "rehydration keeps old searches with %s retention",
+  async (mode) => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(DAY);
+    const searches = renderHook(useSearchQueriesActions).result.current;
+    const settings = renderHook(useSearchSettingsActions).result.current;
+    act(() => {
+      searches.createSearchEntry("Old");
+      if (mode === "hiding-disabled") {
+        settings.setHideUnpinnedSearchesAfterMs(null);
+        settings.setDeleteHiddenSearchesAfterMs(DAY);
+      }
+      now.mockReturnValue(1000 * DAY);
+    });
+    await rehydrateSearches();
+    expect(renderHook(useSearchQueryCount).result.current).toBe(1);
+  },
+);
+
+test.each(["open", "edit", "rename", "pin"] as const)(
+  "%s renews an old search before rehydration",
+  async (operation) => {
+    const now = vi.spyOn(Date, "now").mockReturnValue(DAY);
+    const searches = renderHook(useSearchQueriesActions).result.current;
+    const settings = renderHook(useSearchSettingsActions).result.current;
+    let id = "";
+    act(() => {
+      id = searches.createSearchEntry("Old");
+      settings.setDeleteHiddenSearchesAfterMs(DAY);
+      now.mockReturnValue(31 * DAY);
+    });
+    act(() => {
+      now.mockReturnValue(32 * DAY);
+      if (operation === "open") searches.markSearchOpened(id);
+      if (operation === "edit") searches.setSearchDisplayName(id, "Edited");
+      if (operation === "rename")
+        id = searches.renameSearchEntry(id, "renamed", "Renamed");
+      if (operation === "pin") searches.setSearchPinned(id, true);
+    });
+    await rehydrateSearches();
+    expect(renderHook(useSearchQueryCount).result.current).toBe(1);
+  },
+);
+
+test("clones are considered opened at creation without inheriting the last opening", () => {
+  const now = vi.spyOn(Date, "now").mockReturnValue(DAY);
+  const searches = renderHook(useSearchQueriesActions).result.current;
+  let source = "";
+  let clone = "";
+  act(() => {
+    source = searches.createSearchEntry("Old");
+    searches.markSearchOpened(source);
+    now.mockReturnValue(31 * DAY);
+    clone = searches.duplicateSearchEntry(source);
+  });
+  const entry = renderHook(() => useSearchQueryEntry(clone)).result.current;
+  expect(entry.lastOpenedAt).toBe(31 * DAY);
+  expect(entry.createdAt).toBe(31 * DAY);
+});
+
+test("migrates missing opening times to now before expiry cleanup and persists them", async () => {
+  const now = vi.spyOn(Date, "now").mockReturnValue(DAY);
+  const searches = renderHook(useSearchQueriesActions).result.current;
+  const settings = renderHook(useSearchSettingsActions).result.current;
+  let id = "";
+  act(() => {
+    id = searches.createSearchEntry("Old");
+    settings.setDeleteHiddenSearchesAfterMs(DAY);
+  });
+  const entry = renderHook(() => useSearchQueryEntry(id)).result.current;
+  const { lastOpenedAt: _, ...legacy } = entry;
+  localStorage.setItem(
+    "hyaway-search-queries",
+    JSON.stringify({
+      state: {
+        entries: {
+          missing: legacy,
+          opened: { ...entry, lastOpenedAt: 90 * DAY },
+          expired: entry,
+        },
+      },
+      version: 0,
+    }),
+  );
+  now.mockReturnValue(100 * DAY);
+  await rehydrateSearches();
+  expect(renderHook(useSearchQueryCount).result.current).toBe(2);
+  expect(
+    renderHook(() => useSearchQueryEntry("missing")).result.current
+      .lastOpenedAt,
+  ).toBe(100 * DAY);
+  expect(
+    renderHook(() => useSearchQueryEntry("opened")).result.current.lastOpenedAt,
+  ).toBe(90 * DAY);
+  const saved = JSON.parse(localStorage.getItem("hyaway-search-queries")!);
+  expect(saved.version).toBe(1);
+  expect(saved.state.entries.missing.lastOpenedAt).toBe(100 * DAY);
+  expect(saved.state.entries.expired).toBeUndefined();
+  now.mockReturnValue(110 * DAY);
+  await rehydrateSearches();
+  expect(
+    renderHook(() => useSearchQueryEntry("missing")).result.current
+      .lastOpenedAt,
+  ).toBe(100 * DAY);
+});
+
+async function rehydrateSearches() {
+  await act(async () => {
+    await searchStore.persist.rehydrate();
+  });
+}

@@ -4,6 +4,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { setupCrossTabSync } from "@/lib/cross-tab-sync";
+import { DAY_IN_MS } from "@/lib/time-constants";
 import { defaultStaged, ensureSearchQueryIds } from "@/stores/search-defaults";
 import type { SearchState } from "@/stores/search-defaults";
 
@@ -11,11 +12,13 @@ const DEFAULT_SEARCH_RESULTS_INSTANT = true;
 const DEFAULT_SEARCH_RESULTS_BUILDER = false;
 const DEFAULT_DELETE_SEARCH_AFTER_PAGE_SAVE = false;
 const DEFAULT_SAVED_SEARCH_SORT: SavedSearchSort = "newest-first";
+const DEFAULT_HIDE_UNPINNED_SEARCHES_AFTER_MS = 30 * DAY_IN_MS;
 
 export const SAVED_SEARCH_SORT_VALUES = [
   "newest-first",
   "oldest-first",
   "modified-desc",
+  "opened-desc",
 ] as const;
 
 export type SavedSearchSort = (typeof SAVED_SEARCH_SORT_VALUES)[number];
@@ -35,12 +38,16 @@ type SearchSettingsState = {
   deleteSearchAfterPageSave: boolean;
   /** Ordering for saved search lists and menus. */
   savedSearchSort: SavedSearchSort;
+  hideUnpinnedSearchesAfterMs: number | null;
+  deleteHiddenSearchesAfterMs: number | null;
   actions: {
     setDefaultQuery: (state: SearchState) => void;
     setSearchResultsInstantDefault: (enabled: boolean) => void;
     setSearchResultsBuilderDefault: (enabled: boolean) => void;
     setDeleteSearchAfterPageSave: (enabled: boolean) => void;
     setSavedSearchSort: (sort: SavedSearchSort) => void;
+    setHideUnpinnedSearchesAfterMs: (durationMs: number | null) => void;
+    setDeleteHiddenSearchesAfterMs: (durationMs: number | null) => void;
     resetDefaultQuery: () => void;
     resetSearchData: () => void;
     resetSearchAppearance: () => void;
@@ -56,6 +63,8 @@ const useSearchSettingsStore = create<SearchSettingsState>()(
       searchResultsBuilderDefault: DEFAULT_SEARCH_RESULTS_BUILDER,
       deleteSearchAfterPageSave: DEFAULT_DELETE_SEARCH_AFTER_PAGE_SAVE,
       savedSearchSort: DEFAULT_SAVED_SEARCH_SORT,
+      hideUnpinnedSearchesAfterMs: DEFAULT_HIDE_UNPINNED_SEARCHES_AFTER_MS,
+      deleteHiddenSearchesAfterMs: null,
       actions: {
         setDefaultQuery: (defaultQuery: SearchState) =>
           set({
@@ -74,11 +83,18 @@ const useSearchSettingsStore = create<SearchSettingsState>()(
           set({ deleteSearchAfterPageSave }),
         setSavedSearchSort: (savedSearchSort: SavedSearchSort) =>
           set({ savedSearchSort }),
+        setHideUnpinnedSearchesAfterMs: (hideUnpinnedSearchesAfterMs) =>
+          set({ hideUnpinnedSearchesAfterMs }),
+        setDeleteHiddenSearchesAfterMs: (deleteHiddenSearchesAfterMs) =>
+          set({ deleteHiddenSearchesAfterMs }),
         resetDefaultQuery: () => set({ defaultQuery: defaultStaged() }),
         resetSearchData: () =>
           set({
             defaultQuery: defaultStaged(),
             deleteSearchAfterPageSave: DEFAULT_DELETE_SEARCH_AFTER_PAGE_SAVE,
+            hideUnpinnedSearchesAfterMs:
+              DEFAULT_HIDE_UNPINNED_SEARCHES_AFTER_MS,
+            deleteHiddenSearchesAfterMs: null,
           }),
         resetSearchAppearance: () =>
           set({
@@ -111,6 +127,18 @@ export const useDeleteSearchAfterPageSave = () =>
 
 export const useSavedSearchSort = () =>
   useSearchSettingsStore((state) => state.savedSearchSort);
+
+export const useHideUnpinnedSearchesAfterMs = () =>
+  useSearchSettingsStore((state) => state.hideUnpinnedSearchesAfterMs);
+
+export const useDeleteHiddenSearchesAfterMs = () =>
+  useSearchSettingsStore((state) => state.deleteHiddenSearchesAfterMs);
+
+export const getSearchRetentionSettings = () => {
+  const { hideUnpinnedSearchesAfterMs, deleteHiddenSearchesAfterMs } =
+    useSearchSettingsStore.getState();
+  return { hideUnpinnedSearchesAfterMs, deleteHiddenSearchesAfterMs };
+};
 
 export const getSearchResultsInstantDefault = () =>
   useSearchSettingsStore.getState().searchResultsInstantDefault;
