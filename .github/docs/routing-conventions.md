@@ -108,6 +108,12 @@ Use **relative imports** for route-specific components:
 import { FeatureSettingsCard } from "./-components/feature-settings-card";
 ```
 
+The Search index keeps grouping, navigation, the saved-search header, and the
+hidden-search disclosure in `search.index.tsx`. Its route-local modules in
+`(search)/-components/` are `search-entry-card.tsx` (card display, actions, and
+renaming via `searchId`), `search-entry-list.tsx` (virtualization via `searchKeys`),
+and `quick-tag-search.tsx` (form interaction via `onSearch`).
+
 ### From Shared Components
 
 Use **`@/` alias** for shared components:
