@@ -867,6 +867,64 @@ test("updates viewport color on metadata arrival, reversal, cancellation, settin
   expect(viewport.style.backgroundColor).toBe("");
 });
 
+test.each([
+  { mode: "inline", endX: 380 },
+  { mode: "inline", endX: 120 },
+  { mode: "theater", endX: 380 },
+  { mode: "theater", endX: 120 },
+])(
+  "uses the page background at the $mode navigation boundary at x=$endX",
+  async ({ mode, endX }) => {
+    act(() => viewerSettings.setFillCanvasBackground(true));
+    const current = { ...previewMetadata, file_id: 42 };
+    queryMetadata.mockReturnValue({ data: current, isError: false });
+    const { container } = render(
+      <ImageViewer
+        fileId={42}
+        fileUrl="/42"
+        blurhash={current.blurhash ?? undefined}
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+        navigation={{
+          previous: null,
+          next: null,
+          navigate: vi.fn(),
+        }}
+      />,
+    );
+    fireEvent.load(screen.getByAltText("File 42"));
+    if (mode === "theater") {
+      fireEvent.keyDown(window, { key: "t" });
+      await act(() => vi.advanceTimersByTimeAsync(100));
+    }
+    const viewport = container.querySelector<HTMLElement>(
+      mode === "inline"
+        ? "[data-image-swipe]"
+        : "[data-viewer-overlay] [data-image-swipe]",
+    );
+    if (!viewport) throw new Error("Image viewport did not mount");
+    const currentColor = viewport.style.backgroundColor;
+    expect(currentColor).not.toBe("");
+    fireEvent.mouseDown(viewport, {
+      clientX: 250,
+      clientY: 125,
+      button: 0,
+      buttons: 1,
+    });
+    fireEvent.mouseMove(window, {
+      clientX: endX,
+      clientY: 125,
+      buttons: 1,
+    });
+    expect(viewport.style.backgroundColor).toBe("");
+    expect(viewport.classList.contains("bg-background")).toBe(true);
+    expect(viewport.querySelector("[data-swipe-preview]")).toBeNull();
+    fireEvent.blur(window);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(viewport.style.backgroundColor).toBe(currentColor);
+  },
+);
+
 test.each(["inline", "theater"])(
   "keeps the %s backing viewport neutral with image-only backgrounds during a swipe",
   async (mode) => {

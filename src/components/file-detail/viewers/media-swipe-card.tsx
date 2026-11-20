@@ -187,6 +187,7 @@ function MediaSwipeProvider({
       ? `50% calc(${expandedTargetHeight ?? "var(--viewer-height)"} / 2)`
       : undefined;
   const viewportStyle: CSSProperties =
+    !(swipe.session && !swipe.session.target) &&
     (!isImageTarget || fillCanvasBackground) &&
     imageBackground === "average" &&
     averageColor
