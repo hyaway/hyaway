@@ -150,6 +150,8 @@ export function VideoViewer({
               />
               <VidstackVideoLayout
                 zoomFill={zoomFill}
+                naturalWidth={width}
+                naturalHeight={height}
                 isTheater={isTheater}
                 onZoomToggle={toggleZoom}
                 onTheaterToggle={toggleTheater}

@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { Tooltip } from "@vidstack/react";
+import { Tooltip, useMediaState } from "@vidstack/react";
 import { IconMultiplier1x, IconResize } from "@tabler/icons-react";
 import { TouchTarget } from "@/components/ui-primitives/touch-target";
 
@@ -9,6 +9,8 @@ interface VidstackZoomButtonProps {
   zoomFill: boolean;
   onToggle: () => void;
   menuItem?: boolean;
+  naturalWidth?: number;
+  naturalHeight?: number;
 }
 
 /** Toggle between natural size (no upscaling) and fitting to the viewer. */
@@ -16,7 +18,20 @@ export function VidstackZoomButton({
   zoomFill,
   onToggle,
   menuItem = false,
+  naturalWidth,
+  naturalHeight,
 }: VidstackZoomButtonProps) {
+  const viewerWidth = useMediaState("width");
+  const viewerHeight = useMediaState("height");
+  const canUpscale =
+    naturalWidth !== undefined &&
+    naturalHeight !== undefined &&
+    naturalWidth > 0 &&
+    naturalHeight > 0 &&
+    viewerWidth > naturalWidth &&
+    viewerHeight > naturalHeight;
+  if (!canUpscale) return null;
+
   const label = zoomFill ? "Use natural size" : "Fit to viewer";
   const button = (
     <button

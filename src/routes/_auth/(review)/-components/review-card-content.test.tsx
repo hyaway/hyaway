@@ -154,7 +154,8 @@ vi.mock("@vidstack/react", () => ({
   ),
   FullscreenButton: (props: ComponentProps<"button">) => <button {...props} />,
   useMediaPlayer: () => null,
-  useMediaState: () => mocks.fullscreen,
+  useMediaState: (key: string) =>
+    key === "width" ? 1280 : key === "height" ? 720 : mocks.fullscreen,
   Tooltip: {
     Root: ({ children }: { children: ReactNode }) => children,
     Trigger: ({ children }: { children: ReactNode }) => children,

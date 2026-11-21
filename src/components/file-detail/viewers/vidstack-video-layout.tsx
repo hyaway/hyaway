@@ -24,6 +24,8 @@ export function VidstackVideoLayout({
   quickActions,
   noGestures,
   noScrubGesture,
+  naturalWidth,
+  naturalHeight,
 }: {
   zoomFill: boolean;
   isTheater: boolean;
@@ -33,6 +35,8 @@ export function VidstackVideoLayout({
   quickActions?: ReactNode | ((immersive: boolean) => ReactNode);
   noGestures?: boolean;
   noScrubGesture?: boolean;
+  naturalWidth?: number;
+  naturalHeight?: number;
 }) {
   const isFullscreen = useMediaState("fullscreen");
   const slots = useMemo<DefaultVideoLayoutSlots>(() => {
@@ -43,7 +47,12 @@ export function VidstackVideoLayout({
     const viewControls = (
       <>
         {onZoomToggle && (
-          <VidstackZoomButton zoomFill={zoomFill} onToggle={onZoomToggle} />
+          <VidstackZoomButton
+            zoomFill={zoomFill}
+            onToggle={onZoomToggle}
+            naturalWidth={naturalWidth}
+            naturalHeight={naturalHeight}
+          />
         )}
         {onTheaterToggle && (
           <VidstackTheaterButton
@@ -86,6 +95,8 @@ export function VidstackVideoLayout({
     onZoomToggle,
     zoomFill,
     onTheaterToggle,
+    naturalWidth,
+    naturalHeight,
   ]);
   return (
     <DefaultVideoLayout

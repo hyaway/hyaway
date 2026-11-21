@@ -58,6 +58,10 @@ The shared Results layout requires a completed queue; starting a new review or c
   sizing toggle uses Tabler's Resize icon for **Fit to viewer** and 1x for
   **Use natural size**, with matching accessible labels and tooltips. Fit may upscale
   small videos; Natural size avoids upscaling. Both keep the whole video visible.
+  The Fit/Natural size toggle appears only when fitting can enlarge the video:
+  the player container must be wider and taller than its natural dimensions.
+  It stays hidden while dimensions are unknown and updates on container resizing,
+  including theater/fullscreen changes, without changing the sizing preference.
   These custom
   controls activate on pointer release, since Vidstack tooltips cancel touch
   compatibility clicks; keyboard and assistive clicks remain supported.

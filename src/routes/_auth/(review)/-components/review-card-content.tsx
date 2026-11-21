@@ -218,6 +218,8 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
               />
               <VidstackVideoLayout
                 activeTheme={activeTheme}
+                naturalWidth={metadata.width}
+                naturalHeight={metadata.height}
                 zoomFill={zoomFill}
                 isTheater={immersiveMode}
                 onZoomToggle={

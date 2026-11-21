@@ -115,7 +115,8 @@ vi.mock("@vidstack/react", () => ({
   }) => <div data-testid="media" style={mediaProps?.style} />,
   FullscreenButton: (props: ComponentProps<"button">) => <button {...props} />,
   useMediaPlayer: () => null,
-  useMediaState: () => false,
+  useMediaState: (key: string) =>
+    key === "width" ? 1280 : key === "height" ? 720 : false,
   useMediaProvider: () => null,
   isVideoProvider: () => false,
   Tooltip: {

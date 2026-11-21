@@ -22,6 +22,8 @@ const state = vi.hoisted(() => ({
   canPictureInPicture: false,
   canAirPlay: false,
   canGoogleCast: false,
+  width: 1280,
+  height: 720,
 }));
 
 vi.mock("@vidstack/react", () => ({
@@ -67,8 +69,16 @@ vi.mock("@vidstack/react/player/layouts/default", () => ({
 }));
 
 beforeEach(() => {
-  for (const key of Object.keys(state) as Array<keyof typeof state>)
-    state[key] = key === "small";
+  Object.assign(state, {
+    small: true,
+    fullscreen: false,
+    pictureInPicture: false,
+    canPictureInPicture: false,
+    canAirPlay: false,
+    canGoogleCast: false,
+    width: 1280,
+    height: 720,
+  });
 });
 afterEach(cleanup);
 
@@ -81,6 +91,8 @@ test.each([true, false])(
     const view = render(
       <VidstackVideoLayout
         zoomFill={false}
+        naturalWidth={640}
+        naturalHeight={480}
         isTheater={false}
         activeTheme="dark"
         onZoomToggle={zoom}
@@ -100,6 +112,8 @@ test.each([true, false])(
     view.rerender(
       <VidstackVideoLayout
         zoomFill
+        naturalWidth={640}
+        naturalHeight={480}
         isTheater
         activeTheme="dark"
         onZoomToggle={zoom}
