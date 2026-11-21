@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { selectControls, usePlayer } from "@videojs/react";
 import { IconBolt, IconBoltFilled } from "@tabler/icons-react";
 import { Button as PlayerButton } from "@/components/videojs/video/shared/button";
+import { getPlayerMenuSideOffset } from "@/components/videojs/player-menu-position";
 import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
 import {
   DropdownMenu,
@@ -138,20 +139,7 @@ export function FileQuickActionsMenu({
         align={variant === "player" ? "center" : "end"}
         sideOffset={
           variant === "player"
-            ? () => {
-                const anchor = playerAnchorRef.current;
-                const timeline = anchor
-                  ?.closest(".media-skin")
-                  ?.querySelector(".media-time-slider");
-                if (!anchor || !timeline) return 0;
-                return (
-                  Math.max(
-                    0,
-                    anchor.getBoundingClientRect().top -
-                      timeline.getBoundingClientRect().top,
-                  ) + 4
-                );
-              }
+            ? () => getPlayerMenuSideOffset(playerAnchorRef.current)
             : undefined
         }
         className="bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"

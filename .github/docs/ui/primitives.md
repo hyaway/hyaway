@@ -12,7 +12,8 @@ Base UI components following [shadcn/ui](https://ui.shadcn.com/) patterns. These
 
 Video/audio controls are separate owned Video.js skin components under
 `components/videojs/{video,audio}/shared/`. They use Video.js primitives and Compat styling,
-not Base UI. They were installed through the Video.js Shadcn registry; the
+except for player Settings and its action items, which use the app's Base UI
+dropdown-menu primitives with Video.js option hooks. They were installed through the Video.js Shadcn registry; the
 shared player button/tooltip provide consistent focus and touch behavior.
 See [File Viewer](../features/file-viewer.md#videojs-setup-and-maintenance)
 for installation and source-update guidance.
@@ -77,6 +78,8 @@ Context menus keep keyboard events inside the menu, preventing page shortcuts
 such as image panning or Review decisions. Root menus retain focus on Left Arrow;
 in submenus, Left Arrow still returns to the parent menu.
 Horizontal rating menus retain Left/Right Arrow navigation between controls.
+`DropdownMenuContent` accepts an optional `anchor`, matching context menus,
+for stationary player-menu positioning above the seek bar.
 
 ### Navigation
 

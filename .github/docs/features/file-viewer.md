@@ -74,8 +74,12 @@ The shared Results layout requires a completed queue; starting a new review or c
   retaining its stationary anchor and control-visibility lock. Theater stays
   visible beside Settings. Fit/Natural size, fullscreen, PiP, and supported
   casting are actions in the Settings overflow menu, reusing native player
-  availability checks and menu keyboard/focus behavior. The default control
-  row is retained, leaving ratings and file-state badges at their original
+  availability checks and menu keyboard/focus behavior.
+  Settings uses the app's Base UI dropdown-menu primitives for its popup,
+  submenus, radio items, and actions. Video.js option hooks still supply labels,
+  availability, selected values, and updates. The menu portals into fullscreen
+  when needed and locks player controls visible while open.
+  The default control row is retained, leaving ratings and file-state badges at their original
   top-corner positions. The duplicate player title is omitted
   because the file page already supplies its heading. Controls remain available
   before playback starts.

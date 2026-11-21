@@ -11,7 +11,6 @@ import {
 } from "@testing-library/react";
 import {
   Container,
-  Menu,
   createPlayer,
   fullscreenFeature,
   playbackRateFeature,
@@ -19,6 +18,11 @@ import {
 import { Audio } from "@videojs/react/audio";
 import { Video, VideoPlayer } from "@videojs/react/video";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui-primitives/dropdown-menu";
 import { MenuItem } from "./menu-item";
 import { FullscreenMenuItem } from "./screen-controls";
 import { SettingsMenu } from "./settings-menu";
@@ -31,6 +35,9 @@ const { Player: AudioMenuPlayer } = createPlayer({
 });
 
 beforeEach(() => {
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(20, 20, 36, 36),
+  );
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener: vi.fn(),
@@ -47,89 +54,97 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-test("executes a menu action once and restores focus when the menu closes", async () => {
-  const toggle = vi.fn();
-  render(
-    <VideoPlayer>
-      <Container>
-        <Menu.Root>
-          <Menu.Trigger>Settings</Menu.Trigger>
-          <Menu.Popup style={{ display: "block" }}>
-            <Menu.Content>
-              <MenuItem onClick={toggle}>Fit to viewer</MenuItem>
-            </Menu.Content>
-          </Menu.Popup>
-        </Menu.Root>
-      </Container>
-    </VideoPlayer>,
-  );
-  const trigger = screen.getByRole("button", { name: "Settings" });
-  expect(screen.queryByRole("menuitem")).toBeNull();
-  fireEvent.click(trigger);
-  const item = await screen.findByRole("menuitem", { name: "Fit to viewer" });
-  fireEvent.click(item);
-  expect(toggle).toHaveBeenCalledOnce();
-  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  expect(document.activeElement).toBe(trigger);
-});
-
-test("invokes the native fullscreen action once from overflow", async () => {
-  const requestFullscreen = vi.fn().mockResolvedValue(undefined);
-  const original = Object.getOwnPropertyDescriptor(
-    HTMLElement.prototype,
-    "requestFullscreen",
-  );
-  const enabled = Object.getOwnPropertyDescriptor(
-    document,
-    "fullscreenEnabled",
-  );
-  Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
-    configurable: true,
-    value: requestFullscreen,
-  });
-
-  Object.defineProperty(document, "fullscreenEnabled", {
-    configurable: true,
-    value: true,
-  });
-  try {
+test.each(["click", "keyboard"])(
+  "executes a menu action once via %s and restores focus",
+  async (activation) => {
+    const toggle = vi.fn();
     render(
-      <FullscreenPlayer>
+      <VideoPlayer>
         <Container>
-          <Video src="/fixture.mp4" />
-          <Menu.Root>
-            <Menu.Trigger>Settings</Menu.Trigger>
-            <Menu.Popup style={{ display: "block" }}>
-              <Menu.Content>
-                <FullscreenMenuItem />
-              </Menu.Content>
-            </Menu.Popup>
-          </Menu.Root>
+          <DropdownMenu>
+            <DropdownMenuTrigger>Settings</DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <MenuItem onClick={toggle}>Fit to viewer</MenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </Container>
-      </FullscreenPlayer>,
+      </VideoPlayer>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(
-      await screen.findByRole("menuitem", { name: "Enter fullscreen" }),
-    );
-    expect(requestFullscreen).toHaveBeenCalledOnce();
+    const trigger = screen.getByRole("button", { name: "Settings" });
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    fireEvent.click(trigger);
+    const item = await screen.findByRole("menuitem", { name: "Fit to viewer" });
+    if (activation === "keyboard") fireEvent.keyDown(item, { key: "Enter" });
+    else fireEvent.click(item);
+    expect(toggle).toHaveBeenCalledOnce();
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  } finally {
-    cleanup();
-    if (original)
-      Object.defineProperty(
-        HTMLElement.prototype,
-        "requestFullscreen",
-        original,
+    expect(document.activeElement).toBe(trigger);
+  },
+);
+
+test.each(["click", "keyboard"])(
+  "invokes the native fullscreen action once via %s",
+  async (activation) => {
+    const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+    const original = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "requestFullscreen",
+    );
+    const enabled = Object.getOwnPropertyDescriptor(
+      document,
+      "fullscreenEnabled",
+    );
+    Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+      configurable: true,
+      value: requestFullscreen,
+    });
+
+    Object.defineProperty(document, "fullscreenEnabled", {
+      configurable: true,
+      value: true,
+    });
+    try {
+      render(
+        <FullscreenPlayer>
+          <Container>
+            <Video src="/fixture.mp4" />
+            <DropdownMenu>
+              <DropdownMenuTrigger>Settings</DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <FullscreenMenuItem />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </Container>
+        </FullscreenPlayer>,
       );
-    else Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
-    if (enabled) Object.defineProperty(document, "fullscreenEnabled", enabled);
-    else Reflect.deleteProperty(document, "fullscreenEnabled");
-  }
-});
+      fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+      const item = await screen.findByRole("menuitem", {
+        name: "Enter fullscreen",
+      });
+      const nativeClick =
+        activation !== "keyboard" || fireEvent.keyDown(item, { key: "Enter" });
+      if (nativeClick) fireEvent.click(item);
+      expect(requestFullscreen).toHaveBeenCalledOnce();
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    } finally {
+      cleanup();
+      if (original)
+        Object.defineProperty(
+          HTMLElement.prototype,
+          "requestFullscreen",
+          original,
+        );
+      else Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+      if (enabled)
+        Object.defineProperty(document, "fullscreenEnabled", enabled);
+      else Reflect.deleteProperty(document, "fullscreenEnabled");
+    }
+  },
+);
 
 test("changes audio speed through Settings without video-only options", async () => {
   const { container } = render(
@@ -141,11 +156,6 @@ test("changes audio speed through Settings without video-only options", async ()
     </AudioMenuPlayer>,
   );
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-  const popup = container.querySelector<HTMLElement>(
-    '[data-slot="media-menu-content"]',
-  );
-  if (!popup) throw new Error("Settings popup did not mount");
-  popup.style.display = "block";
   fireEvent.click(await screen.findByRole("menuitem", { name: /Speed/ }));
   fireEvent.click(await screen.findByRole("menuitemradio", { name: /1\.5/ }));
   expect(container.querySelector("audio")?.playbackRate).toBe(1.5);
