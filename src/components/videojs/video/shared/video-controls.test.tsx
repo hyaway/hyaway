@@ -3,17 +3,31 @@
 // @vitest-environment jsdom
 
 import { useState } from "react";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { VideoControls } from "../controls";
+import { AudioControls } from "../../audio/controls";
 import { ControlsRow as AudioControlsRow } from "../../audio/shared/controls";
 import { ControlsRow as VideoControlsRow } from "./controls";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 vi.mock("@videojs/react", () => ({
   Controls: {
     Root: ({ children }: { children: ReactNode }) => children,
-    Group: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+    Group: ({ children, ...props }: ComponentProps<"div">) => (
+      <div {...props}>{children}</div>
+    ),
+    Content: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  },
+  BufferingIndicator: ({ children }: { children: ReactNode }) => children,
+  Tooltip: {
+    Provider: ({ children }: { children: ReactNode }) => children,
   },
   Time: {
     Group: ({ children }: { children: ReactNode }) => <div>{children}</div>,
@@ -30,6 +44,14 @@ vi.mock("../../audio/shared/play-button", () => ({
 }));
 vi.mock("../../audio/shared/volume-popover", () => ({
   VolumePopover: () => <button>Volume</button>,
+}));
+vi.mock("../../audio/shared/time-slider", () => ({
+  TimeSlider: () => <div>Seek bar</div>,
+}));
+vi.mock("../../audio/shared/seek-button", () => ({
+  SeekButton: ({ seconds }: { seconds: number }) => (
+    <button>{seconds < 0 ? "Rewind 10 seconds" : "Forward 10 seconds"}</button>
+  ),
 }));
 vi.mock("./seek-button", () => ({ SeekButton: () => null }));
 vi.mock("./screen-controls", () => ({
@@ -69,6 +91,39 @@ vi.mock("./video-controls", () => ({
   ),
 }));
 afterEach(cleanup);
+
+test("separates narrow audio playback from inline playback and keeps bottom actions outside both", () => {
+  const { container } = render(
+    <AudioControls
+      center
+      quickActions={<button>Quick actions</button>}
+      actions={<button>Theater</button>}
+      menu={<button>Settings</button>}
+    />,
+  );
+  for (const [selector, labels] of [
+    [
+      "[data-audio-playback-controls]",
+      ["Rewind 10 seconds", "Play", "Forward 10 seconds"],
+    ],
+    [
+      "[data-audio-inline-playback-controls]",
+      ["Play", "Rewind 10 seconds", "Forward 10 seconds"],
+    ],
+  ] as const) {
+    const playback = container.querySelector<HTMLElement>(selector)!;
+    expect(
+      within(playback)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(labels);
+    for (const name of ["Volume", "Quick actions", "Theater", "Settings"])
+      expect(playback.contains(screen.getByRole("button", { name }))).toBe(
+        false,
+      );
+  }
+  expect(screen.getByText("Seek bar")).toBeTruthy();
+});
 
 test("puts sizing and screen actions in overflow while keeping theater and quick actions visible", () => {
   render(

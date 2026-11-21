@@ -493,12 +493,19 @@ test.each(["average", "checkerboard"] as const)(
   },
 );
 
-test("leaves audio thumbnail previews as a single source", () => {
+test("reserves audio controls and their background without mounting a player in swipe previews", () => {
   const { container } = render(
     <Preview file={{ ...metadata, mime: "audio/mpeg" }} />,
   );
   expect(container.querySelectorAll("img")).toHaveLength(1);
   expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
+  const placeholder = container.querySelector(
+    "[data-audio-controls-placeholder]",
+  );
+  expect(placeholder).not.toBeNull();
+  expect(placeholder?.closest("[inert]")).not.toBeNull();
+  expect(container.querySelector("audio")).toBeNull();
+  expect(container.querySelectorAll("button")).toHaveLength(0);
 });
 
 test("fits the neighboring video's dimmed blurhash without a thumbnail", () => {

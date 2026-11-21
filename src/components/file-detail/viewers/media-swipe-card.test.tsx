@@ -164,6 +164,7 @@ vi.mock("@/components/videojs/audio/skin", () => ({
   ),
 }));
 vi.mock("@/components/videojs/audio/controls", () => ({
+  AudioControlsPlaceholder: () => <div data-audio-controls-placeholder="" />,
   AudioControls: ({
     actions,
     menu,

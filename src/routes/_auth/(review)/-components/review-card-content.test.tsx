@@ -242,6 +242,7 @@ vi.mock("@/components/videojs/audio/skin", () => ({
   AudioSkin: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("@/components/videojs/audio/controls", () => ({
+  AudioControlsPlaceholder: () => <div data-audio-controls-placeholder="" />,
   AudioControls: ({
     actions,
     menu,
@@ -441,6 +442,12 @@ test("uses File Details audio artwork and controls layout in Review", () => {
   );
   expect(screen.queryByTestId("player")).toBeNull();
   expect(screen.queryByRole("toolbar")).toBeNull();
+  const placeholder = review.container.querySelector(
+    "[data-audio-controls-placeholder]",
+  );
+  expect(placeholder).not.toBeNull();
+  expect(placeholder?.closest("[inert]")).not.toBeNull();
+  expect(review.container.querySelector("audio")).toBeNull();
 });
 
 test.each([true, false])(

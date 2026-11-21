@@ -100,8 +100,24 @@ The shared Results layout requires a completed queue; starting a new review or c
   video theater/native fullscreen and immersive Review.
   Review audio cards reuse File Details' `AudioPlayerLayout`: centered thumbnail
   artwork, the selected image/canvas background, and bottom-aligned audio
-  controls revealed when playback is ready. Inactive audio cards show the same
+  controls revealed when playback is ready. On player containers below 32rem (512px
+  at the default root font size), a centered
+  row below the artwork contains the ten-second rewind, Play/Pause, and ten-second
+  forward buttons. Wider containers retain the original inline playback row.
+  The narrow controls panel spans the card's full width and touches the bottom edge;
+  artwork retains its padding. Narrow players show a single
+  elapsed/remaining-time toggle so long durations do not wrap the action row.
+  The bottom row contains time, volume, Quick actions, Theater, and Settings below
+  the seek bar, without duplicate visible playback buttons. Standalone audio skins retain
+  their original inline controls. Inactive audio cards show the same
   artwork and background without mounting a player or interactive controls.
+  Their invisible control placeholder uses the same playback-button, seek-bar,
+  and bottom-row dimensions, reserving the active card's control space so artwork
+  does not resize when an audio card becomes active.
+  The control-panel background stays visible on preview and loading cards;
+  only its interactive content fades in once playback is ready.
+  File Details' neighbor and active-loading audio swipe previews reuse this same
+  non-playing preview, including its control footprint and background.
 
 ## Components
 

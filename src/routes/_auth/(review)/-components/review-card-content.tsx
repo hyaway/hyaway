@@ -24,8 +24,10 @@ import {
 } from "@/stores/file-viewer-settings-store";
 import { cn } from "@/lib/utils";
 import { VideoPlayerLayout } from "@/components/file-detail/viewers/video-player-layout";
-import { AudioViewerLayout } from "@/components/file-detail/viewers/audio-viewer-layout";
-import { AudioPlayerLayout } from "@/components/file-detail/viewers/audio-player-layout";
+import {
+  AudioViewerLayout,
+  AudioViewerPreview,
+} from "@/components/file-detail/viewers/audio-viewer-layout";
 import {
   useReviewImmersiveMode,
   useReviewSettingsActions,
@@ -284,14 +286,11 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
           )}
 
           {isAudio && !isTop && (
-            <AudioPlayerLayout
+            <AudioViewerPreview
               fileId={fileId}
               blurhash={metadata.blurhash ?? undefined}
-              controlsVisible={false}
               imageBackground={background?.imageBackground}
-            >
-              {null}
-            </AudioPlayerLayout>
+            />
           )}
 
           {!isVideo && !isAudio && (

@@ -22,7 +22,13 @@ export function ControlsRow({
   seekForward,
   actions,
   quickActions,
-}: ControlsSlots & { audio?: boolean; live?: boolean; menu?: ReactNode } = {}) {
+  center = false,
+}: ControlsSlots & {
+  audio?: boolean;
+  live?: boolean;
+  menu?: ReactNode;
+  center?: boolean;
+} = {}) {
   return (
     <Controls.Group
       className={
@@ -35,9 +41,16 @@ export function ControlsRow({
           "min-w-0",
         )}
       >
-        <PlayButton />
-        {seekBackward}
-        {seekForward}
+        <Controls.Group
+          data-audio-inline-playback-controls=""
+          className={
+            center ? "media-lg:flex hidden items-center gap-1" : "contents"
+          }
+        >
+          <PlayButton />
+          {seekBackward}
+          {seekForward}
+        </Controls.Group>
         {live && <LiveButton />}
         {!audio && <VolumePopover />}
         {!live && (
@@ -48,25 +61,31 @@ export function ControlsRow({
           >
             <Time.Value
               className={cn(
-                "media-xs:hidden focus-visible:outline-media-ring cursor-pointer rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2",
+                "focus-visible:outline-media-ring cursor-pointer rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2",
+                center ? "media-lg:hidden" : "media-xs:hidden",
                 "data-disabled:cursor-not-allowed data-disabled:opacity-40 forced-colors:data-disabled:text-[GrayText] forced-colors:data-disabled:opacity-100",
               )}
               type="current"
               toggle
             />
             <Time.Value
-              className={"media-xs:inline hidden data-unavailable:opacity-50"}
+              className={cn(
+                "hidden data-unavailable:opacity-50",
+                center ? "media-lg:inline" : "media-xs:inline",
+              )}
               type="current"
             />
             <Time.Separator
-              className={
-                "media-xs:inline hidden opacity-70 data-unavailable:opacity-50"
-              }
+              className={cn(
+                "hidden opacity-70 data-unavailable:opacity-50",
+                center ? "media-lg:inline" : "media-xs:inline",
+              )}
             />
             <Time.Value
-              className={
-                "media-xs:inline hidden opacity-70 data-unavailable:opacity-50"
-              }
+              className={cn(
+                "hidden opacity-70 data-unavailable:opacity-50",
+                center ? "media-lg:inline" : "media-xs:inline",
+              )}
               type="duration"
             />
           </Time.Group>
@@ -159,22 +178,32 @@ export function ControlsContent({
           )}
           {center && (
             <Controls.Group
+              data-audio-playback-controls=""
               className={cn(
-                "pointer-events-auto absolute top-1/2 left-1/2 flex transform-[translate(-50%,-50%)] items-center gap-3 group-not-data-visible/controls:pointer-events-none group-data-visible/buffering:hidden! rtl:flex-row-reverse",
+                "pointer-events-auto flex items-center gap-3 group-not-data-visible/controls:pointer-events-none rtl:flex-row-reverse",
+                !audio && "group-data-visible/buffering:hidden!",
+                audio
+                  ? "media-lg:hidden justify-center py-3"
+                  : "absolute top-1/2 left-1/2 transform-[translate(-50%,-50%)]",
                 "media-high-contrast:rounded-lg media-high-contrast:bg-media-background forced-colors:bg-transparent!",
                 "duration-media-instant group-not-data-visible/controls:duration-media-base transition-[opacity,transform] ease-out group-not-data-visible/controls:opacity-0 motion-reduce:transition-none",
-                "motion-safe:group-not-data-visible/controls:transform-[translate(-50%,-50%)_scale(0.9)]",
+                !audio &&
+                  "motion-safe:group-not-data-visible/controls:transform-[translate(-50%,-50%)_scale(0.9)]",
               )}
             >
               {seekBackward}
               <PlayButton
-                className={cn(
-                  "media-high-contrast:bg-media-background! bg-[rgba(0,0,0,0.4)]! forced-colors:bg-[ButtonFace]!",
-                  "hover:bg-[rgba(0,0,0,0.6)]! focus-visible:bg-[rgba(0,0,0,0.6)]! aria-expanded:bg-[rgba(0,0,0,0.6)]!",
-                  "media-high-contrast:hover:bg-media-foreground! media-high-contrast:focus-visible:bg-media-foreground! media-high-contrast:aria-expanded:bg-media-foreground!",
-                  "forced-colors:hover:bg-[Highlight]! forced-colors:focus-visible:bg-[Highlight]! forced-colors:aria-expanded:bg-[Highlight]!",
-                  "media-max-360:size-10! size-14.5!",
-                )}
+                className={
+                  audio
+                    ? "media-max-360:size-11! size-14.5!"
+                    : cn(
+                        "media-high-contrast:bg-media-background! bg-[rgba(0,0,0,0.4)]! forced-colors:bg-[ButtonFace]!",
+                        "hover:bg-[rgba(0,0,0,0.6)]! focus-visible:bg-[rgba(0,0,0,0.6)]! aria-expanded:bg-[rgba(0,0,0,0.6)]!",
+                        "media-high-contrast:hover:bg-media-foreground! media-high-contrast:focus-visible:bg-media-foreground! media-high-contrast:aria-expanded:bg-media-foreground!",
+                        "forced-colors:hover:bg-[Highlight]! forced-colors:focus-visible:bg-[Highlight]! forced-colors:aria-expanded:bg-[Highlight]!",
+                        "media-max-360:size-11! size-14.5!",
+                      )
+                }
                 iconClassName={"size-7! media-max-360:size-5!"}
                 tooltip={false}
               />
@@ -201,10 +230,11 @@ export function ControlsContent({
               live={live}
               menu={menu}
               rate={rate}
-              seekBackward={center ? undefined : seekBackward}
-              seekForward={center ? undefined : seekForward}
+              seekBackward={center && !audio ? undefined : seekBackward}
+              seekForward={center && !audio ? undefined : seekForward}
               actions={actions}
               quickActions={quickActions}
+              center={center}
             />
           </div>
         </Tooltip.Provider>

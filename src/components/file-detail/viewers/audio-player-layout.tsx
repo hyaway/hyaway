@@ -19,18 +19,23 @@ export function AudioPlayerLayout({
   blurhash,
   controlsVisible,
   imageBackground: viewerBackground,
+  fillCanvasBackground: viewerFill,
   children,
+  stackControls = false,
 }: {
   fileId: number;
   blurhash?: string;
   controlsVisible: boolean;
   imageBackground?: ImageBackground;
+  fillCanvasBackground?: boolean;
   children: ReactNode;
+  stackControls?: boolean;
 }) {
   const thumbnail = useThumbnailUrl(fileId);
   const globalBackground = useImageBackground();
   const imageBackground = viewerBackground ?? globalBackground;
-  const fillCanvasBackground = useFillCanvasBackground();
+  const globalFill = useFillCanvasBackground();
+  const fillCanvasBackground = viewerFill ?? globalFill;
   const averageColor = getAverageColorFromBlurhash(blurhash);
   const reducedMotion = useReducedMotion();
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -47,12 +52,21 @@ export function AudioPlayerLayout({
     <div
       data-audio-artwork-layout=""
       className={cn(
-        "relative flex h-full w-full min-w-0 items-center justify-center p-4 sm:p-6",
+        "relative flex h-full w-full min-w-0 items-center justify-center",
+        stackControls
+          ? "media-lg:flex-row media-lg:gap-0 media-lg:p-4 sm:media-lg:p-6 flex-col gap-4"
+          : "p-4 sm:p-6",
         fillCanvasBackground && backgroundClass,
       )}
       style={fillCanvasBackground ? background : undefined}
     >
-      <div className="flex h-full min-h-0 w-full items-center justify-center overflow-hidden">
+      <div
+        className={cn(
+          "flex min-h-0 w-full items-center justify-center overflow-hidden",
+          stackControls ? "media-lg:h-full flex-1" : "h-full",
+          stackControls && "media-lg:p-0 sm:media-lg:p-0 p-4 sm:p-6",
+        )}
+      >
         <img
           data-audio-artwork=""
           src={thumbnail.url}
@@ -77,19 +91,32 @@ export function AudioPlayerLayout({
           </div>
         )}
       </div>
-      <motion.div
+      <div
         data-audio-controls=""
         aria-hidden={!controlsVisible}
         inert={!controlsVisible}
-        className="absolute inset-x-4 bottom-4 z-20 flex justify-center overflow-visible sm:inset-x-6 sm:bottom-6"
-        initial={false}
-        animate={{
-          opacity: controlsVisible ? 1 : 0,
-        }}
-        transition={{ duration: reducedMotion ? 0 : 0.25, ease: "easeOut" }}
+        className={cn(
+          "z-20 flex justify-center overflow-visible",
+          stackControls
+            ? "media-lg:absolute media-lg:inset-x-4 media-lg:bottom-4 media-lg:w-auto sm:media-lg:inset-x-6 sm:media-lg:bottom-6 relative w-full shrink-0"
+            : "absolute inset-x-4 bottom-4 sm:inset-x-6 sm:bottom-6",
+        )}
       >
-        <div className="w-full max-w-2xl">{children}</div>
-      </motion.div>
+        <div
+          className={cn(
+            "w-full max-w-2xl",
+            stackControls && "bg-media-background",
+          )}
+        >
+          <motion.div
+            initial={false}
+            animate={{ opacity: controlsVisible ? 1 : 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.25, ease: "easeOut" }}
+          >
+            {children}
+          </motion.div>
+        </div>
+      </div>
     </div>
   );
 }

@@ -51,10 +51,12 @@ function Layout({
   ready = false,
   fileId = 42,
   background,
+  stackControls = false,
 }: {
   ready?: boolean;
   fileId?: number;
   background?: ImageBackground;
+  stackControls?: boolean;
 }) {
   return (
     <AudioPlayerLayout
@@ -62,6 +64,7 @@ function Layout({
       blurhash="LEHV6nWB2yk8pyo0adR*.7kCMdnj"
       controlsVisible={ready}
       imageBackground={background}
+      stackControls={stackControls}
     >
       <button type="button">Play</button>
     </AudioPlayerLayout>
@@ -91,6 +94,20 @@ test("reveals controls below the same artwork without blocking player menus", ()
   expect(controls?.classList.contains("overflow-visible")).toBe(true);
   expect(controls?.classList.contains("absolute")).toBe(true);
   expect(controls?.firstElementChild?.classList.contains("w-full")).toBe(true);
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+});
+
+test("keeps the control surface visible while loading without exposing its buttons", () => {
+  const { container, rerender } = render(<Layout stackControls />);
+  const controls = container.querySelector<HTMLElement>(
+    "[data-audio-controls]",
+  )!;
+  expect(controls.style.opacity).not.toBe("0");
+  expect(controls.hasAttribute("inert")).toBe(true);
+  expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+  rerender(<Layout stackControls ready />);
+  expect(container.querySelector("[data-audio-controls]")).toBe(controls);
+  expect(controls.style.opacity).not.toBe("0");
   expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
 });
 
