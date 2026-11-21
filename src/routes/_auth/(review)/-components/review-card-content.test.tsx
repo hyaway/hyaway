@@ -170,9 +170,13 @@ vi.mock("@vidstack/react/player/layouts/default", () => {
     slots?: {
       beforeSettingsMenu?: ReactNode;
       beforeFullscreenButton?: ReactNode;
+      fullscreenButton?: ReactNode;
+      topControlsGroupStart?: ReactNode;
       smallLayout?: {
+        topControlsGroupStart?: ReactNode;
         beforeSettingsMenu?: ReactNode;
         beforeFullscreenButton?: ReactNode;
+        fullscreenButton?: ReactNode;
       };
     };
   }) => {
@@ -180,10 +184,13 @@ vi.mock("@vidstack/react/player/layouts/default", () => {
       video && mocks.smallLayout ? { ...slots, ...slots?.smallLayout } : slots;
     return (
       <div role="toolbar" aria-label="Player controls">
+        {video && mocks.smallLayout && activeSlots?.topControlsGroupStart}
         {activeSlots?.beforeSettingsMenu}
         <button>Settings</button>
         {activeSlots?.beforeFullscreenButton}
-        {video && <button>Fullscreen</button>}
+        {video && activeSlots?.fullscreenButton !== null && (
+          <button>Fullscreen</button>
+        )}
       </div>
     );
   };
@@ -193,8 +200,12 @@ vi.mock("@vidstack/react/player/layouts/default", () => {
     ),
     DefaultAudioLayout: Layout,
     defaultLayoutIcons: {},
+    DefaultVolumePopup: () => <button aria-label="Mute">Mute</button>,
   };
 });
+vi.mock("@/components/file-detail/viewers/vidstack-video-menus", () => ({
+  VidstackVideoMenus: () => null,
+}));
 
 let actions: ReturnType<typeof useQuickActions>;
 beforeEach(() => {
@@ -277,7 +288,9 @@ test.each([
     if (mime.startsWith("audio/"))
       fireEvent.canPlay(screen.getByTestId("player"));
     if (surface === "details" && mode === "theater")
-      fireEvent.click(screen.getByRole("button", { name: "Theater mode" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Enter theater mode" }),
+      );
     fireEvent.click(screen.getByRole("button", { name: "Quick actions" }));
     fireEvent.click(
       await screen.findByRole("menuitem", { name: "Show file tags" }),
@@ -294,7 +307,7 @@ test.each(["video/mp4", "audio/mpeg"])(
     render(<ReviewCardContent fileId={42} isTop />);
     if (mime.startsWith("audio/"))
       fireEvent.canPlay(screen.getByTestId("player"));
-    fireEvent.click(screen.getByRole("button", { name: "Theater mode" }));
+    fireEvent.click(screen.getByRole("button", { name: "Enter theater mode" }));
     expect(state.result.current).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Exit theater mode" }));
     expect(state.result.current).toBe(false);
@@ -315,14 +328,23 @@ test.each([false, true])(
     details.unmount();
     render(<ReviewCardContent fileId={42} isTop />);
     expect(labels()).toEqual(detailsLabels);
-    expect(labels()).toEqual([
-      ...(smallLayout
-        ? ["Settings", "Quick actions"]
-        : ["Quick actions", "Settings"]),
-      "Zoom to fill",
-      "Theater mode",
-      "Fullscreen",
-    ]);
+    expect(labels()).toEqual(
+      smallLayout
+        ? [
+            "Quick actions",
+            "Mute",
+            "Fit to viewer",
+            "Enter theater mode",
+            "Settings",
+          ]
+        : [
+            "Quick actions",
+            "Settings",
+            "Fit to viewer",
+            "Enter theater mode",
+            "Fullscreen",
+          ],
+    );
   },
 );
 
@@ -331,10 +353,10 @@ test("switches Review video between natural size and filling the container", () 
   const media = screen.getByTestId("player-media");
   expect(media.style.width).toBe("640px");
   expect(media.style.height).toBe("480px");
-  fireEvent.click(screen.getByRole("button", { name: "Zoom to fill" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fit to viewer" }));
   expect(media.style.width).toBe("100%");
   expect(media.style.height).toBe("100%");
-  fireEvent.click(screen.getByRole("button", { name: "Fit to container" }));
+  fireEvent.click(screen.getByRole("button", { name: "Use natural size" }));
   expect(media.style.width).toBe("640px");
   expect(media.style.height).toBe("480px");
 });
@@ -400,7 +422,9 @@ test.each([
   (props) => {
     render(<ReviewCardContent fileId={42} {...props} />);
     expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Theater mode" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Zoom to fill" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Enter theater mode" }),
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Fit to viewer" })).toBeNull();
   },
 );

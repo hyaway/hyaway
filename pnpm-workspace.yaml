@@ -16,3 +16,5 @@ permissions:
     skills: true
   react-querybuilder:
     skills: true
+patchedDependencies:
+  '@vidstack/react@1.15.7': patches/@vidstack__react@1.15.7.patch

@@ -2,40 +2,58 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Tooltip } from "@vidstack/react";
-import { IconZoomIn, IconZoomOut } from "@tabler/icons-react";
+import { IconMultiplier1x, IconResize } from "@tabler/icons-react";
 import { TouchTarget } from "@/components/ui-primitives/touch-target";
 
 interface VidstackZoomButtonProps {
   zoomFill: boolean;
   onToggle: () => void;
+  menuItem?: boolean;
 }
 
-/** Vidstack control button for zoom/fit toggle */
+/** Toggle between natural size (no upscaling) and fitting to the viewer. */
 export function VidstackZoomButton({
   zoomFill,
   onToggle,
+  menuItem = false,
 }: VidstackZoomButtonProps) {
+  const label = zoomFill ? "Use natural size" : "Fit to viewer";
+  const button = (
+    <button
+      className={menuItem ? "vds-menu-item" : "vds-button"}
+      onPointerUp={(event) => {
+        if (event.button === 0 && !event.defaultPrevented) onToggle();
+      }}
+      onClick={(event) => {
+        // Pointer activation uses pointerup; retain keyboard and assistive clicks.
+        if (event.detail === 0) onToggle();
+      }}
+      aria-label={label}
+      aria-pressed={zoomFill}
+      type="button"
+    >
+      <TouchTarget>
+        {zoomFill ? (
+          <IconMultiplier1x
+            className={menuItem ? "vds-icon" : "size-6.5"}
+            aria-hidden
+          />
+        ) : (
+          <IconResize
+            className={menuItem ? "vds-icon" : "size-6.5"}
+            aria-hidden
+          />
+        )}
+      </TouchTarget>
+      {menuItem && <span className="vds-menu-item-label">{label}</span>}
+    </button>
+  );
+  if (menuItem) return button;
   return (
     <Tooltip.Root>
-      <Tooltip.Trigger asChild>
-        <button
-          className="vds-button"
-          onClick={onToggle}
-          aria-label={zoomFill ? "Fit to container" : "Zoom to fill"}
-          role="button"
-          type="button"
-        >
-          <TouchTarget>
-            {zoomFill ? (
-              <IconZoomOut className="size-6.5" />
-            ) : (
-              <IconZoomIn className="size-6.5" />
-            )}
-          </TouchTarget>
-        </button>
-      </Tooltip.Trigger>
+      <Tooltip.Trigger asChild>{button}</Tooltip.Trigger>
       <Tooltip.Content className="vds-tooltip-content" placement="top">
-        {zoomFill ? "Fit" : "Zoom"}
+        {label}
       </Tooltip.Content>
     </Tooltip.Root>
   );

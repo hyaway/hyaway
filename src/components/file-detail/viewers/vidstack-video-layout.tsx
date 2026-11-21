@@ -5,10 +5,14 @@ import { useMemo } from "react";
 import { useMediaState } from "@vidstack/react";
 import {
   DefaultVideoLayout,
+  DefaultVolumePopup,
   defaultLayoutIcons,
 } from "@vidstack/react/player/layouts/default";
 import { VidstackZoomButton } from "./vidstack-zoom-button";
 import { VidstackTheaterButton } from "./vidstack-theater-button";
+import { VidstackVideoMenus } from "./vidstack-video-menus";
+import "./vidstack-video-layout.css";
+import type { DefaultVideoLayoutSlots } from "@vidstack/react/player/layouts/default";
 import type { ReactNode } from "react";
 
 export function VidstackVideoLayout({
@@ -31,7 +35,7 @@ export function VidstackVideoLayout({
   noScrubGesture?: boolean;
 }) {
   const isFullscreen = useMediaState("fullscreen");
-  const slots = useMemo(() => {
+  const slots = useMemo<DefaultVideoLayoutSlots>(() => {
     const quickActionsButton =
       typeof quickActions === "function"
         ? quickActions(isTheater || isFullscreen)
@@ -52,14 +56,27 @@ export function VidstackVideoLayout({
     return {
       beforeSettingsMenu: quickActionsButton,
       beforeFullscreenButton: viewControls,
+      airPlayButton: null,
+      googleCastButton: null,
+      settingsMenuItemsStart: <VidstackVideoMenus />,
       smallLayout: {
-        beforeSettingsMenu: null,
-        beforeFullscreenButton: (
+        topControlsGroupStart: (
           <>
             {quickActionsButton}
-            {viewControls}
+            <DefaultVolumePopup
+              orientation="horizontal"
+              tooltip="top"
+              hideOnTouch={false}
+            />
           </>
         ),
+        beforeSettingsMenu: viewControls,
+        beforeFullscreenButton: null,
+        fullscreenButton: null,
+        pipButton: null,
+        muteButton: null,
+        volumeSlider: null,
+        captionButton: null,
       },
     };
   }, [
@@ -72,6 +89,7 @@ export function VidstackVideoLayout({
   ]);
   return (
     <DefaultVideoLayout
+      className="hyaway-video-layout"
       icons={defaultLayoutIcons}
       colorScheme={activeTheme}
       slots={slots}

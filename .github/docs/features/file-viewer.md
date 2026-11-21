@@ -53,10 +53,40 @@ The shared Results layout requires a completed queue; starting a new review or c
   nudge the popup when it opens.
   Button-triggered quick actions use a dropdown root, not a context-menu root,
   so the modal backdrop leaves the trigger uncovered during held clicks.
-  Video players share the same layout: Zoom/Fit and Theater appear
-  immediately before Fullscreen, with the same initial sizing preference.
-  In the compact video layout, Quick actions stays at the bottom right before
-  Zoom/Fit and Theater instead of following Settings to the top right.
+  Video players share the same layout and initial sizing preference. Desktop
+  Fit/Natural size and Theater appear immediately before Fullscreen. The video
+  sizing toggle uses Tabler's Resize icon for **Fit to viewer** and 1x for
+  **Use natural size**, with matching accessible labels and tooltips. Fit may upscale
+  small videos; Natural size avoids upscaling. Both keep the whole video visible.
+  These custom
+  controls activate on pointer release, since Vidstack tooltips cancel touch
+  compatibility clicks; keyboard and assistive clicks remain supported.
+  Custom theater labels and tooltips describe the next action: **Enter/Exit
+  theater mode**. Compact sizing-menu items use **Enter/Exit fullscreen** and
+  **Enter/Exit picture-in-picture** for their visible and accessible labels.
+  Vidstack's native desktop fullscreen/PiP controls retain their default labels
+  and tooltips.
+  In compact video layouts, Quick actions, Volume, Fit/Natural size, Theater, and Settings occupy a utility row
+  below the timeline, leaving the top corners clear for ratings and file status.
+  Quick actions precedes Volume on the left; Fit/Natural size, Theater, and Settings align
+  right, matching the image viewer's split toolbar.
+  Compact layouts reuse Vidstack's normal horizontal volume control, including
+  its icons, tooltip, hover/focus expansion, and volume preview. Video volume
+  controls show only mute/unmute on coarse pointers and remain mounted after
+  unmuting. Fine pointers retain the native horizontal bar; unsupported browser
+  volume adjustment still falls back to mute only.
+  There is no custom volume menu or replacement volume component.
+  A pnpm patch exports Vidstack's existing `DefaultVolumePopup` and selects its
+  existing horizontal styles by orientation rather than player size, so both
+  layouts use the same component and styling. The patch also opts video controls
+  out of Vidstack's unmuted touch-control hiding while preserving audio defaults.
+  Preserve this patch when upgrading
+  Vidstack unless the upstream export and orientation styling become available.
+  Settings keeps
+  Fullscreen and supported Picture-in-picture under **Sizing**, while the native
+  **Audio** submenu retains tracks and audio boost without duplicating volume.
+  Supported AirPlay and Google Cast controls live under
+  **Casting** in Settings at every size, including Review.
   Audio retains its audio-specific controls. Review players include a theater toggle to expand/collapse Review;
   it exits native fullscreen first when necessary. Exiting and inactive Review
   cards do not expose these controls. Tags use the mobile sidebar drawer in

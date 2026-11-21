@@ -54,7 +54,7 @@ test("waits for native fullscreen to exit before toggling theater", async () => 
   );
   const toggle = vi.fn();
   render(<VidstackTheaterButton isTheater={false} onToggle={toggle} />);
-  fireEvent.click(screen.getByRole("button", { name: "Theater mode" }));
+  fireEvent.click(screen.getByRole("button", { name: "Enter theater mode" }));
   expect(mocks.exitFullscreen).toHaveBeenCalledOnce();
   expect(toggle).not.toHaveBeenCalled();
   await act(() => Promise.resolve(exit()));
@@ -66,7 +66,7 @@ test("reports fullscreen exit errors without changing theater mode", async () =>
   mocks.exitFullscreen.mockRejectedValue(new Error("Fullscreen denied"));
   const toggle = vi.fn();
   render(<VidstackTheaterButton isTheater={false} onToggle={toggle} />);
-  fireEvent.click(screen.getByRole("button", { name: "Theater mode" }));
+  fireEvent.click(screen.getByRole("button", { name: "Enter theater mode" }));
   await waitFor(() =>
     expect(mocks.error).toHaveBeenCalledWith("Could not exit fullscreen", {
       description: "Fullscreen denied",

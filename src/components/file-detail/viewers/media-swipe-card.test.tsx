@@ -151,6 +151,7 @@ vi.mock("@vidstack/react/player/layouts/default", () => {
     DefaultVideoLayout: Layout,
     DefaultAudioLayout: Layout,
     defaultLayoutIcons: {},
+    DefaultVolumePopup: () => <button aria-label="Mute">Mute</button>,
   };
 });
 
@@ -356,7 +357,7 @@ test.each(["image", "audio"] as const)(
   "retains video zoom through %s navigation without changing the saved default",
   (kind) => {
     const { rerender } = render(mixedViewer("video", 42));
-    fireEvent.click(screen.getByRole("button", { name: "Zoom to fill" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit to viewer" }));
     expect(screen.getByTestId("media").style.width).toBe("100%");
     rerender(mixedViewer(kind, 43));
     rerender(mixedViewer("video", 44));
@@ -516,7 +517,9 @@ test.each(mediaTransitions)(
       fireEvent.keyDown(window, { key: "t" });
     } else {
       fireEvent.canPlay(screen.getByTestId("player"));
-      fireEvent.click(screen.getByRole("button", { name: "Theater mode" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Enter theater mode" }),
+      );
     }
     for (const [kind, id] of [
       [otherKind, 43],
@@ -1374,10 +1377,10 @@ test("matches video preview sizing when toggling natural size and zoom-to-fill",
       .querySelector("[data-swipe-card]")
       ?.classList.contains("bg-black"),
   ).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Zoom to fill" }));
+  fireEvent.click(screen.getByRole("button", { name: "Fit to viewer" }));
   expect(media.style.width).toBe("100%");
   expect(media.style.height).toBe("100%");
-  fireEvent.click(screen.getByRole("button", { name: "Fit to container" }));
+  fireEvent.click(screen.getByRole("button", { name: "Use natural size" }));
   expect(media.style.width).toBe("640px");
   expect(media.style.height).toBe("360px");
 });

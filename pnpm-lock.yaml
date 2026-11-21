@@ -171,6 +171,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@vidstack/react@1.15.7': 549f3edc2f60ab6b6d1a36af6ba10ee42bc7bb5c7f407e53be1287f3f289300e
+
 importers:
 
   .:
@@ -216,7 +219,7 @@ importers:
         version: 3.14.26(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@vidstack/react':
         specifier: ^1.15.7
-        version: 1.15.7(@types/react@19.3.0)(react@19.3.1)
+        version: 1.15.7(patch_hash=549f3edc2f60ab6b6d1a36af6ba10ee42bc7bb5c7f407e53be1287f3f289300e)(@types/react@19.3.0)(react@19.3.1)
       axios:
         specifier: ^1.21.1
         version: 1.21.1(debug@4.4.3)
@@ -6938,7 +6941,7 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
 
-  '@vidstack/react@1.15.7(@types/react@19.3.0)(react@19.3.1)':
+  '@vidstack/react@1.15.7(patch_hash=549f3edc2f60ab6b6d1a36af6ba10ee42bc7bb5c7f407e53be1287f3f289300e)(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@types/react': 19.3.0

@@ -13,6 +13,23 @@ drag feedback plugin's top-layer popover resets do not override component
 backgrounds, borders, or spacing. Quick-action drag handles scope `touch-none`
 to the handle, leaving scrolling and form interactions available elsewhere.
 
+## Compact Video Controls
+
+`components/file-detail/viewers/vidstack-video-layout.css` scopes overrides to
+the shared video layout. Vidstack's player-size-driven `data-sm` flag moves the
+utility control group below the timeline with flex ordering, keeping ratings
+and file-state corners unobstructed without changing desktop controls. Its
+6px horizontal padding matches the normal toolbar instead of the compact
+layout's 2px edge inset. Coarse
+pointers get 44px utility buttons and submenu rows. Settings retains Vidstack's
+modal menu behavior on compact players. Fit/Natural size, Theater, Volume, and Settings
+share this row with Quick actions. Compact volume uses Vidstack's existing
+horizontal control and its native hover/focus expansion. The Vidstack pnpm
+patch keys the existing volume styles on the control's orientation, allowing
+the compact layout to reuse desktop styling without duplicating volume CSS.
+Quick actions followed by Volume occupy `topControlsGroupStart` on the left, with
+Fit/Natural size, Theater, and Settings grouped on the right.
+
 ## Immersive Viewer Scroll Locking
 
 The persistent media-swipe boundary sets `data-media-immersive` in theater and

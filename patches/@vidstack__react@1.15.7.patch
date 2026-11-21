@@ -1,0 +1,228 @@
+diff --git a/dev/player/vidstack-default-components.js b/dev/player/vidstack-default-components.js
+index c28eba6ac72645ec9bfc182744bf98872adb34bc..37784410c434c7b1932d7552ab4c153ee8455632 100644
+--- a/dev/player/vidstack-default-components.js
++++ b/dev/player/vidstack-default-components.js
+@@ -978,14 +978,15 @@ function DefaultSettingsMenu({ tooltip, placement, portalClass = "", slots }) {
+ DefaultSettingsMenu.displayName = "DefaultSettingsMenu";
+ //#endregion
+ //#region src/components/layouts/default/ui/sliders.tsx
+-function DefaultVolumePopup({ tooltip, orientation, slots }) {
++export function DefaultVolumePopup({ tooltip, orientation, slots, hideOnTouch = true }) {
+ 	const $pointer = useMediaState("pointer"), $muted = useMediaState("muted"), $canSetVolume = useMediaState("canSetVolume"), [rootEl, setRootEl] = React.useState(null), isRootActive = useActive(rootEl), muteButton = slot(slots, "muteButton", /* @__PURE__ */ React.createElement(DefaultMuteButton, { tooltip }));
+ 	if (!$canSetVolume) return muteButton;
+-	return $pointer === "coarse" && !$muted ? null : /* @__PURE__ */ React.createElement("div", {
++	return hideOnTouch && $pointer === "coarse" && !$muted ? null : /* @__PURE__ */ React.createElement("div", {
+ 		className: "vds-volume",
++		"data-orientation": orientation,
+ 		"data-active": isRootActive ? "" : null,
+ 		ref: setRootEl
+-	}, muteButton, /* @__PURE__ */ React.createElement("div", { className: "vds-volume-popup" }, slot(slots, "volumeSlider", /* @__PURE__ */ React.createElement(DefaultVolumeSlider, { orientation }))));
++	}, muteButton, /* @__PURE__ */ React.createElement("div", { className: "vds-volume-popup" }, !hideOnTouch && $pointer === "coarse" ? null : slot(slots, "volumeSlider", /* @__PURE__ */ React.createElement(DefaultVolumeSlider, { orientation }))));
+ }
+ DefaultVolumePopup.displayName = "DefaultVolumePopup";
+ function DefaultVolumeSlider(props) {
+@@ -1282,6 +1283,7 @@ function DefaultVideoLargeLayout() {
+ 	return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(DefaultAnnouncer, null), /* @__PURE__ */ React.createElement(DefaultVideoGestures, null), /* @__PURE__ */ React.createElement(DefaultVideoKeyboardDisplay, null), slot(slots, "bufferingIndicator", /* @__PURE__ */ React.createElement(DefaultBufferingIndicator, null)), slot(slots, "captions", /* @__PURE__ */ React.createElement(DefaultCaptions, null)), /* @__PURE__ */ React.createElement(Root$3, { className: "vds-controls" }, /* @__PURE__ */ React.createElement(Group, { className: "vds-controls-group" }, slot(slots, "topControlsGroupStart", null), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), slot(slots, "topControlsGroupCenter", null), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), slot(slots, "topControlsGroupEnd", null), menuGroup === "top" && /* @__PURE__ */ React.createElement(DefaultVideoMenus, { slots })), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), /* @__PURE__ */ React.createElement(Group, { className: "vds-controls-group" }, slot(slots, "centerControlsGroupStart", null), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), slot(slots, "centerControlsGroupCenter", null), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), slot(slots, "centerControlsGroupEnd", null)), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), /* @__PURE__ */ React.createElement(Group, { className: "vds-controls-group" }, slot(slots, "timeSlider", /* @__PURE__ */ React.createElement(DefaultTimeSlider, null))), /* @__PURE__ */ React.createElement(Group, { className: "vds-controls-group" }, slot(slots, "playButton", /* @__PURE__ */ React.createElement(DefaultPlayButton, { tooltip: "top start" })), /* @__PURE__ */ React.createElement(DefaultVolumePopup, {
+ 		orientation: "horizontal",
+ 		tooltip: "top",
++		hideOnTouch: false,
+ 		slots
+ 	}), /* @__PURE__ */ React.createElement(DefaultTimeInfo, { slots }), slot(slots, "chapterTitle", /* @__PURE__ */ React.createElement(DefaultTitle, null)), slot(slots, "captionButton", /* @__PURE__ */ React.createElement(DefaultCaptionButton, { tooltip: "top" })), menuGroup === "bottom" && /* @__PURE__ */ React.createElement(DefaultVideoMenus, { slots }), slot(slots, "airPlayButton", /* @__PURE__ */ React.createElement(DefaultAirPlayButton, { tooltip: "top" })), slot(slots, "googleCastButton", /* @__PURE__ */ React.createElement(DefaultGoogleCastButton, { tooltip: "top" })), slot(slots, "downloadButton", /* @__PURE__ */ React.createElement(DefaultDownloadButton, null)), slot(slots, "pipButton", /* @__PURE__ */ React.createElement(DefaultPIPButton, { tooltip: "top" })), slot(slots, "fullscreenButton", /* @__PURE__ */ React.createElement(DefaultFullscreenButton, { tooltip: "top end" })))));
+ }
+diff --git a/dev/player/vidstack-default-layout.js b/dev/player/vidstack-default-layout.js
+index 9de913ddf279cdafe0dd1445bdfe4758cdd084a1..dfd08e82a4d50fdec7108399857c2a39ea89041a 100644
+--- a/dev/player/vidstack-default-layout.js
++++ b/dev/player/vidstack-default-layout.js
+@@ -1,5 +1,6 @@
+ "use client"
+ 
++export { DefaultVolumePopup } from "./vidstack-default-components.js";
+ import { defaultLayoutIcons } from "./vidstack-default-icons.js";
+ import { DefaultAudioLayout, DefaultBufferingIndicator, DefaultKeyboardDisplay$1 as DefaultKeyboardDisplay, DefaultLayoutContext, DefaultMenuButton, DefaultMenuCheckbox, DefaultMenuItem, DefaultMenuRadioGroup, DefaultMenuSection, DefaultMenuSliderItem, DefaultSliderParts, DefaultSliderSteps, DefaultTooltip, DefaultVideoGestures, DefaultVideoLargeLayout, DefaultVideoLayout, DefaultVideoSmallLayout, createRadioOptions, i18n, useDefaultLayoutContext, useDefaultLayoutWord } from "./vidstack-default-components.js";
+ export { DefaultAudioLayout, DefaultBufferingIndicator, DefaultKeyboardDisplay, DefaultLayoutContext, DefaultMenuButton, DefaultMenuCheckbox, DefaultMenuItem, DefaultMenuRadioGroup, DefaultMenuSection, DefaultMenuSliderItem, DefaultSliderParts, DefaultSliderSteps, DefaultTooltip, DefaultVideoGestures, DefaultVideoLargeLayout, DefaultVideoLayout, DefaultVideoSmallLayout, createRadioOptions, defaultLayoutIcons, i18n, useDefaultLayoutContext, useDefaultLayoutWord };
+diff --git a/player/layouts/default.d.ts b/player/layouts/default.d.ts
+index 5295c688a12627b15abc36be06a8d347e643a04b..ef378bf666daf3b2711615f2d09ba3eda1100185 100644
+--- a/player/layouts/default.d.ts
++++ b/player/layouts/default.d.ts
+@@ -1,3 +1,4 @@
++export { DefaultVolumePopup } from "../../types/vidstack-react.js";
+ import { DefaultLayoutTranslations, DefaultLayoutWord } from "../../types/vidstack-instances.js";
+ import { DefaultAirPlayButtonIcons, DefaultAudioLayout, DefaultAudioLayoutProps, DefaultAudioLayoutSlots, DefaultBufferingIndicator, DefaultCaptionButtonIcons, DefaultDownloadButtonIcons, DefaultFullscreenButtonIcons, DefaultGoogleCastButtonIcons, DefaultKeyboardDisplay, DefaultKeyboardDisplayIcons, DefaultKeyboardDisplayProps, DefaultLayoutContext, DefaultLayoutIcon, DefaultLayoutIconProps, DefaultLayoutIcons, DefaultLayoutMenuSlotName, DefaultLayoutProps, DefaultLayoutSlotName, DefaultLayoutSlots, DefaultMenuButton, DefaultMenuButtonProps, DefaultMenuCheckbox, DefaultMenuCheckboxProps, DefaultMenuIcons, DefaultMenuItem, DefaultMenuItemProps, DefaultMenuRadioGroup, DefaultMenuRadioGroupProps, DefaultMenuSection, DefaultMenuSectionProps, DefaultMenuSliderItem, DefaultMenuSliderItemProps, DefaultMuteButtonIcons, DefaultPIPButtonIcons, DefaultPlayButtonIcons, DefaultSeekButtonIcons, DefaultSliderParts, DefaultSliderSteps, DefaultTooltip, DefaultTooltipProps, DefaultVideoGestures, DefaultVideoLargeLayout, DefaultVideoLayout, DefaultVideoLayoutProps, DefaultVideoLayoutSlots, DefaultVideoSmallLayout, createRadioOptions, defaultLayoutIcons, i18n$1 as i18n, useDefaultLayoutContext, useDefaultLayoutWord } from "../../types/vidstack-react.js";
+ export { DefaultAirPlayButtonIcons, DefaultAudioLayout, DefaultAudioLayoutProps, type DefaultAudioLayoutSlots, DefaultBufferingIndicator, DefaultCaptionButtonIcons, DefaultDownloadButtonIcons, DefaultFullscreenButtonIcons, DefaultGoogleCastButtonIcons, DefaultKeyboardDisplay, DefaultKeyboardDisplayIcons, type DefaultKeyboardDisplayProps, DefaultLayoutContext, DefaultLayoutIcon, DefaultLayoutIconProps, DefaultLayoutIcons, type DefaultLayoutMenuSlotName, type DefaultLayoutProps, type DefaultLayoutSlotName, type DefaultLayoutSlots, type DefaultLayoutTranslations, type DefaultLayoutWord, DefaultMenuButton, DefaultMenuButtonProps, DefaultMenuCheckbox, DefaultMenuCheckboxProps, DefaultMenuIcons, DefaultMenuItem, DefaultMenuItemProps, DefaultMenuRadioGroup, DefaultMenuRadioGroupProps, DefaultMenuSection, DefaultMenuSectionProps, DefaultMenuSliderItem, DefaultMenuSliderItemProps, DefaultMuteButtonIcons, DefaultPIPButtonIcons, DefaultPlayButtonIcons, DefaultSeekButtonIcons, DefaultSliderParts, DefaultSliderSteps, DefaultTooltip, DefaultTooltipProps, DefaultVideoGestures, DefaultVideoLargeLayout, DefaultVideoLayout, DefaultVideoLayoutProps, type DefaultVideoLayoutSlots, DefaultVideoSmallLayout, createRadioOptions, defaultLayoutIcons, i18n, useDefaultLayoutContext, useDefaultLayoutWord };
+\ No newline at end of file
+diff --git a/player/styles/default/layouts/video.css b/player/styles/default/layouts/video.css
+index 355485001a7331fb6d7d8ceab4f0b14b0573b0ae..f9cd7ecf52e5e6de268c1b016db84697190017ae 100644
+--- a/player/styles/default/layouts/video.css
++++ b/player/styles/default/layouts/video.css
+@@ -102,12 +102,13 @@
+  * ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  */
+ 
+-:where(.vds-video-layout:not([data-sm]) .vds-mute-button) {
++:where(.vds-video-layout:not([data-sm]) .vds-mute-button),
++:where(.vds-video-layout .vds-volume[data-orientation='horizontal'] .vds-mute-button) {
+   margin-left: -2.5px;
+   margin-right: -5px;
+ }
+ 
+-:where(.vds-video-layout[data-sm]) {
++:where(.vds-video-layout[data-sm] .vds-button:not(.vds-volume[data-orientation='horizontal'] .vds-button)) {
+   --media-button-size: var(--video-sm-button-size, 36px);
+ }
+ 
+@@ -146,23 +147,23 @@
+  * ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  */
+ 
+-:where(.vds-video-layout[data-lg] .vds-volume) {
++:where(.vds-video-layout .vds-volume[data-orientation='horizontal']) {
+   --gap: var(--video-volume-gap, 10px);
+   display: contents;
+ }
+ 
+-:where(.vds-video-layout[data-lg] .vds-volume-popup) {
++:where(.vds-video-layout .vds-volume[data-orientation='horizontal'] .vds-volume-popup) {
+   display: contents;
+ }
+ 
+-:where(.vds-video-layout[data-lg] .vds-volume-slider) {
++:where(.vds-video-layout .vds-volume[data-orientation='horizontal'] .vds-volume-slider) {
+   margin: 0;
+   max-width: 0;
+   transition: all 0.15s ease;
+ }
+ 
+-:where(.vds-video-layout[data-lg] .vds-volume[data-active] .vds-volume-slider),
+-:where(.vds-video-layout[data-lg] .vds-volume:has([data-active]) .vds-volume-slider) {
++:where(.vds-video-layout .vds-volume[data-orientation='horizontal'][data-active] .vds-volume-slider),
++:where(.vds-video-layout .vds-volume[data-orientation='horizontal']:has([data-active]) .vds-volume-slider) {
+   margin-left: var(--gap);
+   opacity: 1;
+   visibility: visible;
+@@ -170,7 +171,7 @@
+ }
+ 
+ /* safe area. */
+-.vds-video-layout[data-lg] .vds-volume-slider::after {
++.vds-video-layout .vds-volume[data-orientation='horizontal'] .vds-volume-slider::after {
+   content: '';
+   position: fixed;
+   top: 0;
+@@ -187,7 +188,7 @@
+  * ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  */
+ 
+-:where(.vds-video-layout[data-sm] .vds-volume) {
++:where(.vds-video-layout[data-sm] .vds-volume:not([data-orientation='horizontal'])) {
+   --media-slider-height: var(--video-volume-height, 96px);
+   --media-slider-preview-offset: calc(-200% - 6px);
+   --gap: var(--video-volume-gap, 10px);
+@@ -197,7 +198,7 @@
+   justify-content: center;
+ }
+ 
+-:where(.vds-video-layout[data-sm] .vds-volume-popup) {
++:where(.vds-video-layout[data-sm] .vds-volume:not([data-orientation='horizontal']) .vds-volume-popup) {
+   display: block;
+   position: absolute;
+   top: calc(100% + var(--gap));
+@@ -213,7 +214,7 @@
+ }
+ 
+ /* safe area. */
+-.vds-video-layout[data-sm] .vds-mute-button::after {
++.vds-video-layout[data-sm] .vds-volume:not([data-orientation='horizontal']) .vds-mute-button::after {
+   content: '';
+   position: fixed;
+   bottom: calc(-1 * var(--gap));
+@@ -241,8 +242,8 @@
+   --default-border: 1px solid rgb(255 255 255 / 0.1);
+ }
+ 
+-:where(.vds-video-layout[data-sm] .vds-volume[data-active] .vds-volume-popup),
+-:where(.vds-video-layout[data-sm] .vds-volume:has([data-active]) .vds-volume-popup) {
++:where(.vds-video-layout[data-sm] .vds-volume:not([data-orientation='horizontal'])[data-active] .vds-volume-popup),
++:where(.vds-video-layout[data-sm] .vds-volume:not([data-orientation='horizontal']):has([data-active]) .vds-volume-popup) {
+   transition:
+     opacity 150ms ease-in,
+     visibility 150ms ease-in;
+@@ -250,7 +251,7 @@
+   visibility: visible;
+ }
+ 
+-:where(.vds-video-layout[data-sm] .vds-volume[data-active] .vds-tooltip-content) {
++:where(.vds-video-layout[data-sm] .vds-volume:not([data-orientation='horizontal'])[data-active] .vds-tooltip-content) {
+   display: none !important;
+ }
+ 
+@@ -468,8 +469,8 @@
+ 
+ :where(.vds-video-layout[data-sm])
+   :where(
+-    .vds-button,
+-    .vds-slider:not(.vds-time-slider),
++    .vds-button:not(.vds-volume[data-orientation='horizontal'] .vds-button),
++    .vds-slider:not(.vds-time-slider):not(.vds-volume[data-orientation='horizontal'] .vds-volume-slider),
+     .vds-time,
+     .vds-time-divider,
+     .vds-chapter-title
+diff --git a/prod/player/vidstack-default-components.js b/prod/player/vidstack-default-components.js
+index 02847115f866d3bd0afa14f2a138345979c64ba4..d914dd205e1dd86382b2c7cf79dc7b3b30477627 100644
+--- a/prod/player/vidstack-default-components.js
++++ b/prod/player/vidstack-default-components.js
+@@ -978,14 +978,15 @@ function DefaultSettingsMenu({ tooltip, placement, portalClass = "", slots }) {
+ DefaultSettingsMenu.displayName = "DefaultSettingsMenu";
+ //#endregion
+ //#region src/components/layouts/default/ui/sliders.tsx
+-function DefaultVolumePopup({ tooltip, orientation, slots }) {
++export function DefaultVolumePopup({ tooltip, orientation, slots, hideOnTouch = true }) {
+ 	const $pointer = useMediaState("pointer"), $muted = useMediaState("muted"), $canSetVolume = useMediaState("canSetVolume"), [rootEl, setRootEl] = React.useState(null), isRootActive = useActive(rootEl), muteButton = slot(slots, "muteButton", /* @__PURE__ */ React.createElement(DefaultMuteButton, { tooltip }));
+ 	if (!$canSetVolume) return muteButton;
+-	return $pointer === "coarse" && !$muted ? null : /* @__PURE__ */ React.createElement("div", {
++	return hideOnTouch && $pointer === "coarse" && !$muted ? null : /* @__PURE__ */ React.createElement("div", {
+ 		className: "vds-volume",
++		"data-orientation": orientation,
+ 		"data-active": isRootActive ? "" : null,
+ 		ref: setRootEl
+-	}, muteButton, /* @__PURE__ */ React.createElement("div", { className: "vds-volume-popup" }, slot(slots, "volumeSlider", /* @__PURE__ */ React.createElement(DefaultVolumeSlider, { orientation }))));
++	}, muteButton, /* @__PURE__ */ React.createElement("div", { className: "vds-volume-popup" }, !hideOnTouch && $pointer === "coarse" ? null : slot(slots, "volumeSlider", /* @__PURE__ */ React.createElement(DefaultVolumeSlider, { orientation }))));
+ }
+ DefaultVolumePopup.displayName = "DefaultVolumePopup";
+ function DefaultVolumeSlider(props) {
+@@ -1282,6 +1283,7 @@ function DefaultVideoLargeLayout() {
+ 	return /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement(DefaultAnnouncer, null), /* @__PURE__ */ React.createElement(DefaultVideoGestures, null), /* @__PURE__ */ React.createElement(DefaultVideoKeyboardDisplay, null), slot(slots, "bufferingIndicator", /* @__PURE__ */ React.createElement(DefaultBufferingIndicator, null)), slot(slots, "captions", /* @__PURE__ */ React.createElement(DefaultCaptions, null)), /* @__PURE__ */ React.createElement(Root$3, { className: "vds-controls" }, /* @__PURE__ */ React.createElement(Group, { className: "vds-controls-group" }, slot(slots, "topControlsGroupStart", null), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), slot(slots, "topControlsGroupCenter", null), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), slot(slots, "topControlsGroupEnd", null), menuGroup === "top" && /* @__PURE__ */ React.createElement(DefaultVideoMenus, { slots })), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), /* @__PURE__ */ React.createElement(Group, { className: "vds-controls-group" }, slot(slots, "centerControlsGroupStart", null), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), slot(slots, "centerControlsGroupCenter", null), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), slot(slots, "centerControlsGroupEnd", null)), /* @__PURE__ */ React.createElement(DefaultControlsSpacer, null), /* @__PURE__ */ React.createElement(Group, { className: "vds-controls-group" }, slot(slots, "timeSlider", /* @__PURE__ */ React.createElement(DefaultTimeSlider, null))), /* @__PURE__ */ React.createElement(Group, { className: "vds-controls-group" }, slot(slots, "playButton", /* @__PURE__ */ React.createElement(DefaultPlayButton, { tooltip: "top start" })), /* @__PURE__ */ React.createElement(DefaultVolumePopup, {
+ 		orientation: "horizontal",
+ 		tooltip: "top",
++		hideOnTouch: false,
+ 		slots
+ 	}), /* @__PURE__ */ React.createElement(DefaultTimeInfo, { slots }), slot(slots, "chapterTitle", /* @__PURE__ */ React.createElement(DefaultTitle, null)), slot(slots, "captionButton", /* @__PURE__ */ React.createElement(DefaultCaptionButton, { tooltip: "top" })), menuGroup === "bottom" && /* @__PURE__ */ React.createElement(DefaultVideoMenus, { slots }), slot(slots, "airPlayButton", /* @__PURE__ */ React.createElement(DefaultAirPlayButton, { tooltip: "top" })), slot(slots, "googleCastButton", /* @__PURE__ */ React.createElement(DefaultGoogleCastButton, { tooltip: "top" })), slot(slots, "downloadButton", /* @__PURE__ */ React.createElement(DefaultDownloadButton, null)), slot(slots, "pipButton", /* @__PURE__ */ React.createElement(DefaultPIPButton, { tooltip: "top" })), slot(slots, "fullscreenButton", /* @__PURE__ */ React.createElement(DefaultFullscreenButton, { tooltip: "top end" })))));
+ }
+diff --git a/prod/player/vidstack-default-layout.js b/prod/player/vidstack-default-layout.js
+index 9de913ddf279cdafe0dd1445bdfe4758cdd084a1..dfd08e82a4d50fdec7108399857c2a39ea89041a 100644
+--- a/prod/player/vidstack-default-layout.js
++++ b/prod/player/vidstack-default-layout.js
+@@ -1,5 +1,6 @@
+ "use client"
+ 
++export { DefaultVolumePopup } from "./vidstack-default-components.js";
+ import { defaultLayoutIcons } from "./vidstack-default-icons.js";
+ import { DefaultAudioLayout, DefaultBufferingIndicator, DefaultKeyboardDisplay$1 as DefaultKeyboardDisplay, DefaultLayoutContext, DefaultMenuButton, DefaultMenuCheckbox, DefaultMenuItem, DefaultMenuRadioGroup, DefaultMenuSection, DefaultMenuSliderItem, DefaultSliderParts, DefaultSliderSteps, DefaultTooltip, DefaultVideoGestures, DefaultVideoLargeLayout, DefaultVideoLayout, DefaultVideoSmallLayout, createRadioOptions, i18n, useDefaultLayoutContext, useDefaultLayoutWord } from "./vidstack-default-components.js";
+ export { DefaultAudioLayout, DefaultBufferingIndicator, DefaultKeyboardDisplay, DefaultLayoutContext, DefaultMenuButton, DefaultMenuCheckbox, DefaultMenuItem, DefaultMenuRadioGroup, DefaultMenuSection, DefaultMenuSliderItem, DefaultSliderParts, DefaultSliderSteps, DefaultTooltip, DefaultVideoGestures, DefaultVideoLargeLayout, DefaultVideoLayout, DefaultVideoSmallLayout, createRadioOptions, defaultLayoutIcons, i18n, useDefaultLayoutContext, useDefaultLayoutWord };
+diff --git a/types/vidstack-react.d.ts b/types/vidstack-react.d.ts
+index 52ae67a82d53a2a43ac6b02c16bacd400fcc7fbf..38650aa1ec2e26dafc7e6bcc86502ef27d499d45 100644
+--- a/types/vidstack-react.d.ts
++++ b/types/vidstack-react.d.ts
+@@ -1695,6 +1695,13 @@ interface PlaybackRateOption {
+ }
+ //#endregion
+ //#region types/react/src/components/layouts/default/slots.d.ts
++export declare function DefaultVolumePopup(props: {
++  tooltip: TooltipPlacement;
++  orientation: SliderOrientation;
++  slots?: DefaultLayoutSlots;
++  hideOnTouch?: boolean;
++}): React.ReactElement | null;
++
+ type SlotPositions$1<Name extends string> = `before${Capitalize<Name>}` | Name | `after${Capitalize<Name>}`;
+ type Slots$1<Names extends string> = { [slotName in SlotPositions$1<Names>]?: React.ReactNode };
+ type DefaultLayoutSlotName = 'bufferingIndicator' | 'captionButton' | 'captions' | 'title' | 'chapterTitle' | 'currentTime' | 'timeDivider' | 'endTime' | 'fullscreenButton' | 'liveButton' | 'livePlayButton' | 'muteButton' | 'pipButton' | 'airPlayButton' | 'googleCastButton' | 'downloadButton' | 'playButton' | 'loadButton' | 'seekBackwardButton' | 'seekForwardButton' | 'startDuration' | 'timeSlider' | 'volumeSlider' | 'topControlsGroupStart' | 'topControlsGroupCenter' | 'topControlsGroupEnd' | 'centerControlsGroupStart' | 'centerControlsGroupCenter' | 'centerControlsGroupEnd' | DefaultLayoutMenuSlotName;
