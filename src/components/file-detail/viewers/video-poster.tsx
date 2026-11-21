@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { isVideoProvider, useMediaProvider } from "@vidstack/react";
+import { useMedia } from "@videojs/react";
 import { cn } from "@/lib/utils";
 import { useVideoFirstFrame } from "./use-video-first-frame";
 import { VideoPlaceholder } from "./video-placeholder";
@@ -19,8 +19,8 @@ export function VideoPoster({
   height?: number;
   zoomFill: boolean;
 }) {
-  const provider = useMediaProvider();
-  const video = isVideoProvider(provider) ? provider.video : null;
+  const media = useMedia();
+  const video = media instanceof HTMLVideoElement ? media : null;
   const presented = useVideoFirstFrame(video, fileUrl);
 
   return (

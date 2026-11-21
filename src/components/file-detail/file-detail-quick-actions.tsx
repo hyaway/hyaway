@@ -43,7 +43,7 @@ export function FileDetailQuickActions({
 }: {
   data: FileMetadata;
   tagsPresentation?: "sidebar" | "mobile-sidebar";
-  variant?: "outline" | "vidstack";
+  variant?: "outline" | "player";
 }) {
   const buttons = useFileDetailQuickActionButtons();
   return (

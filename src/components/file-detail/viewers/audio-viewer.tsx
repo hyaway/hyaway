@@ -2,36 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useState } from "react";
-import {
-  FullscreenButton,
-  MediaPlayer,
-  MediaProvider,
-  Tooltip,
-} from "@vidstack/react";
-import { IconMaximize, IconMinimize } from "@tabler/icons-react";
-import {
-  DefaultAudioLayout,
-  defaultLayoutIcons,
-} from "@vidstack/react/player/layouts/default";
-import "@vidstack/react/player/styles/default/theme.css";
-import "@vidstack/react/player/styles/default/layouts/audio.css";
-import { useActiveTheme } from "@/stores/theme-store";
+import { Audio } from "@videojs/react/audio";
+import { AudioPlayer } from "@/components/videojs/audio/player";
 import { cn } from "@/lib/utils";
 import {
   useMediaAutoPlay,
   useMediaStartWithSound,
 } from "@/stores/file-viewer-settings-store";
 import { viewerMinHeight } from "./style-constants";
-import { AudioPlayerLayout } from "./audio-player-layout";
-import { VidstackTheaterButton } from "./vidstack-theater-button";
-import { useVidstackViewerMode } from "./use-vidstack-viewer-mode";
+import { AudioViewerLayout } from "./audio-viewer-layout";
+import { useMediaViewerMode } from "./use-media-viewer-mode";
 import {
   MediaSwipeSurface,
   MediaSwipeUnderCard,
   MediaSwipeViewport,
   useMediaSwipe,
 } from "./media-swipe-card";
-import type { AudioMimeType } from "@vidstack/react";
 
 interface AudioViewerProps {
   fileUrl: string;
@@ -47,7 +33,6 @@ interface AudioViewerProps {
 export function AudioViewer({
   fileUrl,
   fileId,
-  mime,
   blurhash,
   onLoad,
   onError,
@@ -59,12 +44,9 @@ export function AudioViewer({
     viewerMode,
     isTheater,
     toggleTheater,
-    setPlayer,
-    onMediaEnterFullscreenRequest,
-    onMediaExitFullscreenRequest,
-  } = useVidstackViewerMode();
-  const isFullscreen = viewerMode === "fullscreen";
-  const activeTheme = useActiveTheme();
+    toggleFullscreen,
+    canFullscreenBoundary,
+  } = useMediaViewerMode();
   const [controlsSource, setControlsSource] = useState<string | null>(null);
   const controlsVisible = controlsSource === fileUrl;
 
@@ -90,84 +72,50 @@ export function AudioViewer({
       <MediaSwipeViewport>
         <MediaSwipeUnderCard />
         <MediaSwipeSurface className="flex items-center justify-center">
-          <MediaPlayer
-            ref={setPlayer}
-            title={`🎵${fileId}`}
-            src={{ src: fileUrl, type: mime as AudioMimeType }}
-            playsInline
-            crossOrigin={true}
-            onMediaEnterFullscreenRequest={onMediaEnterFullscreenRequest}
-            onMediaExitFullscreenRequest={onMediaExitFullscreenRequest}
-            onCanPlay={() => {
-              if (!swipe.isActiveCard(swipe.key)) return;
-              setControlsSource(fileUrl);
-              onReady();
-              onLoad();
-            }}
-            onError={(error) => {
-              if (!swipe.isActiveCard(swipe.key)) return;
-              setControlsSource(fileUrl);
-              swipe.cancel();
-              // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
-              if (error.code === 2 || error.code === 4) {
-                onError();
-              }
-            }}
-            autoPlay={initialSettings.autoPlay}
-            muted={initialSettings.muted}
-            className="h-full w-full"
-          >
-            <MediaProvider />
-            <AudioPlayerLayout
+          <AudioPlayer title={`🎵${fileId}`}>
+            <AudioViewerLayout
               fileId={fileId}
               blurhash={blurhash}
               controlsVisible={controlsVisible}
               imageBackground={imageBackground}
+              isTheater={isTheater}
+              onTheaterToggle={() => void toggleTheater()}
+              fullscreen={
+                canFullscreenBoundary ? viewerMode === "fullscreen" : undefined
+              }
+              onFullscreenToggle={
+                canFullscreenBoundary
+                  ? () => void toggleFullscreen()
+                  : undefined
+              }
+              quickActions={quickActions}
             >
-              <DefaultAudioLayout
-                icons={defaultLayoutIcons}
-                colorScheme={activeTheme}
-                slots={{
-                  beforeSettingsMenu: (
-                    <>
-                      {typeof quickActions === "function"
-                        ? quickActions(viewerMode !== "inline")
-                        : quickActions}
-                      <VidstackTheaterButton
-                        isTheater={isTheater}
-                        onToggle={toggleTheater}
-                      />
-                      <Tooltip.Root>
-                        <Tooltip.Trigger asChild>
-                          <FullscreenButton
-                            className="vds-button"
-                            aria-label={
-                              isFullscreen
-                                ? "Exit fullscreen"
-                                : "Enter fullscreen"
-                            }
-                          >
-                            {isFullscreen ? (
-                              <IconMinimize className="size-6.5" />
-                            ) : (
-                              <IconMaximize className="size-6.5" />
-                            )}
-                          </FullscreenButton>
-                        </Tooltip.Trigger>
-                        <Tooltip.Content
-                          className="vds-tooltip-content"
-                          placement="top"
-                        >
-                          {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
-                        </Tooltip.Content>
-                      </Tooltip.Root>
-                    </>
-                  ),
+              <Audio
+                src={fileUrl}
+                crossOrigin="anonymous"
+                preload="metadata"
+                onCanPlay={() => {
+                  if (!swipe.isActiveCard(swipe.key)) return;
+                  setControlsSource(fileUrl);
+                  onReady();
+                  onLoad();
                 }}
+                onError={(event) => {
+                  if (!swipe.isActiveCard(swipe.key)) return;
+                  setControlsSource(fileUrl);
+                  swipe.cancel();
+                  // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
+                  const code = event.currentTarget.error?.code;
+                  if (code === 2 || code === 4) {
+                    onError();
+                  }
+                }}
+                autoPlay={initialSettings.autoPlay}
+                muted={initialSettings.muted}
               />
-            </AudioPlayerLayout>
-            {children}
-          </MediaPlayer>
+              {children}
+            </AudioViewerLayout>
+          </AudioPlayer>
         </MediaSwipeSurface>
       </MediaSwipeViewport>
     </div>

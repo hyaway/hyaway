@@ -84,6 +84,7 @@ Domain-specific components organized by feature:
 | `thumbnail/`         | Shared thumbnail rendering across features      |
 | `tag/`               | Tag badges, lists, sidebar                      |
 | `settings/`          | Settings controls and containers                |
+| `videojs/`           | Owned Video.js skin source and player UI        |
 
 `file-actions/` owns `FileActionsProvider`, `useFileItemActions`,
 `useFileRatingCommands`, `FileQuickActionsMenu`, quick-action menu items, and rating menu/icon
@@ -91,6 +92,13 @@ presentation. Its provider accepts a metadata reader, configured action types,
 and optional review context. It does not import gallery or file-detail modules
 or thumbnail interaction settings. Gallery, file details, and Review consume this
 shared module; consumers do not own one another's quick-action implementations.
+
+`videojs/` contains Video.js's Compat video/audio skins installed through its
+Shadcn registry, not Base UI/shadcn styling. Player/media state comes from
+`@videojs/react`; local skin files own control composition and styling.
+File-detail viewer wrappers add theater, sizing, fullscreen-boundary behavior,
+and quick actions, and Review consumes those wrappers. Shared file actions
+depend only on the neutral player button and Video.js's control-lock API.
 `FileOpenAction` uses router link-component props with an optional synchronous,
 event-independent `onClick` callback. Gallery and shared menu Open surfaces
 receive it as `fileLink` and spread it directly into links. Secondary Open

@@ -9,9 +9,8 @@ import { VideoPoster } from "./video-poster";
 const { firstFrame } = vi.hoisted(() => ({
   firstFrame: vi.fn(() => false),
 }));
-vi.mock("@vidstack/react", () => ({
-  useMediaProvider: () => null,
-  isVideoProvider: () => false,
+vi.mock("@videojs/react", () => ({
+  useMedia: () => null,
 }));
 vi.mock("./use-video-first-frame", () => ({ useVideoFirstFrame: firstFrame }));
 

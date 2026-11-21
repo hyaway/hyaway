@@ -10,6 +10,13 @@ Base UI components following [shadcn/ui](https://ui.shadcn.com/) patterns. These
 
 **For Base UI primitives documentation**, see [base-ui.com/llms.txt](https://base-ui.com/llms.txt).
 
+Video/audio controls are separate owned Video.js skin components under
+`components/videojs/{video,audio}/shared/`. They use Video.js primitives and Compat styling,
+not Base UI. They were installed through the Video.js Shadcn registry; the
+shared player button/tooltip provide consistent focus and touch behavior.
+See [File Viewer](../features/file-viewer.md#videojs-setup-and-maintenance)
+for installation and source-update guidance.
+
 ## Available Components
 
 ### Layout & Structure

@@ -76,85 +76,116 @@ vi.mock("@/hooks/use-url-with-api-key", () => {
     RenderFormat: { WEBP: 33 },
   };
 });
-vi.mock("@vidstack/react", () => ({
-  MediaPlayer: ({
-    children,
+vi.mock("@videojs/react", () => {
+  const container = document.createElement("div");
+  container.getBoundingClientRect = () => new DOMRect(0, 0, 1280, 720);
+  return {
+    selectFullscreen: (state: unknown) => state,
+    usePlayer: () => ({ isFullscreen: false }),
+    useMedia: () => null,
+    useContainer: () => container,
+  };
+});
+vi.mock("@videojs/react/video", () => ({
+  VideoPlayer: ({ children }: { children: ReactNode }) => children,
+  usePlayer: () => false,
+  Video: ({
     onCanPlay,
-    className,
-    onMediaEnterFullscreenRequest,
+    style,
   }: {
-    children: ReactNode;
     onCanPlay: () => void;
-    className?: string;
-    onMediaEnterFullscreenRequest?: (
-      target: string,
-      event: { preventDefault: () => void },
-    ) => void;
-  }) => (
-    <div
-      data-testid="player"
-      className={className}
-      onCanPlayCapture={onCanPlay}
-    >
-      {children}
-      {onMediaEnterFullscreenRequest && (
-        <button
-          onClick={() =>
-            onMediaEnterFullscreenRequest("media", { preventDefault() {} })
-          }
-        >
-          Fullscreen
-        </button>
-      )}
-    </div>
-  ),
-  MediaProvider: ({
-    mediaProps,
-  }: {
-    mediaProps?: { style?: CSSProperties };
-  }) => <div data-testid="media" style={mediaProps?.style} />,
-  FullscreenButton: (props: ComponentProps<"button">) => <button {...props} />,
-  useMediaPlayer: () => null,
-  useMediaState: (key: string) =>
-    key === "width" ? 1280 : key === "height" ? 720 : false,
-  useMediaProvider: () => null,
-  isVideoProvider: () => false,
-  Tooltip: {
-    Root: ({ children }: { children: ReactNode }) => children,
-    Trigger: ({ children }: { children: ReactNode }) => children,
-    Content: () => null,
-  },
+    style?: CSSProperties;
+  }) => <video data-testid="media" style={style} onCanPlay={onCanPlay} />,
 }));
-vi.mock("@vidstack/react/player/layouts/default", () => {
-  const Layout = ({
-    slots,
+vi.mock("@videojs/react/audio", () => ({
+  Audio: ({ onCanPlay }: { onCanPlay: () => void }) => (
+    <audio data-testid="media" onCanPlay={onCanPlay} />
+  ),
+}));
+vi.mock("@/components/videojs/audio/player", () => ({
+  AudioPlayer: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/components/videojs/video/shared/tooltip", () => ({
+  ButtonTooltip: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/components/videojs/video/shared/menu-item", () => ({
+  MenuItem: (props: ComponentProps<"button">) => (
+    <button {...props} role="menuitem" />
+  ),
+}));
+vi.mock("@/components/videojs/video/shared/settings-menu", () => ({
+  SettingsMenu: ({ children }: { children: ReactNode }) => (
+    <>
+      <button>Settings</button>
+      <div role="menu">{children}</div>
+    </>
+  ),
+}));
+vi.mock("@videojs/react/extensions/google-cast", () => ({
+  GoogleCast: () => null,
+}));
+vi.mock("@/components/videojs/video/skin", () => ({
+  VideoSkin: ({
+    children,
+    quickActions,
+    viewControls,
+    overflowControls,
+    fullscreenButton,
   }: {
-    slots?: {
-      beforeFullscreenButton?: ReactNode;
-      beforeSettingsMenu?: ReactNode;
-    };
+    children?: ReactNode;
+    quickActions?: ReactNode;
+    viewControls?: ReactNode;
+    overflowControls?: ReactNode;
+    fullscreenButton?: ReactNode;
   }) => (
-    <div data-testid="layout">
-      <div className="vds-controls" data-testid="controls">
+    <div data-testid="player">
+      {children}
+      <div className="video-controls" data-testid="controls">
         <div
-          className="vds-slider"
+          className="media-time-slider"
           role="slider"
           tabIndex={0}
           aria-label="Seek"
         />
+        {quickActions}
         <button type="button">Play</button>
-        {slots?.beforeSettingsMenu}
-        {slots?.beforeFullscreenButton}
+        {viewControls}
+        <div role="menu">
+          {overflowControls}
+          {fullscreenButton}
+        </div>
       </div>
     </div>
-  );
-  return {
-    DefaultVideoLayout: Layout,
-    DefaultAudioLayout: Layout,
-    defaultLayoutIcons: {},
-    DefaultVolumePopup: () => <button aria-label="Mute">Mute</button>,
-  };
-});
+  ),
+}));
+vi.mock("@/components/videojs/audio/skin", () => ({
+  AudioSkin: ({ children }: { children: ReactNode }) => (
+    <div data-testid="player">{children}</div>
+  ),
+}));
+vi.mock("@/components/videojs/audio/controls", () => ({
+  AudioControls: ({
+    actions,
+    menu,
+    quickActions,
+  }: {
+    actions?: ReactNode;
+    menu?: ReactNode;
+    quickActions?: ReactNode;
+  }) => (
+    <div className="audio-controls" data-testid="controls">
+      <div role="slider" tabIndex={0} aria-label="Seek" />
+      {quickActions}
+      <button type="button">Play</button>
+      {actions}
+      {menu}
+    </div>
+  ),
+}));
+vi.mock("@/components/videojs/video/shared/screen-controls", () => ({
+  FullscreenButton: (props: ComponentProps<"button">) => <button {...props} />,
+  FullscreenMenuItem: () => <button role="menuitem">Enter fullscreen</button>,
+}));
 
 let viewerSettings: ReturnType<typeof useFileViewerSettingsActions>;
 const previewMetadata: FileMetadata = {
@@ -358,7 +389,7 @@ test.each(["image", "audio"] as const)(
   "retains video zoom through %s navigation without changing the saved default",
   (kind) => {
     const { rerender } = render(mixedViewer("video", 42));
-    fireEvent.click(screen.getByRole("button", { name: "Fit to viewer" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Fit to viewer" }));
     expect(screen.getByTestId("media").style.width).toBe("100%");
     rerender(mixedViewer(kind, 43));
     rerender(mixedViewer("video", 44));
@@ -376,7 +407,7 @@ test.each(["video", "audio"] as const)(
     const { container, rerender } = render(mixedViewer("image", 42));
     fireEvent.click(screen.getByAltText("File 42"));
     rerender(viewer(kind, 44, vi.fn().mockResolvedValue(undefined)));
-    fireEvent.canPlay(screen.getByTestId("player"));
+    fireEvent.canPlay(screen.getByTestId("media"));
     mouseDrag(screen.getByTestId("player"));
     const preview = container.querySelector("[data-swipe-preview]");
     expect(preview?.classList.contains("min-h-(--viewer-height)")).toBe(true);
@@ -407,7 +438,7 @@ test.each([
     const player = screen.getByTestId("player");
     const viewport = player.closest<HTMLElement>("[data-media-swipe]");
     const card = player.closest<HTMLElement>("[data-swipe-card]");
-    if (ready) fireEvent.canPlay(player);
+    if (ready) fireEvent.canPlay(screen.getByTestId("media"));
     mouseDrag(player);
     expect(viewport?.style.minHeight).toBe("max(var(--viewer-height), 600px)");
     expect(card?.style.height).toBe("var(--viewer-height)");
@@ -452,7 +483,7 @@ test.each(["video", "audio"] as const)(
     const { container } = render(
       viewer(kind, 42, vi.fn().mockResolvedValue(undefined)),
     );
-    fireEvent.canPlay(screen.getByTestId("player"));
+    fireEvent.canPlay(screen.getByTestId("media"));
     mouseDrag(screen.getByTestId("player"));
     const viewport = container.querySelector<HTMLElement>("[data-media-swipe]");
     expect(viewport?.style.minHeight).toBe("max(var(--viewer-height), 600px)");
@@ -514,10 +545,11 @@ test.each(mediaTransitions)(
   "keeps theater mode when navigating from %s to %s and back",
   (initialKind, otherKind) => {
     const { container, rerender } = render(mixedViewer(initialKind, 42));
+    if (initialKind === "audio") fireEvent.canPlay(screen.getByTestId("media"));
     if (initialKind === "image") {
       fireEvent.keyDown(window, { key: "t" });
     } else {
-      fireEvent.canPlay(screen.getByTestId("player"));
+      fireEvent.canPlay(screen.getByTestId("media"));
       fireEvent.click(
         screen.getByRole("button", { name: "Enter theater mode" }),
       );
@@ -537,7 +569,7 @@ test.each(mediaTransitions)(
     if (initialKind === "image") {
       fireEvent.keyDown(window, { key: "Escape" });
     } else {
-      fireEvent.canPlay(screen.getByTestId("player"));
+      fireEvent.canPlay(screen.getByTestId("media"));
       fireEvent.click(
         screen.getByRole("button", { name: "Exit theater mode" }),
       );
@@ -580,7 +612,12 @@ test.each(mediaTransitions)(
     if (initialKind === "image") {
       fireEvent.keyDown(window, { key: "f" });
     } else {
-      fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+      fireEvent.canPlay(screen.getByTestId("media"));
+      fireEvent.click(
+        screen.getByRole("menuitem", {
+          name: "Enter fullscreen",
+        }),
+      );
     }
     await act(() => Promise.resolve());
     const host = document.fullscreenElement;
@@ -1175,7 +1212,7 @@ test.each(["video", "audio"] as const)(
   async (kind) => {
     const navigate = vi.fn().mockResolvedValue(undefined);
     const { container } = render(viewer(kind, 42, navigate));
-    fireEvent.canPlay(screen.getByTestId("player"));
+    fireEvent.canPlay(screen.getByTestId("media"));
     mouseDrag(screen.getByTestId("media"));
     const card = container.querySelector("[data-swipe-card]");
     expect(card?.contains(screen.getByTestId("controls"))).toBe(true);
@@ -1245,7 +1282,7 @@ test.each(["video", "audio"] as const)(
     const nativeAnimations = vi.spyOn(HTMLElement.prototype, "animate");
     const navigate = vi.fn().mockResolvedValue(undefined);
     const { container } = render(viewer(kind, 42, navigate));
-    fireEvent.canPlay(screen.getByTestId("player"));
+    fireEvent.canPlay(screen.getByTestId("media"));
     const oldCard = container.querySelector<HTMLElement>("[data-swipe-card]");
     const oldPlayer = screen.getByTestId("player");
     const distance =
@@ -1325,7 +1362,7 @@ test.each(["video", "audio"] as const)(
   async (kind) => {
     const navigate = vi.fn().mockResolvedValue(undefined);
     const { container } = render(viewer(kind, 42, navigate));
-    fireEvent.canPlay(screen.getByTestId("player"));
+    fireEvent.canPlay(screen.getByTestId("media"));
     const seek = screen.getByRole("slider");
     mouseDrag(seek, true);
     fireEvent.touchStart(seek, {
@@ -1348,7 +1385,7 @@ test.each(["video", "audio"] as const)(
 test("keeps the incoming card visible while changing media type until the new player is ready", async () => {
   const navigate = vi.fn().mockResolvedValue(undefined);
   const { container, rerender } = render(viewer("video", 42, navigate));
-  fireEvent.canPlay(screen.getByTestId("player"));
+  fireEvent.canPlay(screen.getByTestId("media"));
   mouseDrag(screen.getByTestId("media"), true);
   await act(() => vi.advanceTimersByTimeAsync(500));
   expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
@@ -1356,7 +1393,7 @@ test("keeps the incoming card visible while changing media type until the new pl
   expect(
     container.querySelector('[data-swipe-active-preview="43"]'),
   ).not.toBeNull();
-  fireEvent.canPlay(screen.getByTestId("player"));
+  fireEvent.canPlay(screen.getByTestId("media"));
   expect(container.querySelector("[data-swipe-preview]")).toBeNull();
   expect(container.querySelector("[data-swipe-active-preview]")).toBeNull();
   expect(container.querySelector("[data-swipe-backdrop]")).toBeNull();
@@ -1378,10 +1415,10 @@ test("matches video preview sizing when toggling natural size and zoom-to-fill",
       .querySelector("[data-swipe-card]")
       ?.classList.contains("bg-black"),
   ).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Fit to viewer" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Fit to viewer" }));
   expect(media.style.width).toBe("100%");
   expect(media.style.height).toBe("100%");
-  fireEvent.click(screen.getByRole("button", { name: "Use natural size" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Use natural size" }));
   expect(media.style.width).toBe("640px");
   expect(media.style.height).toBe("360px");
 });
@@ -1394,7 +1431,7 @@ test("reveals audio controls when ready and hides them again for the next source
       .querySelector("[data-audio-controls]")
       ?.getAttribute("aria-hidden"),
   ).toBe("true");
-  fireEvent.canPlay(screen.getByTestId("player"));
+  fireEvent.canPlay(screen.getByTestId("media"));
   expect(
     container
       .querySelector("[data-audio-controls]")
@@ -1406,7 +1443,7 @@ test("reveals audio controls when ready and hides them again for the next source
       .querySelector("[data-audio-controls]")
       ?.getAttribute("aria-hidden"),
   ).toBe("true");
-  fireEvent.canPlay(screen.getByTestId("player"));
+  fireEvent.canPlay(screen.getByTestId("media"));
   expect(
     container
       .querySelector("[data-audio-controls]")

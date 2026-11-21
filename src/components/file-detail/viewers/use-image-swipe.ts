@@ -116,7 +116,7 @@ function getArcY(rotation: number, height: number) {
 }
 
 const INTERACTIVE_SELECTOR =
-  ".vds-controls, .vds-slider, .vds-button, .vds-menu, button, a, input, textarea, select, [role='button'], [role='slider'], [role='menu'], [contenteditable='true']";
+  ".video-controls, .audio-controls, .media-time-slider, .media-volume-slider, button, a, input, textarea, select, [role='button'], [role='slider'], [role='menu'], [contenteditable='true']";
 const DRAG_START_DISTANCE = 8;
 const growthEase = cubicBezier(...SWIPE_CARD_GROWTH_EASING);
 

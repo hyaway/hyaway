@@ -9,6 +9,7 @@ import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import { devtools } from "@tanstack/devtools-vite";
 import tailwindcss from "@tailwindcss/vite";
+import { Features } from "lightningcss";
 
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import type { Plugin } from "vite";
@@ -198,6 +199,11 @@ export default defineConfig(({ mode }) => {
         }
         // Use default behavior for other assets
         return undefined;
+      },
+      css: {
+        lightningcss: {
+          exclude: Features.LightDark | Features.DirSelector,
+        },
       },
     },
     server: {

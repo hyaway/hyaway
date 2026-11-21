@@ -28,6 +28,7 @@ test.each([
   "context-menu-content",
   "context-menu-sub-content",
   "sheet-content",
+  "media-menu-content",
 ])("pauses global shortcuts while %s is open", (slot) => {
   const overlay = document.createElement("div");
   overlay.setAttribute("data-slot", slot);

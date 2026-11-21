@@ -386,7 +386,7 @@ test("does not let the old global swipe handler navigate image-managed surfaces"
   expect(navigate).not.toHaveBeenCalled();
 });
 
-test.each(["vds-controls", "vds-slider", "file-metadata"])(
+test.each(["video-controls", "media-time-slider", "file-metadata"])(
   "does not immediately navigate swipes outside cards on %s",
   (className) => {
     setup();

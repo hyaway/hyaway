@@ -33,7 +33,7 @@ export function isTextInputTarget(target: EventTarget | null): boolean {
  */
 export function isInOpenOverlay(target: EventTarget | null): boolean {
   const overlaySelectors =
-    '[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="dropdown-menu-sub-content"],[data-slot="context-menu-content"],[data-slot="context-menu-sub-content"],[data-slot="sheet-content"],[data-sidebar="sidebar"][data-mobile="true"]';
+    '[data-slot="popover-content"],[data-slot="dropdown-menu-content"],[data-slot="dropdown-menu-sub-content"],[data-slot="context-menu-content"],[data-slot="context-menu-sub-content"],[data-slot="sheet-content"],[data-slot="media-menu-content"],[data-sidebar="sidebar"][data-mobile="true"]';
 
   if (target instanceof HTMLElement && target.closest(overlaySelectors)) {
     return true;
@@ -41,7 +41,7 @@ export function isInOpenOverlay(target: EventTarget | null): boolean {
 
   // If an overlay is open anywhere, disable shortcuts globally.
   const openOverlaySelectors =
-    '[data-slot="popover-content"][data-open],[data-slot="dropdown-menu-content"][data-open],[data-slot="dropdown-menu-sub-content"][data-open],[data-slot="context-menu-content"][data-open],[data-slot="context-menu-sub-content"][data-open],[data-slot="sheet-content"][data-open],[data-sidebar="sidebar"][data-mobile="true"][data-open]';
+    '[data-slot="popover-content"][data-open],[data-slot="dropdown-menu-content"][data-open],[data-slot="dropdown-menu-sub-content"][data-open],[data-slot="context-menu-content"][data-open],[data-slot="context-menu-sub-content"][data-open],[data-slot="sheet-content"][data-open],[data-slot="media-menu-content"][data-open],[data-sidebar="sidebar"][data-mobile="true"][data-open]';
 
   return Boolean(document.querySelector(openOverlaySelectors));
 }

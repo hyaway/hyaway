@@ -24,7 +24,7 @@ import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-stor
 import { ReviewCardContent } from "./review-card-content";
 import type { QuickAction } from "@/lib/quick-actions";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { CSSProperties, ComponentProps, ReactNode } from "react";
+import type { CSSProperties, ComponentProps, ReactNode, Ref } from "react";
 
 const mocks = vi.hoisted(() => ({
   archive: vi.fn(),
@@ -93,7 +93,7 @@ vi.mock("@/components/file-detail/viewers/media-swipe-card", () => {
     useMediaSwipe: () => {
       const [viewerMode, setViewerMode] = useState<
         "inline" | "theater" | "fullscreen"
-      >("inline");
+      >(mocks.fullscreen ? "fullscreen" : "inline");
       const [videoZoomFill, setVideoZoomFill] = useState(false);
       const fullscreenRootRef = useRef<HTMLDivElement>(null);
       return {
@@ -105,6 +105,10 @@ vi.mock("@/components/file-detail/viewers/media-swipe-card", () => {
         exitViewerMode: () => setViewerMode("inline"),
         toggleTheater: () =>
           setViewerMode((mode) => (mode === "theater" ? "inline" : "theater")),
+        toggleFullscreen: () =>
+          setViewerMode((mode) =>
+            mode === "fullscreen" ? "inline" : "fullscreen",
+          ),
         videoZoomFill,
         setVideoZoomFill,
       };
@@ -129,88 +133,144 @@ vi.mock("@/components/file-actions/file-action-executor", () => ({
     }),
   }),
 }));
-vi.mock("@vidstack/react", () => ({
-  MediaPlayer: ({
-    children,
-    onCanPlay,
-  }: {
-    children: ReactNode;
-    onCanPlay?: () => void;
-  }) => (
-    <div data-testid="player" onCanPlayCapture={onCanPlay}>
-      {children}
-    </div>
-  ),
-  MediaProvider: ({
-    mediaProps,
-  }: {
-    mediaProps?: { style?: CSSProperties; className?: string };
-  }) => (
-    <div
-      data-testid="player-media"
-      style={mediaProps?.style}
-      className={mediaProps?.className}
-    />
-  ),
-  FullscreenButton: (props: ComponentProps<"button">) => <button {...props} />,
-  useMediaPlayer: () => null,
-  useMediaState: (key: string) =>
-    key === "width" ? 1280 : key === "height" ? 720 : mocks.fullscreen,
-  Tooltip: {
-    Root: ({ children }: { children: ReactNode }) => children,
-    Trigger: ({ children }: { children: ReactNode }) => children,
-    Content: () => null,
-  },
-}));
-vi.mock("@vidstack/react/player/layouts/default", () => {
-  const Layout = ({
-    slots,
-    video = false,
-  }: {
-    video?: boolean;
-    slots?: {
-      beforeSettingsMenu?: ReactNode;
-      beforeFullscreenButton?: ReactNode;
-      fullscreenButton?: ReactNode;
-      topControlsGroupStart?: ReactNode;
-      smallLayout?: {
-        topControlsGroupStart?: ReactNode;
-        beforeSettingsMenu?: ReactNode;
-        beforeFullscreenButton?: ReactNode;
-        fullscreenButton?: ReactNode;
-      };
-    };
-  }) => {
-    const activeSlots =
-      video && mocks.smallLayout ? { ...slots, ...slots?.smallLayout } : slots;
-    return (
-      <div role="toolbar" aria-label="Player controls">
-        {video && mocks.smallLayout && activeSlots?.topControlsGroupStart}
-        {activeSlots?.beforeSettingsMenu}
-        <button>Settings</button>
-        {activeSlots?.beforeFullscreenButton}
-        {video && activeSlots?.fullscreenButton !== null && (
-          <button>Fullscreen</button>
-        )}
-      </div>
-    );
-  };
+vi.mock("@videojs/react", () => {
+  const container = document.createElement("div");
+  container.getBoundingClientRect = () => new DOMRect(0, 0, 1280, 720);
   return {
-    DefaultVideoLayout: (props: Parameters<typeof Layout>[0]) => (
-      <Layout {...props} video />
-    ),
-    DefaultAudioLayout: Layout,
-    defaultLayoutIcons: {},
-    DefaultVolumePopup: () => <button aria-label="Mute">Mute</button>,
+    selectFullscreen: (state: unknown) => state,
+    selectControls: (state: unknown) => state,
+    usePlayer: () => ({ isFullscreen: mocks.fullscreen }),
+    useContainer: () => container,
   };
 });
-vi.mock("@/components/file-detail/viewers/vidstack-video-menus", () => ({
-  VidstackVideoMenus: () => null,
+vi.mock("@videojs/react/video", () => ({
+  VideoPlayer: ({ children }: { children: ReactNode }) => children,
+  usePlayer: () => mocks.fullscreen,
+  Video: ({
+    onCanPlay,
+    style,
+    className,
+    ref,
+  }: {
+    onCanPlay?: () => void;
+    style?: CSSProperties;
+    className?: string;
+    ref?: Ref<HTMLVideoElement>;
+  }) => (
+    <div data-testid="player" onCanPlayCapture={onCanPlay}>
+      <video
+        ref={ref}
+        data-testid="player-media"
+        style={style}
+        className={className}
+      />
+    </div>
+  ),
+}));
+vi.mock("@videojs/react/audio", () => ({
+  Audio: ({
+    onCanPlay,
+    ref,
+  }: {
+    onCanPlay?: () => void;
+    ref?: Ref<HTMLAudioElement>;
+  }) => (
+    <div data-testid="player" onCanPlayCapture={onCanPlay}>
+      <audio ref={ref} />
+    </div>
+  ),
+}));
+vi.mock("@/components/videojs/audio/player", () => ({
+  AudioPlayer: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/components/videojs/video/shared/tooltip", () => ({
+  ButtonTooltip: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("@/components/videojs/video/shared/menu-item", () => ({
+  MenuItem: (props: ComponentProps<"button">) => (
+    <button {...props} role="menuitem" />
+  ),
+}));
+vi.mock("@/components/videojs/video/shared/settings-menu", () => ({
+  SettingsMenu: ({ children }: { children: ReactNode }) => (
+    <>
+      <button>Settings</button>
+      <div role="menu">{children}</div>
+    </>
+  ),
+}));
+vi.mock("@videojs/react/extensions/google-cast", () => ({
+  GoogleCast: () => null,
+}));
+vi.mock("@/components/videojs/video/shared/screen-controls", () => ({
+  FullscreenButton: (props: ComponentProps<"button">) => (
+    <button {...props}>Fullscreen</button>
+  ),
+  FullscreenMenuItem: () => <button role="menuitem">Enter fullscreen</button>,
+}));
+vi.mock("@/components/videojs/video/skin", () => ({
+  VideoSkin: ({
+    children,
+    quickActions,
+    viewControls,
+    overflowControls,
+    fullscreenButton,
+  }: {
+    children?: ReactNode;
+    quickActions?: ReactNode;
+    viewControls?: ReactNode;
+    overflowControls?: ReactNode;
+    fullscreenButton?: ReactNode;
+  }) => (
+    <div>
+      {children}
+      <div role="toolbar" aria-label="Player controls">
+        {quickActions}
+        {viewControls}
+        <button>Settings</button>
+        <div role="menu">
+          {overflowControls}
+          {fullscreenButton ?? (
+            <button role="menuitem">Enter fullscreen</button>
+          )}
+        </div>
+      </div>
+    </div>
+  ),
+}));
+vi.mock("@/components/videojs/audio/skin", () => ({
+  AudioSkin: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
+vi.mock("@/components/videojs/audio/controls", () => ({
+  AudioControls: ({
+    actions,
+    menu,
+    quickActions,
+  }: {
+    actions?: ReactNode;
+    menu?: ReactNode;
+    quickActions?: ReactNode;
+  }) => (
+    <div role="toolbar" aria-label="Player controls">
+      {quickActions}
+      {actions}
+      {menu}
+    </div>
+  ),
 }));
 
 let actions: ReturnType<typeof useQuickActions>;
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
   mocks.fullscreen = false;
   mocks.smallLayout = false;
   mocks.metadata.mime = "video/mp4";
@@ -229,7 +289,11 @@ beforeEach(() => {
     viewerSettings.setFillCanvasBackground(false);
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 test.each([
   { surface: "details", mime: "video/mp4" },
@@ -251,7 +315,7 @@ test.each([
       fireEvent.canPlay(screen.getByTestId("player"));
     const trigger = screen.getByRole("button", { name: "Quick actions" });
     expect(trigger.closest('[role="toolbar"]')).toBeTruthy();
-    expect(trigger.classList.contains("vds-button")).toBe(true);
+    expect(trigger.classList.contains("size-9")).toBe(true);
     fireEvent.click(trigger);
     fireEvent.click(await screen.findByRole("menuitem", { name: "Archive" }));
     expect(mocks.archive).toHaveBeenCalledOnce();
@@ -329,23 +393,13 @@ test.each([false, true])(
     details.unmount();
     render(<ReviewCardContent fileId={42} isTop />);
     expect(labels()).toEqual(detailsLabels);
-    expect(labels()).toEqual(
-      smallLayout
-        ? [
-            "Quick actions",
-            "Mute",
-            "Fit to viewer",
-            "Enter theater mode",
-            "Settings",
-          ]
-        : [
-            "Quick actions",
-            "Settings",
-            "Fit to viewer",
-            "Enter theater mode",
-            "Fullscreen",
-          ],
-    );
+    expect(labels()).toEqual([
+      "Quick actions",
+      "Enter theater mode",
+      "Settings",
+      "Fit to viewer",
+      "Enter fullscreen",
+    ]);
   },
 );
 
@@ -354,10 +408,10 @@ test("switches Review video between natural size and filling the container", () 
   const media = screen.getByTestId("player-media");
   expect(media.style.width).toBe("640px");
   expect(media.style.height).toBe("480px");
-  fireEvent.click(screen.getByRole("button", { name: "Fit to viewer" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Fit to viewer" }));
   expect(media.style.width).toBe("100%");
   expect(media.style.height).toBe("100%");
-  fireEvent.click(screen.getByRole("button", { name: "Use natural size" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Use natural size" }));
   expect(media.style.width).toBe("640px");
   expect(media.style.height).toBe("480px");
 });
@@ -426,6 +480,8 @@ test.each([
     expect(
       screen.queryByRole("button", { name: "Enter theater mode" }),
     ).toBeNull();
-    expect(screen.queryByRole("button", { name: "Fit to viewer" })).toBeNull();
+    expect(
+      screen.queryByRole("menuitem", { name: "Fit to viewer" }),
+    ).toBeNull();
   },
 );

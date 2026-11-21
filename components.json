@@ -20,5 +20,7 @@
   },
   "menuColor": "default",
   "menuAccent": "subtle",
-  "registries": {}
+  "registries": {
+    "@videojs": "https://shadcn.videojs.org/r/react/compat/{name}.json"
+  }
 }

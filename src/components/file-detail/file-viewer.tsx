@@ -136,7 +136,7 @@ export function FileViewer({
       quickActions={(immersive) => (
         <FileDetailQuickActions
           data={data}
-          variant="vidstack"
+          variant="player"
           tagsPresentation={immersive ? "mobile-sidebar" : "sidebar"}
         />
       )}
@@ -154,7 +154,7 @@ export function FileViewer({
       quickActions={(immersive) => (
         <FileDetailQuickActions
           data={data}
-          variant="vidstack"
+          variant="player"
           tagsPresentation={immersive ? "mobile-sidebar" : "sidebar"}
         />
       )}

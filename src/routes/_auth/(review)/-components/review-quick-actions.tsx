@@ -19,7 +19,7 @@ export function ReviewQuickActions({
   tagsPresentation,
 }: {
   data: FileMetadata;
-  variant?: "muted" | "vidstack";
+  variant?: "muted" | "player";
   tagsPresentation?: "sidebar" | "mobile-sidebar";
 }) {
   const immersiveMode = useReviewImmersiveMode();

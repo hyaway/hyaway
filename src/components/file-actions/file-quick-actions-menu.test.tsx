@@ -5,14 +5,23 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { IconArchive } from "@tabler/icons-react";
 import { afterEach, expect, test, vi } from "vitest";
+import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
 import { FileQuickActionsMenu } from "./file-quick-actions-menu";
 
 const execute = vi.fn();
+vi.mock("@/components/ui-primitives/context-menu", { spy: true });
 const player = vi.hoisted(() => ({
-  controls: { pause: vi.fn(), resume: vi.fn() },
+  release: vi.fn(),
+  requestControlsLock: vi.fn<() => () => void>(),
 }));
-vi.mock("@vidstack/react", () => ({
-  useMediaPlayer: () => player,
+vi.mock("@videojs/react", () => ({
+  selectControls: (state: unknown) => state,
+  usePlayer: () => ({
+    requestControlsLock: () => {
+      player.requestControlsLock();
+      return player.release;
+    },
+  }),
 }));
 vi.mock("@/stores/theme-store", () => ({ useActiveTheme: () => "light" }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => false }));
@@ -46,7 +55,7 @@ test("keeps the player quick actions menu open on release and executes a selecte
         filetype_human: "Video",
       }}
       buttons={[{ id: "archive", action: { type: "archive" } }]}
-      variant="vidstack"
+      variant="player"
     />,
   );
   const trigger = screen.getByRole("button", { name: "Quick actions" });
@@ -71,22 +80,22 @@ test("suspends player control auto-hide while open and restores it on close or u
         filetype_human: "Video",
       }}
       buttons={[{ id: "archive", action: { type: "archive" } }]}
-      variant="vidstack"
+      variant="player"
     />,
   );
   const trigger = screen.getByRole("button", { name: "Quick actions" });
-  expect(player.controls.pause).not.toHaveBeenCalled();
+  expect(player.requestControlsLock).not.toHaveBeenCalled();
   fireEvent.click(trigger);
   const archive = await screen.findByRole("menuitem", { name: "Archive" });
-  expect(player.controls.pause).toHaveBeenCalledOnce();
-  expect(player.controls.resume).not.toHaveBeenCalled();
+  expect(player.requestControlsLock).toHaveBeenCalledOnce();
+  expect(player.release).not.toHaveBeenCalled();
   fireEvent.click(archive);
-  expect(player.controls.resume).toHaveBeenCalledOnce();
+  expect(player.release).toHaveBeenCalledOnce();
   fireEvent.click(trigger);
   await screen.findByRole("menuitem", { name: "Archive" });
-  expect(player.controls.pause).toHaveBeenCalledTimes(2);
+  expect(player.requestControlsLock).toHaveBeenCalledTimes(2);
   unmount();
-  expect(player.controls.resume).toHaveBeenCalledTimes(2);
+  expect(player.release).toHaveBeenCalledTimes(2);
 });
 
 test("keeps muted toolbar and portal menu interactions out of image gestures", async () => {
@@ -129,5 +138,51 @@ test("keeps muted toolbar and portal menu interactions out of image gestures", a
   expect(execute).toHaveBeenCalledOnce();
   for (const gesture of [pointerDown, pointerUp, click, doubleClick]) {
     expect(gesture).not.toHaveBeenCalled();
+  }
+});
+
+test("anchors the player popup above the seek target across layout changes", () => {
+  let anchorTop = 120;
+  let timelineTop = 100;
+  const bounds = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("media-time-slider"))
+        return new DOMRect(0, timelineTop, 300, anchorTop - timelineTop);
+      return new DOMRect(0, anchorTop, 36, 36);
+    });
+  try {
+    render(
+      <div className="media-skin">
+        <div className="media-time-slider" />
+        <FileQuickActionsMenu
+          data={{
+            file_id: 42,
+            hash: "a".repeat(64),
+            mime: "video/mp4",
+            ext: "mp4",
+            filetype_human: "Video",
+          }}
+          buttons={[{ id: "archive", action: { type: "archive" } }]}
+          variant="player"
+        />
+      </div>,
+    );
+    const props = vi.mocked(ContextMenuContent).mock.calls.at(-1)?.[0];
+    const offset = props?.sideOffset;
+    if (typeof offset !== "function")
+      throw new Error("Player menu needs a timeline-aware offset");
+    const dimensions = {
+      side: "top",
+      align: "center",
+      anchor: { width: 36, height: 36 },
+      positioner: { width: 180, height: 100 },
+    } as const;
+    expect(anchorTop - offset(dimensions)).toBe(timelineTop - 4);
+    anchorTop = 435;
+    timelineTop = 400;
+    expect(anchorTop - offset(dimensions)).toBe(timelineTop - 4);
+  } finally {
+    bounds.mockRestore();
   }
 });

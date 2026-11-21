@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useEffect, useRef, useState } from "react";
-import { useMediaPlayer } from "@vidstack/react";
+import { selectControls, usePlayer } from "@videojs/react";
 import { IconBolt, IconBoltFilled } from "@tabler/icons-react";
+import { Button as PlayerButton } from "@/components/videojs/video/shared/button";
 import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
 import {
   DropdownMenu,
@@ -20,13 +21,13 @@ import type { FileOpenAction } from "./file-open-action";
 import type { QuickActionButton } from "@/lib/quick-actions";
 import type { FileItemActionData } from "./file-action-executor";
 
-function KeepVidstackControlsVisible({ menuOpen }: { menuOpen: boolean }) {
-  const player = useMediaPlayer();
+function KeepPlayerControlsVisible({ menuOpen }: { menuOpen: boolean }) {
+  const controls = usePlayer(selectControls);
+  const requestControlsLock = controls?.requestControlsLock;
   useEffect(() => {
-    if (!menuOpen || !player) return;
-    player.controls.pause();
-    return () => player.controls.resume();
-  }, [menuOpen, player]);
+    if (!menuOpen || !requestControlsLock) return;
+    return requestControlsLock();
+  }, [menuOpen, requestControlsLock]);
   return null;
 }
 
@@ -76,7 +77,7 @@ export function FileQuickActionsMenu({
   buttons: ReadonlyArray<QuickActionButton>;
   fileLink?: FileOpenAction;
   tagsPresentation?: "sheet" | "sidebar" | "mobile-sidebar";
-  variant?: "outline" | "muted" | "vidstack";
+  variant?: "outline" | "muted" | "player";
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -94,8 +95,8 @@ export function FileQuickActionsMenu({
       onPointerUp={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
       render={
-        variant === "vidstack" ? (
-          <button type="button" className={cn("vds-button", className)} />
+        variant === "player" ? (
+          <PlayerButton type="button" className={className} />
         ) : (
           <Button
             variant={variant === "outline" ? "outline" : "ghost"}
@@ -115,15 +116,15 @@ export function FileQuickActionsMenu({
     >
       <Icon
         aria-hidden="true"
-        className={variant === "vidstack" ? "size-6.5" : "size-4"}
+        className={variant === "player" ? "size-media-icon" : "size-4"}
       />
     </DropdownMenuTrigger>
   );
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      {variant === "vidstack" ? (
+      {variant === "player" ? (
         <>
-          <KeepVidstackControlsVisible menuOpen={open} />
+          <KeepPlayerControlsVisible menuOpen={open} />
           <span ref={playerAnchorRef} className="inline-flex">
             {trigger}
           </span>
@@ -132,9 +133,27 @@ export function FileQuickActionsMenu({
         trigger
       )}
       <ContextMenuContent
-        anchor={variant === "vidstack" ? playerAnchorRef : triggerRef}
+        anchor={variant === "player" ? playerAnchorRef : triggerRef}
         side="top"
-        align="end"
+        align={variant === "player" ? "center" : "end"}
+        sideOffset={
+          variant === "player"
+            ? () => {
+                const anchor = playerAnchorRef.current;
+                const timeline = anchor
+                  ?.closest(".media-skin")
+                  ?.querySelector(".media-time-slider");
+                if (!anchor || !timeline) return 0;
+                return (
+                  Math.max(
+                    0,
+                    anchor.getBoundingClientRect().top -
+                      timeline.getBoundingClientRect().top,
+                  ) + 4
+                );
+              }
+            : undefined
+        }
         className="bg-popover/95 supports-backdrop-filter:bg-popover/75 backdrop-blur-sm"
         onPointerDown={(event) => event.stopPropagation()}
         onPointerUp={(event) => event.stopPropagation()}

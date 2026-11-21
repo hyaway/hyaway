@@ -15,20 +15,23 @@ to the handle, leaving scrolling and form interactions available elsewhere.
 
 ## Compact Video Controls
 
-`components/file-detail/viewers/vidstack-video-layout.css` scopes overrides to
-the shared video layout. Vidstack's player-size-driven `data-sm` flag moves the
-utility control group below the timeline with flex ordering, keeping ratings
-and file-state corners unobstructed without changing desktop controls. Its
-6px horizontal padding matches the normal toolbar instead of the compact
-layout's 2px edge inset. Coarse
-pointers get 44px utility buttons and submenu rows. Settings retains Vidstack's
-modal menu behavior on compact players. Fit/Natural size, Theater, Volume, and Settings
-share this row with Quick actions. Compact volume uses Vidstack's existing
-horizontal control and its native hover/focus expansion. The Vidstack pnpm
-patch keys the existing volume styles on the control's orientation, allowing
-the compact layout to reuse desktop styling without duplicating volume CSS.
-Quick actions followed by Volume occupy `topControlsGroupStart` on the left, with
-Fit/Natural size, Theater, and Settings grouped on the right.
+Video.js's Compat CSS and base control styling are installed unchanged from
+its Shadcn registry. Application controls are inserted into the existing
+control groups; fullscreen, PiP, casting, and fit actions live in the existing
+Settings menu. Quick actions, Theater, and Settings share that order on video
+and audio. The quick-action menu uses the stationary trigger and
+seek-target geometry to open above the timeline, with a 4px gap; non-player
+quick-action menus keep their existing positioning. Audio volume remains
+visible, while speed and fullscreen live in Settings. Ratings and file-state badges do not move. The default control
+row and documented controls-before-start option are retained.
+Marker classes identify the controls and timeline for swipe exclusion without
+changing their appearance. No custom button shapes, touch sizing, caption
+offsets, or skin theme tokens are applied.
+
+Vite excludes Lightning CSS's `LightDark` and `DirSelector` rewrites, as
+recommended by Video.js, so the skin's own color and direction fallbacks
+survive minification. Registry source retains its documented CSS requirements;
+see Video.js's Browser support guide before targeting older engines.
 
 ## Immersive Viewer Scroll Locking
 

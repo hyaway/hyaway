@@ -2,27 +2,22 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useCallback, useState } from "react";
-import { MediaPlayer, MediaProvider } from "@vidstack/react";
-import "@vidstack/react/player/styles/default/theme.css";
-import "@vidstack/react/player/styles/default/layouts/video.css";
-import { useActiveTheme } from "@/stores/theme-store";
+import { Video, VideoPlayer } from "@videojs/react/video";
 import { cn } from "@/lib/utils";
-import { getVideoPlayerMimeType } from "@/lib/mime-utils";
 import {
   useMediaAutoPlay,
   useMediaStartWithSound,
 } from "@/stores/file-viewer-settings-store";
 import { viewerMinHeight } from "./style-constants";
-import { VidstackVideoLayout } from "./vidstack-video-layout";
+import { VideoPlayerLayout } from "./video-player-layout";
 import { VideoPoster } from "./video-poster";
-import { useVidstackViewerMode } from "./use-vidstack-viewer-mode";
+import { useMediaViewerMode } from "./use-media-viewer-mode";
 import {
   MediaSwipeSurface,
   MediaSwipeUnderCard,
   MediaSwipeViewport,
   useMediaSwipe,
 } from "./media-swipe-card";
-import type { VideoMimeType } from "@vidstack/react";
 
 interface VideoViewerProps {
   fileUrl: string;
@@ -59,11 +54,9 @@ export function VideoViewer({
     viewerMode,
     isTheater,
     toggleTheater,
-    setPlayer,
-    onMediaEnterFullscreenRequest,
-    onMediaExitFullscreenRequest,
-  } = useVidstackViewerMode();
-  const activeTheme = useActiveTheme();
+    toggleFullscreen,
+    canFullscreenBoundary,
+  } = useMediaViewerMode();
 
   // Get settings from store - only use initial values on mount
   const mediaAutoPlay = useMediaAutoPlay();
@@ -99,67 +92,69 @@ export function VideoViewer({
         <MediaSwipeViewport>
           <MediaSwipeUnderCard />
           <MediaSwipeSurface className="flex items-center justify-center bg-black">
-            <MediaPlayer
-              ref={setPlayer}
-              title={`🎞️${fileId}`}
-              src={{
-                src: fileUrl,
-                type: getVideoPlayerMimeType(mime) as VideoMimeType,
-              }}
-              playsInline
-              crossOrigin={true}
-              onCanPlay={() => {
-                if (!swipe.isActiveCard(swipe.key)) return;
-                onReady();
-                onLoad();
-              }}
-              onMediaEnterFullscreenRequest={onMediaEnterFullscreenRequest}
-              onMediaExitFullscreenRequest={onMediaExitFullscreenRequest}
-              onError={(error) => {
-                if (!swipe.isActiveCard(swipe.key)) return;
-                swipe.cancel();
-                // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
-                if (error.code === 2 || error.code === 4) {
-                  onError();
-                }
-              }}
-              autoPlay={initialSettings.autoPlay}
-              muted={initialSettings.muted}
-              className="h-full max-h-full w-full max-w-full"
-            >
-              <MediaProvider
-                className="justify-center"
-                mediaProps={{
-                  style: {
-                    width: zoomFill ? "100%" : width,
-                    height: zoomFill ? "100%" : height,
-                  },
-                  className: cn(
-                    zoomFill
-                      ? "h-full! w-full! object-contain"
-                      : "max-h-full! max-w-full! object-contain",
-                  ),
-                }}
-              />
-              <VideoPoster
-                fileUrl={fileUrl}
-                blurhash={blurhash}
-                width={width}
-                height={height}
-                zoomFill={zoomFill}
-              />
-              <VidstackVideoLayout
+            <VideoPlayer title={`🎞️${fileId}`}>
+              <VideoPlayerLayout
+                mime={mime}
                 zoomFill={zoomFill}
                 naturalWidth={width}
                 naturalHeight={height}
                 isTheater={isTheater}
                 onZoomToggle={toggleZoom}
-                onTheaterToggle={toggleTheater}
-                activeTheme={activeTheme}
+                onTheaterToggle={() => void toggleTheater()}
+                fullscreen={
+                  canFullscreenBoundary
+                    ? viewerMode === "fullscreen"
+                    : undefined
+                }
+                onFullscreenToggle={
+                  canFullscreenBoundary
+                    ? () => void toggleFullscreen()
+                    : undefined
+                }
                 quickActions={quickActions}
-              />
-              {children}
-            </MediaPlayer>
+              >
+                <Video
+                  src={fileUrl}
+                  playsInline
+                  crossOrigin="anonymous"
+                  preload="metadata"
+                  onCanPlay={() => {
+                    if (!swipe.isActiveCard(swipe.key)) return;
+                    onReady();
+                    onLoad();
+                  }}
+                  onError={(event) => {
+                    if (!swipe.isActiveCard(swipe.key)) return;
+                    swipe.cancel();
+                    // MEDIA_ERR_NETWORK (2) or MEDIA_ERR_SRC_NOT_SUPPORTED (4) could be 419
+                    const code = event.currentTarget.error?.code;
+                    if (code === 2 || code === 4) {
+                      onError();
+                    }
+                  }}
+                  autoPlay={initialSettings.autoPlay}
+                  muted={initialSettings.muted}
+                  style={{
+                    width: zoomFill ? "100%" : width,
+                    height: zoomFill ? "100%" : height,
+                  }}
+                  className={cn(
+                    "absolute inset-0 m-auto",
+                    zoomFill
+                      ? "h-full! w-full! object-contain"
+                      : "max-h-full! max-w-full! object-contain",
+                  )}
+                />
+                <VideoPoster
+                  fileUrl={fileUrl}
+                  blurhash={blurhash}
+                  width={width}
+                  height={height}
+                  zoomFill={zoomFill}
+                />
+                {children}
+              </VideoPlayerLayout>
+            </VideoPlayer>
           </MediaSwipeSurface>
         </MediaSwipeViewport>
       </div>

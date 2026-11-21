@@ -39,6 +39,14 @@ and Router panels mount only while the toolbox is open, using the plugin render
 callback's `devtoolsOpen` flag. Closing the toolbox unmounts the panels so hidden
 inspectors do not keep processing cache and navigation updates during gestures.
 
+The TanStack Devtools, Query Devtools, and Router Devtools packages are
+`devDependencies`. Keep their imports behind the root route's
+`import.meta.env.DEV` guard so production builds exclude them and the
+production dependency license report does not include their dev-only tree.
+Generate that report with `pnpm run licenses` (`pnpm licenses` invokes pnpm's
+built-in command). A devtools-named package can still appear if a runtime
+dependency requires it, such as TanStack Form's `@tanstack/devtools-event-client`.
+
 ## Query Patterns
 
 ### Basic Query

@@ -46,7 +46,7 @@ The shared Results layout requires a completed queue; starting a new review or c
   the single-file cache reader supplied by file details. There is no dependency
   on thumbnail components, gallery context, or thumbnail click settings.
   Video and audio players in both file details and active Review cards also
-  expose this menu before Vidstack's settings button, with matching player
+  expose this menu in Video.js's controls, with matching player
   styling. Player controls stay visible while the menu is open; closing or
   unmounting the menu restores normal auto-hide behavior.
   Player menus anchor to a stationary wrapper so button hover scaling does not
@@ -54,7 +54,7 @@ The shared Results layout requires a completed queue; starting a new review or c
   Button-triggered quick actions use a dropdown root, not a context-menu root,
   so the modal backdrop leaves the trigger uncovered during held clicks.
   Video players share the same layout and initial sizing preference. Desktop
-  Fit/Natural size and Theater appear immediately before Fullscreen. The video
+  Theater remains beside Settings; Fit/Natural size is in Settings. The video
   sizing toggle uses Tabler's Resize icon for **Fit to viewer** and 1x for
   **Use natural size**, with matching accessible labels and tooltips. Fit may upscale
   small videos; Natural size avoids upscaling. Both keep the whole video visible.
@@ -62,36 +62,35 @@ The shared Results layout requires a completed queue; starting a new review or c
   the player container must be wider and taller than its natural dimensions.
   It stays hidden while dimensions are unknown and updates on container resizing,
   including theater/fullscreen changes, without changing the sizing preference.
-  These custom
-  controls activate on pointer release, since Vidstack tooltips cancel touch
-  compatibility clicks; keyboard and assistive clicks remain supported.
+  Custom controls use native button clicks, including touch, keyboard, and
+  assistive activation.
   Custom theater labels and tooltips describe the next action: **Enter/Exit
   theater mode**. Compact sizing-menu items use **Enter/Exit fullscreen** and
   **Enter/Exit picture-in-picture** for their visible and accessible labels.
-  Vidstack's native desktop fullscreen/PiP controls retain their default labels
-  and tooltips.
-  In compact video layouts, Quick actions, Volume, Fit/Natural size, Theater, and Settings occupy a utility row
-  below the timeline, leaving the top corners clear for ratings and file status.
-  Quick actions precedes Volume on the left; Fit/Natural size, Theater, and Settings align
-  right, matching the image viewer's split toolbar.
-  Compact layouts reuse Vidstack's normal horizontal volume control, including
-  its icons, tooltip, hover/focus expansion, and volume preview. Video volume
-  controls show only mute/unmute on coarse pointers and remain mounted after
-  unmuting. Fine pointers retain the native horizontal bar; unsupported browser
-  volume adjustment still falls back to mute only.
-  There is no custom volume menu or replacement volume component.
-  A pnpm patch exports Vidstack's existing `DefaultVolumePopup` and selects its
-  existing horizontal styles by orientation rather than player size, so both
-  layouts use the same component and styling. The patch also opts video controls
-  out of Vidstack's unmuted touch-control hiding while preserving audio defaults.
-  Preserve this patch when upgrading
-  Vidstack unless the upstream export and orientation styling become available.
-  Settings keeps
-  Fullscreen and supported Picture-in-picture under **Sizing**, while the native
-  **Audio** submenu retains tracks and audio boost without duplicating volume.
-  Supported AirPlay and Google Cast controls live under
-  **Casting** in Settings at every size, including Review.
-  Audio retains its audio-specific controls. Review players include a theater toggle to expand/collapse Review;
+  Video.js's native fullscreen/PiP controls retain their default labels
+  and tooltips. Compat's control styling is retained, with hyAway's layout
+  integration: Quick actions, Theater, and Settings appear in that order on
+  video and audio players. Quick actions opens above the seek bar, like Settings, while
+  retaining its stationary anchor and control-visibility lock. Theater stays
+  visible beside Settings. Fit/Natural size, fullscreen, PiP, and supported
+  casting are actions in the Settings overflow menu, reusing native player
+  availability checks and menu keyboard/focus behavior. The default control
+  row is retained, leaving ratings and file-state badges at their original
+  top-corner positions. The duplicate player title is omitted
+  because the file page already supplies its heading. Controls remain available
+  before playback starts.
+  Playback, volume, seeking, captions, speed, settings, and supported remote
+  playback use Video.js's Compat skin behavior. Video players include
+  `@videojs/google-cast` with Google's default receiver, the unchanged source
+  URL, and an explicit Hydrus MIME type. The receiver must be able to access
+  the Hydrus endpoint. AirPlay uses browser capabilities. No analytics SDK is installed.
+  In Chromium, Cast remains visible but disabled when the SDK finds no
+  receivers (`NO_DEVICES_AVAILABLE`); it hides on unsupported browsers.
+  Vidstack's audio boost, caption-style/accessibility menus, and swipe-to-scrub
+  are intentionally not recreated. Review disables player gestures so card
+  swipes keep working. Standard players retain Video.js's gestures and hotkeys.
+  Audio retains its audio-specific controls and visible volume; speed and
+  fullscreen move into Settings. Review players include a theater toggle to expand/collapse Review;
   it exits native fullscreen first when necessary. Exiting and inactive Review
   cards do not expose these controls. Tags use the mobile sidebar drawer in
   video theater/native fullscreen and immersive Review.
@@ -175,10 +174,48 @@ When metadata dimensions are unavailable, fitting waits for the image load.
 | Component               | Features                                                         |
 | ----------------------- | ---------------------------------------------------------------- |
 | `ImageViewer`           | Click to expand/collapse, checkerboard background option         |
-| `VideoViewer`           | Vidstack player with default controls                            |
-| `AudioViewer`           | Vidstack audio player with inline, theater, and fullscreen modes |
+| `VideoViewer`           | Video.js Compat skin with sizing, theater, and quick actions     |
+| `AudioViewer`           | Video.js audio player with inline, theater, and fullscreen modes |
 | `DeletedFileViewer`     | Shows deletion info                                              |
 | `UnsupportedFileViewer` | Download link for unknown types                                  |
+
+### Video.js setup and maintenance
+
+`@videojs/react` supplies progressive native video/audio playback. Media URLs
+remain the authenticated Hydrus URLs from `useFullFileIdUrl`; native media
+events retain active-card readiness and network/source-error session recovery.
+Browser codec support still determines which containers can play, including
+QuickTime and Matroska files. Native `src` avoids Vidstack's MIME whitelist.
+No explicit caption, chapter, or storyboard tracks are supplied by the app.
+WebVTT tracks can be children of `Video`; the Compat skin discovers them.
+
+The Shadcn registry installs **Video.js's Compat skin source**, not shadcn/ui
+styling. Files under `components/videojs/` are owned locally; package updates
+do not update this source. The audio preset adds the fullscreen feature so
+Review can fullscreen the artwork and controls together. File details use
+their persistent outer swipe boundary for fullscreen, including the video
+button, F shortcut, and double-tap gesture. This preserves fullscreen across
+file and media-type navigation. Theater exits fullscreen before changing mode.
+Where container fullscreen is unavailable, controls fall back to Video.js's
+native media fullscreen behavior rather than offering a broken outer-root action.
+Settings menus and app menus pause global navigation/Review shortcuts.
+
+To reproduce the original source installation:
+
+```sh
+npx @videojs/cli agents init --framework react --project existing --method shadcn --preset video --skin compat --media html5-video --extensions none --source-url demo --package-manager pnpm --template vite --styling tailwind
+pnpm exec shadcn registry add @videojs=https://shadcn.videojs.org/r/react/compat/{name}.json
+pnpm exec shadcn add @videojs/video @videojs/audio --yes
+pnpm add @videojs/google-cast@10.6.0 --save-exact
+```
+
+Use the installed package's `docs/llms.txt` for matching documentation. The
+registry tracks its current release: checkpoint changes before reinstalling,
+review its dependency requirements, and preserve local controls, bottom-row
+layout, and app-menu integration. Do not overwrite the
+customized source without reviewing changes. The approved pnpm release-age
+exception applies only to the listed Video.js **10.6.0** packages; other versions
+and packages retain the repository's normal policy.
 
 Media swipe cards use the same lifecycle as Review: the active card changes on release, while the actual outgoing card stays mounted and non-interactive until its exit finishes. Each card owns its transform state. The incoming preview accepts gestures while route metadata or media is loading; route updates are scheduled after the first paint rather than after animation completion.
 

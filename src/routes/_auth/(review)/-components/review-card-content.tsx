@@ -2,15 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { memo, useEffect, useRef, useState } from "react";
-import { MediaPlayer, MediaProvider, useMediaState } from "@vidstack/react";
-import {
-  DefaultAudioLayout,
-  defaultLayoutIcons,
-} from "@vidstack/react/player/layouts/default";
-import "@vidstack/react/player/styles/default/theme.css";
-import "@vidstack/react/player/styles/default/layouts/video.css";
-import "@vidstack/react/player/styles/default/layouts/audio.css";
-import { getVideoPlayerMimeType, isImageProjectFile } from "@/lib/mime-utils";
+import { Video, VideoPlayer } from "@videojs/react/video";
+import { Audio } from "@videojs/react/audio";
+import { toast } from "sonner";
+import { AudioPlayer } from "@/components/videojs/audio/player";
+import { isImageProjectFile } from "@/lib/mime-utils";
 
 import { FileStateBadge } from "@/components/file-detail/file-state-badge";
 import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
@@ -21,15 +17,14 @@ import {
 } from "@/hooks/use-watch-history-tracking";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useFullFileIdUrl } from "@/hooks/use-url-with-api-key";
-import { useActiveTheme } from "@/stores/theme-store";
 import {
   useMediaAutoPlay,
   useMediaStartWithSound,
   useVideoStartExpanded,
 } from "@/stores/file-viewer-settings-store";
 import { cn } from "@/lib/utils";
-import { VidstackTheaterButton } from "@/components/file-detail/viewers/vidstack-theater-button";
-import { VidstackVideoLayout } from "@/components/file-detail/viewers/vidstack-video-layout";
+import { VideoPlayerLayout } from "@/components/file-detail/viewers/video-player-layout";
+import { AudioViewerLayout } from "@/components/file-detail/viewers/audio-viewer-layout";
 import { AudioPlayerLayout } from "@/components/file-detail/viewers/audio-player-layout";
 import {
   useReviewImmersiveMode,
@@ -38,13 +33,7 @@ import {
 } from "@/stores/review-settings-store";
 import { ReviewQuickActions } from "./review-quick-actions";
 import { ReviewImageViewer } from "./review-image-viewer";
-import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ComponentProps, Ref } from "react";
-import type {
-  AudioMimeType,
-  MediaPlayerInstance,
-  VideoMimeType,
-} from "@vidstack/react";
 
 interface ReviewCardContentProps {
   fileId: number;
@@ -65,7 +54,6 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
   const { data: metadata, isPending } = useGetSingleFileMetadata(fileId);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
-  const activeTheme = useActiveTheme();
 
   // Settings
   const mediaAutoPlay = useMediaAutoPlay();
@@ -89,8 +77,8 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
   const shouldTrack = isTop && trackWatchHistory && fileId > 0;
 
   // Player refs for controlling playback when becoming top card
-  const videoPlayerRef = useRef<MediaPlayerInstance>(null);
-  const audioPlayerRef = useRef<MediaPlayerInstance>(null);
+  const videoPlayerRef = useRef<HTMLVideoElement>(null);
+  const audioPlayerRef = useRef<HTMLAudioElement>(null);
 
   // Play/pause when becoming/leaving top card
   useEffect(() => {
@@ -100,7 +88,19 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
     if (!player) return;
 
     if (isTop && loaded) {
-      player.play();
+      void player.play().catch((playbackError: unknown) => {
+        if (
+          playbackError instanceof DOMException &&
+          playbackError.name === "AbortError"
+        )
+          return;
+        toast.error("Could not start playback", {
+          description:
+            playbackError instanceof Error
+              ? playbackError.message
+              : String(playbackError),
+        });
+      });
     } else {
       player.pause();
     }
@@ -183,41 +183,9 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
           className="relative flex h-full w-full items-center justify-center"
         >
           {isVideo && isTop && (
-            <MediaPlayer
-              ref={videoPlayerRef}
-              title={`🎞️${fileId}`}
-              className={cn(
-                "h-full w-full transition-opacity duration-200",
-                loaded ? "opacity-100" : "opacity-0",
-              )}
-              src={{
-                src: mediaUrl,
-                type: getVideoPlayerMimeType(metadata.mime) as VideoMimeType,
-              }}
-              playsInline
-              crossOrigin={true}
-              onCanPlay={handleLoad}
-              onError={(err) => {
-                if (err.code === 2 || err.code === 4) handleError();
-              }}
-              draggable={false}
-              muted={!mediaStartWithSound}
-              loop
-            >
-              <MediaProvider
-                className="justify-center"
-                mediaProps={{
-                  style: {
-                    width: zoomFill ? "100%" : metadata.width,
-                    height: zoomFill ? "100%" : metadata.height,
-                  },
-                  className: zoomFill
-                    ? "h-full! w-full! object-contain"
-                    : "max-h-full! max-w-full! object-contain",
-                }}
-              />
-              <VidstackVideoLayout
-                activeTheme={activeTheme}
+            <VideoPlayer title={`🎞️${fileId}`}>
+              <VideoPlayerLayout
+                mime={metadata.mime}
                 naturalWidth={metadata.width}
                 naturalHeight={metadata.height}
                 zoomFill={zoomFill}
@@ -234,53 +202,85 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
                     : (immersive) => (
                         <ReviewQuickActions
                           data={metadata}
-                          variant="vidstack"
+                          variant="player"
                           tagsPresentation={
                             immersive ? "mobile-sidebar" : "sidebar"
                           }
                         />
                       )
                 }
-                noGestures // Disable gesture handling so our swipe works
-                noScrubGesture // Disable scrub gesture on timeline
-              />
-            </MediaPlayer>
+                noGestures
+              >
+                <Video
+                  ref={videoPlayerRef}
+                  src={mediaUrl}
+                  playsInline
+                  crossOrigin="anonymous"
+                  preload="metadata"
+                  onCanPlay={handleLoad}
+                  onError={(event) => {
+                    const code = event.currentTarget.error?.code;
+                    if (code === 2 || code === 4) handleError();
+                  }}
+                  draggable={false}
+                  muted={!mediaStartWithSound}
+                  loop
+                  style={{
+                    width: zoomFill ? "100%" : metadata.width,
+                    height: zoomFill ? "100%" : metadata.height,
+                  }}
+                  className={cn(
+                    "absolute inset-0 m-auto",
+                    zoomFill
+                      ? "h-full! w-full! object-contain"
+                      : "max-h-full! max-w-full! object-contain",
+                  )}
+                />
+              </VideoPlayerLayout>
+            </VideoPlayer>
           )}
 
           {isAudio && isTop && (
-            <MediaPlayer
-              ref={audioPlayerRef}
-              title={`🎵${fileId}`}
-              className="h-full w-full"
-              src={{ src: mediaUrl, type: metadata.mime as AudioMimeType }}
-              playsInline
-              crossOrigin={true}
-              onCanPlay={handleLoad}
-              onError={(err) => {
-                if (err.code === 2 || err.code === 4) handleError();
-              }}
-              draggable={false}
-              muted={!mediaStartWithSound}
-              loop
-            >
-              <MediaProvider />
-              <AudioPlayerLayout
+            <AudioPlayer title={`🎵${fileId}`}>
+              <AudioViewerLayout
                 fileId={fileId}
                 blurhash={metadata.blurhash ?? undefined}
                 controlsVisible={loaded}
                 imageBackground={background?.imageBackground}
+                isTheater={immersiveMode}
+                onTheaterToggle={
+                  isExiting ? undefined : () => setImmersiveMode(!immersiveMode)
+                }
+                quickActions={
+                  isExiting
+                    ? undefined
+                    : (immersive) => (
+                        <ReviewQuickActions
+                          data={metadata}
+                          variant="player"
+                          tagsPresentation={
+                            immersive ? "mobile-sidebar" : "sidebar"
+                          }
+                        />
+                      )
+                }
               >
-                <DefaultAudioLayout
-                  icons={defaultLayoutIcons}
-                  colorScheme={activeTheme}
-                  slots={{
-                    beforeSettingsMenu: !isExiting ? (
-                      <ReviewPlayerControls data={metadata} />
-                    ) : undefined,
+                <Audio
+                  ref={audioPlayerRef}
+                  src={mediaUrl}
+                  crossOrigin="anonymous"
+                  preload="metadata"
+                  onCanPlay={handleLoad}
+                  onError={(event) => {
+                    const code = event.currentTarget.error?.code;
+                    if (code === 2 || code === 4) handleError();
                   }}
+                  draggable={false}
+                  muted={!mediaStartWithSound}
+                  loop
                 />
-              </AudioPlayerLayout>
-            </MediaPlayer>
+              </AudioViewerLayout>
+            </AudioPlayer>
           )}
 
           {isAudio && !isTop && (
@@ -304,13 +304,16 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
       )}
 
       {error && (
-        <div className="text-destructive absolute inset-0 flex items-center justify-center bg-black/50">
+        <div
+          role="alert"
+          className="text-destructive absolute inset-0 flex items-center justify-center bg-black/50"
+        >
           <p>Failed to load media</p>
         </div>
       )}
 
       {/* File state badge overlay */}
-      <div className="absolute top-2 left-2 sm:top-3 sm:left-3">
+      <div className="pointer-events-none absolute top-2 left-2 z-40 sm:top-3 sm:left-3">
         <FileStateBadge
           data={metadata}
           size="xs"
@@ -323,31 +326,12 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
       </div>
 
       {/* Ratings overlay */}
-      <div className="absolute top-2 right-2 sm:top-3 sm:right-3">
+      <div className="pointer-events-none absolute top-2 right-2 z-40 sm:top-3 sm:right-3">
         <RatingsOverlay item={metadata} size="md" />
       </div>
     </div>
   );
 });
-
-function ReviewPlayerControls({ data }: { data: FileMetadata }) {
-  const fullscreen = useMediaState("fullscreen");
-  const immersiveMode = useReviewImmersiveMode();
-  const { setImmersiveMode } = useReviewSettingsActions();
-  return (
-    <>
-      <ReviewQuickActions
-        data={data}
-        variant="vidstack"
-        tagsPresentation={fullscreen ? "mobile-sidebar" : undefined}
-      />
-      <VidstackTheaterButton
-        isTheater={immersiveMode}
-        onToggle={() => setImmersiveMode(!immersiveMode)}
-      />
-    </>
-  );
-}
 
 /**
  * Isolates watch history tracking hooks so their store/query subscriptions

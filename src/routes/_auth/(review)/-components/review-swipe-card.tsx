@@ -60,10 +60,10 @@ const ENTRY_TIMING = {
 
 /**
  * CSS selector for interactive elements that should block swipe initiation.
- * Covers media player controls (vidstack), standard form elements, and ARIA roles.
+ * Covers media player controls, standard form elements, and ARIA roles.
  */
 const INTERACTIVE_ELEMENT_SELECTOR =
-  ".vds-controls, .vds-slider, .vds-button, .vds-menu, button, a, input, textarea, select, [role='slider'], [role='button']";
+  ".video-controls, .audio-controls, .media-time-slider, .media-volume-slider, button, a, input, textarea, select, [role='slider'], [role='button'], [role='menu']";
 
 /**
  * Determine which swipe direction we're in based on coordinates.
@@ -668,7 +668,7 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
             const target = e.target as HTMLElement;
             // Don't start swiping when interacting with actual media control elements.
             // Be specific: exclude buttons, sliders, interactive elements - NOT entire overlays.
-            // .vds-controls is the actual controls bar, not the full player area.
+            // Only the controls bar blocks swiping, not the full player area.
             // Check BEFORE adding to activeTouchPointersRef - if we bail out early,
             // onPointerUp may fire on the control instead of our element, leaving stale IDs.
             if (target.closest(INTERACTIVE_ELEMENT_SELECTOR)) {
@@ -722,7 +722,7 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
           const target = e.target as HTMLElement;
           // Don't start swiping when interacting with actual media control elements.
           // Be specific: exclude buttons, sliders, interactive elements - NOT entire overlays.
-          // .vds-controls is the actual controls bar, not the full player area.
+          // Only the controls bar blocks swiping, not the full player area.
           if (target.closest(INTERACTIVE_ELEMENT_SELECTOR)) {
             return;
           }
