@@ -8,6 +8,25 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-21
+
+### Changed
+
+- **Video and audio players** — File details and Review now use Video.js 10's Compat interface, retaining theater mode, video sizing, and configured quick actions
+- **Player controls** — Quick actions, Theater, and Settings share a consistent order. Fit/Natural size, fullscreen, picture-in-picture, and supported casting are grouped in Settings; audio speed and fullscreen also move into Settings, while volume remains directly accessible
+- Player quick-action menus open above the seek bar like Settings, without moving ratings or file-state badges
+- Video sizing uses clearer **Fit to viewer** and **Use natural size** labels, and only appears when fitting can enlarge the video
+
+### Fixed
+
+- Theater and video-sizing controls respond reliably to touch without losing keyboard activation
+
+### Removed
+
+- Audio boost, caption appearance and accessibility preference menus, and swipe-to-scrub are no longer available in the player
+
+---
+
 ## 2026-11-19
 
 ### Added
