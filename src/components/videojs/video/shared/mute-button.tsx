@@ -3,9 +3,9 @@
 
 import { MuteButton as MuteButtonPrimitive } from "@videojs/react";
 import {
-  VolumeHighIcon as VolumeHighIconPrimitive,
-  VolumeOffIcon as VolumeOffIconPrimitive,
-} from "@videojs/react/icons/compat";
+  IconVolume as VolumeHighIconPrimitive,
+  IconVolumeOff as VolumeOffIconPrimitive,
+} from "@tabler/icons-react";
 
 import { cn, resolveClassName } from "@/lib/resolve-class-name";
 
@@ -24,12 +24,14 @@ export function MuteButton({
       {...props}
     >
       <VolumeOffIconPrimitive
+        aria-hidden
         className={cn(
           "col-start-1 row-start-1 size-4.5",
           "hidden group-data-muted/mute:block",
         )}
       />
       <VolumeHighIconPrimitive
+        aria-hidden
         className={cn(
           "col-start-1 row-start-1 size-4.5",
           "hidden group-not-data-muted/mute:block",

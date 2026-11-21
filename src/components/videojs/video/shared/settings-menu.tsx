@@ -10,13 +10,13 @@ import {
 } from "@videojs/core/i18n/text/menu";
 import { Menu, Text as TextPrimitive } from "@videojs/react";
 import {
-  CaptionsOffIcon as CaptionsOffIconPrimitive,
-  ChevronIcon as ChevronIconPrimitive,
-  GearIcon as GearIconPrimitive,
-  SpeechIcon as SpeechIconPrimitive,
-  SpeedIcon as SpeedIconPrimitive,
-  SwitchesIcon as SwitchesIconPrimitive,
-} from "@videojs/react/icons/compat";
+  IconSubtitlesOff as CaptionsOffIconPrimitive,
+  IconChevronRightFilled as ChevronIconPrimitive,
+  IconDotsFilled as SettingsIcon,
+  IconMessageCircleFilled as SpeechIconPrimitive,
+  IconGaugeFilled as SpeedIconPrimitive,
+  IconAdjustmentsFilled as SwitchesIconPrimitive,
+} from "@tabler/icons-react";
 import { AudioTrackRadioGroup } from "@videojs/react/ui/audio-track-radio-group";
 import { CaptionsRadioGroup } from "@videojs/react/ui/captions-radio-group";
 import { PlaybackRateRadioGroup } from "@videojs/react/ui/playback-rate-radio-group";
@@ -32,6 +32,7 @@ import type { ReactNode } from "react";
 function MenuChevron({ back = false }: { back?: boolean } = {}) {
   return (
     <ChevronIconPrimitive
+      aria-hidden
       className={
         back
           ? "size-4 shrink-0 transform-[rotate(180deg)] opacity-70 rtl:transform-none"
@@ -52,7 +53,10 @@ function QualityMenu() {
             "media-high-contrast:data-highlighted:highlight-media forced-colors:data-highlighted:highlight-media data-highlighted:bg-(--media-button-highlight)",
           )}
         >
-          <SwitchesIconPrimitive className={"size-4.5 shrink-0 opacity-70"} />
+          <SwitchesIconPrimitive
+            className={"size-4.5 shrink-0 opacity-70"}
+            aria-hidden
+          />
           <TextPrimitive token={qualityText.key}>
             {qualityText.text}
           </TextPrimitive>
@@ -143,7 +147,10 @@ function AudioTrackMenu() {
             "media-high-contrast:data-highlighted:highlight-media forced-colors:data-highlighted:highlight-media data-highlighted:bg-(--media-button-highlight)",
           )}
         >
-          <SpeechIconPrimitive className={"size-4.5 shrink-0 opacity-70"} />
+          <SpeechIconPrimitive
+            className={"size-4.5 shrink-0 opacity-70"}
+            aria-hidden
+          />
           <TextPrimitive token={audioText.key}>{audioText.text}</TextPrimitive>
           <span
             className={
@@ -212,7 +219,10 @@ function PlaybackRateMenu() {
             "media-high-contrast:data-highlighted:highlight-media forced-colors:data-highlighted:highlight-media data-highlighted:bg-(--media-button-highlight)",
           )}
         >
-          <SpeedIconPrimitive className={"size-4.5 shrink-0 opacity-70"} />
+          <SpeedIconPrimitive
+            className={"size-4.5 shrink-0 opacity-70"}
+            aria-hidden
+          />
           <TextPrimitive token={speedText.key}>{speedText.text}</TextPrimitive>
           <span
             className={
@@ -282,6 +292,7 @@ function CaptionsMenu() {
           )}
         >
           <CaptionsOffIconPrimitive
+            aria-hidden
             className={"size-4.5 shrink-0 opacity-70"}
           />
           <TextPrimitive token={captionsText.key}>
@@ -369,11 +380,9 @@ export function SettingsMenu({
           render={<Button />}
           className={"group/settings media-max-3xs:hidden"}
         >
-          <GearIconPrimitive
-            className={cn(
-              "col-start-1 row-start-1 size-4.5",
-              "duration-media-base transition-[transform] ease-in-out motion-safe:group-aria-expanded/settings:transform-[rotate(90deg)] motion-reduce:transition-none",
-            )}
+          <SettingsIcon
+            aria-hidden
+            className="col-start-1 row-start-1 size-4.5"
           />
           <TextPrimitive className={"sr-only"} token={settingsText.key}>
             {settingsText.text}

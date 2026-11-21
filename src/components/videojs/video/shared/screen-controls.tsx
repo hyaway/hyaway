@@ -8,15 +8,15 @@ import {
   PiPButton as PiPButtonPrimitive,
 } from "@videojs/react";
 import {
-  AirPlayEnterIcon,
-  AirPlayExitIcon,
-  CastEnterIcon as CastEnterIconPrimitive,
-  CastExitIcon as CastExitIconPrimitive,
-  FullscreenEnterIcon as FullscreenEnterIconPrimitive,
-  FullscreenExitIcon as FullscreenExitIconPrimitive,
-  PipEnterIcon as PipEnterIconPrimitive,
-  PipExitIcon as PipExitIconPrimitive,
-} from "@videojs/react/icons/compat";
+  IconDeviceTvFilled as AirPlayEnterIcon,
+  IconDeviceTvOff as AirPlayExitIcon,
+  IconCast as CastEnterIconPrimitive,
+  IconCastOff as CastExitIconPrimitive,
+  IconMaximize as FullscreenEnterIconPrimitive,
+  IconMinimize as FullscreenExitIconPrimitive,
+  IconPictureInPictureFilled as PipEnterIconPrimitive,
+  IconPictureInPictureOff as PipExitIconPrimitive,
+} from "@tabler/icons-react";
 
 import { cn } from "@/lib/resolve-class-name";
 
@@ -131,6 +131,7 @@ function CastButton() {
           )}
         />
         <CastExitIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 size-4.5",
             "hidden group-data-[cast-state=connected]/cast:block",
@@ -146,12 +147,14 @@ function PiPButton() {
     <ButtonTooltip popupClassName={"[--media-tooltip-side-offset:8px]!"}>
       <PiPButtonPrimitive render={<Button />} className={"group/pip"}>
         <PipEnterIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 size-4.5",
             "group-data-pip/pip:hidden",
           )}
         />
         <PipExitIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 size-4.5",
             "hidden group-data-pip/pip:block",
@@ -170,12 +173,14 @@ export function FullscreenButton() {
         className={"group/fullscreen"}
       >
         <FullscreenEnterIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 size-4.5",
             "hidden group-not-data-fullscreen/fullscreen:block",
           )}
         />
         <FullscreenExitIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 size-4.5",
             "hidden group-data-fullscreen/fullscreen:block",

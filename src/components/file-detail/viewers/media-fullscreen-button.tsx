@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  FullscreenEnterIcon,
-  FullscreenExitIcon,
-} from "@videojs/react/icons/compat";
+  IconMaximize as FullscreenEnterIcon,
+  IconMinimize as FullscreenExitIcon,
+} from "@tabler/icons-react";
 import { Button } from "@/components/videojs/video/shared/button";
 import { ButtonTooltip } from "@/components/videojs/video/shared/tooltip";
 import { MenuItem } from "@/components/videojs/video/shared/menu-item";
@@ -39,9 +39,9 @@ export function MediaFullscreenButton({
         aria-keyshortcuts="f"
       >
         {fullscreen ? (
-          <FullscreenExitIcon className="size-media-icon" />
+          <FullscreenExitIcon className="size-media-icon" aria-hidden />
         ) : (
-          <FullscreenEnterIcon className="size-media-icon" />
+          <FullscreenEnterIcon className="size-media-icon" aria-hidden />
         )}
       </Button>
     </ButtonTooltip>

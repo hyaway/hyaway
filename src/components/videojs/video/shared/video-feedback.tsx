@@ -5,7 +5,7 @@ import {
   BufferingIndicator as BufferingIndicatorPrimitive,
   Poster as PosterPrimitive,
 } from "@videojs/react";
-import { SpinnerIcon as SpinnerIconPrimitive } from "@videojs/react/icons/compat";
+import { IconLoader as SpinnerIconPrimitive } from "@tabler/icons-react";
 
 export function Poster({
   renderImage,
@@ -29,7 +29,12 @@ export function BufferingIndicator() {
         "pointer-events-none absolute inset-0 z-20 grid place-items-center not-data-visible:hidden not-data-visible:[--media-spinner-animation:none]"
       }
     >
-      <SpinnerIconPrimitive className={"size-7"} />
+      <SpinnerIconPrimitive
+        className={
+          "size-7 animate-[var(--media-spinner-animation,spin_1s_linear_infinite)] motion-reduce:animate-none"
+        }
+        aria-hidden
+      />
     </BufferingIndicatorPrimitive>
   );
 }

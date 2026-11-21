@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { SeekButton as SeekButtonPrimitive } from "@videojs/react";
-import { SeekIcon as SeekIconPrimitive } from "@videojs/react/icons/compat";
+import { IconRewindBackward10, IconRewindForward10 } from "@tabler/icons-react";
 
 import { cn, resolveClassName } from "@/lib/resolve-class-name";
 
@@ -22,10 +22,11 @@ export function SeekButton({
 }: {
   className?: ClassValue;
   iconClassName?: ClassValue;
-  seconds: number;
+  seconds: -10 | 10;
   tooltip?: boolean;
 }) {
   const backward = seconds < 0;
+  const Icon = backward ? IconRewindBackward10 : IconRewindForward10;
 
   return (
     <ButtonTooltip disabled={!tooltip}>
@@ -34,23 +35,10 @@ export function SeekButton({
         className={(state) => cn(resolveClassName(className, state))}
         seconds={seconds}
       >
-        <div className={"relative grid"}>
-          <SeekIconPrimitive
-            className={cn(
-              "col-start-1 row-start-1 size-4.5",
-              backward && "transform-[scaleX(-1)]",
-              iconClassName,
-            )}
-          />
-          <span
-            className={cn(
-              "absolute bottom-[calc(var(--media-spacing)*-0.75)] text-[calc(var(--media-spacing)*2.25)] font-medium tracking-tighter tabular-nums",
-              backward ? "-left-px" : "-right-px",
-            )}
-          >
-            {Math.abs(seconds)}
-          </span>
-        </div>
+        <Icon
+          aria-hidden
+          className={cn("col-start-1 row-start-1 size-4.5", iconClassName)}
+        />
       </SeekButtonPrimitive>
     </ButtonTooltip>
   );

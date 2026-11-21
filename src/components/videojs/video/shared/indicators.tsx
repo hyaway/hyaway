@@ -6,16 +6,16 @@ import {
   VolumeIndicator as VolumeIndicatorPrimitive,
 } from "@videojs/react";
 import {
-  CaptionsOffIcon as CaptionsOffIconPrimitive,
-  CaptionsOnIcon as CaptionsOnIconPrimitive,
-  FullscreenEnterIcon as FullscreenEnterIconPrimitive,
-  FullscreenExitIcon as FullscreenExitIconPrimitive,
-  PipEnterIcon as PipEnterIconPrimitive,
-  PipExitIcon as PipExitIconPrimitive,
-  VolumeHighIcon as VolumeHighIconPrimitive,
-  VolumeLowIcon as VolumeLowIconPrimitive,
-  VolumeOffIcon as VolumeOffIconPrimitive,
-} from "@videojs/react/icons/compat";
+  IconSubtitlesOff as CaptionsOffIconPrimitive,
+  IconSubtitles as CaptionsOnIconPrimitive,
+  IconMaximize as FullscreenEnterIconPrimitive,
+  IconMinimize as FullscreenExitIconPrimitive,
+  IconPictureInPictureFilled as PipEnterIconPrimitive,
+  IconPictureInPictureOff as PipExitIconPrimitive,
+  IconVolume as VolumeHighIconPrimitive,
+  IconVolume2 as VolumeLowIconPrimitive,
+  IconVolumeOff as VolumeOffIconPrimitive,
+} from "@tabler/icons-react";
 import { cn } from "@/lib/resolve-class-name";
 import type { ReactNode } from "react";
 

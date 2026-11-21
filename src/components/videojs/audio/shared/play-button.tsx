@@ -3,10 +3,10 @@
 
 import { PlayButton as PlayButtonPrimitive } from "@videojs/react";
 import {
-  PauseIcon as PauseIconPrimitive,
-  PlayIcon as PlayIconPrimitive,
-  RestartIcon as RestartIconPrimitive,
-} from "@videojs/react/icons/compat";
+  IconPlayerPauseFilled as PauseIconPrimitive,
+  IconPlayerPlayFilled as PlayIconPrimitive,
+  IconRotateClockwise as RestartIconPrimitive,
+} from "@tabler/icons-react";
 
 import { cn, resolveClassName } from "@/lib/resolve-class-name";
 
@@ -33,6 +33,7 @@ export function PlayButton({
         {...props}
       >
         <RestartIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 hidden size-4.5",
             "group-data-ended/play:block",
@@ -40,6 +41,7 @@ export function PlayButton({
           )}
         />
         <PlayIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 hidden size-4.5",
             "group-not-data-ended/play:group-data-paused/play:block",
@@ -48,6 +50,7 @@ export function PlayButton({
           )}
         />
         <PauseIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 hidden size-4.5",
             "group-data-started/play:group-not-data-paused/play:group-not-data-ended/play:block",

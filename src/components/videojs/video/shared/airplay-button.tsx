@@ -3,9 +3,9 @@
 
 import { AirPlayButton as AirPlayButtonPrimitive } from "@videojs/react";
 import {
-  AirPlayEnterIcon as AirPlayEnterIconPrimitive,
-  AirPlayExitIcon as AirPlayExitIconPrimitive,
-} from "@videojs/react/icons/compat";
+  IconDeviceTvFilled as AirPlayEnterIconPrimitive,
+  IconDeviceTvOff as AirPlayExitIconPrimitive,
+} from "@tabler/icons-react";
 
 import { cn } from "@/lib/resolve-class-name";
 
@@ -20,12 +20,14 @@ export function AirPlayButton({
     <ButtonTooltip popupClassName={popupClassName}>
       <AirPlayButtonPrimitive render={<Button />} className={"group/airplay"}>
         <AirPlayEnterIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 size-4.5",
             "group-data-[airplay-state=connected]/airplay:hidden",
           )}
         />
         <AirPlayExitIconPrimitive
+          aria-hidden
           className={cn(
             "col-start-1 row-start-1 size-4.5",
             "hidden group-data-[airplay-state=connected]/airplay:block",

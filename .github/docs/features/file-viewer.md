@@ -79,6 +79,10 @@ The shared Results layout requires a completed queue; starting a new review or c
   top-corner positions. The duplicate player title is omitted
   because the file page already supplies its heading. Controls remain available
   before playback starts.
+  The video player's outer frame has square corners to fill the viewer.
+  Video and audio controls, settings menus, and feedback indicators use Tabler icons,
+  with filled variants wherever Tabler provides them.
+  Button and menu shapes retain Compat styling.
   Playback, volume, seeking, captions, speed, settings, and supported remote
   playback use Video.js's Compat skin behavior. Video players include
   `@videojs/google-cast` with Google's default receiver, the unchanged source

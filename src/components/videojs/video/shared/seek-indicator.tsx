@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { SeekIndicator as SeekIndicatorPrimitive } from "@videojs/react";
-import { ChevronIcon as ChevronIconPrimitive } from "@videojs/react/icons/compat";
+import { IconChevronRightFilled as ChevronIconPrimitive } from "@tabler/icons-react";
 
 import { cn } from "@/lib/resolve-class-name";
 

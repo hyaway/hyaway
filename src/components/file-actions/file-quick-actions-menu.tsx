@@ -85,7 +85,7 @@ export function FileQuickActionsMenu({
   const playerAnchorRef = useRef<HTMLSpanElement>(null);
   if (buttons.length === 0) return null;
 
-  const Icon = open ? IconBoltFilled : IconBolt;
+  const Icon = open || variant === "player" ? IconBoltFilled : IconBolt;
   const trigger = (
     <DropdownMenuTrigger
       ref={triggerRef}

@@ -3,9 +3,9 @@
 
 import { CaptionsButton as CaptionsButtonPrimitive } from "@videojs/react";
 import {
-  CaptionsOffIcon as CaptionsOffIconPrimitive,
-  CaptionsOnIcon as CaptionsOnIconPrimitive,
-} from "@videojs/react/icons/compat";
+  IconSubtitlesOff as CaptionsOffIconPrimitive,
+  IconSubtitles as CaptionsOnIconPrimitive,
+} from "@tabler/icons-react";
 
 import { cn, resolveClassName } from "@/lib/resolve-class-name";
 
@@ -41,12 +41,14 @@ export function CaptionsButton({
       {...props}
     >
       <CaptionsOffIconPrimitive
+        aria-hidden
         className={cn(
           "col-start-1 row-start-1 size-4.5",
           "group-data-active/captions:hidden",
         )}
       />
       <CaptionsOnIconPrimitive
+        aria-hidden
         className={cn(
           "col-start-1 row-start-1 size-4.5",
           "hidden group-data-active/captions:block",

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Menu as MenuPrimitive } from "@videojs/react";
-import { CheckIcon as CheckIconPrimitive } from "@videojs/react/icons/compat";
+import { IconCheckFilled as CheckIconPrimitive } from "@tabler/icons-react";
 
 import { cn, resolveClassName } from "@/lib/resolve-class-name";
 
@@ -13,7 +13,7 @@ export function MenuItem({ className, ...props }: MenuPrimitive.ItemProps) {
       className={(state) =>
         cn(
           "flex w-full cursor-pointer items-center gap-1.5 rounded-sm px-2 py-1.5 text-start",
-          "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-current",
+          "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current",
           "aria-disabled:cursor-not-allowed aria-disabled:opacity-40 data-highlighted:bg-(--media-button-highlight)",
           resolveClassName(className, state),
         )
@@ -44,7 +44,10 @@ export function RadioItem({
           "ms-auto -me-1 shrink-0 opacity-0 group-aria-checked/menu-radio:opacity-100"
         }
       >
-        <CheckIconPrimitive className={"size-4.5 shrink-0 opacity-70"} />
+        <CheckIconPrimitive
+          className={"size-4.5 shrink-0 opacity-70"}
+          aria-hidden
+        />
       </MenuPrimitive.ItemIndicator>
     </MenuPrimitive.RadioItem>
   );
