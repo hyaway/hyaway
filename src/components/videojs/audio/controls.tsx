@@ -6,7 +6,7 @@ import { Controls } from "@videojs/react";
 import { ControlsContent } from "./shared/controls";
 import { PlaybackRatePopover } from "./shared/playback-rate-popover";
 import { SeekButton } from "./shared/seek-button";
-import type { ThumbnailSlot } from "./shared/time-slider";
+import type { ThumbnailSlot } from "../video/shared/time-slider";
 import type { ReactNode } from "react";
 
 export function AudioControlsPlaceholder() {
@@ -16,7 +16,7 @@ export function AudioControlsPlaceholder() {
         <div className="media-max-360:size-11 size-14.5" />
       </div>
       <div className="px-2.5 py-2">
-        <div className="h-5" />
+        <div className="h-6" />
         <div className="h-9" />
       </div>
     </div>

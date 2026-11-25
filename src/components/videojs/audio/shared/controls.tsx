@@ -5,11 +5,11 @@ import { BufferingIndicator, Controls, Time, Tooltip } from "@videojs/react";
 
 import { cn } from "@/lib/resolve-class-name";
 
+import { TimeSlider } from "../../video/shared/time-slider";
+import { VolumePopover } from "../../video/shared/volume-popover";
 import { LiveButton } from "./live-button";
 import { PlayButton } from "./play-button";
-import { TimeSlider } from "./time-slider";
-import { VolumePopover } from "./volume-popover";
-import type { ThumbnailSlot } from "./time-slider";
+import type { ThumbnailSlot } from "../../video/shared/time-slider";
 import type { ReactNode } from "react";
 
 export function ControlsRow({

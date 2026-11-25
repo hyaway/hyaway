@@ -42,7 +42,7 @@ export function VolumePopover() {
           "data-[side=bottom]:before:h-(--media-popup-side-offset) data-[side=top]:before:h-(--media-popup-side-offset)",
           "data-[side=left]:before:w-(--media-popup-side-offset) data-[side=right]:before:w-(--media-popup-side-offset)",
           "transition-media-popup data-ending-style:duration-media-instant",
-          "rounded-media-pill bg-media-popover text-media-popover-foreground z-20 h-24 w-7 px-3.5 py-2.5",
+          "rounded-media-pill bg-media-popover text-media-popover-foreground z-20 h-24 w-9 px-1 py-3",
           "surface-media [--media-popover-side-offset:calc(var(--media-spacing)*6)] [--media-popup-side-offset:var(--media-popover-side-offset)]",
           "media-high-contrast:outline forced-colors:outline",
         )}
@@ -56,19 +56,19 @@ export function VolumePopover() {
         >
           <VolumeSlider.Track
             className={cn(
-              "rounded-media-pill bg-media-muted absolute bottom-0 left-1/2 h-full w-1 transform-[translateX(-50%)] overflow-hidden forced-colors:forced-color-adjust-none",
-              "forced-colors:w-1.5 forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+              "bg-muted absolute bottom-0 left-1/2 h-full w-3.5 transform-[translateX(-50%)] overflow-hidden rounded-4xl forced-colors:forced-color-adjust-none",
+              "forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
             )}
           >
             <VolumeSlider.Fill
               className={
-                "rounded-media-pill bg-media-primary absolute bottom-0 left-0 h-[var(--media-slider-fill,0%)] w-full forced-colors:forced-color-adjust-none"
+                "bg-primary absolute bottom-0 left-0 h-[var(--media-slider-fill,0%)] w-full forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none"
               }
             />
           </VolumeSlider.Track>
           <VolumeSlider.Thumb
             className={cn(
-              "rounded-media-pill absolute bottom-[var(--media-slider-fill,0%)] left-1/2 size-3 transform-[translate(-50%,50%)] bg-current",
+              "border-primary ring-ring/50 absolute bottom-[var(--media-slider-fill,0%)] left-1/2 size-5 transform-[translate(-50%,50%)] rounded-4xl border bg-white shadow-sm transition-colors hover:ring-4 focus-visible:ring-4",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current",
               "forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none",
               "forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText]",

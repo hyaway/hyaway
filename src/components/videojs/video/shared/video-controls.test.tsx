@@ -42,10 +42,7 @@ vi.mock("./volume-popover", () => ({
 vi.mock("../../audio/shared/play-button", () => ({
   PlayButton: () => <button>Play</button>,
 }));
-vi.mock("../../audio/shared/volume-popover", () => ({
-  VolumePopover: () => <button>Volume</button>,
-}));
-vi.mock("../../audio/shared/time-slider", () => ({
+vi.mock("./time-slider", () => ({
   TimeSlider: () => <div>Seek bar</div>,
 }));
 vi.mock("../../audio/shared/seek-button", () => ({
