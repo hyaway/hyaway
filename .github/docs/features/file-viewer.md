@@ -51,6 +51,9 @@ The shared Results layout requires a completed queue; starting a new review or c
   unmounting the menu restores normal auto-hide behavior.
   The Quick actions button uses the same styled tooltip as Settings. Player
   controls and tooltips use the app font.
+  The video seek bar matches the app slider's rounded track, primary fill, and
+  white, primary-bordered thumb. Video.js still handles seeking, buffered ranges,
+  chapters, and time previews.
   Player menus anchor to a stationary wrapper so button hover scaling does not
   nudge the popup when it opens.
   Button-triggered quick actions use a dropdown root, not a context-menu root,

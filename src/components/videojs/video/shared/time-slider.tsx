@@ -16,7 +16,7 @@ export function TimeSlider({
     <div className={"w-full"}>
       <TimeSliderPrimitive.Root
         className={cn(
-          "media-time-slider group/slider relative flex h-5 min-w-12 flex-1 cursor-pointer items-center",
+          "media-time-slider group/slider relative flex h-6 min-w-12 flex-1 cursor-pointer items-center",
           "data-disabled:cursor-not-allowed data-disabled:opacity-40 forced-colors:data-disabled:text-[GrayText] forced-colors:data-disabled:opacity-100",
         )}
         thumbAlignment="edge"
@@ -34,25 +34,22 @@ export function TimeSlider({
             >
               <TimeSliderPrimitive.Track
                 className={cn(
-                  "rounded-media-pill absolute inset-x-0 isolate h-1 forced-colors:h-1.5",
-                  "before:rounded-media-pill before:clip-media-chapter-track-x before:absolute before:inset-y-0 before:bg-current before:opacity-20",
-                  "media-high-contrast:before:opacity-50! forced-colors:before:bg-[Canvas] forced-colors:before:opacity-100! forced-colors:before:forced-color-adjust-none",
+                  "absolute inset-x-0 isolate h-3.5 overflow-hidden rounded-4xl",
+                  "before:clip-media-chapter-track-x before:bg-muted before:absolute before:inset-y-0 before:rounded-4xl",
+                  "forced-colors:before:bg-[Canvas] forced-colors:before:forced-color-adjust-none",
                   "forced-colors:before:border forced-colors:before:border-solid forced-colors:before:border-[CanvasText]",
-                  audio &&
-                    "before:opacity-10! forced-colors:before:opacity-100!",
                 )}
               >
                 <TimeSliderPrimitive.Buffer
                   className={cn(
-                    "rounded-media-pill clip-media-x-[--media-slider-buffer] absolute inset-y-0 bg-current opacity-30",
+                    "clip-media-x-[--media-slider-buffer] bg-muted-foreground/40 absolute inset-y-0",
                     "forced-colors:opacity-100! forced-colors:forced-color-adjust-none",
                     "forced-colors:bg-[repeating-linear-gradient(135deg,CanvasText_0px,CanvasText_1px,Canvas_1px,Canvas_3px)]",
-                    audio && "opacity-10! forced-colors:opacity-100!",
                   )}
                 />
                 <TimeSliderPrimitive.Fill
                   className={cn(
-                    "rounded-media-pill bg-media-primary clip-media-x-[--media-slider-fill] absolute inset-y-0 forced-colors:forced-color-adjust-none",
+                    "bg-primary clip-media-x-[--media-slider-fill] absolute inset-y-0 forced-colors:forced-color-adjust-none",
                     "group-data-dragging/slider:clip-media-x-[--media-slider-pointer]",
                     "forced-colors:bg-[Canvas] forced-colors:bg-[linear-gradient(Highlight,Highlight)]",
                   )}
@@ -63,7 +60,7 @@ export function TimeSlider({
         ></TimeSliderPrimitive.Chapters>
         <TimeSliderPrimitive.Thumb
           className={cn(
-            "rounded-media-pill absolute left-[var(--media-slider-fill,0%)] size-3 transform-[translateX(-50%)] bg-current",
+            "border-primary ring-ring/50 absolute left-(--media-slider-fill,0%) size-5 transform-[translateX(-50%)] rounded-4xl border bg-white shadow-sm transition-colors hover:ring-4 focus-visible:ring-4",
             "group-data-dragging/slider:left-(--media-slider-pointer)",
             "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current",
             "forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none",
