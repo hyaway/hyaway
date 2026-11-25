@@ -41,12 +41,19 @@ vi.mock("./review-swipe-card", () => ({
 }));
 vi.mock("./review-card-content", () => ({
   ReviewCardContent: (props: ComponentProps<typeof ReviewCardContent>) => (
-    <button
-      aria-label={`Background ${props.fileId}`}
-      onClick={props.background?.cycleImageBackground}
-    >
-      {props.background?.imageBackground}
-    </button>
+    <>
+      <button
+        aria-label={`Background ${props.fileId}`}
+        onClick={props.background?.cycleImageBackground}
+      >
+        {props.background?.imageBackground}
+      </button>
+      {props.isTop && props.onFullscreenToggle && (
+        <button onClick={props.onFullscreenToggle}>
+          {props.fullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+        </button>
+      )}
+    </>
   ),
 }));
 vi.mock("@/integrations/hydrus-api/queries/manage-files", async (original) => ({
@@ -124,6 +131,28 @@ function setup() {
   };
   return { ...rendered, props, viewport, drag };
 }
+
+test("fullscreens the swipe deck and keeps it mounted across card changes", async () => {
+  const requestFullscreen = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+    configurable: true,
+    value: requestFullscreen,
+  });
+  try {
+    const { viewport, props, rerender } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Enter fullscreen" }));
+    await screen.findByRole("button", { name: "Exit fullscreen" });
+    expect(requestFullscreen.mock.contexts).toEqual([viewport]);
+    rerender(<ReviewSwipeDeckVisual {...props} visibleFileIds={[43, 44]} />);
+    expect(
+      viewport.contains(
+        screen.getByRole("button", { name: "Exit fullscreen" }),
+      ),
+    ).toBe(true);
+  } finally {
+    Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+  }
+});
 
 test("keeps the stationary canvas neutral for image-only backgrounds", () => {
   act(() => actions.setFillCanvasBackground(false));

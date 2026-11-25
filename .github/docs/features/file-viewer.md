@@ -223,6 +223,8 @@ button, F shortcut, and double-tap gesture. This preserves fullscreen across
 file and media-type navigation. Theater exits fullscreen before changing mode.
 Where container fullscreen is unavailable, controls fall back to Video.js's
 native media fullscreen behavior rather than offering a broken outer-root action.
+Review videos also use their swipe deck as the fullscreen target when supported,
+so the moving card, action overlay, and next card stay visible during a swipe.
 Settings menus and app menus pause global navigation/Review shortcuts.
 
 To reproduce the original source installation:

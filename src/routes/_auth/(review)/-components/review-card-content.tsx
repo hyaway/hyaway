@@ -43,6 +43,8 @@ interface ReviewCardContentProps {
   isTop?: boolean;
   isExiting?: boolean;
   contentRef?: Ref<HTMLDivElement>;
+  fullscreen?: boolean;
+  onFullscreenToggle?: () => Promise<boolean>;
   background?: ComponentProps<typeof ReviewImageViewer>["background"];
 }
 
@@ -52,6 +54,8 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
   isExiting = false,
   contentRef,
   background,
+  fullscreen,
+  onFullscreenToggle,
 }: ReviewCardContentProps) {
   const { data: metadata, isPending } = useGetSingleFileMetadata(fileId);
   const [loaded, setLoaded] = useState(false);
@@ -192,11 +196,19 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
                 naturalHeight={metadata.height}
                 zoomFill={zoomFill}
                 isTheater={immersiveMode}
+                fullscreen={fullscreen}
+                onFullscreenToggle={onFullscreenToggle}
                 onZoomToggle={
                   isExiting ? undefined : () => setZoomFill((value) => !value)
                 }
                 onTheaterToggle={
-                  isExiting ? undefined : () => setImmersiveMode(!immersiveMode)
+                  isExiting
+                    ? undefined
+                    : async () => {
+                        if (fullscreen && !(await onFullscreenToggle?.()))
+                          return;
+                        setImmersiveMode(!immersiveMode);
+                      }
                 }
                 quickActions={
                   isExiting

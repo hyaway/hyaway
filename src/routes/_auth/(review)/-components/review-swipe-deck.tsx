@@ -6,6 +6,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, useMotionValue } from "motion/react";
 import { toast } from "sonner";
 import {
+  supportsElementFullscreen,
+  useViewerMode,
+} from "@/components/file-detail/viewers/use-viewer-mode";
+import {
   getBindingForDirection,
   getValidSwipeBindings,
   useReviewGesturesEnabled,
@@ -81,11 +85,12 @@ export interface CardSize {
 function DeckContainer({
   children,
   style,
+  containerRef,
 }: {
   children: (cardSize: CardSize) => React.ReactNode;
   style?: React.CSSProperties;
+  containerRef: React.RefObject<HTMLDivElement | null>;
 }) {
-  const containerRef = useRef<HTMLDivElement>(null);
   const [cardSize, setCardSize] = useState<CardSize>({ width: 0, height: 0 });
 
   useEffect(() => {
@@ -102,7 +107,7 @@ function DeckContainer({
 
     observer.observe(container);
     return () => observer.disconnect();
-  }, []);
+  }, [containerRef]);
 
   return (
     <div
@@ -504,6 +509,8 @@ export function ReviewSwipeDeckVisual({
     gestureId: 0,
     progress: 0,
   });
+  const { fullscreenRootRef, viewerMode, toggleFullscreen } = useViewerMode();
+  const canFullscreenDeck = supportsElementFullscreen();
   const [dragSourceId, setDragSourceId] = useState<number | null>(null);
   const { imageBackground, cycleImageBackground } = useImageBackgroundCycle();
   const background = useMemo(
@@ -553,7 +560,7 @@ export function ReviewSwipeDeckVisual({
   }
 
   return (
-    <DeckContainer style={viewportStyle}>
+    <DeckContainer style={viewportStyle} containerRef={fullscreenRootRef}>
       {(cardSize) => (
         <AnimatePresence>
           {allVisibleFileIds.map((fileId, index) => {
@@ -595,6 +602,14 @@ export function ReviewSwipeDeckVisual({
                     isExiting={isExiting}
                     contentRef={contentRef}
                     background={background}
+                    fullscreen={
+                      canFullscreenDeck
+                        ? viewerMode === "fullscreen"
+                        : undefined
+                    }
+                    onFullscreenToggle={
+                      canFullscreenDeck ? toggleFullscreen : undefined
+                    }
                   />
                 )}
               </ReviewSwipeCard>

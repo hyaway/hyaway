@@ -6,6 +6,13 @@ import { toast } from "sonner";
 
 export type ViewerMode = "inline" | "theater" | "fullscreen";
 
+export function supportsElementFullscreen() {
+  return (
+    typeof document.documentElement.requestFullscreen === "function" &&
+    document.fullscreenEnabled !== false
+  );
+}
+
 function reportFullscreenError(action: "enter" | "exit", error: unknown) {
   toast.error(`Could not ${action} fullscreen`, {
     description: error instanceof Error ? error.message : String(error),
