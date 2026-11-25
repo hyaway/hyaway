@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@dnd-kit/collision": "0.5.3",
     "@dnd-kit/helpers": "^0.5.3",
     "@dnd-kit/react": "^0.5.3",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",

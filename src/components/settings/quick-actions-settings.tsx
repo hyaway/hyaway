@@ -3,6 +3,7 @@
 
 import { DragDropProvider } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
+import { pointerDistance } from "@dnd-kit/collision";
 import { IconBolt, IconGripVertical, IconX } from "@tabler/icons-react";
 import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
 import { Button } from "@/components/ui-primitives/button";
@@ -72,6 +73,7 @@ function SortableQuickAction({
   const { ref, handleRef, isDragSource } = useSortable({
     id: button.id,
     index,
+    collisionDetector: pointerDistance,
   });
   const { setButtonAction, removeButton } = useQuickActions();
   const id = `${idPrefix}quick-action-${button.id}`;
