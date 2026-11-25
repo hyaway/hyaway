@@ -55,7 +55,9 @@ The shared Results layout requires a completed queue; starting a new review or c
   the shared `Spinner` appears for buffering; reduced motion keeps it still.
   Video and audio seek and volume sliders match the app slider's rounded track, primary fill, and
   white, primary-bordered thumb. The video seek track stays charcoal in both app
-  themes, with a lighter gray for buffered playback. Video.js still handles seeking, buffered ranges,
+  themes, with a lighter gray for buffered playback. Slider colors live in the
+  Compat theme (`components/videojs/styles/themes/compat.css`); `--media-accent-color`
+  overrides the app primary for fills and thumb borders. Video.js still handles seeking, buffered ranges,
   chapters, and time previews.
   Player menus anchor to a stationary wrapper so button hover scaling does not
   nudge the popup when it opens.

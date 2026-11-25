@@ -55,23 +55,21 @@ export function VolumePopover() {
         >
           <VolumeSlider.Track
             className={cn(
-              "bg-muted dark:bg-neutral-600 absolute bottom-0 left-1/2 h-full w-3.5 transform-[translateX(-50%)] overflow-hidden rounded-4xl forced-colors:forced-color-adjust-none",
-              "before:bg-muted-foreground/40 before:absolute before:inset-0 dark:before:hidden forced-colors:before:hidden",
-              "forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
+              "absolute bottom-0 left-1/2 h-full w-3.5 transform-[translateX(-50%)] overflow-hidden rounded-4xl bg-(--media-volume-track-color) forced-colors:forced-color-adjust-none",
+              "forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText]",
             )}
           >
             <VolumeSlider.Fill
               className={
-                "bg-primary absolute bottom-0 left-0 h-[var(--media-slider-fill,0%)] w-full forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none"
+                "absolute bottom-0 left-0 h-(--media-slider-fill,0%) w-full bg-(--media-slider-fill-color) forced-colors:forced-color-adjust-none"
               }
             />
           </VolumeSlider.Track>
           <VolumeSlider.Thumb
             className={cn(
-              "border-primary ring-ring/50 absolute bottom-[var(--media-slider-fill,0%)] left-1/2 size-5 transform-[translate(-50%,50%)] rounded-4xl border bg-white shadow-sm transition-colors hover:ring-4 focus-visible:ring-4",
+              "ring-ring/50 absolute bottom-(--media-slider-fill,0%) left-1/2 size-5 transform-[translate(-50%,50%)] rounded-4xl border border-(--media-slider-thumb-border-color) bg-(--media-slider-thumb-color) shadow-sm transition-colors hover:ring-4 focus-visible:ring-4",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current",
-              "forced-colors:bg-[Highlight] forced-colors:forced-color-adjust-none",
-              "forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText]",
+              "forced-colors:forced-color-adjust-none",
             )}
           />
         </VolumeSlider.Root>

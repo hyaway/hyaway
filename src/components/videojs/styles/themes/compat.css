@@ -13,6 +13,14 @@
     --media-frame-border: var(--media-border-color, transparent);
     --media-primary: var(--media-accent-color, white);
     --media-primary-foreground: var(--media-accent-text-color, black);
+    --media-slider-track-color: var(--muted);
+    --media-slider-buffer-on-surface: color-mix(in srgb, var(--muted-foreground) 40%, var(--muted));
+    --media-slider-buffer-on-video: var(--color-neutral-600);
+    --media-slider-buffer-color: var(--media-slider-buffer-on-surface);
+    --media-volume-track-color: var(--media-slider-buffer-on-surface);
+    --media-slider-fill-color: var(--media-accent-color, var(--primary));
+    --media-slider-thumb-color: var(--color-white);
+    --media-slider-thumb-border-color: var(--media-slider-fill-color);
     --media-ring: var(--media-accent-color, white);
     --media-surface-border: var(--media-border);
     --media-scrollbar-thumb-color: rgb(255 255 255 / 0.3);
@@ -28,6 +36,12 @@
 
   .media-skin[data-theme="compat"][data-preset$="video"] {
     --media-frame-border: var(--media-border-color, rgb(0 0 0 / 0.1));
+    --media-slider-track-color: var(--color-neutral-800);
+    --media-slider-buffer-color: var(--media-slider-buffer-on-video);
+  }
+
+  .dark .media-skin[data-theme="compat"] {
+    --media-volume-track-color: var(--media-slider-buffer-on-video);
   }
 
   .media-skin[data-theme="compat"][data-preset$="audio"] {
@@ -111,6 +125,12 @@
       --media-scrollbar-thumb-color: CanvasText;
       --media-foreground: CanvasText;
       --media-muted: GrayText;
+      --media-slider-track-color: Canvas;
+      --media-volume-track-color: Canvas;
+      --media-slider-buffer-color: CanvasText;
+      --media-slider-fill-color: Highlight;
+      --media-slider-thumb-color: Highlight;
+      --media-slider-thumb-border-color: CanvasText;
       --media-primary: Highlight;
       --media-primary-foreground: HighlightText;
     }
