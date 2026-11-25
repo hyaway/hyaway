@@ -385,7 +385,7 @@
  ---break---
  */
 @utility font-media {
-    font-family: var(--media-font-family, "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif);
+    font-family: var(--media-font-family, var(--font-sans));
 }
 /*
  ---break---

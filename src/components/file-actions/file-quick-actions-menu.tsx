@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { selectControls, usePlayer } from "@videojs/react";
 import { IconBolt, IconBoltFilled } from "@tabler/icons-react";
 import { Button as PlayerButton } from "@/components/videojs/video/shared/button";
+import { ButtonTooltip } from "@/components/videojs/video/shared/tooltip";
 import { getPlayerMenuSideOffset } from "@/components/videojs/player-menu-position";
 import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
 import {
@@ -91,7 +92,7 @@ export function FileQuickActionsMenu({
     <DropdownMenuTrigger
       ref={triggerRef}
       aria-label="Quick actions"
-      title="Quick actions"
+      title={variant === "player" ? undefined : "Quick actions"}
       onPointerDown={(event) => event.stopPropagation()}
       onPointerUp={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
@@ -127,7 +128,9 @@ export function FileQuickActionsMenu({
         <>
           <KeepPlayerControlsVisible menuOpen={open} />
           <span ref={playerAnchorRef} className="inline-flex">
-            {trigger}
+            <ButtonTooltip label="Quick actions" disabled={open}>
+              {trigger}
+            </ButtonTooltip>
           </span>
         </>
       ) : (

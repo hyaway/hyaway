@@ -49,6 +49,8 @@ The shared Results layout requires a completed queue; starting a new review or c
   expose this menu in Video.js's controls, with matching player
   styling. Player controls stay visible while the menu is open; closing or
   unmounting the menu restores normal auto-hide behavior.
+  The Quick actions button uses the same styled tooltip as Settings. Player
+  controls and tooltips use the app font.
   Player menus anchor to a stationary wrapper so button hover scaling does not
   nudge the popup when it opens.
   Button-triggered quick actions use a dropdown root, not a context-menu root,

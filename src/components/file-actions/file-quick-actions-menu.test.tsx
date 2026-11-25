@@ -7,6 +7,7 @@ import { IconArchive } from "@tabler/icons-react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
 import { FileQuickActionsMenu } from "./file-quick-actions-menu";
+import type * as VideoJS from "@videojs/react";
 
 const execute = vi.fn();
 vi.mock("@/components/ui-primitives/context-menu", { spy: true });
@@ -14,7 +15,8 @@ const player = vi.hoisted(() => ({
   release: vi.fn(),
   requestControlsLock: vi.fn<() => () => void>(),
 }));
-vi.mock("@videojs/react", () => ({
+vi.mock("@videojs/react", async (original) => ({
+  ...(await original<typeof VideoJS>()),
   selectControls: (state: unknown) => state,
   usePlayer: () => ({
     requestControlsLock: () => {
@@ -59,6 +61,7 @@ test("keeps the player quick actions menu open on release and executes a selecte
     />,
   );
   const trigger = screen.getByRole("button", { name: "Quick actions" });
+  expect(trigger.hasAttribute("title")).toBe(false);
   fireEvent.mouseDown(trigger, { button: 0 });
   await screen.findByRole("menuitem", { name: "Archive" });
   fireEvent.pointerUp(trigger);
