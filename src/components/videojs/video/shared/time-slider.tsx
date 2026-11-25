@@ -35,14 +35,16 @@ export function TimeSlider({
               <TimeSliderPrimitive.Track
                 className={cn(
                   "absolute inset-x-0 isolate h-3.5 overflow-hidden rounded-4xl",
-                  "before:clip-media-chapter-track-x before:bg-muted before:absolute before:inset-y-0 before:rounded-4xl",
+                  "before:clip-media-chapter-track-x before:absolute before:inset-y-0 before:rounded-4xl",
+                  audio ? "before:bg-muted" : "before:bg-neutral-800",
                   "forced-colors:before:bg-[Canvas] forced-colors:before:forced-color-adjust-none",
                   "forced-colors:before:border forced-colors:before:border-solid forced-colors:before:border-[CanvasText]",
                 )}
               >
                 <TimeSliderPrimitive.Buffer
                   className={cn(
-                    "clip-media-x-[--media-slider-buffer] bg-muted-foreground/40 absolute inset-y-0",
+                    "clip-media-x-[--media-slider-buffer] absolute inset-y-0",
+                    audio ? "bg-muted-foreground/40" : "bg-neutral-600",
                     "forced-colors:opacity-100! forced-colors:forced-color-adjust-none",
                     "forced-colors:bg-[repeating-linear-gradient(135deg,CanvasText_0px,CanvasText_1px,Canvas_1px,Canvas_3px)]",
                   )}
