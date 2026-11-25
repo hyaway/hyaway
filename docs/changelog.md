@@ -8,6 +8,23 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-25
+
+### Changed
+
+- **Player styling** — Video and audio controls now match the app's buttons, icons, tooltips, keyboard shortcut labels, loading spinner, and seek and volume sliders
+- **Player Settings** — Menus use the same styling and keyboard navigation as other app menus, with Tab and Shift+Tab leaving the menu even from submenus
+- **Compact audio controls** — Narrow audio players place playback buttons below the artwork and show a single elapsed/remaining-time toggle, keeping long durations from crowding the action row
+
+### Fixed
+
+- Tapping Review videos reveals or hides player controls without interfering with card swipes
+- Swiping through Review videos in fullscreen keeps the moving card, quick actions, and next card visible
+- Audio artwork stays the same size when a preview or loading card becomes active, with a consistent controls background
+- Player buttons provide larger touch targets, and video controls wrap instead of overlapping on narrow screens
+
+---
+
 ## 2026-11-21
 
 ### Changed
