@@ -25,9 +25,20 @@ For a bare namespace, use `useNamespaceColor(namespace)` rather than `useTagColo
 
 ### `NamespaceSelect`
 
-The shared editable namespace autosuggest is used by quick-action configuration and the search builder's namespace-count filter. It follows the direct-input behavior of tag/system-predicate autocomplete and namespace sorting: Hydrus namespace colors and default namespace sort presets provide suggestions, while typing permits custom values. `getConfiguredNamespaces` normalizes and deduplicates those suggestions, excluding empty/default color keys and full tags.
+The shared editable namespace autosuggest is used by quick-action configuration and the search builder's namespace-count filter. It uses Base UI's `Autocomplete` for input/listbox semantics, active-descendant highlighting, keyboard navigation, and popup positioning. Hydrus namespace colors and default namespace sort presets provide suggestions, while typing permits custom values. `getConfiguredNamespaces` normalizes and deduplicates those suggestions, excluding empty/default color keys and full tags.
 
-Custom namespaces appear as a **Use ...** option in a flat list. Typing does not commit; blur or Enter commits the typed value, and selecting a suggestion commits immediately. Clearing commits an empty namespace instead of restoring the previous value. Values containing a colon are rejected with an explanation. If suggestions cannot load, custom entry remains available.
+Custom namespaces appear as a **Use ...** option in a flat list. Typing does not commit; blur or Enter commits the typed value, and selecting a suggestion commits immediately. Arrow keys navigate suggestions and Enter selects the highlighted option. Escape dismisses the list and restores the saved value without committing. Clearing commits an empty namespace instead of restoring the previous value. Trailing colons and pasted full tags are handled automatically using the namespace before the first colon, with whitespace and casing normalized. If suggestions cannot load, the input-linked status reports only the loading error and custom entry remains available.
+
+After a touch selection, the popup's `finalFocus` sends focus to the adjacent
+suggestions button, dismissing the mobile keyboard without abandoning focus
+on the page. The button's accessible name includes the selected namespace.
+The destination is determined from Base UI's item-press event,
+not viewport width or global pointer flags. Mouse selections and Enter commits
+retain input focus. Tab and outside clicks can leave the control without focus
+being taken back. Commits are deduplicated across selection, blur, and dismissal
+callbacks.
+The list height is capped by both the usual suggestion height and the available
+viewport space, so keyboard navigation can scroll highlighted options into view.
 
 The search builder enables `includeUnnamespaced` to offer `unnamespaced`, which uses the `""` color. Quick-action configuration uses the same input without that option. The builder's ordinary text and numeric inputs remain buffered until blur or Enter.
 

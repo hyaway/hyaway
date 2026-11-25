@@ -222,7 +222,9 @@ function TagHarness({
   );
 }
 function saved() {
-  return JSON.parse(screen.getByRole("status").textContent);
+  const output = document.querySelector("output");
+  if (!output?.textContent) throw new Error("Saved action output is missing");
+  return JSON.parse(output.textContent);
 }
 
 function SearchHarness() {
@@ -295,7 +297,9 @@ test("reports invalid custom distances without saving them", () => {
 
 test("chooses a namespace from colors and sort presets, excluding special color keys and duplicates", async () => {
   render(<SearchHarness />);
-  const input = screen.getByRole("textbox", { name: "Namespace" });
+  const input = screen.getByRole<HTMLInputElement>("combobox", {
+    name: "Namespace",
+  });
   expect(input.style.getPropertyValue("--badge-overlay")).toBe(
     "rgb(100, 150, 200)",
   );
@@ -326,7 +330,7 @@ test("chooses a namespace from colors and sort presets, excluding special color 
 
 test("filters namespaces and allows custom entry when client options are unavailable", async () => {
   render(<SearchHarness />);
-  const input = screen.getByRole("textbox", { name: "Namespace" });
+  const input = screen.getByRole("combobox", { name: "Namespace" });
   fireEvent.focus(input);
   fireEvent.change(input, {
     target: { value: "ser" },
@@ -397,15 +401,17 @@ test("defaults new find-similar actions to the similar preset", () => {
   });
 });
 
-test("does not offer invalid custom namespaces containing a colon", () => {
+test("accepts a pasted full tag by selecting its namespace", async () => {
   render(<SearchHarness />);
-  const input = screen.getByRole("textbox", { name: "Namespace" });
+  const input = screen.getByRole("combobox", { name: "Namespace" });
   fireEvent.change(input, {
-    target: { value: "creator:" },
+    target: { value: "series:some tag" },
   });
-  expect(screen.queryByRole("option", { name: /custom creator:/i })).toBeNull();
-  expect(screen.getByText("Enter the namespace without a colon.")).toBeTruthy();
   expect(saved().namespace).toBe("creator");
+  fireEvent.click(await screen.findByRole("option", { name: "series" }));
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  expect(saved().namespace).toBe("series");
+  expect(input.getAttribute("value")).toBe("series");
 });
 
 test("defaults to Like and closes the service menu on selection and reselection without an empty choice", async () => {

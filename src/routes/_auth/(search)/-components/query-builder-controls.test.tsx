@@ -99,7 +99,7 @@ function renderNamespaceInput(
   return {
     onQueryChange,
     rule,
-    input: screen.getByRole("textbox", { name: "Tag namespace" }),
+    input: screen.getByRole("combobox", { name: "Tag namespace" }),
   };
 }
 

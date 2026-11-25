@@ -18,6 +18,7 @@ All notable changes to hyAway are documented here.
 
 ### Fixed
 
+- Namespace suggestions support arrow-key navigation and Escape, handle pasted namespaces or full tags automatically, and dismiss the mobile keyboard after touch selection without dropping focus from the control
 - Quick actions can be dragged reliably to the first or last position, including short lists with differently sized action cards
 - Accordion headings show a visible keyboard focus outline, including when collapsed
 - Review image cards show the next card's controls during swipes, dimmed and inactive until the card becomes active
