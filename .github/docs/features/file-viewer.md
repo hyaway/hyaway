@@ -51,6 +51,8 @@ The shared Results layout requires a completed queue; starting a new review or c
   unmounting the menu restores normal auto-hide behavior.
   The Quick actions button uses the same styled tooltip as Settings. Player
   controls and tooltips use the app font.
+  Player tooltip shortcuts use the shared `Kbd` keycap. Video.js controls when
+  the shared `Spinner` appears for buffering; reduced motion keeps it still.
   Video and audio seek and volume sliders match the app slider's rounded track, primary fill, and
   white, primary-bordered thumb. Video.js still handles seeking, buffered ranges,
   chapters, and time previews.

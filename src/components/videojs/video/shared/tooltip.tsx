@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Tooltip } from "@videojs/react";
+import { Kbd } from "@/components/ui-primitives/kbd";
 import { cn } from "@/lib/resolve-class-name";
 import type { ClassValue } from "cn";
 import type { ReactElement, ReactNode } from "react";
@@ -54,10 +55,9 @@ export function ButtonTooltip({
         {label ?? <Tooltip.Label />}
         {!label && (
           <Tooltip.Shortcut
-            className={cn(
-              "bg-media-muted text-media-sm -me-0.5 min-w-[1.5em] rounded-sm p-[0.1em] text-center [font-family:inherit] leading-tight font-semibold",
-              "forced-colors:bg-black forced-colors:text-white forced-colors:forced-color-adjust-none",
-            )}
+            render={
+              <Kbd className="bg-media-muted text-media-popover-foreground" />
+            }
           />
         )}
       </Tooltip.Popup>
