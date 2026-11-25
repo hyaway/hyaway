@@ -231,7 +231,7 @@ export function AccordionSection({
         "border-s-primary @container data-open:mt-2 data-open:border-s-4 data-open:bg-transparent data-open:ps-2"
       }
     >
-      <AccordionTrigger className="px-0 py-3">{title}</AccordionTrigger>
+      <AccordionTrigger className="px-2 py-3">{title}</AccordionTrigger>
       <AccordionContent panelClassName="px-1 @sm:px-2">
         <div className="flex flex-col gap-5 py-2">{children}</div>
       </AccordionContent>

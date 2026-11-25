@@ -25,12 +25,18 @@ for installation and source-update guidance.
 | Component   | File              | Description                                        |
 | ----------- | ----------------- | -------------------------------------------------- |
 | Card        | `card.tsx`        | Container with header, content, footer             |
+| Accordion   | `accordion.tsx`   | Expandable sections with keyboard-visible focus   |
 | Collapsible | `collapsible.tsx` | Expandable content section                         |
 | Separator   | `separator.tsx`   | Visual divider                                     |
 | Sidebar     | `sidebar.tsx`     | App sidebar (modified for dual left/right support) |
 | ScrollArea  | `scroll-area.tsx` | Custom scrollbar container                         |
 
 > **Note:** The Sidebar component is **modified from shadcn's default** to support both left and right collapsible sidebars simultaneously. State is per-side via `useSidebarSide(side)` from `stores/sidebar-store.ts`. See [State Management](../state-management.md#sidebar-store) for details.
+
+Accordion triggers use a `focus-visible` outline with a negative offset so the
+focus indicator remains visible inside the root's clipped bounds, whether the
+section is expanded or collapsed. Settings section headers retain horizontal
+padding so their text and chevron do not touch the inset outline.
 
 An explicit `setMobileOpen(side, true)` opens that sidebar as a modal drawer
 even at desktop widths. Dismissing it restores the desktop sidebar rendering.

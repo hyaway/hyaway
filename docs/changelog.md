@@ -18,6 +18,7 @@ All notable changes to hyAway are documented here.
 
 ### Fixed
 
+- Accordion headings show a visible keyboard focus outline, including when collapsed
 - Review image cards show the next card's controls during swipes, dimmed and inactive until the card becomes active
 - Tapping Review videos reveals or hides player controls without interfering with card swipes
 - Swiping through Review videos in fullscreen keeps the moving card, quick actions, and next card visible
