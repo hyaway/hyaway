@@ -226,6 +226,42 @@ async function finishOriginal(index = 0) {
   await tick();
 }
 
+test("keeps preview controls mounted and inert until the image becomes active", () => {
+  const cycleImageBackground = vi.fn();
+  const { container, props, rerender } = setup({
+    isTop: false,
+    background: { imageBackground: "solid", cycleImageBackground },
+    quickActions: <button>Quick actions</button>,
+  });
+  const controls = container.querySelector("[data-review-controls]");
+  const quickActions = screen.getByRole("button", { name: "Quick actions" });
+  const background = screen.getByRole("button", {
+    name: "Cycle background (B)",
+  });
+  expect(controls?.hasAttribute("inert")).toBe(true);
+  expect(controls?.className).toContain("inert:opacity-50");
+  expect(controls?.contains(quickActions)).toBe(true);
+  expect(controls?.contains(background)).toBe(true);
+  expect(
+    controls?.contains(
+      screen.getByRole("button", { name: "Theater mode (T)" }),
+    ),
+  ).toBe(true);
+
+  rerender(<ReviewImageViewer {...props} isTop />);
+  expect(container.querySelector("[data-review-controls]")).toBe(controls);
+  expect(controls?.hasAttribute("inert")).toBe(false);
+  expect(screen.getByRole("button", { name: "Quick actions" })).toBe(
+    quickActions,
+  );
+  fireEvent.click(background);
+  expect(cycleImageBackground).toHaveBeenCalledOnce();
+
+  rerender(<ReviewImageViewer {...props} isTop={false} isExiting />);
+  expect(container.querySelector("[data-review-controls]")).toBe(controls);
+  expect(controls?.hasAttribute("inert")).toBe(true);
+});
+
 test("shows a fitted blurhash and optimized preview without requesting a thumbnail or original", async () => {
   const { root, image } = setup({ blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj" });
   await tick();
@@ -439,7 +475,7 @@ test("keeps the original Toggle controls with translucent backgrounds and standa
   }
 });
 
-test("only exposes quick actions in the active card's stationary image controls", () => {
+test("keeps quick actions in stationary image controls when the card becomes inactive", () => {
   const { props, rerender } = setup({
     quickActions: <button>Quick actions</button>,
   });
@@ -447,7 +483,8 @@ test("only exposes quick actions in the active card's stationary image controls"
   expect(button.parentElement?.hasAttribute("data-review-controls")).toBe(true);
   expect(button.closest("[data-review-content]")).toBeNull();
   rerender(<ReviewImageViewer {...props} isTop={false} />);
-  expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Quick actions" })).toBe(button);
+  expect(button.parentElement?.hasAttribute("inert")).toBe(true);
 });
 
 test.each(["context-menu-content", "sheet-content"])(
@@ -568,8 +605,11 @@ test.each([false, true])(
     expect(geometry()).toEqual(before);
     expect(originals).toHaveLength(0);
     expect(
-      screen.queryByRole("button", { name: "Cycle background (B)" }),
-    ).toBeNull();
+      screen
+        .getByRole("button", { name: "Cycle background (B)" })
+        .closest("[data-review-controls]")
+        ?.hasAttribute("inert"),
+    ).toBe(true);
   },
 );
 

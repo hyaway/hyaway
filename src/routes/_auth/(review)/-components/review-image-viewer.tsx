@@ -1217,45 +1217,44 @@ export function ReviewImageViewer({
       )}
 
       {/* Bottom-left controls */}
-      {isTop && (
-        <div
-          data-review-controls=""
-          className="absolute bottom-2 left-2 z-30 flex gap-1 sm:bottom-3 sm:left-3"
-          onPointerDown={(event) => event.stopPropagation()}
-          onPointerUp={(event) => event.stopPropagation()}
+      <div
+        data-review-controls=""
+        inert={!isTop || isExiting}
+        className="absolute bottom-2 left-2 z-30 flex gap-1 inert:opacity-50 sm:bottom-3 sm:left-3"
+        onPointerDown={(event) => event.stopPropagation()}
+        onPointerUp={(event) => event.stopPropagation()}
+      >
+        {quickActions}
+        {/* Background cycle toggle - always visible */}
+        <Toggle
+          size="sm"
+          pressed={false}
+          onPressedChange={cycleImageBackground}
+          aria-label="Cycle background (B)"
+          title="Cycle background (B)"
+          variant="muted"
+          className="bg-card/60"
         >
-          {quickActions}
-          {/* Background cycle toggle - always visible */}
-          <Toggle
-            size="sm"
-            pressed={false}
-            onPressedChange={cycleImageBackground}
-            aria-label="Cycle background (B)"
-            title="Cycle background (B)"
-            variant="muted"
-            className="bg-card/60"
-          >
-            <IconPalette aria-hidden="true" className="size-4" />
-          </Toggle>
+          <IconPalette aria-hidden="true" className="size-4" />
+        </Toggle>
 
-          {/* Theater mode toggle */}
-          <Toggle
-            size="sm"
-            pressed={immersiveMode}
-            onPressedChange={setImmersiveMode}
-            aria-label="Theater mode (T)"
-            title="Theater mode (T)"
-            variant="muted"
-            className="bg-card/60"
-          >
-            {immersiveMode ? (
-              <IconArrowsMinimize aria-hidden="true" className="size-4" />
-            ) : (
-              <IconArrowsMaximize aria-hidden="true" className="size-4" />
-            )}
-          </Toggle>
-        </div>
-      )}
+        {/* Theater mode toggle */}
+        <Toggle
+          size="sm"
+          pressed={immersiveMode}
+          onPressedChange={setImmersiveMode}
+          aria-label="Theater mode (T)"
+          title="Theater mode (T)"
+          variant="muted"
+          className="bg-card/60"
+        >
+          {immersiveMode ? (
+            <IconArrowsMinimize aria-hidden="true" className="size-4" />
+          ) : (
+            <IconArrowsMaximize aria-hidden="true" className="size-4" />
+          )}
+        </Toggle>
+      </div>
     </div>
   );
 }

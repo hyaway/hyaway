@@ -492,3 +492,24 @@ test.each([
     ).toBeNull();
   },
 );
+
+test.each([
+  { isTop: false, isExiting: false },
+  { isTop: false, isExiting: true },
+])(
+  "keeps image quick actions visible but inert on preview/exiting cards ($isExiting)",
+  (props) => {
+    mocks.metadata.mime = "image/png";
+    const { container, rerender } = render(
+      <ReviewCardContent fileId={42} {...props} />,
+    );
+    const trigger = screen.getByRole("button", { name: "Quick actions" });
+    const controls = trigger.closest("[data-review-controls]");
+    expect(controls?.hasAttribute("inert")).toBe(true);
+
+    rerender(<ReviewCardContent fileId={42} isTop />);
+    expect(container.querySelector("[data-review-controls]")).toBe(controls);
+    expect(screen.getByRole("button", { name: "Quick actions" })).toBe(trigger);
+    expect(controls?.hasAttribute("inert")).toBe(false);
+  },
+);

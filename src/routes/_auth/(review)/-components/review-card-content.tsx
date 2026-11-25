@@ -172,11 +172,7 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
           isExiting={isExiting}
           contentRef={contentRef}
           background={background}
-          quickActions={
-            isTop && !isExiting ? (
-              <ReviewQuickActions data={metadata} />
-            ) : undefined
-          }
+          quickActions={<ReviewQuickActions data={metadata} />}
           onLoad={handleLoad}
           onError={handleError}
         />
