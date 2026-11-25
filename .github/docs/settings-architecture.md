@@ -172,7 +172,8 @@ tag domain selection sits on its own line below Add/Remove controls.
 Gallery settings use the same order in the settings page and gallery sidebar:
 **Gallery** covers layout, spacing, scroll position, and layout animations;
 **Thumbnails** covers background, metadata strip, image loading, and hover zoom;
-**Thumbnail interaction** covers quick-action display and click bindings;
+**Thumbnail interaction** starts with primary and secondary click bindings,
+followed by quick-action display;
 then the shared **Quick actions** and **Ratings** sections and the separate
 **Tags sidebar** section follow. The sidebar hides Ratings when there are no
 rating services. The thumbnail gallery reset still resets gallery and click

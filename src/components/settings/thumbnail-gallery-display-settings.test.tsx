@@ -344,10 +344,21 @@ test("groups gallery, thumbnail, and interaction controls by purpose", () => {
   fireEvent.click(
     screen.getByRole("button", { name: "Thumbnail interaction" }),
   );
+  const primary = screen.getByRole("button", { name: "Primary action" });
+  const secondary = screen.getByRole("button", {
+    name: "Secondary action (right-click)",
+  });
+  const quickActionsDisplay = screen.getByRole("combobox", {
+    name: "Quick actions display",
+  });
   expect(
-    screen.getByRole("combobox", { name: "Quick actions display" }),
-  ).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Primary action" })).toBeTruthy();
+    primary.compareDocumentPosition(secondary) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).not.toBe(0);
+  expect(
+    secondary.compareDocumentPosition(quickActionsDisplay) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).not.toBe(0);
 });
 
 test.each([

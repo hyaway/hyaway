@@ -621,11 +621,8 @@ export function ThumbnailGalleryDisplaySettings({
       </AccordionSection>
 
       <AccordionSection value="interaction" title="Thumbnail interaction">
-        <GalleryQuickActionsDisplaySettings idPrefix={idPrefix} />
         <div className="flex flex-col gap-3">
-          <SettingsSubheading className="border-border border-t pt-4">
-            Click behavior
-          </SettingsSubheading>
+          <SettingsSubheading>Click behavior</SettingsSubheading>
           {actionRows.map((binding) => {
             const { label } = binding;
             const id = `${idPrefix}thumbnail-action-${binding.id}`;
@@ -668,6 +665,9 @@ export function ThumbnailGalleryDisplaySettings({
               </div>
             );
           })}
+        </div>
+        <div className="border-border border-t pt-4">
+          <GalleryQuickActionsDisplaySettings idPrefix={idPrefix} />
         </div>
       </AccordionSection>
     </Accordion>
