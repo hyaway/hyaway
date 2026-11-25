@@ -94,7 +94,10 @@ The shared Results layout requires a completed queue; starting a new review or c
   The video player's outer frame has square corners to fill the viewer.
   Video and audio controls, settings menus, and feedback indicators use Tabler icons,
   with filled variants wherever Tabler provides them.
-  Button and menu shapes retain Compat styling.
+  Video and audio controls, including the error dialog's Close action, render
+  the app Button with player contrast and focus styles. Touch-capable devices
+  reserve at least 44 by 44 CSS pixels per player button; the video toolbar can
+  wrap rather than overlap neighboring controls.
   Playback, volume, seeking, captions, speed, settings, and supported remote
   playback use Video.js's Compat skin behavior. Video players include
   `@videojs/google-cast` with Google's default receiver, the unchanged source

@@ -26,7 +26,7 @@ export function ControlsRow({
   return (
     <Controls.Group
       className={
-        "video-controls flex items-center justify-between gap-2 rtl:flex-row-reverse"
+        "video-controls flex flex-wrap items-center justify-between gap-2 rtl:flex-row-reverse"
       }
     >
       <Controls.Group
@@ -74,7 +74,7 @@ export function ControlsRow({
       </Controls.Group>
 
       <Controls.Group
-        className={"flex items-center gap-1 rtl:flex-row-reverse"}
+        className={"ms-auto flex items-center gap-1 rtl:flex-row-reverse"}
       >
         {captions}
         {rate}

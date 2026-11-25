@@ -9,7 +9,7 @@ import {
 
 import { cn } from "@/lib/resolve-class-name";
 
-import { Button } from "./button";
+import { Button } from "../../video/shared/button";
 
 export function LiveButton() {
   return (

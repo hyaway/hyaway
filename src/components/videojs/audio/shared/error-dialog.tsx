@@ -5,7 +5,7 @@ import { ErrorDialog as ErrorDialogPrimitive } from "@videojs/react";
 
 import { cn } from "@/lib/resolve-class-name";
 
-import { Button } from "./button";
+import { Button } from "../../video/shared/button";
 
 export function ErrorDialog() {
   return (

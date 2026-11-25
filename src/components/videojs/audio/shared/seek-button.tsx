@@ -6,7 +6,7 @@ import { IconRewindBackward10, IconRewindForward10 } from "@tabler/icons-react";
 
 import { cn, resolveClassName } from "@/lib/resolve-class-name";
 
-import { Button } from "./button";
+import { Button } from "../../video/shared/button";
 import { ButtonTooltip } from "./tooltip";
 import type { ClassValue } from "cn";
 

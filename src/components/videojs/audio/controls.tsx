@@ -17,7 +17,7 @@ export function AudioControlsPlaceholder() {
       </div>
       <div className="px-2.5 py-2">
         <div className="h-6" />
-        <div className="h-9" />
+        <div className="h-9 any-pointer-coarse:min-h-11" />
       </div>
     </div>
   );

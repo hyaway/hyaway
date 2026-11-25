@@ -9,7 +9,7 @@ import {
 
 import { cn, resolveClassName } from "@/lib/resolve-class-name";
 
-import { Button } from "./button";
+import { Button } from "../../video/shared/button";
 
 export function MuteButton({
   className,
