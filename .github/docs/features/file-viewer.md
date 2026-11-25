@@ -95,8 +95,9 @@ The shared Results layout requires a completed queue; starting a new review or c
   In Chromium, Cast remains visible but disabled when the SDK finds no
   receivers (`NO_DEVICES_AVAILABLE`); it hides on unsupported browsers.
   Vidstack's audio boost, caption-style/accessibility menus, and swipe-to-scrub
-  are intentionally not recreated. Review disables player gestures so card
-  swipes keep working. Standard players retain Video.js's gestures and hotkeys.
+  are intentionally not recreated. Review disables playback and double-tap
+  gestures so card swipes keep working, but touch taps still toggle the player
+  controls after they auto-hide. Standard players retain Video.js's gestures and hotkeys.
   Audio retains its audio-specific controls and visible volume; speed and
   fullscreen move into Settings. Review players include a theater toggle to expand/collapse Review;
   it exits native fullscreen first when necessary. Exiting and inactive Review

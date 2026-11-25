@@ -4,6 +4,7 @@
 import { Gesture, useDoubleTapGesture } from "@videojs/react";
 
 export interface VideoGesturesProps {
+  /** Disable playback gestures, but keep touch controls accessible. */
   disabled?: boolean | undefined;
   onFullscreenToggle?: () => void;
 }
@@ -25,12 +26,7 @@ export function VideoGestures({
         pointer="mouse"
         region="center"
       />
-      <Gesture
-        disabled={disabled}
-        type="tap"
-        action="toggleControls"
-        pointer="touch"
-      />
+      <Gesture type="tap" action="toggleControls" pointer="touch" />
       <Gesture
         disabled={disabled}
         type="doubletap"
