@@ -92,7 +92,7 @@ The shared Results layout requires a completed queue; starting a new review or c
   `@videojs/google-cast` with Google's default receiver, the unchanged source
   URL, and an explicit Hydrus MIME type. The receiver must be able to access
   the Hydrus endpoint. AirPlay uses browser capabilities. No analytics SDK is installed.
-  In Chromium, Cast remains visible but disabled when the SDK finds no
+  In Chromium, Cast remains a full-width, disabled menu row when the SDK finds no
   receivers (`NO_DEVICES_AVAILABLE`); it hides on unsupported browsers.
   Vidstack's audio boost, caption-style/accessibility menus, and swipe-to-scrub
   are intentionally not recreated. Review disables playback and double-tap

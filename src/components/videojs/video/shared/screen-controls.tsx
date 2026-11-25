@@ -59,6 +59,7 @@ export function ScreenMenuItems({
       <CastButtonPrimitive
         render={(props, state) => (
           <MenuItem
+            className="w-full"
             nativeButton
             render={
               <button
