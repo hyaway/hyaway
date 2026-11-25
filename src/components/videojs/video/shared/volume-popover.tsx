@@ -24,7 +24,7 @@ export function VolumePopover() {
       </ButtonTooltip>
       <VolumePopoverPrimitive.Popup
         className={cn(
-          "m-0 overflow-visible border-0 text-inherit",
+          "m-0 overflow-visible border-0",
           "media-transitioning:opacity-0 media-transitioning:blur-media-hidden-popup media-transitioning:scale-media-hidden-popup",
           "data-[side=bottom]:origin-top data-[side=left]:origin-right data-[side=right]:origin-left data-[side=top]:origin-bottom",
           "data-[side=top]:[--media-popup-translate-y-distance:var(--media-popup-translate-distance)]",
@@ -42,9 +42,8 @@ export function VolumePopover() {
           "data-[side=bottom]:before:h-(--media-popup-side-offset) data-[side=top]:before:h-(--media-popup-side-offset)",
           "data-[side=left]:before:w-(--media-popup-side-offset) data-[side=right]:before:w-(--media-popup-side-offset)",
           "transition-media-popup data-ending-style:duration-media-instant",
-          "rounded-media-pill bg-media-popover text-media-popover-foreground z-20 h-24 w-9 px-1 py-3",
-          "surface-media [--media-popover-side-offset:calc(var(--media-spacing)*6)] [--media-popup-side-offset:var(--media-popover-side-offset)]",
-          "media-high-contrast:outline forced-colors:outline",
+          "bg-popover text-popover-foreground ring-foreground/5 z-20 h-24 w-9 rounded-none px-1 py-3 shadow-2xl ring-1 forced-colors:outline",
+          "[--media-popover-side-offset:calc(var(--media-spacing)*6)] [--media-popup-side-offset:var(--media-popover-side-offset)]",
         )}
       >
         <VolumeSlider.Root
@@ -56,7 +55,8 @@ export function VolumePopover() {
         >
           <VolumeSlider.Track
             className={cn(
-              "bg-muted absolute bottom-0 left-1/2 h-full w-3.5 transform-[translateX(-50%)] overflow-hidden rounded-4xl forced-colors:forced-color-adjust-none",
+              "bg-muted dark:bg-neutral-600 absolute bottom-0 left-1/2 h-full w-3.5 transform-[translateX(-50%)] overflow-hidden rounded-4xl forced-colors:forced-color-adjust-none",
+              "before:bg-muted-foreground/40 before:absolute before:inset-0 dark:before:hidden forced-colors:before:hidden",
               "forced-colors:border forced-colors:border-solid forced-colors:border-[CanvasText] forced-colors:bg-[Canvas]",
             )}
           >
