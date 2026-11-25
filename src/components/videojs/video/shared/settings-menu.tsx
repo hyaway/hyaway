@@ -144,6 +144,7 @@ export function SettingsMenu({
   media = "video",
 }: { children?: ReactNode; media?: "video" | "audio" } = {}) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const anchorRef = useRef<HTMLSpanElement>(null);
   const controls = usePlayer(selectControls);
   const requestControlsLock = controls?.requestControlsLock;
@@ -158,6 +159,7 @@ export function SettingsMenu({
           label={<Text token={settingsText.key}>{settingsText.text}</Text>}
         >
           <DropdownMenuTrigger
+            ref={triggerRef}
             render={<Button />}
             className="media-max-3xs:hidden"
             onPointerDown={(event) => event.stopPropagation()}
@@ -181,6 +183,17 @@ export function SettingsMenu({
         align="center"
         sideOffset={() => getPlayerMenuSideOffset(anchorRef.current)}
         className="w-auto min-w-48"
+        onKeyDownCapture={(event) => {
+          if (
+            event.key !== "Tab" ||
+            !(event.target instanceof Element) ||
+            event.target.closest('[role="menu"]') === event.currentTarget
+          )
+            return;
+          // Tab from a portaled submenu should continue from Settings, not its parent popup.
+          setOpen(false);
+          triggerRef.current?.focus();
+        }}
         onPointerDown={(event) => event.stopPropagation()}
         onPointerUp={(event) => event.stopPropagation()}
         onClick={(event) => event.stopPropagation()}

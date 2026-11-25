@@ -77,7 +77,8 @@ The shared Results layout requires a completed queue; starting a new review or c
   availability checks and menu keyboard/focus behavior.
   Settings uses the app's Base UI dropdown-menu primitives for its popup,
   submenus, radio items, and actions. Video.js option hooks still supply labels,
-  availability, selected values, and updates. The menu portals into fullscreen
+  availability, selected values, and updates. Arrow keys navigate within Settings;
+  Tab and Shift+Tab leave the menu, including from a submenu. The menu portals into fullscreen
   when needed and locks player controls visible while open.
   The default control row is retained, leaving ratings and file-state badges at their original
   top-corner positions. The duplicate player title is omitted

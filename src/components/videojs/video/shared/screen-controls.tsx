@@ -24,9 +24,18 @@ import { AirPlayButton } from "./airplay-button";
 import { Button } from "./button";
 import { ButtonTooltip } from "./tooltip";
 import { MenuItem } from "./menu-item";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-// Base UI owns menu key activation; native controls retain only their click handlers.
+// Leave the roving tab stop and keyboard activation to the enclosing Base UI menu.
+function renderMenuButton({
+  tabIndex: _tabIndex,
+  onKeyDown: _onKeyDown,
+  onKeyUp: _onKeyUp,
+  ...props
+}: ComponentProps<"button">) {
+  return <button {...props} role="menuitem" />;
+}
+
 export function ScreenMenuItems({
   fullscreenButton,
 }: { fullscreenButton?: ReactNode } = {}) {
@@ -36,14 +45,7 @@ export function ScreenMenuItems({
         render={(props, state) => (
           <MenuItem
             nativeButton
-            render={
-              <button
-                {...props}
-                onKeyDown={undefined}
-                onKeyUp={undefined}
-                role="menuitem"
-              />
-            }
+            render={renderMenuButton(props)}
             aria-label={props["aria-label"]}
             disabled={state.disabled}
           >
@@ -61,14 +63,7 @@ export function ScreenMenuItems({
           <MenuItem
             className="w-full"
             nativeButton
-            render={
-              <button
-                {...props}
-                onKeyDown={undefined}
-                onKeyUp={undefined}
-                role="menuitem"
-              />
-            }
+            render={renderMenuButton(props)}
             aria-label={props["aria-label"]}
             disabled={state.disabled}
           >
@@ -91,14 +86,7 @@ export function ScreenMenuItems({
         render={(props, state) => (
           <MenuItem
             nativeButton
-            render={
-              <button
-                {...props}
-                onKeyDown={undefined}
-                onKeyUp={undefined}
-                role="menuitem"
-              />
-            }
+            render={renderMenuButton(props)}
             aria-label={props["aria-label"]}
             disabled={state.disabled}
           >
@@ -125,14 +113,7 @@ export function FullscreenMenuItem() {
       render={(props, state) => (
         <MenuItem
           nativeButton
-          render={
-            <button
-              {...props}
-              onKeyDown={undefined}
-              onKeyUp={undefined}
-              role="menuitem"
-            />
-          }
+          render={renderMenuButton(props)}
           aria-label={props["aria-label"]}
           disabled={state.disabled}
         >
