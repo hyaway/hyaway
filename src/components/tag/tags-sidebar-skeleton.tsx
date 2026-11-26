@@ -11,6 +11,7 @@ import {
 } from "@/components/ui-primitives/sidebar";
 import { Heading } from "@/components/ui-primitives/heading";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
+import { ScrollArea } from "@/components/ui-primitives/scroll-area";
 
 /**
  * Skeleton component for the tags sidebar while loading.
@@ -42,15 +43,20 @@ export function TagsSidebarSkeleton({ tagCount = 20 }: { tagCount?: number }) {
         </div>
       </SidebarHeader>
       <SidebarContent className="min-h-0 flex-1 pe-1">
-        <SidebarGroup className="gap-1.5 pe-2.5">
-          {widths.map((width, i) => (
-            <Skeleton
-              key={i}
-              className="h-6 rounded-sm"
-              style={{ width: `${width}%` }}
-            />
-          ))}
-        </SidebarGroup>
+        <ScrollArea
+          className="min-h-0 flex-1"
+          viewportClassName="h-full max-h-svh pe-2.5"
+        >
+          <SidebarGroup className="gap-1.5">
+            {widths.map((width, i) => (
+              <Skeleton
+                key={i}
+                className="h-6 rounded-sm"
+                style={{ width: `${width}%` }}
+              />
+            ))}
+          </SidebarGroup>
+        </ScrollArea>
       </SidebarContent>
       <SidebarFooter>
         <Skeleton className="h-5 w-3/4" />

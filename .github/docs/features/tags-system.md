@@ -119,6 +119,10 @@ import { TagsSidebar } from "@/components/tag/tags-sidebar";
 Virtual rows are keyed by the full tag string, not their current index. Sorting
 and filtering preserve each tag's badge identity and measured size, so color
 transitions never animate from the previous tag occupying that position.
+The scroll-area root is a shrinkable flex child bounded by the space between
+the header and footer. The tag viewport and scrollbar stay inside that area
+rather than expanding to the viewport height. The loading skeleton uses the
+same bounded scroll layout.
 
 `SearchTagList` keys badges by tag or OR-group content, with an occurrence suffix
 for duplicates. Default-query badges use rule IDs, falling back to display-tag

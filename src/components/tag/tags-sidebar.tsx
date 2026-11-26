@@ -192,7 +192,11 @@ export const TagsSidebar = memo(function TagsSidebarMemo({
         {headerControls}
       </SidebarHeader>
       <SidebarContent className="min-h-0 flex-1 pe-1">
-        <ScrollArea viewportClassName="h-full max-h-svh pe-2.5" ref={parentRef}>
+        <ScrollArea
+          className="min-h-0 flex-1"
+          viewportClassName="h-full max-h-svh pe-2.5"
+          ref={parentRef}
+        >
           <SidebarGroup>
             <TagActionMenu side={isMobile ? "bottom" : "left"}>
               <ol
