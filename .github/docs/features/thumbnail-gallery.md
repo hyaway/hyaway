@@ -706,6 +706,11 @@ Equal namespace sort keys keep source order, matching the previous stable full-s
 
 Animation durations are set as CSS custom properties at the gallery root to prevent child re-renders:
 
+Tile reflow uses a non-overshooting ease-out curve so lane changes, including
+screen rotation, approach their destination without bouncing back. Spatial reflow
+transitions are enabled only when the user has not requested reduced motion.
+Lane selection and distance-based duration scaling are unchanged.
+
 ```tsx
 // In thumbnail-gallery.tsx
 const galleryStyle = {

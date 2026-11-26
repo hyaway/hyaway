@@ -154,6 +154,25 @@ test("hands the thumbnail's metadata object directly to the file cache when open
   expect(getCachedSingleFileMetadata(client, 42)).toBe(item);
 });
 
+test("reflow moves toward its destination without overshooting or reversing", () => {
+  renderItem();
+  const easing = screen
+    .getByRole("listitem")
+    .className.match(/ease-\[cubic-bezier\(([^)]+)\)\]/);
+  if (!easing) throw new Error("Gallery reflow easing not found");
+  const [, y1, , y2] = easing[1].split(",").map(Number);
+  let previousProgress = 0;
+
+  for (let step = 0; step <= 100; step++) {
+    const t = step / 100;
+    const progress =
+      3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t ** 2 * y2 + t ** 3;
+    expect(progress).toBeGreaterThanOrEqual(previousProgress);
+    expect(progress).toBeLessThanOrEqual(1);
+    previousProgress = progress;
+  }
+});
+
 test.each([
   [undefined, 1, 287],
   [0, 1, 287],
