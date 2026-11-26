@@ -58,7 +58,7 @@ function ruleToDisplayString(rule: RuleType): string | null {
   return `system:${field} ${operator} ${value}`;
 }
 
-type DisplayRule = { index: number; displayTag: string };
+type DisplayRule = { key: string; index: number; displayTag: string };
 
 // ---------------------------------------------------------------------------
 // Menu items
@@ -159,10 +159,21 @@ export function DefaultQuerySettings() {
 
   const displayRules = useMemo(() => {
     const rules: Array<DisplayRule> = [];
+    const occurrences = new Map<string, number>();
     defaultQuery.query.rules.forEach((rule, index) => {
       if ("field" in rule) {
         const tag = ruleToDisplayString(rule);
-        if (tag) rules.push({ index, displayTag: tag });
+        if (tag) {
+          const occurrence = occurrences.get(tag) ?? 0;
+          occurrences.set(tag, occurrence + 1);
+          rules.push({
+            key: rule.id
+              ? `rule:${rule.id}`
+              : `tag:${JSON.stringify([tag, occurrence])}`,
+            index,
+            displayTag: tag,
+          });
+        }
       }
     });
     return rules;
@@ -222,7 +233,7 @@ export function DefaultQuerySettings() {
             {displayRules.length > 0 ? (
               displayRules.map((rule, triggerIndex) => (
                 <DefaultQueryTagTrigger
-                  key={rule.index}
+                  key={rule.key}
                   displayTag={rule.displayTag}
                   ruleIndex={rule.index}
                   menuHandle={menuHandle}

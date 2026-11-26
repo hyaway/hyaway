@@ -120,6 +120,11 @@ Virtual rows are keyed by the full tag string, not their current index. Sorting
 and filtering preserve each tag's badge identity and measured size, so color
 transitions never animate from the previous tag occupying that position.
 
+`SearchTagList` keys badges by tag or OR-group content, with an occurrence suffix
+for duplicates. Default-query badges use rule IDs, falling back to display-tag
+content and occurrence for older saved rules without IDs. Removing or reordering
+entries therefore does not recycle another tag's badge.
+
 The gallery wrapper, `ThumbnailGalleryTagsSidebar`, skips tag aggregation and
 sorting while its right sidebar is closed, without unregistering the enclosing
 portal. On opening it uses `useAfterPaintValue` and the shared sidebar skeleton

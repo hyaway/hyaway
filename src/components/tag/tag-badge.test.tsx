@@ -4,7 +4,8 @@
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { TagBadgeFromString } from "./tag-badge";
+import { SearchTagList, TagBadgeFromString } from "./tag-badge";
+import type { ComponentProps, ReactNode } from "react";
 
 const mocks = vi.hoisted(() => ({
   namespaceColor: vi.fn((namespace?: string) => `color:${namespace}`),
@@ -17,6 +18,18 @@ vi.mock("@/integrations/hydrus-api/queries/tags", () => ({
 }));
 vi.mock("@/stores/theme-store", () => ({
   useActiveTheme: () => "dark",
+}));
+vi.mock("@/components/tag/tag-actions", () => ({
+  isSystemTag: (tag: string) => tag.startsWith("system:"),
+  TagActionMenu: ({ children }: { children: ReactNode }) => children,
+  TagActionTrigger: ({
+    tag,
+    triggerRef,
+    ...props
+  }: ComponentProps<"button"> & {
+    tag: string;
+    triggerRef: ComponentProps<"button">["ref"];
+  }) => <button ref={triggerRef} aria-label={tag} {...props} />,
 }));
 
 afterEach(() => {
@@ -69,3 +82,74 @@ it.each([
     `--badge-overlay: color:${namespace}`,
   );
 });
+
+it.each([false, true])(
+  "preserves search badge identity across reordering and removal (interactive=%s)",
+  (interactive) => {
+    const { container, rerender } = render(
+      <SearchTagList
+        interactive={interactive}
+        tags={[
+          "creator:alice",
+          "series:show",
+          ["character:hero", "series:other"],
+        ]}
+      />,
+    );
+    const badges = [...container.querySelectorAll('[data-slot="badge"]')];
+
+    rerender(
+      <SearchTagList
+        interactive={interactive}
+        tags={[
+          ["character:hero", "series:other"],
+          "series:show",
+          "creator:alice",
+        ]}
+      />,
+    );
+    expect([...container.querySelectorAll('[data-slot="badge"]')]).toEqual([
+      badges[2],
+      badges[3],
+      badges[1],
+      badges[0],
+    ]);
+    expect(container.querySelector('[data-slot="badge"]')).toBe(badges[2]);
+
+    rerender(
+      <SearchTagList
+        interactive={interactive}
+        tags={["series:show", "creator:alice"]}
+      />,
+    );
+    const remaining = container.querySelectorAll('[data-slot="badge"]');
+    expect(remaining[0]).toBe(badges[1]);
+    expect(remaining[1]).toBe(badges[0]);
+  },
+);
+
+it.each([false, true])(
+  "keeps duplicate search tags and OR groups distinct (interactive=%s)",
+  (interactive) => {
+    const tags = [
+      "creator:alice",
+      "creator:alice",
+      ["series:show", "character:hero"],
+      ["series:show", "character:hero"],
+    ];
+    const { container, rerender } = render(
+      <SearchTagList interactive={interactive} tags={tags} />,
+    );
+    const badges = [...container.querySelectorAll('[data-slot="badge"]')];
+
+    rerender(
+      <SearchTagList interactive={interactive} tags={["landscape", ...tags]} />,
+    );
+
+    const updated = container.querySelectorAll('[data-slot="badge"]');
+    expect(updated).toHaveLength(badges.length + 1);
+    badges.forEach((badge, index) => {
+      expect(updated[index + 1]).toBe(badge);
+    });
+  },
+);

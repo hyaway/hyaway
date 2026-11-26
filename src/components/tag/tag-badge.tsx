@@ -341,12 +341,22 @@ export function SearchTagList({
     });
   }, [tags]);
 
+  const keyedTags = useMemo(() => {
+    const occurrences = new Map<string, number>();
+    return tags.map((entry) => {
+      const identity = JSON.stringify(entry);
+      const occurrence = occurrences.get(identity) ?? 0;
+      occurrences.set(identity, occurrence + 1);
+      return { entry, key: JSON.stringify([entry, occurrence]) };
+    });
+  }, [tags]);
+
   const content = (
     <div className={cn("flex flex-wrap gap-1.5", className)}>
-      {tags.map((entry, i) =>
+      {keyedTags.map(({ entry, key }, i) =>
         Array.isArray(entry) ? (
           <OrTagBadge
-            key={i}
+            key={key}
             tags={entry}
             interactive={interactive}
             size={badgeSize}
@@ -361,7 +371,7 @@ export function SearchTagList({
           />
         ) : interactive ? (
           <TagActionBadge
-            key={i}
+            key={key}
             displayTag={entry}
             size={badgeSize}
             className={badgeClassName}
@@ -373,7 +383,7 @@ export function SearchTagList({
           />
         ) : (
           <TagBadgeFromString
-            key={i}
+            key={key}
             displayTag={entry}
             size={badgeSize}
             className={badgeClassName}
