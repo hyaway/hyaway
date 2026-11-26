@@ -154,6 +154,10 @@ import { FileViewer } from "../(file)/-components/file-viewer"; // Wrong!
 
 `/review` owns empty and active Review states. Completion or early ending redirects with replacement to `/review/results`; only active Review mounts decision handlers, keyboard shortcuts, or immersive-mode effects. The Results index renders the existing completion summary/filmstrips using shared editable-binding derivation, without the active deck or mutation handlers.
 
+The empty-queue preparation view (`review-preparation.tsx`, including the
+swipe-binding editor) is lazy-loaded so starting an active queue does not
+download its editors.
+
 The sidebar's Review link points directly to `/review/results` for completed queues and `/review` otherwise, avoiding an intermediate redirect and remount when Results is already open.
 
 Completion filmstrips link to `/review/results/$direction/$fileId`. Each non-empty summary item and filmstrip heading (label and count) links to `/review/results/$direction`, a session-only gallery built from that group's exact ordered file IDs, without a separate gallery button. Summary links use internal padding for hover/focus feedback; zero-count items stay non-interactive. The file viewer's parent breadcrumb opens this gallery. Group galleries and file viewers share `useReviewDirectionFileIds`, so previous/next stays in the same group. The standard gallery model, settings, and review-enabled footer are reused; **Review** starts a fresh queue from the group's gallery review order and returns to `/review`, replacing the concluded session. No search entry or Hydrus page is created.

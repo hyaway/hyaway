@@ -1,0 +1,34 @@
+// Copyright 2026 hyAway contributors
+// SPDX-License-Identifier: Apache-2.0
+
+import { SwipeBindingsConfig } from "@/components/settings/swipe-bindings/swipe-bindings-config";
+import { EmptyState } from "@/components/page-shell/empty-state";
+import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
+import { PageHeading } from "@/components/page-shell/page-heading";
+import { LinkButton } from "@/components/ui-primitives/button";
+import { ReviewSettingsPopover } from "./review-settings-popover";
+
+export function ReviewPreparation() {
+  return (
+    <div className="flex min-w-0 flex-col overflow-hidden">
+      <PageHeading title="Review Queue" />
+      <PageHeaderActions>
+        <ReviewSettingsPopover preparing />
+      </PageHeaderActions>
+      <SwipeBindingsConfig className="my-4" />
+      <EmptyState
+        message="No items in review queue. Add files from a page to start reviewing."
+        action={
+          <LinkButton
+            to="/pages"
+            search={(current) => ({ ...current, q: undefined })}
+            variant="secondary"
+          >
+            Browse pages
+          </LinkButton>
+        }
+        className="border px-4 pt-6 pb-8"
+      />
+    </div>
+  );
+}

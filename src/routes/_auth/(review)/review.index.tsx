@@ -2,13 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconPlayerStopFilled } from "@tabler/icons-react";
+import { Suspense, lazy } from "react";
 import { Navigate, createFileRoute } from "@tanstack/react-router";
 import { FileTagsSidebar } from "@/components/tag/file-tags-sidebar";
-import { SwipeBindingsConfig } from "@/components/settings/swipe-bindings/swipe-bindings-config";
-import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
-import { PageHeading } from "@/components/page-shell/page-heading";
-import { Button, LinkButton } from "@/components/ui-primitives/button";
+import { Button } from "@/components/ui-primitives/button";
 
 import {
   Tooltip,
@@ -37,6 +35,12 @@ import { ReviewSettingsPopover } from "./-components/review-settings-popover";
 import { useReviewImmersiveEffects } from "./-components/use-review-immersive-effects";
 import { ReviewFooter } from "./-components/review-footer";
 
+const ReviewPreparation = lazy(() =>
+  import("./-components/review-preparation").then((module) => ({
+    default: module.ReviewPreparation,
+  })),
+);
+
 export const Route = createFileRoute("/_auth/(review)/review/")({
   component: ReviewPage,
 });
@@ -48,26 +52,9 @@ function ReviewPage() {
 
   if (isEmpty) {
     return (
-      <div className="flex min-w-0 flex-col overflow-hidden">
-        <PageHeading title="Review Queue" />
-        <PageHeaderActions>
-          <ReviewSettingsPopover preparing />
-        </PageHeaderActions>
-        <SwipeBindingsConfig className="my-4" />
-        <EmptyState
-          message="No items in review queue. Add files from a page to start reviewing."
-          action={
-            <LinkButton
-              to="/pages"
-              search={(current) => ({ ...current, q: undefined })}
-              variant="secondary"
-            >
-              Browse pages
-            </LinkButton>
-          }
-          className="border px-4 pt-6 pb-8"
-        />
-      </div>
+      <Suspense fallback={null}>
+        <ReviewPreparation />
+      </Suspense>
     );
   }
 
