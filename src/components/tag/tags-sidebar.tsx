@@ -61,6 +61,10 @@ export const TagsSidebar = memo(function TagsSidebarMemo({
 
   const rowVirtualizer = useVirtualizer({
     count: filteredTags.length,
+    getItemKey: React.useCallback(
+      (index: number) => fullTag(filteredTags[index]),
+      [filteredTags],
+    ),
     estimateSize: (i) => {
       const tag = filteredTags[i];
       const length = tag.namespace.length + tag.tag.length;
@@ -201,7 +205,7 @@ export const TagsSidebar = memo(function TagsSidebarMemo({
                   const tagItem = filteredTags[virtualRow.index];
                   return (
                     <li
-                      key={virtualRow.index}
+                      key={virtualRow.key}
                       ref={rowVirtualizer.measureElement}
                       data-index={virtualRow.index}
                       style={{
