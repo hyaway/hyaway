@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { AudioPlayer } from "@/components/videojs/audio/player";
 import { isImageProjectFile } from "@/lib/mime-utils";
 
-import { FileStateBadge } from "@/components/file-detail/file-state-badge";
+import { FileStateOverlay } from "@/components/file-detail/file-state-overlay";
 import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 import { Skeleton } from "@/components/ui-primitives/skeleton";
 import {
@@ -319,18 +319,7 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
         </div>
       )}
 
-      {/* File state badge overlay */}
-      <div className="pointer-events-none absolute top-2 left-2 z-40 sm:top-3 sm:left-3">
-        <FileStateBadge
-          data={metadata}
-          size="xs"
-          className={
-            !metadata.is_trashed && !metadata.is_deleted
-              ? "bg-secondary/60"
-              : undefined
-          }
-        />
-      </div>
+      <FileStateOverlay data={metadata} className="z-40" />
 
       {/* Ratings overlay */}
       <div className="pointer-events-none absolute top-2 right-2 z-40 sm:top-3 sm:right-3">

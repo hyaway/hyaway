@@ -19,6 +19,7 @@ import { UnsupportedFileViewer } from "./viewers/unsupported-file-viewer";
 import { VideoViewer } from "./viewers/video-viewer";
 import { MediaSwipeBoundary } from "./viewers/media-swipe-card";
 import { RatingsOverlay } from "./ratings-overlay";
+import { FileStateOverlay } from "./file-state-overlay";
 import {
   FileDetailActionsProvider,
   FileDetailQuickActions,
@@ -80,17 +81,20 @@ export function FileViewer({
   );
 
   const isDeleted = data.is_deleted && !data.is_trashed;
-  const ratings = (
-    <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
-      <RatingsOverlay item={data} size="lg" />
-    </div>
+  const overlays = (
+    <>
+      <FileStateOverlay data={data} />
+      <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
+        <RatingsOverlay item={data} size="lg" />
+      </div>
+    </>
   );
 
   if (isDeleted) {
     return (
       <div className="relative">
         <DeletedFileViewer data={data} />
-        {ratings}
+        {overlays}
       </div>
     );
   }
@@ -121,7 +125,7 @@ export function FileViewer({
         />
       )}
     >
-      {ratings}
+      {overlays}
     </ImageViewer>
   ) : isVideo ? (
     <VideoViewer
@@ -141,7 +145,7 @@ export function FileViewer({
         />
       )}
     >
-      {ratings}
+      {overlays}
     </VideoViewer>
   ) : isAudio ? (
     <AudioViewer
@@ -159,12 +163,12 @@ export function FileViewer({
         />
       )}
     >
-      {ratings}
+      {overlays}
     </AudioViewer>
   ) : (
     <div className="relative">
       <UnsupportedFileViewer fileUrl={fileUrl} mime={data.mime} />
-      {ratings}
+      {overlays}
     </div>
   );
 

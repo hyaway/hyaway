@@ -77,9 +77,6 @@ vi.mock("@/hooks/use-url-with-api-key", () => {
 vi.mock("@/components/file-detail/ratings-overlay", () => ({
   RatingsOverlay: () => null,
 }));
-vi.mock("@/components/file-detail/file-state-badge", () => ({
-  FileStateBadge: () => null,
-}));
 vi.mock("@/components/file-detail/viewers/video-poster", () => ({
   VideoPoster: () => null,
 }));
@@ -290,6 +287,21 @@ beforeEach(() => {
     viewerSettings.setFillCanvasBackground(false);
   });
 });
+test.each([
+  { mime: "video/mp4", isTop: true },
+  { mime: "video/mp4", isTop: false },
+  { mime: "audio/mpeg", isTop: true },
+  { mime: "audio/mpeg", isTop: false },
+])(
+  "shows the shared inbox icon on Review $mime (active=$isTop)",
+  ({ mime, isTop }) => {
+    mocks.metadata.mime = mime;
+    render(<ReviewCardContent fileId={42} isTop={isTop} />);
+
+    expect(screen.getByRole("img", { name: "In inbox" })).toBeTruthy();
+  },
+);
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();

@@ -24,6 +24,13 @@ The shared Results layout requires a completed queue; starting a new review or c
 - **Editable notes** - Add, edit, and delete Hydrus file notes when permission is available
 - **Watch history** - Tracks viewed files (optional)
 - **Floating footer** - Actions always accessible
+- **File-state overlay** - Non-interactive inbox and trash icons float at the
+  viewer's top left, opposite ratings, using the same filled icons as thumbnails.
+  When both exist, they share one row and a subtle translucent background.
+  Permanently deleted files show a deletion icon instead of trash. These
+  indicators follow the current file in inline, theater, and fullscreen views;
+  archived files have no state icon. Review cards reuse this grouped overlay
+  in both standard and immersive views.
 - **Quick actions** - The configured thumbnail quick actions also appear in
   a lightning-button menu beside the image background and
   display-mode controls (inline, theater, and fullscreen). **Open details** and
