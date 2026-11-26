@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useState } from "react";
 import { linkOptions } from "@tanstack/react-router";
 import { useFileOpenActionBuilder } from "@/components/file-actions/file-open-action";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ export const defaultFileLinkBuilder: FileLinkBuilder = (fileId) =>
 
 export interface ThumbnailGalleryItemProps extends React.HTMLAttributes<HTMLLIElement> {
   virtualRow: { lane: number; index: number; start: number };
-  lanes: number;
+  laneStride: number;
   item: FileMetadata;
   width: number;
   height: number;
@@ -59,7 +59,7 @@ export interface ThumbnailGalleryItemProps extends React.HTMLAttributes<HTMLLIEl
 
 export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   virtualRow,
-  lanes,
+  laneStride,
   className,
   item,
   width,
@@ -91,30 +91,13 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
       : 1;
   const pixelStep = `${1 / pixelRatio}px`;
 
-  // Track lane changes to scale animation duration by distance
-  const prevLaneRef = useRef(virtualRow.lane);
-  const [laneDistance, setLaneDistance] = useState(0);
-
-  useEffect(() => {
-    if (prevLaneRef.current !== virtualRow.lane) {
-      setLaneDistance(Math.abs(virtualRow.lane - prevLaneRef.current));
-      prevLaneRef.current = virtualRow.lane;
-    } else {
-      prevLaneRef.current = virtualRow.lane;
-    }
-  }, [virtualRow.lane]);
-
-  // Scale multiplier: sqrt for diminishing returns - 4 lanes = 2x duration, not 4x
-  const durationMultiplier = laneDistance > 0 ? Math.sqrt(laneDistance) : 1;
-
   return (
     <li
       style={{
         width: `${width}px`,
         height: `round(nearest, ${height}px, ${pixelStep})`,
-        transform: `translate(round(nearest, ${(virtualRow.lane * 100) / lanes}cqw, ${pixelStep}), calc(round(nearest, ${virtualRow.start}px, ${pixelStep}) - ${scrollMargin}px))`,
+        transform: `translate(round(nearest, ${virtualRow.lane * laneStride}px, ${pixelStep}), calc(round(nearest, ${virtualRow.start}px, ${pixelStep}) - ${scrollMargin}px))`,
         containIntrinsicSize: `${width}px ${height}px`,
-        [`--reflow-duration-multiplier`]: durationMultiplier,
       }}
       className={cn(
         "absolute top-0 left-0 z-0 flex h-full w-full justify-center overflow-visible [content-visibility:auto]",
@@ -123,7 +106,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         "has-focus-visible:z-20 has-focus-visible:[content-visibility:visible]",
         "has-[[data-keyboard-focus-visible]:focus-within]:z-20 has-[[data-keyboard-focus-visible]:focus-within]:[content-visibility:visible]",
         width < height ? "flex-col" : "flex-row",
-        "ease-[cubic-bezier(0.22,1,0.36,1)] in-data-[scrolling=true]:transition-none motion-safe:transition-transform motion-safe:duration-[calc(var(--gallery-reflow-duration)*var(--reflow-duration-multiplier))]",
+        "ease-[cubic-bezier(0.22,1,0.36,1)] in-data-[scrolling=true]:transition-none motion-safe:transition-transform motion-safe:duration-(--gallery-reflow-duration)",
         active && "z-30 [content-visibility:visible]",
         className,
       )}

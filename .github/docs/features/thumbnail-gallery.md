@@ -709,7 +709,13 @@ Animation durations are set as CSS custom properties at the gallery root to prev
 Tile reflow uses a non-overshooting ease-out curve so lane changes, including
 screen rotation, approach their destination without bouncing back. Spatial reflow
 transitions are enabled only when the user has not requested reduced motion.
-Lane selection and distance-based duration scaling are unchanged.
+All tiles use the configured reflow duration directly, without per-lane duration
+multipliers or post-render timing updates.
+
+Horizontal destinations use a pixel lane stride captured with the tile width and
+lane count in the same debounced measurement. Resizing the container cannot move
+those destinations independently before the next layout update. Lane selection,
+gap calculations, and device-pixel snapping are unchanged.
 
 ```tsx
 // In thumbnail-gallery.tsx

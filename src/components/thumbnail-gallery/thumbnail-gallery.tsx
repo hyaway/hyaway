@@ -172,7 +172,7 @@ function PureThumbnailGallery({
   const deferredHorizontalGap = useDeferredValue(horizontalGap);
 
   const parentRef = React.useRef<HTMLDivElement>(null);
-  const { width, lanes } = useGalleryResponsiveLanes(
+  const { width, lanes, laneStride } = useGalleryResponsiveLanes(
     parentRef,
     deferredBaseWidth,
     renderedItems.length,
@@ -398,7 +398,7 @@ function PureThumbnailGallery({
                 <ThumbnailGalleryItem
                   key={virtualRow.key}
                   virtualRow={virtualRow}
-                  lanes={effectiveLanes}
+                  laneStride={laneStride}
                   item={item}
                   width={width}
                   height={itemHeight}

@@ -14,6 +14,8 @@ interface ResponsiveLanesState {
   width: number;
   /** Number of lanes (columns). Returns 0 before initial measurement. */
   lanes: number;
+  /** Distance between lane origins in the same measured layout, in pixels. */
+  laneStride: number;
 }
 
 interface UseResponsiveLanesOptions {
@@ -37,8 +39,8 @@ interface UseResponsiveLanesOptions {
  * ## Animation Stability
  * - Only triggers state updates when lanes or containerWidth actually change
  * - Width is floored to whole pixels to prevent sub-pixel jitter
- * - Callers should key height caches on `lanes`, not `width`, to avoid
- *   re-layout during continuous resize when expandImages is enabled
+ * - Tile width and lane stride use the same measured container width
+ * - Pixel lane positions stay fixed until the debounced layout update
  */
 function calculateLanes(
   containerWidth: number,
@@ -143,7 +145,11 @@ export function useResponsiveLanes(
 
   // Not measured yet - return lanes: 0 to signal caller should wait
   if (containerWidth === 0) {
-    return { width: defaultWidth, lanes: 0 };
+    return {
+      width: defaultWidth,
+      lanes: 0,
+      laneStride: defaultWidth + horizontalGap,
+    };
   }
 
   // Apply min/max lanes constraints
@@ -170,7 +176,11 @@ export function useResponsiveLanes(
 
   const finalWidth = newWidth > 0 ? newWidth : defaultWidth;
 
-  return { width: finalWidth, lanes };
+  return {
+    width: finalWidth,
+    lanes,
+    laneStride: (containerWidth + horizontalGap) / lanes,
+  };
 }
 
 /**

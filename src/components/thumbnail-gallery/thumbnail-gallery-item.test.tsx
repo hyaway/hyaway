@@ -137,7 +137,7 @@ function renderItem(
       <ThumbnailGalleryItem
         item={item}
         virtualRow={{ lane: 0, index: 0, start: 0 }}
-        lanes={3}
+        laneStride={632 / 3}
         width={200}
         height={150}
         scrollMargin={0}
@@ -173,6 +173,34 @@ test("reflow moves toward its destination without overshooting or reversing", ()
   }
 });
 
+test("successive lane moves use the same configured reflow duration", () => {
+  const tileAtLane = (lane: number) => (
+    <QueryClientProvider client={client}>
+      <ThumbnailGalleryItem
+        item={item}
+        virtualRow={{ lane, index: 0, start: 0 }}
+        laneStride={208}
+        width={200}
+        height={150}
+        scrollMargin={0}
+      />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(tileAtLane(0));
+  const durationMultiplier = () =>
+    Number(
+      screen
+        .getByRole("listitem")
+        .style.getPropertyValue("--reflow-duration-multiplier") || 1,
+    );
+  const initialDurationMultiplier = durationMultiplier();
+
+  for (const lane of [3, 0, 1]) {
+    rerender(tileAtLane(lane));
+    expect(durationMultiplier()).toBe(initialDurationMultiplier);
+  }
+});
+
 test.each([
   [undefined, 1, 287],
   [0, 1, 287],
@@ -194,7 +222,7 @@ test.each([
     // jsdom simplifies CSS round() to calc().
     expect(tile.style.height).toBe(`calc(${snappedHeight}px)`);
     expect(tile.style.transform).toBe(
-      `translate(round(nearest, ${100 / 3}cqw, ${step}px), calc(round(nearest, 312.37px, ${step}px) - 10px))`,
+      `translate(round(nearest, ${632 / 3}px, ${step}px), calc(round(nearest, 312.37px, ${step}px) - 10px))`,
     );
   },
 );
