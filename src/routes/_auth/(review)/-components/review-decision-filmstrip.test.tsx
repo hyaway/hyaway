@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ReviewDecisionFilmstrip } from "./review-decision-filmstrip";
 import type { ComponentProps } from "react";
 import type * as Router from "@tanstack/react-router";
+import type * as ReactVirtual from "@tanstack/react-virtual";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type { ThumbnailGalleryItemPrimaryAction } from "@/components/thumbnail-gallery/thumbnail-gallery-item-frame";
 import type { ThumbnailGalleryItemContent } from "@/components/thumbnail-gallery/thumbnail-gallery-item-content";
@@ -23,6 +24,7 @@ const preferences = vi.hoisted(
     displayMode: GalleryQuickActionsDisplayMode;
     width: number;
     height: number;
+    fileIds: Array<number>;
   } => ({
     primaryAction: { type: "open" },
     secondaryAction: { type: "none" },
@@ -31,6 +33,7 @@ const preferences = vi.hoisted(
     displayMode: "hover-overlay-bottom",
     width: 640,
     height: 480,
+    fileIds: [42],
   }),
 );
 
@@ -39,8 +42,15 @@ vi.mock("@tanstack/react-router", async (original) => ({
   useElementScrollRestoration: () => undefined,
 }));
 vi.mock("@tanstack/react-virtual", () => ({
-  useVirtualizer: () => ({
-    getVirtualItems: () => [{ index: 0, key: 0, start: 0 }],
+  useVirtualizer: (
+    options: Parameters<typeof ReactVirtual.useVirtualizer>[0],
+  ) => ({
+    getVirtualItems: () =>
+      Array.from({ length: options.count }, (_, index) => ({
+        index,
+        key: options.getItemKey?.(index) ?? index,
+        start: index * 200,
+      })),
     getTotalSize: () => 200,
     measure: vi.fn(),
     scrollToIndex: vi.fn(),
@@ -52,15 +62,13 @@ vi.mock("@/integrations/hydrus-api/queries/manage-files", async (original) => ({
     data: {
       pages: [
         {
-          metadata: [
-            {
-              file_id: 42,
-              width: preferences.width,
-              height: preferences.height,
-              mime: "image/png",
-              size: 1024,
-            },
-          ],
+          metadata: preferences.fileIds.map((fileId) => ({
+            file_id: fileId,
+            width: preferences.width,
+            height: preferences.height,
+            mime: "image/png",
+            size: 1024,
+          })),
         },
       ],
     },
@@ -178,6 +186,7 @@ beforeEach(() => {
   preferences.displayMode = "hover-overlay-bottom";
   preferences.width = 640;
   preferences.height = 480;
+  preferences.fileIds = [42];
 });
 afterEach(cleanup);
 test.each(["left", "right", "up", "down"] as const)(
@@ -294,4 +303,30 @@ test("updates a tile width when its current metadata dimensions change", () => {
   expect(screen.getByTestId("file-link").getAttribute("data-width")).toBe(
     "176",
   );
+});
+
+test.each([
+  { change: "reordered", nextFileIds: [43, 42] },
+  { change: "removed", nextFileIds: [43] },
+])("preserves file tile identity when files are $change", ({ nextFileIds }) => {
+  preferences.fileIds = [42, 43];
+  const { rerender } = render(
+    <ReviewDecisionFilmstrip direction="right" fileIds={[42, 43]} />,
+  );
+  const originalTiles = new Map(
+    screen
+      .getAllByTestId("file-link")
+      .map((tile, index) => [preferences.fileIds[index], tile]),
+  );
+
+  rerender(<ReviewDecisionFilmstrip direction="right" fileIds={nextFileIds} />);
+
+  const tiles = screen.getAllByTestId("file-link");
+  expect(tiles).toHaveLength(nextFileIds.length);
+  nextFileIds.forEach((fileId, index) => {
+    expect(tiles[index].getAttribute("data-params")).toBe(
+      JSON.stringify({ direction: "right", fileId: String(fileId) }),
+    );
+    expect(tiles[index]).toBe(originalTiles.get(fileId));
+  });
 });

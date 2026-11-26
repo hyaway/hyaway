@@ -220,6 +220,7 @@ export function ReviewDecisionFilmstrip({
   const virtualizer = useVirtualizer({
     horizontal: true,
     count: fileIds.length,
+    getItemKey: useCallback((index: number) => fileIds[index], [fileIds]),
     getScrollElement: () => scrollContainerRef.current,
     estimateSize: (index) => {
       const fileId = fileIds[index];

@@ -95,6 +95,8 @@ The review filmstrip is not a route-facing gallery runtime. It uses the
 lower-level item context adapter for the shared item frame while retaining its
 own horizontal metadata and virtualization behavior. It supplies its own live
 infinite-query reader to that adapter.
+Virtual tiles use file-ID keys so reordering or removing files preserves each
+remaining file's tile identity and keeps local interaction state with that file.
 
 Completed Review groups also expose a full gallery at
 `/review/results/$direction`. This route uses `useThumbnailGalleryModel`,
