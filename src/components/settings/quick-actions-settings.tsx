@@ -89,7 +89,7 @@ function SortableQuickAction({
         ref={handleRef}
         variant="ghost"
         size="icon-xs"
-        className="text-muted-foreground cursor-grab touch-none select-none active:cursor-grabbing"
+        className="text-muted-foreground cursor-grab select-none active:cursor-grabbing"
         aria-label={`Reorder quick action ${index + 1}: ${QUICK_ACTION_DEFINITIONS[button.action.type].label}`}
       >
         <IconGripVertical className="size-5" />

@@ -8,6 +8,14 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-26
+
+### Fixed
+
+- Swiping over quick-action drag handles scrolls normally; holding a handle still starts reordering
+
+---
+
 ## 2026-11-25
 
 ### Changed

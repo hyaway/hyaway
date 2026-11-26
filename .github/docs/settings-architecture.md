@@ -149,6 +149,10 @@ numbered, action-specific accessible names and sit beside the action titles.
 Each row keeps equal top and bottom padding, including while picked up.
 The sortable list uses dnd-kit's built-in keyboard
 instructions and drag announcements.
+Handles preserve native touch scrolling. The default pointer sensor starts
+touch reordering only after a 250 ms hold within 5 px of movement, then prevents
+touch scrolling for the active drag. Do not apply `touch-none` to the handles:
+it blocks normal scrolling before the long-press gesture activates.
 Pointer drags use dnd-kit's `pointerDistance` collision detector, keeping first
 and last drop positions reachable without falling back to card-shape overlap
 when the pointer leaves the list or cards have different configuration heights.
