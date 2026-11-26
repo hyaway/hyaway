@@ -1,9 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { DragDropProvider } from "@dnd-kit/react";
-import { isSortable, useSortable } from "@dnd-kit/react/sortable";
-import { pointerDistance } from "@dnd-kit/collision";
+import { useEffect, useState } from "react";
 import { IconBolt, IconGripVertical, IconX } from "@tabler/icons-react";
 import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
 import { Button } from "@/components/ui-primitives/button";
@@ -19,8 +17,27 @@ import {
   FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
 import { FileActionPicker } from "./file-action-picker";
-import type { ReactElement } from "react";
+import type { ComponentProps, ComponentType, ReactElement } from "react";
 import type { QuickAction, QuickActionButton } from "@/lib/quick-actions";
+import type {
+  QuickActionsDndItemProps,
+  QuickActionsDndList as QuickActionsDndListComponent,
+} from "./quick-actions-dnd";
+
+type DndListType = ComponentType<
+  ComponentProps<typeof QuickActionsDndListComponent>
+>;
+
+let cachedDndList: DndListType | null = null;
+let dndListPromise: Promise<DndListType> | null = null;
+
+function loadQuickActionsDndList(): Promise<DndListType> {
+  dndListPromise ??= import("./quick-actions-dnd").then((module) => {
+    cachedDndList = module.QuickActionsDndList;
+    return module.QuickActionsDndList;
+  });
+  return dndListPromise;
+}
 
 export const QUICK_ACTIONS_SETTINGS_TITLE = "Quick actions";
 
@@ -61,35 +78,39 @@ function QuickActionConfiguration({
   );
 }
 
-function SortableQuickAction({
+function QuickActionRow({
   button,
   index,
   idPrefix,
+  itemRef,
+  handleRef,
+  isDragging = false,
+  dndDisabled = false,
 }: {
   button: QuickActionButton;
   index: number;
   idPrefix: string;
+  itemRef?: QuickActionsDndItemProps["ref"];
+  handleRef?: QuickActionsDndItemProps["handleRef"];
+  isDragging?: boolean;
+  dndDisabled?: boolean;
 }) {
-  const { ref, handleRef, isDragSource } = useSortable({
-    id: button.id,
-    index,
-    collisionDetector: pointerDistance,
-  });
   const { setButtonAction, removeButton } = useQuickActions();
   const id = `${idPrefix}quick-action-${button.id}`;
   const setAction = (action: QuickAction) => setButtonAction(button.id, action);
 
   return (
     <li
-      ref={ref}
-      data-dragging={isDragSource || undefined}
+      ref={itemRef}
+      data-dragging={isDragging || undefined}
       className="border-border/60 bg-card has-focus-visible:outline-ring relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-3 rounded-xl border px-3 py-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 data-[dragging]:cursor-grabbing data-[dragging]:shadow-lg data-[dragging]:**:cursor-grabbing"
     >
       <Button
         ref={handleRef}
         variant="ghost"
         size="icon-xs"
-        className="text-muted-foreground cursor-grab select-none active:cursor-grabbing"
+        disabled={dndDisabled}
+        className="text-muted-foreground cursor-grab select-none active:cursor-grabbing disabled:cursor-default"
         aria-label={`Reorder quick action ${index + 1}: ${QUICK_ACTION_DEFINITIONS[button.action.type].label}`}
       >
         <IconGripVertical className="size-5" />
@@ -129,30 +150,53 @@ function SortableQuickAction({
 export function QuickActionsSettings({ idPrefix = "" }: { idPrefix?: string }) {
   const buttons = useQuickActionButtons();
   const { addButton, moveButton } = useQuickActions();
+  const [DndList, setDndList] = useState<DndListType | null>(
+    () => cachedDndList,
+  );
+
+  useEffect(() => {
+    if (buttons.length === 0 || DndList) return;
+    let cancelled = false;
+    void loadQuickActionsDndList().then((Component) => {
+      if (!cancelled) setDndList(() => Component);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [buttons.length, DndList]);
 
   return (
     <div className="flex flex-col gap-4">
-      {buttons.length > 0 && (
-        <DragDropProvider
-          onDragEnd={(event) => {
-            if (event.canceled) return;
-            const { source } = event.operation;
-            if (isSortable(source) && source.initialIndex !== source.index)
-              moveButton(String(source.id), source.index);
-          }}
-        >
-          <ol aria-label="Quick actions" className="flex flex-col gap-3">
-            {buttons.map((button, index) => (
-              <SortableQuickAction
+      {buttons.length > 0 &&
+        (DndList ? (
+          <DndList
+            buttons={buttons}
+            onMove={moveButton}
+            renderItem={({ button, index, ref, handleRef, isDragging }) => (
+              <QuickActionRow
                 key={button.id}
                 button={button}
                 index={index}
                 idPrefix={idPrefix}
+                itemRef={ref}
+                handleRef={handleRef}
+                isDragging={isDragging}
+              />
+            )}
+          />
+        ) : (
+          <ol aria-label="Quick actions" className="flex flex-col gap-3">
+            {buttons.map((button, index) => (
+              <QuickActionRow
+                key={button.id}
+                button={button}
+                index={index}
+                idPrefix={idPrefix}
+                dndDisabled
               />
             ))}
           </ol>
-        </DragDropProvider>
-      )}
+        ))}
       <div>
         <FileActionPicker
           id={`${idPrefix}quick-action-add`}
