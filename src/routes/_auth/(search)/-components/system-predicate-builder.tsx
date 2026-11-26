@@ -1,16 +1,16 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
 import { generateID } from "@react-querybuilder/core";
-import {
-  QueryBuilder,
-  RuleGroupBodyComponents,
-  RuleGroupHeaderComponents,
-  useRuleGroup,
-  useStopEventPropagation,
-} from "react-querybuilder";
 import { useGetServicesQuery } from "@/integrations/hydrus-api/queries/services";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 import {
@@ -32,7 +32,6 @@ import {
   useSelectedTagBadgeStyle,
 } from "@/components/tag/tag-badge-selection";
 import { OrTagBadge, TagBadgeFromString } from "@/components/tag/tag-badge";
-import { TagAutocompleteInput } from "@/components/tag/tag-autocomplete-input";
 import { useRovingTagActionTriggers } from "@/components/tag/tag-list-focus";
 import { getThemeAdjustedColorFromHex } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
@@ -57,28 +56,16 @@ import {
 import { useSearchPageState } from "../-hooks/use-search-page-state";
 import {
   enforceCombinators,
-  getFocusedRootBodyProps,
-  getQueryBuilderRootContext,
   getRootSearchEntries,
   getRootSectionId,
-  handleAddGroup,
   handleAddRule,
 } from "../-lib/system-predicate-builder-helpers";
-import {
-  AddOrGroupButton,
-  CombinatorSeparator,
-  QBActionElement,
-  QBCombinatorSelect,
-  QBFieldSelect,
-  QBOperatorSelect,
-  QBValueEditor,
-  SystemFieldCombobox,
-  controlClassnames,
-} from "./query-builder-controls";
+import { AddOrGroupButton, SystemFieldCombobox } from "./system-field-combobox";
 import { InstantSearchSwitch } from "./instant-search-switch";
 import { SearchActions } from "./search-builder-actions";
 import { SearchSortTag } from "./search-sort-tag";
 import { SortSection } from "./sort-select";
+import { SearchPredicateInput } from "./search-predicate-input";
 import type { ComponentProps, ReactNode } from "react";
 import type {
   AddRuleContext,
@@ -92,19 +79,19 @@ import type { SortConfig } from "@/stores/search-defaults";
 import type {
   Field,
   OptionGroup,
-  RuleGroupProps,
   RuleGroupType,
   RuleType,
-  UseRuleGroup,
 } from "react-querybuilder";
 import type { RovingTagButtonProps } from "@/components/tag/tag-list-focus";
 
 export type { SortConfig } from "./sort-select";
 
-const FOCUSED_ROOT_QUERY_BUILDER_CLASSNAME = cn(
-  "*:data-[level='0']:border-0",
-  "*:data-[level='0']:bg-transparent",
-  "*:data-[level='0']:p-0",
+const loadSearchQueryEditor = () => import("./search-query-editor");
+
+const SearchQueryEditor = lazy(() =>
+  loadSearchQueryEditor().then((module) => ({
+    default: module.SearchQueryEditor,
+  })),
 );
 
 const STAGED_OR_GROUP_BUTTON_CLASSNAME = cn(
@@ -130,163 +117,6 @@ const PICKED_STAGED_OR_GROUP_BADGE_CLASSNAME = cn(
 const SEARCH_BUILDER_SELECT_CONTENT_STYLE = {
   "--search-builder-select-max-height": "min(60dvh, var(--available-height))",
 } as ComponentProps<typeof SelectContent>["style"];
-
-// ---------------------------------------------------------------------------
-// Inline tag input rendered at the bottom of each rule group body
-// ---------------------------------------------------------------------------
-
-function SearchPredicateInput({
-  className,
-  inputClassName,
-  ariaLabel = "Add tag or system predicate",
-  name,
-  onAdd,
-  systemTagSuggestions,
-}: {
-  className?: string;
-  inputClassName?: string;
-  ariaLabel?: string;
-  name: string;
-  onAdd: (tag: string) => void;
-  systemTagSuggestions?: Array<SystemTagSuggestion>;
-}) {
-  return (
-    <TagAutocompleteInput
-      className={cn("relative", className)}
-      inputClassName={cn("h-9 min-w-0", inputClassName)}
-      placeholder="Add tag or system predicate"
-      ariaLabel={ariaLabel}
-      name={name}
-      onSelect={onAdd}
-      onSubmit={onAdd}
-      onBlur={onAdd}
-      clearOnSelect
-      systemTagSuggestions={systemTagSuggestions}
-    />
-  );
-}
-
-function QBRuleGroupBody(props: RuleGroupProps & UseRuleGroup) {
-  const rootContext = getQueryBuilderRootContext(props.context);
-  const isRootGroup = props.path.length === 0;
-  const showInlineInput =
-    !isRootGroup || rootContext?.rootBuilderOpen !== false;
-  const bodyProps = useMemo(
-    () => getFocusedRootBodyProps(props, rootContext),
-    [props, rootContext],
-  );
-
-  const handleInlineSelect = useCallback(
-    (tag: string) => {
-      props.addRule(undefined, {
-        fieldGroups: rootContext?.fieldGroups,
-        inlineTag: tag,
-      });
-    },
-    [props.addRule, rootContext?.fieldGroups],
-  );
-
-  const combinator = props.ruleGroup.combinator ?? "and";
-  const hasRules =
-    "rules" in props.ruleGroup && props.ruleGroup.rules.length > 0;
-
-  return (
-    <>
-      <RuleGroupBodyComponents {...bodyProps} />
-      {showInlineInput && hasRules && (
-        <div className="pt-2 pb-3 @md:pt-1 @md:pb-2">
-          <CombinatorSeparator text={combinator} />
-        </div>
-      )}
-      {showInlineInput && (
-        <SearchPredicateInput
-          className="w-full max-w-2xl"
-          inputClassName="max-w-2xl @md:min-w-48"
-          name={`hyaway-qb-inline-${props.path.join("-")}`}
-          onAdd={handleInlineSelect}
-          systemTagSuggestions={
-            rootContext?.fieldGroups
-              ? buildSystemTagSuggestions(rootContext.fieldGroups)
-              : undefined
-          }
-        />
-      )}
-    </>
-  );
-}
-
-function QBRuleGroupHeader(props: RuleGroupProps & UseRuleGroup) {
-  const rootContext = getQueryBuilderRootContext(props.context);
-
-  if (props.path.length === 0 && rootContext?.rootBuilderOpen === false) {
-    return null;
-  }
-
-  return <RuleGroupHeaderComponents {...props} />;
-}
-
-function QBRuleGroup(props: RuleGroupProps) {
-  const ruleGroup = useRuleGroup(props);
-  const {
-    schema: {
-      controls: {
-        ruleGroupBodyElements: RuleGroupBodyElements,
-        ruleGroupHeaderElements: RuleGroupHeaderElements,
-      },
-    },
-  } = ruleGroup;
-  const addRule = useStopEventPropagation(ruleGroup.addRule);
-  const addGroup = useStopEventPropagation(ruleGroup.addGroup);
-  const cloneGroup = useStopEventPropagation(ruleGroup.cloneGroup);
-  const toggleLockGroup = useStopEventPropagation(ruleGroup.toggleLockGroup);
-  const toggleMuteGroup = useStopEventPropagation(ruleGroup.toggleMuteGroup);
-  const removeGroup = useStopEventPropagation(ruleGroup.removeGroup);
-  const shiftGroupUp = useStopEventPropagation(ruleGroup.shiftGroupUp);
-  const shiftGroupDown = useStopEventPropagation(ruleGroup.shiftGroupDown);
-  const actions = useMemo(
-    () => ({
-      addRule,
-      addGroup,
-      cloneGroup,
-      toggleLockGroup,
-      toggleMuteGroup,
-      removeGroup,
-      shiftGroupUp,
-      shiftGroupDown,
-    }),
-    [
-      addRule,
-      addGroup,
-      cloneGroup,
-      toggleLockGroup,
-      toggleMuteGroup,
-      removeGroup,
-      shiftGroupUp,
-      shiftGroupDown,
-    ],
-  );
-
-  return (
-    <div
-      ref={ruleGroup.previewRef}
-      title={ruleGroup.accessibleDescription}
-      className={ruleGroup.outerClassName}
-      data-not={ruleGroup.ruleGroup.not ? "true" : undefined}
-      data-dragmonitorid={ruleGroup.dragMonitorId}
-      data-dropmonitorid={ruleGroup.dropMonitorId}
-      data-rule-group-id={ruleGroup.id}
-      data-level={ruleGroup.path.length}
-      data-path={JSON.stringify(ruleGroup.path)}
-    >
-      <div className={ruleGroup.classNames.body}>
-        <RuleGroupBodyElements {...ruleGroup} {...actions} />
-      </div>
-      <div ref={ruleGroup.dropRef} className={ruleGroup.classNames.header}>
-        <RuleGroupHeaderElements {...ruleGroup} {...actions} />
-      </div>
-    </div>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Main component
@@ -450,35 +280,6 @@ export function SearchQueryBuilder({ onCommit }: SearchQueryBuilderProps) {
     [allFieldGroups, isOpen, selectedRootSectionId],
   );
 
-  const queryBuilderControlElements = useMemo(
-    () => ({
-      fieldSelector: QBFieldSelect,
-      operatorSelector: QBOperatorSelect,
-      valueEditor: QBValueEditor,
-      addRuleAction: QBActionElement,
-      removeRuleAction: QBActionElement,
-      addGroupAction: QBActionElement,
-      removeGroupAction: QBActionElement,
-      ruleGroup: QBRuleGroup,
-      combinatorSelector: QBCombinatorSelect,
-      ruleGroupBodyElements: QBRuleGroupBody,
-      ruleGroupHeaderElements: QBRuleGroupHeader,
-    }),
-    [],
-  );
-  const queryBuilderClassnames = useMemo(
-    () => ({
-      ...controlClassnames,
-      queryBuilder: cn(
-        controlClassnames.queryBuilder,
-        !isOpen &&
-          selectedRootSectionId &&
-          FOCUSED_ROOT_QUERY_BUILDER_CLASSNAME,
-      ),
-    }),
-    [isOpen, selectedRootSectionId],
-  );
-
   const handleQueryChange = useCallback(
     (q: RuleGroupType) => {
       setSearchStagedQuery(entryKey, enforceCombinators(q));
@@ -574,19 +375,14 @@ export function SearchQueryBuilder({ onCommit }: SearchQueryBuilderProps) {
       )}
     >
       {showQueryBuilderContent && (
-        <QueryBuilder
-          fields={allFieldGroups}
-          query={query}
-          onQueryChange={handleQueryChange}
-          controlClassnames={queryBuilderClassnames}
-          suppressStandardClassnames
-          showCombinatorsBetweenRules
-          parseNumbers
-          context={queryBuilderContext}
-          onAddRule={handleAddRule}
-          onAddGroup={handleAddGroup}
-          controlElements={queryBuilderControlElements}
-        />
+        <Suspense fallback={null}>
+          <SearchQueryEditor
+            fields={allFieldGroups}
+            query={query}
+            onQueryChange={handleQueryChange}
+            context={queryBuilderContext}
+          />
+        </Suspense>
       )}
       {(isOpen || sortSectionPicked) && (
         <SortSection
@@ -631,6 +427,8 @@ export function SearchQueryBuilder({ onCommit }: SearchQueryBuilderProps) {
             "text-muted-foreground hover:bg-muted ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 pt-1 pb-2 text-sm transition-colors",
             "focus-visible:ring-ring/50 outline-none focus-visible:ring-3",
           )}
+          onMouseEnter={() => void loadSearchQueryEditor()}
+          onFocus={() => void loadSearchQueryEditor()}
           onClick={handleToggleRootBuilder}
         >
           {isOpen ? (

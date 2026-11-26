@@ -114,6 +114,11 @@ hidden-search disclosure in `search.index.tsx`. Its route-local modules in
 renaming via `searchId`), `search-entry-list.tsx` (virtualization via `searchKeys`),
 and `quick-tag-search.tsx` (form interaction via `onSearch`).
 
+Search results keep collapsed tag controls in `system-predicate-builder.tsx`
+and `system-field-combobox.tsx` without importing `react-querybuilder`. The
+`search-query-editor.tsx` runtime loads only when the full builder opens or a
+root entry is selected (and preloads on hover/focus of the builder toggle).
+
 The Pages index keeps live search input state in `usePagesSearch`, while
 `useDeferredPagesSearch` exposes a shared, trimmed deferred query through a
 separate context. Result consumers must not subscribe to the live input context:
