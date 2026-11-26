@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { IconArchive } from "@tabler/icons-react";
 import { afterEach, expect, test, vi } from "vitest";
 import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
@@ -60,6 +66,9 @@ test("keeps the player quick actions menu open on release and executes a selecte
       variant="player"
     />,
   );
+  await act(async () => {
+    await import("./file-quick-actions-player-tooltip");
+  });
   const trigger = screen.getByRole("button", { name: "Quick actions" });
   expect(trigger.hasAttribute("title")).toBe(false);
   fireEvent.mouseDown(trigger, { button: 0 });
@@ -86,6 +95,9 @@ test("suspends player control auto-hide while open and restores it on close or u
       variant="player"
     />,
   );
+  await act(async () => {
+    await import("./file-quick-actions-player-tooltip");
+  });
   const trigger = screen.getByRole("button", { name: "Quick actions" });
   expect(player.requestControlsLock).not.toHaveBeenCalled();
   fireEvent.click(trigger);

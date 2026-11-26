@@ -3,10 +3,7 @@
 
 import { selectFullscreen, usePlayer } from "@videojs/react";
 import { AudioSkin } from "@/components/videojs/audio/skin";
-import {
-  AudioControls,
-  AudioControlsPlaceholder,
-} from "@/components/videojs/audio/controls";
+import { AudioControls } from "@/components/videojs/audio/controls";
 import { FullscreenMenuItem } from "@/components/videojs/video/shared/screen-controls";
 import { SettingsMenu } from "@/components/videojs/video/shared/settings-menu";
 import { MediaTheaterButton } from "./media-theater-button";
@@ -14,37 +11,6 @@ import { MediaFullscreenButton } from "./media-fullscreen-button";
 import { AudioPlayerLayout } from "./audio-player-layout";
 import type { ReactNode } from "react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
-
-export function AudioViewerPreview({
-  fileId,
-  blurhash,
-  imageBackground,
-  fillCanvasBackground,
-}: {
-  fileId: number;
-  blurhash?: string;
-  imageBackground?: ImageBackground;
-  fillCanvasBackground?: boolean;
-}) {
-  return (
-    <div
-      className="media-skin font-media text-media @container/media-root relative h-full w-full [--spacing:var(--media-spacing)]"
-      data-theme="compat"
-      data-preset="audio"
-    >
-      <AudioPlayerLayout
-        fileId={fileId}
-        blurhash={blurhash}
-        controlsVisible={false}
-        imageBackground={imageBackground}
-        fillCanvasBackground={fillCanvasBackground}
-        stackControls
-      >
-        <AudioControlsPlaceholder />
-      </AudioPlayerLayout>
-    </div>
-  );
-}
 
 export function AudioViewerLayout({
   children,

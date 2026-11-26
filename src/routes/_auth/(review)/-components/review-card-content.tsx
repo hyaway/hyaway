@@ -1,11 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { memo, useEffect, useRef, useState } from "react";
-import { Video, VideoPlayer } from "@videojs/react/video";
-import { Audio } from "@videojs/react/audio";
-import { toast } from "sonner";
-import { AudioPlayer } from "@/components/videojs/audio/player";
+import { Suspense, lazy, memo, useState } from "react";
 import { isImageProjectFile } from "@/lib/mime-utils";
 
 import { FileStateOverlay } from "@/components/file-detail/file-state-overlay";
@@ -17,17 +13,9 @@ import {
 } from "@/hooks/use-watch-history-tracking";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { useFullFileIdUrl } from "@/hooks/use-url-with-api-key";
-import {
-  useMediaAutoPlay,
-  useMediaStartWithSound,
-  useVideoStartExpanded,
-} from "@/stores/file-viewer-settings-store";
+import { useVideoStartExpanded } from "@/stores/file-viewer-settings-store";
 import { cn } from "@/lib/utils";
-import { VideoPlayerLayout } from "@/components/file-detail/viewers/video-player-layout";
-import {
-  AudioViewerLayout,
-  AudioViewerPreview,
-} from "@/components/file-detail/viewers/audio-viewer-layout";
+import { AudioViewerPreview } from "@/components/file-detail/viewers/audio-viewer-preview";
 import {
   useReviewImmersiveMode,
   useReviewSettingsActions,
@@ -36,6 +24,12 @@ import {
 import { ReviewQuickActions } from "./review-quick-actions";
 import { ReviewImageViewer } from "./review-image-viewer";
 import type { ComponentProps, Ref } from "react";
+
+const ReviewMediaPlayer = lazy(() =>
+  import("./review-media-player").then((module) => ({
+    default: module.ReviewMediaPlayer,
+  })),
+);
 
 interface ReviewCardContentProps {
   fileId: number;
@@ -62,8 +56,6 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
   const [error, setError] = useState(false);
 
   // Settings
-  const mediaAutoPlay = useMediaAutoPlay();
-  const mediaStartWithSound = useMediaStartWithSound();
   const videoStartExpanded = useVideoStartExpanded();
   const [zoomFill, setZoomFill] = useState(() => videoStartExpanded);
   const trackWatchHistory = useReviewTrackWatchHistory();
@@ -81,36 +73,6 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
 
   // Track file view — only for top card with valid fileId
   const shouldTrack = isTop && trackWatchHistory && fileId > 0;
-
-  // Player refs for controlling playback when becoming top card
-  const videoPlayerRef = useRef<HTMLVideoElement>(null);
-  const audioPlayerRef = useRef<HTMLAudioElement>(null);
-
-  // Play/pause when becoming/leaving top card
-  useEffect(() => {
-    if (!mediaAutoPlay) return;
-
-    const player = videoPlayerRef.current ?? audioPlayerRef.current;
-    if (!player) return;
-
-    if (isTop && loaded) {
-      void player.play().catch((playbackError: unknown) => {
-        if (
-          playbackError instanceof DOMException &&
-          playbackError.name === "AbortError"
-        )
-          return;
-        toast.error("Could not start playback", {
-          description:
-            playbackError instanceof Error
-              ? playbackError.message
-              : String(playbackError),
-        });
-      });
-    } else {
-      player.pause();
-    }
-  }, [isTop, loaded, mediaAutoPlay]);
 
   if (isPending) {
     return (
@@ -184,16 +146,31 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
           data-review-content=""
           className="relative flex h-full w-full items-center justify-center"
         >
-          {isVideo && isTop && (
-            <VideoPlayer title={`🎞️${fileId}`}>
-              <VideoPlayerLayout
-                mime={metadata.mime}
-                naturalWidth={metadata.width}
-                naturalHeight={metadata.height}
+          {(isVideo || isAudio) && isTop && (
+            <Suspense
+              fallback={
+                isAudio ? (
+                  <AudioViewerPreview
+                    fileId={fileId}
+                    blurhash={metadata.blurhash ?? undefined}
+                    imageBackground={background?.imageBackground}
+                  />
+                ) : (
+                  <Skeleton className="h-full w-full" />
+                )
+              }
+            >
+              <ReviewMediaPlayer
+                data={metadata}
+                mediaUrl={mediaUrl}
+                loaded={loaded}
+                onLoad={handleLoad}
+                onError={handleError}
                 zoomFill={zoomFill}
                 isTheater={immersiveMode}
                 fullscreen={fullscreen}
                 onFullscreenToggle={onFullscreenToggle}
+                imageBackground={background?.imageBackground}
                 onZoomToggle={
                   isExiting ? undefined : () => setZoomFill((value) => !value)
                 }
@@ -201,7 +178,11 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
                   isExiting
                     ? undefined
                     : async () => {
-                        if (fullscreen && !(await onFullscreenToggle?.()))
+                        if (
+                          isVideo &&
+                          fullscreen &&
+                          !(await onFullscreenToggle?.())
+                        )
                           return;
                         setImmersiveMode(!immersiveMode);
                       }
@@ -219,78 +200,8 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
                         />
                       )
                 }
-                noGestures
-              >
-                <Video
-                  ref={videoPlayerRef}
-                  src={mediaUrl}
-                  playsInline
-                  crossOrigin="anonymous"
-                  preload="metadata"
-                  onCanPlay={handleLoad}
-                  onError={(event) => {
-                    const code = event.currentTarget.error?.code;
-                    if (code === 2 || code === 4) handleError();
-                  }}
-                  draggable={false}
-                  muted={!mediaStartWithSound}
-                  loop
-                  style={{
-                    width: zoomFill ? "100%" : metadata.width,
-                    height: zoomFill ? "100%" : metadata.height,
-                  }}
-                  className={cn(
-                    "absolute inset-0 m-auto",
-                    zoomFill
-                      ? "h-full! w-full! object-contain"
-                      : "max-h-full! max-w-full! object-contain",
-                  )}
-                />
-              </VideoPlayerLayout>
-            </VideoPlayer>
-          )}
-
-          {isAudio && isTop && (
-            <AudioPlayer title={`🎵${fileId}`}>
-              <AudioViewerLayout
-                fileId={fileId}
-                blurhash={metadata.blurhash ?? undefined}
-                controlsVisible={loaded}
-                imageBackground={background?.imageBackground}
-                isTheater={immersiveMode}
-                onTheaterToggle={
-                  isExiting ? undefined : () => setImmersiveMode(!immersiveMode)
-                }
-                quickActions={
-                  isExiting
-                    ? undefined
-                    : (immersive) => (
-                        <ReviewQuickActions
-                          data={metadata}
-                          variant="player"
-                          tagsPresentation={
-                            immersive ? "mobile-sidebar" : "sidebar"
-                          }
-                        />
-                      )
-                }
-              >
-                <Audio
-                  ref={audioPlayerRef}
-                  src={mediaUrl}
-                  crossOrigin="anonymous"
-                  preload="metadata"
-                  onCanPlay={handleLoad}
-                  onError={(event) => {
-                    const code = event.currentTarget.error?.code;
-                    if (code === 2 || code === 4) handleError();
-                  }}
-                  draggable={false}
-                  muted={!mediaStartWithSound}
-                  loop
-                />
-              </AudioViewerLayout>
-            </AudioPlayer>
+              />
+            </Suspense>
           )}
 
           {isAudio && !isTop && (

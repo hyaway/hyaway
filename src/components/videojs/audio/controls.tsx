@@ -9,20 +9,6 @@ import { SeekButton } from "./shared/seek-button";
 import type { ThumbnailSlot } from "../video/shared/time-slider";
 import type { ReactNode } from "react";
 
-export function AudioControlsPlaceholder() {
-  return (
-    <div data-audio-controls-placeholder="" aria-hidden="true">
-      <div className="media-lg:hidden flex justify-center py-3">
-        <div className="media-max-360:size-11 size-14.5" />
-      </div>
-      <div className="px-2.5 py-2">
-        <div className="h-6" />
-        <div className="h-9 any-pointer-coarse:min-h-11" />
-      </div>
-    </div>
-  );
-}
-
 export function AudioControls({
   renderThumbnail,
   actions,

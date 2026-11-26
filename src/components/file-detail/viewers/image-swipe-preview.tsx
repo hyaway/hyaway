@@ -17,7 +17,7 @@ import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
 import { VideoPlaceholder } from "./video-placeholder";
-import { AudioViewerPreview } from "./audio-viewer-layout";
+import { AudioViewerPreview } from "./audio-viewer-preview";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import type { ImageSwipeTarget } from "./use-image-swipe";
 import type { MotionValue } from "motion/react";

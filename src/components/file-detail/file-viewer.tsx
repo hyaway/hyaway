@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { Skeleton } from "@/components/ui-primitives/skeleton";
+import { Suspense, lazy } from "react";
 import {
   RenderFormat,
   useFullFileIdUrl,
@@ -10,14 +10,11 @@ import {
   useRenderFileIdUrl,
 } from "@/hooks/use-url-with-api-key";
 import { isImageProjectFile } from "@/lib/mime-utils";
-import { cn } from "@/lib/utils";
-import { AudioViewer } from "./viewers/audio-viewer";
 import { DeletedFileViewer } from "./viewers/deleted-file-viewer";
 import { ImageViewer } from "./viewers/image-viewer";
-import { viewerFixedHeight } from "./viewers/style-constants";
 import { UnsupportedFileViewer } from "./viewers/unsupported-file-viewer";
-import { VideoViewer } from "./viewers/video-viewer";
 import { MediaSwipeBoundary } from "./viewers/media-swipe-card";
+import { FileViewerSkeleton } from "./file-viewer-skeleton";
 import { RatingsOverlay } from "./ratings-overlay";
 import { FileStateOverlay } from "./file-state-overlay";
 import {
@@ -27,25 +24,16 @@ import {
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageSwipeNavigation } from "./viewers/use-image-swipe";
 
-export function FileViewerSkeleton({
-  hasNavigation = false,
-}: {
-  hasNavigation?: boolean;
-}) {
-  return (
-    <div className={cn("flex items-center justify-center", viewerFixedHeight)}>
-      <div
-        className={cn(
-          "relative flex h-full w-full items-center justify-center overflow-hidden",
-          hasNavigation &&
-            "bg-background inset-ring-border rounded-lg shadow-lg inset-ring-1",
-        )}
-      >
-        <Skeleton className="h-full w-full max-w-4xl rounded" />
-      </div>
-    </div>
-  );
-}
+const VideoViewer = lazy(() =>
+  import("./viewers/video-viewer").then((module) => ({
+    default: module.VideoViewer,
+  })),
+);
+const AudioViewer = lazy(() =>
+  import("./viewers/audio-viewer").then((module) => ({
+    default: module.AudioViewer,
+  })),
+);
 
 export function FileViewer({
   data,
@@ -182,7 +170,19 @@ export function FileViewer({
       }
     >
       {isImage || isVideo || isAudio ? (
-        <FileDetailActionsProvider>{content}</FileDetailActionsProvider>
+        <FileDetailActionsProvider>
+          {isVideo || isAudio ? (
+            <Suspense
+              fallback={
+                <FileViewerSkeleton hasNavigation={!!imageNavigation} />
+              }
+            >
+              {content}
+            </Suspense>
+          ) : (
+            content
+          )}
+        </FileDetailActionsProvider>
       ) : (
         content
       )}

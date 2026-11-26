@@ -1,11 +1,9 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useEffect, useRef, useState } from "react";
-import { selectControls, usePlayer } from "@videojs/react";
+import { Suspense, lazy, useRef, useState } from "react";
 import { IconBolt, IconBoltFilled } from "@tabler/icons-react";
 import { Button as PlayerButton } from "@/components/videojs/video/shared/button";
-import { ButtonTooltip } from "@/components/videojs/video/shared/tooltip";
 import { getPlayerMenuSideOffset } from "@/components/videojs/player-menu-position";
 import { ContextMenuContent } from "@/components/ui-primitives/context-menu";
 import {
@@ -23,15 +21,11 @@ import type { FileOpenAction } from "./file-open-action";
 import type { QuickActionButton } from "@/lib/quick-actions";
 import type { FileItemActionData } from "./file-action-executor";
 
-function KeepPlayerControlsVisible({ menuOpen }: { menuOpen: boolean }) {
-  const controls = usePlayer(selectControls);
-  const requestControlsLock = controls?.requestControlsLock;
-  useEffect(() => {
-    if (!menuOpen || !requestControlsLock) return;
-    return requestControlsLock();
-  }, [menuOpen, requestControlsLock]);
-  return null;
-}
+const FileQuickActionsPlayerTooltip = lazy(() =>
+  import("./file-quick-actions-player-tooltip").then((module) => ({
+    default: module.FileQuickActionsPlayerTooltip,
+  })),
+);
 
 function QuickActionItems({
   data,
@@ -125,14 +119,20 @@ export function FileQuickActionsMenu({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       {variant === "player" ? (
-        <>
-          <KeepPlayerControlsVisible menuOpen={open} />
-          <span ref={playerAnchorRef} className="inline-flex">
-            <ButtonTooltip label="Quick actions" disabled={open}>
+        <span ref={playerAnchorRef} className="inline-flex">
+          <Suspense
+            fallback={
+              <span
+                className="size-9 any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11"
+                aria-hidden="true"
+              />
+            }
+          >
+            <FileQuickActionsPlayerTooltip menuOpen={open}>
               {trigger}
-            </ButtonTooltip>
-          </span>
-        </>
+            </FileQuickActionsPlayerTooltip>
+          </Suspense>
+        </span>
       ) : (
         trigger
       )}

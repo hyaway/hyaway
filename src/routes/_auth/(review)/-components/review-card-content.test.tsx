@@ -294,11 +294,12 @@ test.each([
   { mime: "audio/mpeg", isTop: false },
 ])(
   "shows the shared inbox icon on Review $mime (active=$isTop)",
-  ({ mime, isTop }) => {
+  async ({ mime, isTop }) => {
     mocks.metadata.mime = mime;
     render(<ReviewCardContent fileId={42} isTop={isTop} />);
 
     expect(screen.getByRole("img", { name: "In inbox" })).toBeTruthy();
+    if (isTop) await screen.findByTestId("player");
   },
 );
 
@@ -324,6 +325,7 @@ test.each([
         <FileViewer data={mocks.metadata} />
       ),
     );
+    await screen.findByTestId("player");
     if (mime.startsWith("audio/"))
       fireEvent.canPlay(screen.getByTestId("player"));
     const trigger = screen.getByRole("button", { name: "Quick actions" });
@@ -363,6 +365,7 @@ test.each([
         <FileViewer data={mocks.metadata} />
       ),
     );
+    await screen.findByTestId("player");
     if (mime.startsWith("audio/"))
       fireEvent.canPlay(screen.getByTestId("player"));
     if (surface === "details" && mode === "theater")
@@ -379,10 +382,11 @@ test.each([
 
 test.each(["video/mp4", "audio/mpeg"])(
   "expands and collapses Review from %s controls",
-  (mime) => {
+  async (mime) => {
     mocks.metadata.mime = mime;
     const state = renderHook(useReviewImmersiveMode);
     render(<ReviewCardContent fileId={42} isTop />);
+    await screen.findByTestId("player");
     if (mime.startsWith("audio/"))
       fireEvent.canPlay(screen.getByTestId("player"));
     fireEvent.click(screen.getByRole("button", { name: "Enter theater mode" }));
@@ -394,7 +398,7 @@ test.each(["video/mp4", "audio/mpeg"])(
 
 test.each([false, true])(
   "matches File Details video control order in Review (compact: %s)",
-  (smallLayout) => {
+  async (smallLayout) => {
     mocks.smallLayout = smallLayout;
     const labels = () =>
       Array.from(
@@ -402,9 +406,11 @@ test.each([false, true])(
         (button) => button.getAttribute("aria-label") ?? button.textContent,
       );
     const details = render(<FileViewer data={mocks.metadata} />);
+    await screen.findByTestId("player");
     const detailsLabels = labels();
     details.unmount();
     render(<ReviewCardContent fileId={42} isTop />);
+    await screen.findByTestId("player");
     expect(labels()).toEqual(detailsLabels);
     expect(labels()).toEqual([
       "Quick actions",
@@ -416,8 +422,9 @@ test.each([false, true])(
   },
 );
 
-test("switches Review video between natural size and filling the container", () => {
+test("switches Review video between natural size and filling the container", async () => {
   render(<ReviewCardContent fileId={42} isTop />);
+  await screen.findByTestId("player");
   const media = screen.getByTestId("player-media");
   expect(media.style.width).toBe("640px");
   expect(media.style.height).toBe("480px");
@@ -429,15 +436,17 @@ test("switches Review video between natural size and filling the container", () 
   expect(media.style.height).toBe("480px");
 });
 
-test("uses File Details audio artwork and controls layout in Review", () => {
+test("uses File Details audio artwork and controls layout in Review", async () => {
   mocks.metadata.mime = "audio/mpeg";
   const details = render(<FileViewer data={mocks.metadata} />);
+  await screen.findByTestId("player");
   const detailsArtwork = screen.getByAltText("Artwork for file 42");
   const detailsSource = detailsArtwork.getAttribute("src");
   const detailsClass = detailsArtwork.className;
   details.unmount();
 
   const review = render(<ReviewCardContent fileId={42} isTop />);
+  await screen.findByTestId("player");
   const artwork = screen.getByAltText("Artwork for file 42");
   expect(artwork.getAttribute("src")).toBe(detailsSource);
   expect(artwork.className).toBe(detailsClass);
@@ -464,7 +473,7 @@ test("uses File Details audio artwork and controls layout in Review", () => {
 
 test.each([true, false])(
   "uses Review's selected audio background on active and preview cards (top: %s)",
-  (isTop) => {
+  async (isTop) => {
     mocks.metadata.mime = "audio/mpeg";
     const settings = renderHook(useFileViewerSettingsActions).result.current;
     act(() => {
@@ -481,6 +490,7 @@ test.each([true, false])(
         }}
       />,
     );
+    if (isTop) await screen.findByTestId("player");
     expect(
       container.querySelector<HTMLElement>("[data-audio-artwork-layout]")?.style
         .backgroundColor,
@@ -493,8 +503,9 @@ test.each([
   { isTop: true, isExiting: true },
 ])(
   "omits active controls for inactive/exiting Review cards ($isTop/$isExiting)",
-  (props) => {
+  async (props) => {
     render(<ReviewCardContent fileId={42} {...props} />);
+    if (props.isTop) await screen.findByTestId("player");
     expect(screen.queryByRole("button", { name: "Quick actions" })).toBeNull();
     expect(
       screen.queryByRole("button", { name: "Enter theater mode" }),

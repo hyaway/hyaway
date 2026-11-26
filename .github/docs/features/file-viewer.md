@@ -19,6 +19,11 @@ The shared Results layout requires a completed queue; starting a new review or c
 ## Key Features
 
 - **Type-specific viewers** - Images, video, audio, deleted files, unsupported formats
+- **Media code splitting** - The common inline image viewer loads eagerly with the
+  file route. Video and audio implementations (`VideoViewer`, `AudioViewer`,
+  `ReviewMediaPlayer`, and `FileQuickActionsPlayerTooltip`) load lazily only when
+  rendering video or audio. `file-viewer-skeleton.tsx` and
+  `audio-viewer-preview.tsx` stay independent of Video.js.
 - **Context navigation** - Prev/next within gallery context
 - **File actions** - Trash, archive, download, open externally
 - **Editable notes** - Add, edit, and delete Hydrus file notes when permission is available
