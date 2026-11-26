@@ -1,8 +1,12 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { Suspense, lazy } from "react";
-import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
+import { Suspense, lazy, useEffect } from "react";
+import {
+  Outlet,
+  createRootRouteWithContext,
+  useRouter,
+} from "@tanstack/react-router";
 
 import { AppShell } from "@/components/app-shell/app-shell";
 import { PinLockScreen } from "@/components/app-shell/pin-lock-screen";
@@ -58,13 +62,32 @@ const AppDevtools = import.meta.env.DEV
     })
   : null;
 
+const IDLE_PRELOAD_ROUTES = [
+  "/pages",
+  "/search",
+  "/random-inbox",
+  "/review",
+  "/recently-inboxed",
+] as const;
+
 function RootComponent() {
+  const router = useRouter();
   const hasHydrated = useThemeHydrated();
   useApplyTheme();
   useSystemThemeListener();
   useAutoLock();
 
   const isLocked = useShouldShowLockScreen();
+
+  useEffect(() => {
+    if (!hasHydrated || isLocked) return;
+    const id = window.requestIdleCallback(() => {
+      for (const to of IDLE_PRELOAD_ROUTES) {
+        void router.preloadRoute({ to });
+      }
+    });
+    return () => window.cancelIdleCallback(id);
+  }, [hasHydrated, isLocked, router]);
 
   // Block render until theme is hydrated to prevent flash
   if (!hasHydrated) {

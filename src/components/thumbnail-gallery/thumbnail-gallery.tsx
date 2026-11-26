@@ -1,6 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { useRouter } from "@tanstack/react-router";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import React, {
@@ -140,12 +141,32 @@ function PureThumbnailGallery({
   "aria-label"?: string;
 }) {
   const { isFetchingNextPage, fetchNextPage, hasNextPage } = metadataQuery;
+  const router = useRouter();
+  const preloadedRouteRef = useRef<string | null>(null);
   const {
     totalItems,
     loadedItemsCount,
     visibleItemsCount,
     visibleLoadedItems,
   } = galleryView;
+
+  const firstVisibleItem = visibleLoadedItems.at(0);
+  useEffect(() => {
+    if (!firstVisibleItem) return;
+    const link = getFileLink
+      ? getFileLink(firstVisibleItem.file_id)
+      : {
+          to: "/file/$fileId" as const,
+          params: { fileId: String(firstVisibleItem.file_id) },
+        };
+    const targetTo = link.to ?? null;
+    if (!targetTo || preloadedRouteRef.current === targetTo) return;
+    const id = window.requestIdleCallback(() => {
+      preloadedRouteRef.current = targetTo;
+      void router.preloadRoute({ to: link.to, params: link.params });
+    });
+    return () => window.cancelIdleCallback(id);
+  }, [firstVisibleItem, getFileLink, router]);
   // Deferring the item list is a render concern; action/navigation IDs stay current in galleryView.
   const renderedItems = useDeferredValue(visibleLoadedItems);
 

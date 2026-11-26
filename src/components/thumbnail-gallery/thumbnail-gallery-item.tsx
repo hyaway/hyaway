@@ -15,6 +15,7 @@ import {
   useGalleryShowFooter,
 } from "@/stores/gallery-settings-store";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { preloadFileMediaViewer } from "@/components/file-detail/viewers/preload-media-viewer";
 import { ThumbnailGalleryItemContent } from "./thumbnail-gallery-item-content";
 import { ThumbnailGalleryItemFooter } from "./thumbnail-gallery-item-footer";
 import { ThumbnailGalleryItemInteractions } from "./thumbnail-gallery-item-interactions";
@@ -118,6 +119,14 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         className,
       )}
       {...props}
+      onMouseEnter={(event) => {
+        props.onMouseEnter?.(event);
+        preloadFileMediaViewer(item.mime);
+      }}
+      onFocus={(event) => {
+        props.onFocus?.(event);
+        preloadFileMediaViewer(item.mime);
+      }}
       inert={!isPresent}
       aria-hidden={!isPresent || undefined}
     >

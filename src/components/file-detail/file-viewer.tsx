@@ -14,6 +14,10 @@ import { DeletedFileViewer } from "./viewers/deleted-file-viewer";
 import { ImageViewer } from "./viewers/image-viewer";
 import { UnsupportedFileViewer } from "./viewers/unsupported-file-viewer";
 import { MediaSwipeBoundary } from "./viewers/media-swipe-card";
+import {
+  loadAudioViewer,
+  loadVideoViewer,
+} from "./viewers/preload-media-viewer";
 import { FileViewerSkeleton } from "./file-viewer-skeleton";
 import { RatingsOverlay } from "./ratings-overlay";
 import { FileStateOverlay } from "./file-state-overlay";
@@ -25,12 +29,12 @@ import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageSwipeNavigation } from "./viewers/use-image-swipe";
 
 const VideoViewer = lazy(() =>
-  import("./viewers/video-viewer").then((module) => ({
+  loadVideoViewer().then((module) => ({
     default: module.VideoViewer,
   })),
 );
 const AudioViewer = lazy(() =>
-  import("./viewers/audio-viewer").then((module) => ({
+  loadAudioViewer().then((module) => ({
     default: module.AudioViewer,
   })),
 );

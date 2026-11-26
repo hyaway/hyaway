@@ -238,12 +238,14 @@ export function AddOrGroupButton({
   className,
   title,
   onClick,
+  onPreload,
   disabled,
   ariaLabel = "Add OR group",
 }: {
   className?: string;
   title?: string;
   onClick?: MouseEventHandler<HTMLButtonElement>;
+  onPreload?: () => void;
   disabled?: boolean;
   ariaLabel?: string;
 }) {
@@ -254,6 +256,8 @@ export function AddOrGroupButton({
       className={cn("w-auto shrink-0 px-2.5", className)}
       title={title}
       onClick={onClick}
+      onMouseEnter={onPreload}
+      onFocus={onPreload}
       disabled={disabled}
       type="button"
       aria-label={ariaLabel}

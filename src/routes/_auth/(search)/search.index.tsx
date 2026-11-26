@@ -7,8 +7,12 @@ import {
   IconPinned,
   IconSearch,
 } from "@tabler/icons-react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo } from "react";
+import {
+  createFileRoute,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
+import { useCallback, useEffect, useMemo } from "react";
 import { isSearchHidden } from "@/lib/search-entry-utils";
 import { SavedSearchSortSelect } from "@/components/settings/saved-search-sort-select";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
@@ -67,6 +71,18 @@ function SearchIndex() {
     [pinnedSearchKeys, otherSearchKeys],
   );
   const navigate = useNavigate();
+  const router = useRouter();
+  const preloadSearchRoute = useCallback(() => {
+    void router.preloadRoute({
+      to: "/search/$searchId",
+      params: { searchId: "__preload__" },
+    });
+  }, [router]);
+
+  useEffect(() => {
+    const id = window.requestIdleCallback(preloadSearchRoute);
+    return () => window.cancelIdleCallback(id);
+  }, [preloadSearchRoute]);
   const { createSearchEntry, createOrReuseSearchFromTag } =
     useSearchQueriesActions();
   const savedSearchSort = useSavedSearchSort();

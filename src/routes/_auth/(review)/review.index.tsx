@@ -1,8 +1,9 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { useEffect } from "react";
 import { IconPlayerStopFilled } from "@tabler/icons-react";
-import { Navigate, createFileRoute } from "@tanstack/react-router";
+import { Navigate, createFileRoute, useRouter } from "@tanstack/react-router";
 import { FileTagsSidebar } from "@/components/tag/file-tags-sidebar";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { Button } from "@/components/ui-primitives/button";
@@ -48,6 +49,7 @@ function ReviewPage() {
 }
 
 function ActiveReview() {
+  const router = useRouter();
   const count = useReviewQueueCount();
   const currentFileId = useReviewQueueCurrentFileId();
   const currentIndex = useReviewQueueCurrentIndex();
@@ -57,6 +59,17 @@ function ActiveReview() {
   const deckState = useReviewSwipeDeck();
   const isImmersive = useReviewImmersiveMode();
   useReviewImmersiveEffects();
+
+  useEffect(() => {
+    if (typeof window.requestIdleCallback !== "function") return;
+    const id = window.requestIdleCallback(() => {
+      const resultsLayout = router.routesById["/_auth/(review)/review/results"];
+      const resultsIndex = router.routesById["/_auth/(review)/review/results/"];
+      void router.loadRouteChunk(resultsLayout);
+      void router.loadRouteChunk(resultsIndex);
+    });
+    return () => window.cancelIdleCallback(id);
+  }, [router]);
 
   const progress = count > 0 ? (currentIndex / count) * 100 : 0;
 

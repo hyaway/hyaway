@@ -202,6 +202,10 @@ interface BottomNavButtonProps {
   customContent?: ReactNode;
   /** Click handler */
   onClick?: () => void;
+  /** Pointer enter handler */
+  onMouseEnter?: () => void;
+  /** Focus handler */
+  onFocus?: () => void;
   /** Context menu handler (right-click / long-press) */
   onContextMenu?: (e: React.MouseEvent) => void;
   /** Visual style variant */
@@ -238,6 +242,8 @@ export const BottomNavButton = forwardRef<
     icon,
     customContent,
     onClick,
+    onMouseEnter,
+    onFocus,
     onContextMenu,
     intent,
     isLoading,
@@ -263,6 +269,8 @@ export const BottomNavButton = forwardRef<
       variant="ghost"
       size="xl"
       onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onFocus={onFocus}
       onContextMenu={onContextMenu}
       className={cn(bottomNavButtonVariants({ maxButtons, intent }), className)}
       disabled={disabled || isLoading}

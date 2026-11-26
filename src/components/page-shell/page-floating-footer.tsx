@@ -33,6 +33,8 @@ export interface FloatingFooterAction {
   overflowOnly?: boolean;
   /** Tooltip text (shown on hover) */
   title?: string;
+  /** Optional intent preload callback invoked on hover/focus */
+  onPreload?: () => void;
 }
 
 interface PageFloatingFooterProps {
@@ -130,6 +132,8 @@ export function OverflowActionItem({
       // Link actions navigate/download via the rendered <a>; don't also
       // fire onClick or it happens twice (e.g. double download).
       onClick={action.href ? undefined : action.onClick}
+      onMouseEnter={action.onPreload}
+      onFocus={action.onPreload}
       variant={action.variant}
       disabled={action.disabled}
       title={action.title}
@@ -166,6 +170,8 @@ function ActionButton({ action }: { action: FloatingFooterAction }) {
       // Link actions navigate/download via the rendered <a>; don't also
       // fire onClick or it happens twice (e.g. double download).
       onClick={action.href ? undefined : action.onClick}
+      onMouseEnter={action.onPreload}
+      onFocus={action.onPreload}
       intent={action.variant}
       isLoading={action.isPending}
       disabled={action.disabled}

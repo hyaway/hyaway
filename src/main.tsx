@@ -26,6 +26,7 @@ const router = createRouter({
     ...TanStackQueryProviderContext,
   },
   defaultPreload: "intent",
+  defaultPreloadDelay: 0,
   scrollRestoration: true,
   defaultStructuralSharing: true,
   defaultPreloadStaleTime: 0,

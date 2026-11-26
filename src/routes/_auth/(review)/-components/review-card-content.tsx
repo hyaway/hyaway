@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { Suspense, lazy, memo, useState } from "react";
+import { Suspense, lazy, memo, useEffect, useState } from "react";
 import { isImageProjectFile } from "@/lib/mime-utils";
 
 import { FileStateOverlay } from "@/components/file-detail/file-state-overlay";
@@ -25,8 +25,10 @@ import { ReviewQuickActions } from "./review-quick-actions";
 import { ReviewImageViewer } from "./review-image-viewer";
 import type { ComponentProps, Ref } from "react";
 
+const loadReviewMediaPlayer = () => import("./review-media-player");
+
 const ReviewMediaPlayer = lazy(() =>
-  import("./review-media-player").then((module) => ({
+  loadReviewMediaPlayer().then((module) => ({
     default: module.ReviewMediaPlayer,
   })),
 );
@@ -74,6 +76,16 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
   // Track file view — only for top card with valid fileId
   const shouldTrack = isTop && trackWatchHistory && fileId > 0;
 
+  const isVideo = metadata?.mime.startsWith("video/") ?? false;
+  const isAudio = metadata?.mime.startsWith("audio/") ?? false;
+
+  // Preload Video.js when the next card in the deck is video or audio
+  useEffect(() => {
+    if (!isTop && (isVideo || isAudio)) {
+      void loadReviewMediaPlayer();
+    }
+  }, [isTop, isVideo, isAudio]);
+
   if (isPending) {
     return (
       <div
@@ -97,9 +109,6 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
       </div>
     );
   }
-
-  const isVideo = metadata.mime.startsWith("video/");
-  const isAudio = metadata.mime.startsWith("audio/");
 
   const handleLoad = () => {
     setError(false);

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useCallback,
@@ -102,6 +102,17 @@ export const Route = createFileRoute("/_auth/(remote-pages)/pages/")({
 function PagesIndex() {
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const router = useRouter();
+
+  useEffect(() => {
+    const id = window.requestIdleCallback(() => {
+      void router.preloadRoute({
+        to: "/pages/$pageId",
+        params: { pageId: "__preload__" },
+      });
+    });
+    return () => window.cancelIdleCallback(id);
+  }, [router]);
 
   useEffect(() => {
     if (q === undefined) return;

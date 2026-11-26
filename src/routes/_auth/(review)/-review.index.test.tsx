@@ -53,6 +53,10 @@ vi.mock("@/stores/review-queue-store", () => ({
 }));
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),
+  useRouter: () => ({
+    routesById: {},
+    loadRouteChunk: vi.fn(),
+  }),
   Navigate: ({ to }: { to: string }) => (
     <div data-testid="redirect" data-to={to} />
   ),

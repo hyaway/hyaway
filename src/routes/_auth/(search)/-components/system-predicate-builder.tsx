@@ -511,7 +511,10 @@ function CollapsedSearchQueryControls({
         fieldGroups={activeFieldGroups}
         onSelect={onSystemSelect}
       />
-      <AddOrGroupButton onClick={onAddGroup} />
+      <AddOrGroupButton
+        onClick={onAddGroup}
+        onPreload={() => void loadSearchQueryEditor()}
+      />
     </div>
   );
 }
@@ -574,6 +577,7 @@ function StagedSearchTagList({
             isPicked={isPicked}
             className={isOrGroup ? STAGED_OR_GROUP_BUTTON_CLASSNAME : undefined}
             onClick={() => onRootEntrySelect(sectionId)}
+            onPreload={() => void loadSearchQueryEditor()}
             rovingProps={rovingTriggers.getButtonProps(index)}
           >
             {isOrGroup ? (
@@ -699,12 +703,14 @@ function StagedSearchTagButton({
   className,
   isPicked = false,
   onClick,
+  onPreload,
   rovingProps,
 }: {
   children: ReactNode;
   className?: string;
   isPicked?: boolean;
   onClick: () => void;
+  onPreload?: () => void;
   rovingProps?: RovingTagButtonProps;
 }) {
   const focusStyle = useSelectedTagBadgeStyle("--selected-tag-overlay");
@@ -722,6 +728,11 @@ function StagedSearchTagButton({
       )}
       onClick={onClick}
       {...rovingProps}
+      onMouseEnter={onPreload}
+      onFocus={(event) => {
+        rovingProps?.onFocus(event);
+        onPreload?.();
+      }}
     >
       {children}
     </button>

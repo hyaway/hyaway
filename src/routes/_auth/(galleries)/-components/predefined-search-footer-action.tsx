@@ -3,7 +3,7 @@
 
 import { useCallback, useMemo } from "react";
 import { IconSearch } from "@tabler/icons-react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
   HydrusFileSortType,
   ServiceType,
@@ -42,7 +42,15 @@ export function usePredefinedSearchFooterAction({
   disabled = false,
 }: UsePredefinedSearchFooterActionOptions): FloatingFooterAction {
   const navigate = useNavigate();
+  const router = useRouter();
   const { createSearchEntry } = useSearchQueriesActions();
+
+  const handlePreload = useCallback(() => {
+    void router.preloadRoute({
+      to: "/search/$searchId",
+      params: { searchId: "__preload__" },
+    });
+  }, [router]);
 
   const handleOpenAsNewSearch = useCallback(() => {
     const uniqueDisplayName = nextUniqueName(displayName);
@@ -59,6 +67,7 @@ export function usePredefinedSearchFooterAction({
     label: "Open as new search",
     icon: IconSearch,
     onClick: handleOpenAsNewSearch,
+    onPreload: handlePreload,
     overflowOnly: true,
     disabled,
   };
