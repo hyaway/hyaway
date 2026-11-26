@@ -8,6 +8,12 @@ The file viewer displays individual files with type-specific media players, meta
 
 Review concludes on `/review/results`, separate from active `/review`. Finishing or ending Review redirects there; the summary mounts no Review decision handlers or shortcuts. Completion filmstrips open `/review/results/$direction/$fileId`, using the standard `FileDetail` and `useFileContextNavigation` surfaces. Each decision direction forms its own ordered viewer group from the current Review history; previous/next buttons, bracket keys, and image swipes remain within that group. Each filmstrip's heading links to the standard thumbnail gallery at `/review/results/$direction`, and the file viewer's parent breadcrumb returns there. Gallery and viewer share the session's direction-file-ID selector. No search entry or Hydrus page is created.
 
+The results summary uses a container-aware grid: four action counts switch
+between four columns and a balanced two-by-two layout, never three plus one.
+Undo-bound directions remain excluded, and a single visible action is centered.
+Three visible actions stay on one row. The count group stays compact and
+centered instead of spreading its columns across the available width.
+
 The shared Results layout requires a completed queue; starting a new review or clearing the queue redirects even an open group gallery or result viewer to `/review`. Results survive reloads while that completed session remains. Missing group membership within a completed review falls back to the standalone file route. Breadcrumbs show **Review results → action label → File**, with direction prefixes for duplicate group names. Browsing results does not change Review decisions.
 
 ## Key Features

@@ -134,22 +134,26 @@ export function ReviewStatsBreakdown({
 
   // Grid variant
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-start justify-center text-center",
-        className,
-      )}
-    >
-      {visibleDirections.map((direction) => (
-        <GridStatItem
-          key={direction}
-          direction={direction}
-          count={stats[direction]}
-          binding={bindings[direction]}
-          ratingServices={ratingServicesByKey}
-          tagServices={localTagServicesByKey}
-        />
-      ))}
+    <div className={cn("@container w-full", className)}>
+      <div
+        className={cn(
+          "mx-auto grid w-fit max-w-full grid-cols-2 items-start justify-items-center gap-2 text-center",
+          visibleDirections.length === 1 && "grid-cols-1",
+          visibleDirections.length === 3 && "grid-cols-3",
+          visibleDirections.length === 4 && "@xs:grid-cols-4",
+        )}
+      >
+        {visibleDirections.map((direction) => (
+          <GridStatItem
+            key={direction}
+            direction={direction}
+            count={stats[direction]}
+            binding={bindings[direction]}
+            ratingServices={ratingServicesByKey}
+            tagServices={localTagServicesByKey}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -288,7 +292,7 @@ function GridStatItem({
   const ActionIcon = descriptor.icon;
   const DirectionIcon = DIRECTION_ICONS[direction];
   const content = (
-    <div className="flex max-w-44 min-w-24 flex-col items-center gap-1 p-2">
+    <div className="flex max-w-44 min-w-0 flex-col items-center gap-1 p-2">
       <div
         className={cn(
           "flex size-10 items-center justify-center",
