@@ -159,14 +159,13 @@ export function useResponsiveLanes(
   // Calculate width based on whether we're expanding or minLanes forced expansion
   // Round to prevent sub-pixel jitter during resize
   //
-  // Layout model: items are positioned using `(lane * 100 / lanes)cqw`, so each lane
-  // occupies containerWidth/lanes of horizontal space. The "gap" is the visual space
-  // between items within their slot, so:
-  // - Expanded: width = slotWidth - gap (items fill their slot minus gap)
+  // The positioning container extends one gap beyond the measured width so its
+  // trailing slot gap stays outside the content, without affecting lane count.
+  // - Expanded: subtract only the gaps between items, then divide among lanes
   // - Fixed: width = defaultWidth (items are their configured size, gap is implicit)
   const newWidth =
     expandImages || minLanesForced
-      ? Math.floor(containerWidth / lanes - horizontalGap)
+      ? Math.floor((containerWidth - (lanes - 1) * horizontalGap) / lanes)
       : defaultWidth;
 
   const finalWidth = newWidth > 0 ? newWidth : defaultWidth;

@@ -386,8 +386,9 @@ function PureThumbnailGallery({
             data-scrolling={rowVirtualizer.isScrolling}
             style={{
               height: `${rowVirtualizer.getTotalSize()}px`,
+              width: `calc(100% + ${deferredHorizontalGap}px)`,
             }}
-            className="@container relative w-full outline-none"
+            className="@container relative outline-none"
           >
             {virtualItems.map((virtualRow) => {
               const item = renderedItems[virtualRow.index];

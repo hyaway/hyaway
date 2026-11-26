@@ -61,6 +61,12 @@ const gallery = useThumbnailGalleryModel({ fileIds });
 - `preserveCurrentScroll` - Preserve the current window position on remount
 - `aria-label` - Accessible gallery label
 
+Lane selection uses the page's content width, without adding an extra gap.
+Only the inner positioning container extends one horizontal gap beyond that
+width; expanded tiles reserve gaps between columns, not after the last column.
+This removes the trailing gap without changing lane counts or breakpoints.
+The loading skeleton uses CSS column gaps, which do not add a trailing gap.
+
 ### `useThumbnailGalleryModel`
 
 The route-facing runtime composes metadata loading, hidden-file projection,
