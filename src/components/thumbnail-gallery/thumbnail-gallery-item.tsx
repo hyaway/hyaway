@@ -157,13 +157,12 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
           renderQuality={renderQuality}
           optimizeSizeThresholdMB={optimizeSizeThresholdMB}
           showFooter={showFooter && !hasInteractiveStrip}
-          actionsFooterHeight={
-            getThumbnailActionFooterHeight(
-              quickActionButtons,
-              width,
-              quickActionsDisplayMode,
-            ) + (hasInteractiveStrip ? ITEM_FOOTER_HEIGHT : 0)
-          }
+          reservedActionFooterHeight={getThumbnailActionFooterHeight(
+            quickActionButtons,
+            width,
+            quickActionsDisplayMode,
+            showFooter,
+          )}
         />
       </ThumbnailGalleryItemInteractions>
     </li>

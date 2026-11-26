@@ -60,7 +60,7 @@ const quickActionRowVariants = cva("absolute flex", {
       "overlay-bottom": "inset-x-0 bottom-0 h-11",
       "overlay-bottom-combined": "inset-x-0 bottom-0 h-11",
       "footer-strip-combined":
-        "text-muted-foreground bg-muted inset-x-0 bottom-0 h-6",
+        "text-muted-foreground bg-muted inset-x-0 bottom-0 h-11",
       hidden: null,
     },
   },
@@ -86,7 +86,7 @@ const quickActionButtonVariants = cva(
         "overlay-bottom": "h-11 w-auto min-w-11 flex-1",
         "overlay-bottom-combined": "h-11 w-auto min-w-11 flex-1",
         "footer-strip-combined":
-          "group/quick-actions @container h-6 w-auto min-w-0 flex-1 justify-end pr-1 font-normal [&>svg]:size-4",
+          "group/quick-actions @container h-11 w-auto min-w-11 flex-1 justify-end pr-1 font-normal [&>svg]:size-4",
         hidden: null,
       },
     },

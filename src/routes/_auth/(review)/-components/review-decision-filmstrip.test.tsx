@@ -146,12 +146,12 @@ vi.mock(
   () => ({
     ThumbnailGalleryItemContent: ({
       showFooter,
-      actionsFooterHeight,
+      reservedActionFooterHeight,
     }: ComponentProps<typeof ThumbnailGalleryItemContent>) => (
       <div
         data-testid="content"
         data-show-footer={showFooter}
-        data-actions-footer-height={actionsFooterHeight}
+        data-reserved-action-footer-height={reservedActionFooterHeight}
       />
     ),
   }),
@@ -244,7 +244,7 @@ test.each([
   ],
   ["overlay-bottom", "overlay-bottom-combined", 0, true, 235],
   ["overlay-bottom-combined", "overlay-bottom-combined", 0, true, 235],
-  ["footer-strip-combined", "footer-strip-combined", 24, false, 235],
+  ["footer-strip-combined", "footer-strip-combined", 44, false, 208],
   ["button-combined", "button-combined", 0, true, 235],
   ["hidden", "hidden", 0, true, 235],
 ] as const)(
@@ -258,7 +258,7 @@ test.each([
     const content = screen.getByTestId("content");
     expect(primary.getAttribute("data-display-mode")).toBe(expectedMode);
     expect(primary.getAttribute("data-width")).toBe(String(width));
-    expect(content.getAttribute("data-actions-footer-height")).toBe(
+    expect(content.getAttribute("data-reserved-action-footer-height")).toBe(
       String(reservedHeight),
     );
     expect(content.getAttribute("data-show-footer")).toBe(String(showFooter));
@@ -287,7 +287,9 @@ test("reclaims a below-image action footer when its last action is removed", () 
     "235",
   );
   expect(
-    screen.getByTestId("content").getAttribute("data-actions-footer-height"),
+    screen
+      .getByTestId("content")
+      .getAttribute("data-reserved-action-footer-height"),
   ).toBe("0");
 });
 

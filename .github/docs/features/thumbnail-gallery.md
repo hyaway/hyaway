@@ -388,11 +388,13 @@ offers nine **Quick actions display** modes:
   and masonry estimates only when controls are present.
 - **Footer · menu**: the same reserved footer row, with all assigned actions
   behind one full-width bolt menu, even when only one action is assigned.
-- **File info strip · menu**: the existing 24 px file-info strip becomes the full-width action
+- **File info strip · menu**: the file-info strip grows from 24 px to a 44 px full-width action
   target, keeping its metadata visible with space reserved for one icon on the right.
   All assigned actions open in a combined menu, including a single action.
-  With no actions, the strip
-  remains non-interactive. Hiding **Show footer strip** also hides this target.
+  Masonry estimates and content spacers reserve the same 44 px instead of adding
+  a separate metadata footer. Review filmstrips keep their overall height and
+  reduce image space accordingly. With no actions, the strip remains a
+  non-interactive 24 px footer. Hiding **Show footer strip** also hides this target.
 - **Hidden**: no quick-action controls or reserved action height. Metadata,
   primary clicks, and right-click behavior remain unchanged.
 

@@ -180,11 +180,17 @@ function PureThumbnailGallery({
   );
   const quickActionButtons = useQuickActionButtons();
   const quickActionsDisplayMode = useGalleryQuickActionsDisplayMode();
-  const actionsFooterHeight = getThumbnailActionFooterHeight(
+  const reservedActionFooterHeight = getThumbnailActionFooterHeight(
     quickActionButtons,
     width,
     quickActionsDisplayMode,
+    showFooter,
   );
+  const hasInteractiveStrip =
+    quickActionsDisplayMode === "footer-strip-combined" &&
+    reservedActionFooterHeight > 0;
+  const footerHeight =
+    showFooter && !hasInteractiveStrip ? ITEM_FOOTER_HEIGHT : 0;
 
   // Use lanes: 1 for virtualizer when measuring to avoid hook order issues
   const effectiveLanes = lanes || 1;
@@ -194,16 +200,17 @@ function PureThumbnailGallery({
   // Both affect height calculation: lanes determines column count, width is used in aspect ratio calc
   const heightCache = useMemo(
     () => new Map<number, number>(),
-    [effectiveLanes, width, showFooter, actionsFooterHeight],
+    [effectiveLanes, width, footerHeight, reservedActionFooterHeight],
   );
 
   const getItemHeight = (item: FileMetadata) => {
     const cached = heightCache.get(item.file_id);
     if (cached !== undefined) return cached;
     const aspectRatio = Math.max(Math.min(item.height / item.width, 2), 0.33);
-    const footerHeight = showFooter ? ITEM_FOOTER_HEIGHT : 0;
     const height =
-      Math.max(aspectRatio * width, 64) + footerHeight + actionsFooterHeight;
+      Math.max(aspectRatio * width, 64) +
+      footerHeight +
+      reservedActionFooterHeight;
     heightCache.set(item.file_id, height);
     return height;
   };
@@ -313,8 +320,8 @@ function PureThumbnailGallery({
     width,
     lanes,
     deferredVerticalGap,
-    showFooter,
-    actionsFooterHeight,
+    footerHeight,
+    reservedActionFooterHeight,
     rowVirtualizer,
   ]);
 

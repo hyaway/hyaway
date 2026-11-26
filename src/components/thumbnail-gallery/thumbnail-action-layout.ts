@@ -20,10 +20,12 @@ export function getThumbnailActionFooterHeight(
   buttons: Array<QuickActionButton>,
   width: number,
   mode: GalleryQuickActionsDisplayMode,
+  showFooter = true,
 ) {
   return buttons.length > 0 &&
     (mode === "footer-below-combined" ||
-      (mode === "footer-below" && width >= BUTTON_SIZE))
+      (mode === "footer-below" && width >= BUTTON_SIZE) ||
+      (mode === "footer-strip-combined" && showFooter))
     ? THUMBNAIL_ACTION_FOOTER_HEIGHT
     : 0;
 }

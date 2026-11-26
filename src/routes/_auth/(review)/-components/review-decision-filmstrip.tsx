@@ -94,14 +94,15 @@ export function ReviewDecisionFilmstrip({
   const galleryDisplayMode = useGalleryQuickActionsDisplayMode();
   const displayMode =
     FILMSTRIP_DISPLAY_MODE_OVERRIDES[galleryDisplayMode] ?? galleryDisplayMode;
-  const actionsFooterHeight = getThumbnailActionFooterHeight(
+  const reservedActionFooterHeight = getThumbnailActionFooterHeight(
     buttons,
     dimensions.width,
     displayMode,
   );
   const hasInteractiveStrip =
     displayMode === "footer-strip-combined" && buttons.length > 0;
-  const contentHeight = fixedHeight - ITEM_FOOTER_HEIGHT - actionsFooterHeight;
+  const footerHeight = hasInteractiveStrip ? 0 : ITEM_FOOTER_HEIGHT;
+  const contentHeight = fixedHeight - footerHeight - reservedActionFooterHeight;
 
   // Gallery settings for consistent styling
   const horizontalGap = useGalleryHorizontalGap();
@@ -348,7 +349,7 @@ export function ReviewDecisionFilmstrip({
                     {item ? (
                       <FilmstripItem
                         width={itemWidth}
-                        actionsFooterHeight={actionsFooterHeight}
+                        reservedActionFooterHeight={reservedActionFooterHeight}
                         hasInteractiveStrip={hasInteractiveStrip}
                         direction={direction}
                         item={item}
@@ -376,7 +377,7 @@ export function ReviewDecisionFilmstrip({
 
 interface FilmstripItemProps {
   width: number;
-  actionsFooterHeight: number;
+  reservedActionFooterHeight: number;
   hasInteractiveStrip: boolean;
   direction: SwipeDirection;
   item: FileMetadata;
@@ -389,7 +390,7 @@ interface FilmstripItemProps {
 
 function FilmstripItem({
   width,
-  actionsFooterHeight,
+  reservedActionFooterHeight,
   hasInteractiveStrip,
   direction,
   item,
@@ -432,9 +433,7 @@ function FilmstripItem({
         imageLoading="eager"
         footerSizing="fixed"
         showFooter={!hasInteractiveStrip}
-        actionsFooterHeight={
-          actionsFooterHeight + (hasInteractiveStrip ? ITEM_FOOTER_HEIGHT : 0)
-        }
+        reservedActionFooterHeight={reservedActionFooterHeight}
       />
     </ThumbnailFilmstripItemInteractions>
   );

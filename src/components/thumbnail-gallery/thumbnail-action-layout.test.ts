@@ -91,7 +91,7 @@ test("shows exactly five actions without overflow when they fit", () => {
   });
 });
 
-test("reserves height only for a below-image footer with renderable controls", () => {
+test("reserves height only for a footer with renderable controls", () => {
   expect(getThumbnailActionFooterHeight(buttons, 44, "footer-below")).toBe(44);
   expect(getThumbnailActionFooterHeight(buttons, 43, "footer-below")).toBe(0);
   expect(
@@ -106,12 +106,28 @@ test("reserves height only for a below-image footer with renderable controls", (
     "hover-overlay-bottom-combined",
     "overlay-bottom",
     "overlay-bottom-combined",
-    "footer-strip-combined",
     "button-combined",
     "hidden",
   ] as const) {
     expect(getThumbnailActionFooterHeight(buttons, 200, mode)).toBe(0);
   }
+});
+
+test("reserves a touch-sized action strip only when the info footer and actions are visible", () => {
+  expect(
+    getThumbnailActionFooterHeight(buttons, 200, "footer-strip-combined"),
+  ).toBe(44);
+  expect(getThumbnailActionFooterHeight([], 200, "footer-strip-combined")).toBe(
+    0,
+  );
+  expect(
+    getThumbnailActionFooterHeight(
+      buttons,
+      200,
+      "footer-strip-combined",
+      false,
+    ),
+  ).toBe(0);
 });
 
 test.each([

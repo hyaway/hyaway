@@ -61,15 +61,15 @@ vi.mock("./thumbnail-gallery-context", () => ({
 vi.mock("./thumbnail-gallery-item-content", () => ({
   ThumbnailGalleryItemContent: ({
     showFooter,
-    actionsFooterHeight,
+    reservedActionFooterHeight,
   }: {
     showFooter: boolean;
-    actionsFooterHeight: number;
+    reservedActionFooterHeight: number;
   }) => (
     <div
       data-testid="pixels"
       data-show-footer={showFooter}
-      data-actions-footer-height={actionsFooterHeight}
+      data-reserved-action-footer-height={reservedActionFooterHeight}
     />
   ),
 }));
@@ -240,7 +240,7 @@ test("disables image hover zoom when the gallery setting is off", () => {
   ).toBe(false);
 });
 
-test("puts strip metadata inside its button and reserves the same footer height", async () => {
+test("puts strip metadata inside its touch-sized button and releases space when hidden", async () => {
   const actions = renderHook(useGallerySettingsActions).result.current;
   const quick = renderHook(useQuickActions).result.current;
   act(() => {
@@ -257,13 +257,40 @@ test("puts strip metadata inside its button and reserves the same footer height"
     "false",
   );
   expect(
-    screen.getByTestId("pixels").getAttribute("data-actions-footer-height"),
-  ).toBe("24");
+    screen
+      .getByTestId("pixels")
+      .getAttribute("data-reserved-action-footer-height"),
+  ).toBe("44");
   fireEvent.click(button);
   expect(
     await screen.findByRole("menuitem", { name: "Archive / Unarchive" }),
   ).toBeTruthy();
   expect(button.contains(screen.getByLabelText(/^File size:/))).toBe(true);
+
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  act(() => actions.setShowFooter(false));
+  expect(
+    screen.queryByRole("button", { name: "More actions for File 42, image" }),
+  ).toBeNull();
+  expect(
+    screen
+      .getByTestId("pixels")
+      .getAttribute("data-reserved-action-footer-height"),
+  ).toBe("0");
+
+  const buttons = renderHook(useQuickActionButtons).result.current;
+  act(() => {
+    actions.setShowFooter(true);
+    quick.removeButton(buttons[0].id);
+  });
+  expect(screen.getByTestId("pixels").getAttribute("data-show-footer")).toBe(
+    "true",
+  );
+  expect(
+    screen
+      .getByTestId("pixels")
+      .getAttribute("data-reserved-action-footer-height"),
+  ).toBe("0");
 });
 
 test("opens actions from the thumbnail without relying on right-click", async () => {
