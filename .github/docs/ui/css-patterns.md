@@ -176,6 +176,15 @@ className="transition-transform duration-(--gallery-reflow-duration)"
 className={duration > 0 ? "transition-transform" : "transition-none"}
 ```
 
+### Hidden Gallery Tile Exits
+
+The virtualized gallery uses Motion's `AnimatePresence` in its default simultaneous
+mode. A nested opacity-only motion layer fades hidden files while the outer tile
+keeps its existing CSS transform positioning. Pass current hidden IDs through
+presence `custom` data so ordinary virtualization removals have zero exit duration.
+Exiting tiles must become inert and unregister keyboard targets immediately.
+Reduced motion and a zero reflow duration skip the fade; no layout slot is retained.
+
 ### Decorative Transforms During Gestures
 
 Use independent CSS `translate` and `scale` properties for pointer-driven movement and decorative growth, leaving rotation on `transform`. Avoid additive `transform` animations here: Chromium falls them back to the main thread, which can pause growth during routing. Synchronized incoming/outgoing media cards share a start time, duration, and easing. Cancel animations on cleanup and respect reduced motion.

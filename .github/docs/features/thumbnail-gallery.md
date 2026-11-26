@@ -717,6 +717,14 @@ lane count in the same debounced measurement. Resizing the container cannot move
 those destinations independently before the next layout update. Lane selection,
 gap calculations, and device-pixel snapping are unchanged.
 
+Hidden tiles fade out in place for up to 120 ms with an ease-in curve while
+surviving tiles immediately reflow into their new positions. The gallery's
+Motion presence boundary retains only the exiting visual, not a layout
+slot; exiting tiles are inert, hidden from accessibility, and unregistered from
+keyboard navigation. Ordinary virtualization removals do not fade. Reduced motion
+or a zero reflow duration removes tiles without animation. Showing a file again
+during its exit cancels removal and restores the same tile.
+
 ```tsx
 // In thumbnail-gallery.tsx
 const galleryStyle = {

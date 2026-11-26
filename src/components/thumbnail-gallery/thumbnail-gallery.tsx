@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import React, {
   useCallback,
   useDeferredValue,
@@ -54,7 +55,10 @@ import {
 import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
 import type { ThumbnailGalleryView } from "./use-thumbnail-gallery-view";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
-import type { FileLinkBuilder } from "./thumbnail-gallery-item";
+import type {
+  FileLinkBuilder,
+  ThumbnailGalleryExitAnimation,
+} from "./thumbnail-gallery-item";
 
 export interface ThumbnailGalleryProps {
   model: ThumbnailGalleryModel;
@@ -76,7 +80,7 @@ export function ThumbnailGallery({
   "aria-label": ariaLabel = "File gallery",
 }: ThumbnailGalleryProps) {
   const defaultDimensions = useThumbnailDimensions();
-  const { sourceFileIds, view } = model.state;
+  const { sourceFileIds, hiddenFileIds, view } = model.state;
   const { metadataQuery, shouldLoadAllMetadata } = model.meta;
 
   if (sourceFileIds.length === 0) {
@@ -105,6 +109,7 @@ export function ThumbnailGallery({
       <PureThumbnailGallery
         metadataQuery={metadataQuery}
         galleryView={view}
+        hiddenFileIds={hiddenFileIds}
         loadAll={shouldLoadAllMetadata}
         defaultDimensions={defaultDimensions}
         getFileLink={getFileLink}
@@ -118,6 +123,7 @@ export function ThumbnailGallery({
 function PureThumbnailGallery({
   metadataQuery,
   galleryView,
+  hiddenFileIds,
   loadAll,
   defaultDimensions,
   getFileLink,
@@ -126,6 +132,7 @@ function PureThumbnailGallery({
 }: {
   metadataQuery: ThumbnailGalleryModel["meta"]["metadataQuery"];
   galleryView: ThumbnailGalleryView;
+  hiddenFileIds: ReadonlyArray<number>;
   loadAll?: boolean;
   defaultDimensions: { width: number; height: number };
   getFileLink?: FileLinkBuilder;
@@ -153,6 +160,11 @@ function PureThumbnailGallery({
   const reflowDuration = useGalleryReflowDuration();
   const entryDuration = useGalleryEntryDuration();
   const hoverZoomDuration = useGalleryHoverZoomDuration();
+  const reducedMotion = useReducedMotion();
+  const exitAnimation: ThumbnailGalleryExitAnimation = {
+    hiddenFileIds,
+    durationMs: reducedMotion ? 0 : Math.min(reflowDuration, 120),
+  };
 
   // Image background setting - use file viewer's when linked
   const galleryImageBackground = useGalleryImageBackground();
@@ -390,26 +402,28 @@ function PureThumbnailGallery({
             }}
             className="@container relative outline-none"
           >
-            {virtualItems.map((virtualRow) => {
-              const item = renderedItems[virtualRow.index];
-              const itemHeight = getItemHeight(item);
+            <AnimatePresence initial={false} custom={exitAnimation}>
+              {virtualItems.map((virtualRow) => {
+                const item = renderedItems[virtualRow.index];
+                const itemHeight = getItemHeight(item);
 
-              return (
-                <ThumbnailGalleryItem
-                  key={virtualRow.key}
-                  virtualRow={virtualRow}
-                  laneStride={laneStride}
-                  item={item}
-                  width={width}
-                  height={itemHeight}
-                  scrollMargin={rowVirtualizer.options.scrollMargin}
-                  tabIndex={getTabIndex(virtualRow.index)}
-                  setLinkRef={setLinkRef}
-                  onItemFocus={handleItemFocus}
-                  getFileLink={getFileLink}
-                />
-              );
-            })}
+                return (
+                  <ThumbnailGalleryItem
+                    key={virtualRow.key}
+                    virtualRow={virtualRow}
+                    laneStride={laneStride}
+                    item={item}
+                    width={width}
+                    height={itemHeight}
+                    scrollMargin={rowVirtualizer.options.scrollMargin}
+                    tabIndex={getTabIndex(virtualRow.index)}
+                    setLinkRef={setLinkRef}
+                    onItemFocus={handleItemFocus}
+                    getFileLink={getFileLink}
+                  />
+                );
+              })}
+            </AnimatePresence>
           </ul>
           <ScrollPositionBadge
             current={lastItemIndex === undefined ? 0 : lastItemIndex + 1}

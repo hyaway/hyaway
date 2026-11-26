@@ -9,7 +9,9 @@ import {
   render,
   renderHook,
   screen,
+  waitFor,
 } from "@testing-library/react";
+import { AnimatePresence } from "motion/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { IconArchive } from "@tabler/icons-react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -146,6 +148,93 @@ function renderItem(
     </QueryClientProvider>,
   );
 }
+
+function galleryWithPresence(
+  fileIds: Array<number>,
+  hiddenFileIds: Array<number>,
+  durationMs = 120,
+  setLinkRef?: (element: HTMLElement | null, itemIndex: number) => void,
+) {
+  return (
+    <QueryClientProvider client={client}>
+      <ul>
+        <AnimatePresence initial={false} custom={{ hiddenFileIds, durationMs }}>
+          {fileIds.map((fileId, index) => (
+            <ThumbnailGalleryItem
+              key={fileId}
+              item={{ ...item, file_id: fileId }}
+              virtualRow={{ lane: index, index, start: 0 }}
+              laneStride={208}
+              width={200}
+              height={150}
+              scrollMargin={0}
+              setLinkRef={setLinkRef}
+            />
+          ))}
+        </AnimatePresence>
+      </ul>
+    </QueryClientProvider>
+  );
+}
+
+test("hidden cards fade while survivors reflow and immediately leave keyboard navigation", async () => {
+  const setLinkRef = vi.fn();
+  const { rerender } = render(
+    galleryWithPresence([42, 43], [], 120, setLinkRef),
+  );
+  const [removed, survivor] = screen.getAllByRole("listitem");
+  const survivorTransform = survivor.style.transform;
+
+  rerender(galleryWithPresence([43], [42], 120, setLinkRef));
+
+  expect(removed.isConnected).toBe(true);
+  expect(removed.hasAttribute("inert")).toBe(true);
+  expect(removed.getAttribute("aria-hidden")).toBe("true");
+  expect(removed.querySelector("a")?.tabIndex).toBe(-1);
+  expect(screen.queryByRole("link", { name: "File 42, image" })).toBeNull();
+  expect(screen.getByRole("listitem")).toBe(survivor);
+  expect(survivor.style.transform).not.toBe(survivorTransform);
+  expect(setLinkRef).toHaveBeenCalledWith(null, 0);
+
+  const registrationCalls = setLinkRef.mock.calls.length;
+  await waitFor(() => expect(removed.isConnected).toBe(false));
+  expect(setLinkRef.mock.calls).toHaveLength(registrationCalls);
+});
+
+test.each([
+  { reason: "virtualization", hiddenFileIds: [], durationMs: 120 },
+  { reason: "disabled animations", hiddenFileIds: [42], durationMs: 0 },
+])(
+  "removes cards without a fade for $reason",
+  async ({ hiddenFileIds, durationMs }) => {
+    const { rerender } = render(galleryWithPresence([42], [], durationMs));
+    const removed = screen.getByRole("listitem");
+
+    rerender(galleryWithPresence([], hiddenFileIds, durationMs));
+
+    await waitFor(() => expect(removed.isConnected).toBe(false), {
+      timeout: 100,
+    });
+  },
+);
+
+test("showing a hidden card during its exit restores the same interactive tile", async () => {
+  const { rerender } = render(galleryWithPresence([42], []));
+  const tile = screen.getByRole("listitem");
+
+  rerender(galleryWithPresence([], [42]));
+  expect(tile.isConnected).toBe(true);
+  rerender(galleryWithPresence([42], []));
+
+  expect(screen.getByRole("listitem")).toBe(tile);
+  expect(tile.hasAttribute("inert")).toBe(false);
+  expect(screen.getByRole("link", { name: "File 42, image" }).tabIndex).toBe(0);
+  await waitFor(() =>
+    expect(tile.firstElementChild?.getAttribute("style")).toContain(
+      "opacity: 1",
+    ),
+  );
+});
 
 test("hands the thumbnail's metadata object directly to the file cache when opened", () => {
   renderItem();

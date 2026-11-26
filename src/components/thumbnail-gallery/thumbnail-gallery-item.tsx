@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { memo, useState } from "react";
+import { motion, useIsPresent } from "motion/react";
 import { linkOptions } from "@tanstack/react-router";
 import { useFileOpenActionBuilder } from "@/components/file-actions/file-open-action";
 import { cn } from "@/lib/utils";
@@ -39,6 +40,11 @@ export const defaultFileLinkBuilder: FileLinkBuilder = (fileId) =>
 
 // --- Main Item Component ---
 
+export interface ThumbnailGalleryExitAnimation {
+  hiddenFileIds: ReadonlyArray<number>;
+  durationMs: number;
+}
+
 export interface ThumbnailGalleryItemProps extends React.HTMLAttributes<HTMLLIElement> {
   virtualRow: { lane: number; index: number; start: number };
   laneStride: number;
@@ -72,6 +78,7 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
   ...props
 }: ThumbnailGalleryItemProps) {
   const buildFileLink = useFileOpenActionBuilder(getFileLink);
+  const isPresent = useIsPresent();
   const [active, setActive] = useState(false);
   const enableHoverZoom = useGalleryEnableHoverZoom();
   const imageLoadMode = useGalleryImageLoadMode();
@@ -111,43 +118,67 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         className,
       )}
       {...props}
+      inert={!isPresent}
+      aria-hidden={!isPresent || undefined}
     >
-      <ThumbnailGalleryItemInteractions
-        item={item}
-        fileLink={fileLink}
-        width={width}
-        itemIndex={virtualRow.index}
-        tabIndex={tabIndex}
-        setFocusTarget={setLinkRef}
-        onFocus={onItemFocus}
-        className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
-        aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
-        hoverZoom={enableHoverZoom}
-        showFooter={showFooter}
-        stripContent={
-          hasInteractiveStrip ? (
-            <ThumbnailGalleryItemFooter
-              item={item}
-              className="w-full min-w-0 shrink bg-transparent text-inherit"
-            />
-          ) : undefined
-        }
-        onActiveChange={setActive}
+      <motion.div
+        className="size-full"
+        initial={false}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0 }}
+        exit="hidden"
+        variants={{
+          hidden: ({
+            hiddenFileIds,
+            durationMs,
+          }: ThumbnailGalleryExitAnimation) => ({
+            opacity: 0,
+            transition: {
+              duration: hiddenFileIds.includes(item.file_id)
+                ? durationMs / 1000
+                : 0,
+              ease: "easeIn",
+            },
+          }),
+        }}
       >
-        <ThumbnailGalleryItemContent
+        <ThumbnailGalleryItemInteractions
           item={item}
-          imageLoadMode={imageLoadMode}
-          renderQuality={renderQuality}
-          optimizeSizeThresholdMB={optimizeSizeThresholdMB}
-          showFooter={showFooter && !hasInteractiveStrip}
-          reservedActionFooterHeight={getThumbnailActionFooterHeight(
-            quickActionButtons,
-            width,
-            quickActionsDisplayMode,
-            showFooter,
-          )}
-        />
-      </ThumbnailGalleryItemInteractions>
+          fileLink={fileLink}
+          width={width}
+          itemIndex={virtualRow.index}
+          tabIndex={isPresent ? tabIndex : -1}
+          setFocusTarget={isPresent ? setLinkRef : undefined}
+          onFocus={isPresent ? onItemFocus : undefined}
+          className="short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] scroll-mt-[calc(var(--header-height)+0.5rem)]"
+          aria-label={`File ${item.file_id}, ${item.mime.split("/")[0]}`}
+          hoverZoom={enableHoverZoom}
+          showFooter={showFooter}
+          stripContent={
+            hasInteractiveStrip ? (
+              <ThumbnailGalleryItemFooter
+                item={item}
+                className="w-full min-w-0 shrink bg-transparent text-inherit"
+              />
+            ) : undefined
+          }
+          onActiveChange={setActive}
+        >
+          <ThumbnailGalleryItemContent
+            item={item}
+            imageLoadMode={imageLoadMode}
+            renderQuality={renderQuality}
+            optimizeSizeThresholdMB={optimizeSizeThresholdMB}
+            showFooter={showFooter && !hasInteractiveStrip}
+            reservedActionFooterHeight={getThumbnailActionFooterHeight(
+              quickActionButtons,
+              width,
+              quickActionsDisplayMode,
+              showFooter,
+            )}
+          />
+        </ThumbnailGalleryItemInteractions>
+      </motion.div>
     </li>
   );
 });
