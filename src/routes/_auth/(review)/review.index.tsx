@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconPlayerStopFilled } from "@tabler/icons-react";
-import { Suspense, lazy } from "react";
 import { Navigate, createFileRoute } from "@tanstack/react-router";
 import { FileTagsSidebar } from "@/components/tag/file-tags-sidebar";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
@@ -35,12 +34,6 @@ import { ReviewSettingsPopover } from "./-components/review-settings-popover";
 import { useReviewImmersiveEffects } from "./-components/use-review-immersive-effects";
 import { ReviewFooter } from "./-components/review-footer";
 
-const ReviewPreparation = lazy(() =>
-  import("./-components/review-preparation").then((module) => ({
-    default: module.ReviewPreparation,
-  })),
-);
-
 export const Route = createFileRoute("/_auth/(review)/review/")({
   component: ReviewPage,
 });
@@ -49,14 +42,7 @@ function ReviewPage() {
   const isEmpty = useReviewQueueIsEmpty();
   const isComplete = useReviewQueueIsComplete();
   if (isComplete) return <Navigate to="/review/results" replace />;
-
-  if (isEmpty) {
-    return (
-      <Suspense fallback={null}>
-        <ReviewPreparation />
-      </Suspense>
-    );
-  }
+  if (isEmpty) return <Navigate to="/review/setup" replace />;
 
   return <ActiveReview />;
 }

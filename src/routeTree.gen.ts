@@ -49,6 +49,7 @@ import { Route as AuthremotePagesPagesIndexRouteImport } from "./routes/_auth/(r
 import { Route as AuthremotePagesPagesPageIdRouteImport } from "./routes/_auth/(remote-pages)/pages.$pageId";
 import { Route as AuthreviewReviewIndexRouteImport } from "./routes/_auth/(review)/review.index";
 import { Route as AuthreviewReviewResultsRouteImport } from "./routes/_auth/(review)/review.results";
+import { Route as AuthreviewReviewSetupRouteImport } from "./routes/_auth/(review)/review.setup";
 import { Route as AuthsearchSearchIndexRouteImport } from "./routes/_auth/(search)/search.index";
 import { Route as AuthsearchSearchSearchIdRouteImport } from "./routes/_auth/(search)/search.$searchId";
 import { Route as AuthremotePagesPagesPageIdIndexRouteImport } from "./routes/_auth/(remote-pages)/pages.$pageId.index";
@@ -285,6 +286,11 @@ const AuthreviewReviewResultsRoute = AuthreviewReviewResultsRouteImport.update({
   path: "/results",
   getParentRoute: () => AuthreviewReviewRoute,
 } as any);
+const AuthreviewReviewSetupRoute = AuthreviewReviewSetupRouteImport.update({
+  id: "/setup",
+  path: "/setup",
+  getParentRoute: () => AuthreviewReviewRoute,
+} as any);
 const AuthsearchSearchIndexRoute = AuthsearchSearchIndexRouteImport.update({
   id: "/",
   path: "/",
@@ -375,6 +381,7 @@ export interface FileRoutesByFullPath {
   "/remote-history/$fileId": typeof AuthgalleriesRemoteHistoryFileIdRoute;
   "/pages/$pageId": typeof AuthremotePagesPagesPageIdRouteWithChildren;
   "/review/results": typeof AuthreviewReviewResultsRouteWithChildren;
+  "/review/setup": typeof AuthreviewReviewSetupRoute;
   "/search/$searchId": typeof AuthsearchSearchSearchIdRouteWithChildren;
   "/history/": typeof AuthgalleriesHistoryIndexRoute;
   "/longest-viewed/": typeof AuthgalleriesLongestViewedIndexRoute;
@@ -412,6 +419,7 @@ export interface FileRoutesByTo {
   "/recently-inboxed/$fileId": typeof AuthgalleriesRecentlyInboxedFileIdRoute;
   "/recently-trashed/$fileId": typeof AuthgalleriesRecentlyTrashedFileIdRoute;
   "/remote-history/$fileId": typeof AuthgalleriesRemoteHistoryFileIdRoute;
+  "/review/setup": typeof AuthreviewReviewSetupRoute;
   "/history": typeof AuthgalleriesHistoryIndexRoute;
   "/longest-viewed": typeof AuthgalleriesLongestViewedIndexRoute;
   "/most-viewed": typeof AuthgalleriesMostViewedIndexRoute;
@@ -463,6 +471,7 @@ export interface FileRoutesById {
   "/_auth/(galleries)/remote-history/$fileId": typeof AuthgalleriesRemoteHistoryFileIdRoute;
   "/_auth/(remote-pages)/pages/$pageId": typeof AuthremotePagesPagesPageIdRouteWithChildren;
   "/_auth/(review)/review/results": typeof AuthreviewReviewResultsRouteWithChildren;
+  "/_auth/(review)/review/setup": typeof AuthreviewReviewSetupRoute;
   "/_auth/(search)/search/$searchId": typeof AuthsearchSearchSearchIdRouteWithChildren;
   "/_auth/(galleries)/history/": typeof AuthgalleriesHistoryIndexRoute;
   "/_auth/(galleries)/longest-viewed/": typeof AuthgalleriesLongestViewedIndexRoute;
@@ -516,6 +525,7 @@ export interface FileRouteTypes {
     | "/remote-history/$fileId"
     | "/pages/$pageId"
     | "/review/results"
+    | "/review/setup"
     | "/search/$searchId"
     | "/history/"
     | "/longest-viewed/"
@@ -553,6 +563,7 @@ export interface FileRouteTypes {
     | "/recently-inboxed/$fileId"
     | "/recently-trashed/$fileId"
     | "/remote-history/$fileId"
+    | "/review/setup"
     | "/history"
     | "/longest-viewed"
     | "/most-viewed"
@@ -603,6 +614,7 @@ export interface FileRouteTypes {
     | "/_auth/(galleries)/remote-history/$fileId"
     | "/_auth/(remote-pages)/pages/$pageId"
     | "/_auth/(review)/review/results"
+    | "/_auth/(review)/review/setup"
     | "/_auth/(search)/search/$searchId"
     | "/_auth/(galleries)/history/"
     | "/_auth/(galleries)/longest-viewed/"
@@ -913,6 +925,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthreviewReviewResultsRouteImport;
       parentRoute: typeof AuthreviewReviewRoute;
     };
+    "/_auth/(review)/review/setup": {
+      id: "/_auth/(review)/review/setup";
+      path: "/setup";
+      fullPath: "/review/setup";
+      preLoaderRoute: typeof AuthreviewReviewSetupRouteImport;
+      parentRoute: typeof AuthreviewReviewRoute;
+    };
     "/_auth/(search)/search/": {
       id: "/_auth/(search)/search/";
       path: "/";
@@ -1186,11 +1205,13 @@ const AuthreviewReviewResultsRouteWithChildren =
 
 interface AuthreviewReviewRouteChildren {
   AuthreviewReviewResultsRoute: typeof AuthreviewReviewResultsRouteWithChildren;
+  AuthreviewReviewSetupRoute: typeof AuthreviewReviewSetupRoute;
   AuthreviewReviewIndexRoute: typeof AuthreviewReviewIndexRoute;
 }
 
 const AuthreviewReviewRouteChildren: AuthreviewReviewRouteChildren = {
   AuthreviewReviewResultsRoute: AuthreviewReviewResultsRouteWithChildren,
+  AuthreviewReviewSetupRoute: AuthreviewReviewSetupRoute,
   AuthreviewReviewIndexRoute: AuthreviewReviewIndexRoute,
 };
 

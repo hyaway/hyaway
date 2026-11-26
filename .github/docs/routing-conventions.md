@@ -85,7 +85,8 @@ src/routes/
     │
     ├── (review)/           # Review queue and session-only result viewers
     │   ├── review.tsx      # /review layout
-    │   ├── review.index.tsx # Empty/active Review; redirects completed queues
+    │   ├── review.index.tsx # Active Review; redirects empty → setup, complete → results
+    │   ├── review.setup.tsx # Empty-queue setup & swipe bindings; redirects active/complete
     │   ├── review.results.tsx # Completed-only Results layout
     │   ├── review.results.index.tsx # /review/results summary and filmstrips
     │   ├── review.results.$direction.tsx # Action breadcrumb layout
@@ -152,13 +153,9 @@ import { FileViewer } from "../(file)/-components/file-viewer"; // Wrong!
 
 ## Dynamic Segments
 
-`/review` owns empty and active Review states. Completion or early ending redirects with replacement to `/review/results`; only active Review mounts decision handlers, keyboard shortcuts, or immersive-mode effects. The Results index renders the existing completion summary/filmstrips using shared editable-binding derivation, without the active deck or mutation handlers.
+`/review` owns the active Review state, redirecting empty queues to `/review/setup` and completed queues to `/review/results` with replacement; only active Review mounts decision handlers, keyboard shortcuts, or immersive-mode effects. `/review/setup` owns the empty-queue preparation view (swipe bindings and empty state) and redirects active or completed queues back to `/review` or `/review/results`. The Results index renders the existing completion summary/filmstrips using shared editable-binding derivation, without the active deck or mutation handlers.
 
-The empty-queue preparation view (`review-preparation.tsx`, including the
-swipe-binding editor) is lazy-loaded so starting an active queue does not
-download its editors.
-
-The sidebar's Review link points directly to `/review/results` for completed queues and `/review` otherwise, avoiding an intermediate redirect and remount when Results is already open.
+The sidebar's Review link points directly to `/review/results` for completed queues, `/review/setup` for empty queues, and `/review` for active queues, avoiding intermediate redirects.
 
 Completion filmstrips link to `/review/results/$direction/$fileId`. Each non-empty summary item and filmstrip heading (label and count) links to `/review/results/$direction`, a session-only gallery built from that group's exact ordered file IDs, without a separate gallery button. Summary links use internal padding for hover/focus feedback; zero-count items stay non-interactive. The file viewer's parent breadcrumb opens this gallery. Group galleries and file viewers share `useReviewDirectionFileIds`, so previous/next stays in the same group. The standard gallery model, settings, and review-enabled footer are reused; **Review** starts a fresh queue from the group's gallery review order and returns to `/review`, replacing the concluded session. No search entry or Hydrus page is created.
 

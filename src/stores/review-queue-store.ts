@@ -318,6 +318,9 @@ export const useReviewQueueIsComplete = () =>
   useReviewQueueStore(isReviewQueueComplete);
 
 /** Check if the queue is empty */
+export const getReviewQueueIsEmpty = () =>
+  useReviewQueueStore.getState().fileIds.length === 0;
+
 export const useReviewQueueIsEmpty = () =>
   useReviewQueueStore((state) => state.fileIds.length === 0);
 

@@ -56,6 +56,7 @@ import {
 } from "@/components/ui-primitives/tooltip";
 import {
   useReviewQueueIsComplete,
+  useReviewQueueIsEmpty,
   useReviewQueueRemaining,
 } from "@/stores/review-queue-store";
 import { cn } from "@/lib/utils";
@@ -134,6 +135,7 @@ function ReviewQueueNavItem({
 }: Omit<SidebarNavLinkProps, "children" | "requiredPermissions">) {
   const remaining = useReviewQueueRemaining();
   const isComplete = useReviewQueueIsComplete();
+  const isEmpty = useReviewQueueIsEmpty();
 
   return (
     <SidebarMenuItem>
@@ -147,7 +149,13 @@ function ReviewQueueNavItem({
       >
         {(variant) => (
           <SidebarMenuLinkButton
-            to={isComplete ? "/review/results" : "/review"}
+            to={
+              isComplete
+                ? "/review/results"
+                : isEmpty
+                  ? "/review/setup"
+                  : "/review"
+            }
             variant={variant}
           >
             <TouchTarget>

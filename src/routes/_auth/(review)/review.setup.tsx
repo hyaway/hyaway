@@ -1,14 +1,40 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { Navigate, createFileRoute, redirect } from "@tanstack/react-router";
 import { SwipeBindingsConfig } from "@/components/settings/swipe-bindings/swipe-bindings-config";
 import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageHeaderActions } from "@/components/page-shell/page-header-actions";
 import { PageHeading } from "@/components/page-shell/page-heading";
 import { LinkButton } from "@/components/ui-primitives/button";
-import { ReviewSettingsPopover } from "./review-settings-popover";
+import {
+  getReviewQueueIsComplete,
+  getReviewQueueIsEmpty,
+  useReviewQueueIsComplete,
+  useReviewQueueIsEmpty,
+} from "@/stores/review-queue-store";
+import { ReviewSettingsPopover } from "./-components/review-settings-popover";
 
-export function ReviewPreparation() {
+export const Route = createFileRoute("/_auth/(review)/review/setup")({
+  component: ReviewSetupPage,
+  beforeLoad: () => {
+    if (!getReviewQueueIsEmpty()) {
+      throw redirect({
+        to: getReviewQueueIsComplete() ? "/review/results" : "/review",
+        replace: true,
+      });
+    }
+  },
+});
+
+function ReviewSetupPage() {
+  const isEmpty = useReviewQueueIsEmpty();
+  const isComplete = useReviewQueueIsComplete();
+
+  if (!isEmpty) {
+    return <Navigate to={isComplete ? "/review/results" : "/review"} replace />;
+  }
+
   return (
     <div className="flex min-w-0 flex-col overflow-hidden">
       <PageHeading title="Review Queue" />

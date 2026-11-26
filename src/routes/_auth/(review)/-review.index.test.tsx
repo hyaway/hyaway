@@ -147,15 +147,11 @@ beforeEach(async () => {
 });
 afterEach(cleanup);
 
-test.each([true, false])(
-  "selects preparation settings only for an empty queue (%s)",
-  async (empty) => {
-    state.empty = empty;
-    render(<Page />);
-    const settings = await screen.findByTestId("settings");
-    expect(settings.getAttribute("data-preparing")).toBe(String(empty));
-  },
-);
+test("active review renders settings without preparing mode", async () => {
+  render(<Page />);
+  const settings = await screen.findByTestId("settings");
+  expect(settings.getAttribute("data-preparing")).toBe("false");
+});
 
 test("completion unmounts active decision handlers and redirects to Results", async () => {
   render(<Page />);
@@ -172,17 +168,17 @@ test("completion unmounts active decision handlers and redirects to Results", as
   expect(state.deckUnmounted).toHaveBeenCalledTimes(1);
 });
 
-test.each(["completed", "empty"])(
-  "does not mount decision handlers when opened with an %s queue",
-  async (queueState) => {
+test.each([
+  ["completed", "/review/results"],
+  ["empty", "/review/setup"],
+] as const)(
+  "does not mount decision handlers and redirects when opened with an %s queue",
+  async (queueState, target) => {
     state.complete = queueState === "completed";
     state.empty = queueState === "empty";
     render(<Page />);
-    if (state.complete) await screen.findByTestId("redirect");
-    else
-      await screen.findByText(
-        "No items in review queue. Add files from a page to start reviewing.",
-      );
+    const redirectEl = await screen.findByTestId("redirect");
+    expect(redirectEl.getAttribute("data-to")).toBe(target);
     expect(state.deckMounted).not.toHaveBeenCalled();
   },
 );
