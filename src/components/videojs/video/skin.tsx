@@ -55,7 +55,6 @@ export function VideoSkin({
       className={cn(
         "media-skin",
         "font-media text-media text-media-foreground @container/media-root relative block h-full w-full overflow-hidden rounded-none [--spacing:var(--media-spacing)]",
-        "after:pointer-events-none after:absolute after:inset-0 after:z-50 after:rounded-[inherit] after:border after:border-(--media-frame-border)",
         "focus-visible:outline-media-ring outline-none focus-visible:outline-2 focus-visible:-outline-offset-2",
         "bg-black",
         className,

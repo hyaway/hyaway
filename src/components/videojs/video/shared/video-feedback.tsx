@@ -12,11 +12,15 @@ export function Poster({
 }: { renderImage?: PosterPrimitive.ImageProps["render"] } = {}) {
   return (
     <PosterPrimitive.Root
-      className={"absolute inset-0 size-full not-data-visible:hidden"}
+      className={
+        "pointer-events-none absolute inset-0 size-full not-data-visible:hidden"
+      }
     >
       <PosterPrimitive.Image
         render={renderImage}
-        className={"object-media size-full"}
+        className={
+          "object-media size-full [&:not([src]):not([srcset])]:invisible"
+        }
       />
     </PosterPrimitive.Root>
   );
