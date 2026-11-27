@@ -68,6 +68,7 @@ interface SwipeGesture {
   x: number;
   y: number;
   identifier: number | null;
+  trackButtons: boolean;
   locked: boolean;
   rejected: boolean;
   navigation: ImageSwipeNavigation;
@@ -243,6 +244,7 @@ export function useImageSwipe(options: SwipeOptions) {
       point: { clientX: number; clientY: number },
       identifier: number | null,
       target: EventTarget | null,
+      trackButtons = false,
     ) => {
       const current = optionsRef.current;
       if (!current.enabled || !current.navigation || start) return false;
@@ -268,6 +270,7 @@ export function useImageSwipe(options: SwipeOptions) {
         x: point.clientX,
         y: point.clientY,
         identifier,
+        trackButtons,
         locked: false,
         rejected: false,
         navigation: current.navigation,
@@ -474,12 +477,15 @@ export function useImageSwipe(options: SwipeOptions) {
     };
     const handleMouseDown = (event: MouseEvent) => {
       if (event.button === 0) suppressClickUntilRef.current = 0;
-      if (event.button === 0 && begin(event, null, event.target))
+      if (
+        event.button === 0 &&
+        begin(event, null, event.target, (event.buttons & 1) !== 0)
+      )
         event.preventDefault();
     };
     const handleMouseMove = (event: MouseEvent) => {
       if (!start || start.identifier !== null) return;
-      if ((event.buttons & 1) === 0) cancelGesture();
+      if (start.trackButtons && (event.buttons & 1) === 0) cancelGesture();
       else update(event, event);
     };
     const handleMouseUp = (event: MouseEvent) => {

@@ -216,10 +216,16 @@ export function ReviewImageViewer({
   const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(
     null,
   );
-  const lastMouseDownRef = useRef<{
+  const lastMouseClickRef = useRef<{
     time: number;
     x: number;
     y: number;
+  } | null>(null);
+  const activeMousePressRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
   } | null>(null);
 
   // Pointer-based pinch zoom state (more reliable than TouchEvent + preventDefault)
@@ -809,6 +815,8 @@ export function ReviewImageViewer({
   useEffect(() => {
     if (isTop) return;
     activeTouchPointersRef.current.clear();
+    activeMousePressRef.current = null;
+    lastMouseClickRef.current = null;
     setPinching(false);
   }, [isTop, setPinching]);
 
@@ -853,29 +861,17 @@ export function ReviewImageViewer({
     (e: React.PointerEvent) => {
       if (!isTop) return;
 
-      // Mouse/pen double-click detection via rapid pointerdown timing.
-      // The native dblclick event doesn't fire because the parent swipe card
-      // captures the pointer and starts a drag on every mousedown.
+      // Track mouse/pen press without blocking propagation so touchpad
+      // double-tap-and-hold drags reach ReviewSwipeCard cleanly; double-click
+      // zoom is resolved on pointerup only when the press did not drag.
       if (e.pointerType !== "touch") {
-        const now = Date.now();
-        const prev = lastMouseDownRef.current;
-        const maxDelayMs = 400;
-        const maxDistance = 24;
-
-        if (prev) {
-          const dt = now - prev.time;
-          const dist = Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
-
-          if (dt <= maxDelayMs && dist <= maxDistance) {
-            lastMouseDownRef.current = null;
-            // Stop propagation so the swipe card doesn't start a drag
-            e.stopPropagation();
-            toggleSmartZoom();
-            return;
-          }
-        }
-
-        lastMouseDownRef.current = { time: now, x: e.clientX, y: e.clientY };
+        if (e.button !== 0) return;
+        activeMousePressRef.current = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false,
+        };
         return;
       }
 
@@ -920,13 +916,24 @@ export function ReviewImageViewer({
         setIsDragging(false);
       }
     },
-    [fitScale, isTop, setPinching, scaleMotion, toggleSmartZoom],
+    [fitScale, isTop, setPinching, scaleMotion],
   );
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent) => {
       if (!isTop) return;
-      if (e.pointerType !== "touch") return;
+      if (e.pointerType !== "touch") {
+        const press = activeMousePressRef.current;
+        if (press && press.pointerId === e.pointerId && !press.moved) {
+          if (
+            Math.hypot(e.clientX - press.startX, e.clientY - press.startY) >= 6
+          ) {
+            press.moved = true;
+            lastMouseClickRef.current = null;
+          }
+        }
+        return;
+      }
       if (!activeTouchPointersRef.current.has(e.pointerId)) return;
 
       e.preventDefault();
@@ -989,7 +996,46 @@ export function ReviewImageViewer({
 
   const handlePointerUpOrCancel = useCallback(
     (e: React.PointerEvent) => {
-      if (e.pointerType !== "touch") return;
+      if (e.pointerType !== "touch") {
+        const press = activeMousePressRef.current;
+        if (press?.pointerId === e.pointerId) {
+          activeMousePressRef.current = null;
+        }
+        if (
+          !isTop ||
+          e.type === "pointercancel" ||
+          !press ||
+          press.pointerId !== e.pointerId ||
+          press.moved
+        ) {
+          return;
+        }
+        if (
+          Math.hypot(e.clientX - press.startX, e.clientY - press.startY) >= 6
+        ) {
+          lastMouseClickRef.current = null;
+          return;
+        }
+
+        const now = Date.now();
+        const prev = lastMouseClickRef.current;
+        const maxDelayMs = 400;
+        const maxDistance = 24;
+
+        if (prev) {
+          const dt = now - prev.time;
+          const dist = Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
+
+          if (dt <= maxDelayMs && dist <= maxDistance) {
+            lastMouseClickRef.current = null;
+            toggleSmartZoom();
+            return;
+          }
+        }
+
+        lastMouseClickRef.current = { time: now, x: e.clientX, y: e.clientY };
+        return;
+      }
 
       activeTouchPointersRef.current.delete(e.pointerId);
 
@@ -1022,7 +1068,7 @@ export function ReviewImageViewer({
         };
       }
     },
-    [setPinching, toggleSmartZoom],
+    [isTop, setPinching, toggleSmartZoom],
   );
 
   // Determine if zoomed (not at fit)

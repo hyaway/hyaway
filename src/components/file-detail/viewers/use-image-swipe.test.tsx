@@ -572,6 +572,35 @@ test("keeps a repeat drag through a viewport change during the hand-off", async 
   expect(navigate.mock.calls.map(([id]) => id)).toEqual([13, 14]);
 });
 
+test("supports mouse drags when virtual touchpads report buttons=0 while still canceling lost desktop releases", async () => {
+  const { viewport, navigate } = setup();
+
+  // Virtual touchpad/mouse (e.g. Android DeX) reporting buttons=0 on down and move
+  fireEvent.mouseDown(viewport, {
+    clientX: 250,
+    clientY: 100,
+    button: 0,
+    buttons: 0,
+  });
+  fireEvent.mouseMove(window, { clientX: 120, clientY: 100, buttons: 0 });
+  fireEvent.mouseUp(window, { clientX: 120, clientY: 100, button: 0 });
+  await act(() => vi.advanceTimersByTimeAsync(250));
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(13);
+
+  // Standard desktop mouse: buttons=1 on down, then buttons=0 on move cancels
+  navigate.mockClear();
+  fireEvent.mouseDown(viewport, {
+    clientX: 250,
+    clientY: 100,
+    button: 0,
+    buttons: 1,
+  });
+  fireEvent.mouseMove(window, { clientX: 120, clientY: 100, buttons: 0 });
+  fireEvent.mouseUp(window, { clientX: 120, clientY: 100, button: 0 });
+  await act(() => vi.advanceTimersByTimeAsync(250));
+  expect(navigate).not.toHaveBeenCalled();
+});
+
 test("snaps a short slow drag back without navigating", async () => {
   const { viewport, navigate, result } = setup();
   start(viewport);

@@ -44,8 +44,8 @@ export type { SwipeDirection } from "@/stores/review-settings-store";
 
 /** Vertical overlay starts later and ramps faster (higher = later start) */
 const VERTICAL_OVERLAY_START = 0.6;
-/** Touch movement (px) before we start a swipe drag */
-const TOUCH_SWIPE_START_DISTANCE = 6;
+/** Pointer movement (px) before we start a swipe drag */
+const SWIPE_START_DISTANCE = 6;
 const EXIT_CLEARANCE_PX = 8;
 const EXIT_TIMING = {
   duration: 120,
@@ -302,10 +302,12 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
   // We require all touch pointers to lift before allowing a swipe to complete.
   const activeTouchPointersRef = useRef(new Set<number>());
   const pinchCooldownRef = useRef(false);
-  const pendingTouchSwipeRef = useRef<{
+  const pendingSwipeRef = useRef<{
     pointerId: number;
+    pointerType: string;
     startX: number;
     startY: number;
+    hadPrimaryButton: boolean;
     eligible: boolean;
     started: boolean;
   } | null>(null);
@@ -594,34 +596,46 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
         onDragEnd={handleDragEnd}
         onPointerMove={(e) => {
           if (!isTop || isExiting || !gesturesEnabled) return;
-          if (e.pointerType !== "touch") return;
           if (isPinching || pinchCooldownRef.current) return;
 
-          const pending = pendingTouchSwipeRef.current;
+          const pending = pendingSwipeRef.current;
           if (!pending) return;
           if (pending.pointerId !== e.pointerId) return;
           if (!pending.eligible || pending.started) return;
+
+          if (
+            pending.pointerType !== "touch" &&
+            pending.hadPrimaryButton &&
+            (e.buttons & 1) === 0
+          ) {
+            pendingSwipeRef.current = null;
+            return;
+          }
 
           const dx = e.clientX - pending.startX;
           const dy = e.clientY - pending.startY;
           const distance = Math.hypot(dx, dy);
 
-          if (distance < TOUCH_SWIPE_START_DISTANCE) return;
+          if (distance < SWIPE_START_DISTANCE) return;
 
           // Now that we know this is a deliberate swipe, start drag.
-          // Avoid setting pointer capture for touch here so nested pinch handlers
-          // keep receiving pointer moves.
+          // Avoid setting pointer capture for touch so nested pinch handlers
+          // keep receiving pointer moves; capture mouse/pen so fast drags stay locked.
+          if (pending.pointerType !== "touch") {
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+            (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+          }
           dragControls.start(e, { snapToCursor: false });
-          pendingTouchSwipeRef.current = { ...pending, started: true };
+          pendingSwipeRef.current = { ...pending, started: true };
         }}
         onPointerUp={(e) => {
+          const pending = pendingSwipeRef.current;
+          if (pending?.pointerId === e.pointerId) {
+            pendingSwipeRef.current = null;
+          }
+
           if (e.pointerType !== "touch") return;
           activeTouchPointersRef.current.delete(e.pointerId);
-
-          const pending = pendingTouchSwipeRef.current;
-          if (pending?.pointerId === e.pointerId) {
-            pendingTouchSwipeRef.current = null;
-          }
 
           if (activeTouchPointersRef.current.size < 2 && isPinching) {
             setIsPinching(false);
@@ -636,6 +650,11 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
           }
         }}
         onPointerCancel={(e) => {
+          const pending = pendingSwipeRef.current;
+          if (pending?.pointerId === e.pointerId) {
+            pendingSwipeRef.current = null;
+          }
+
           if (isTop && !isExiting) {
             onDragStateChange?.(fileId, false);
             animate(pullProgress, 0, {
@@ -645,11 +664,6 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
           }
           if (e.pointerType !== "touch") return;
           activeTouchPointersRef.current.delete(e.pointerId);
-
-          const pending = pendingTouchSwipeRef.current;
-          if (pending?.pointerId === e.pointerId) {
-            pendingTouchSwipeRef.current = null;
-          }
 
           if (activeTouchPointersRef.current.size < 2 && isPinching) {
             setIsPinching(false);
@@ -672,13 +686,13 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
             // Check BEFORE adding to activeTouchPointersRef - if we bail out early,
             // onPointerUp may fire on the control instead of our element, leaving stale IDs.
             if (target.closest(INTERACTIVE_ELEMENT_SELECTOR)) {
-              pendingTouchSwipeRef.current = null;
+              pendingSwipeRef.current = null;
               return;
             }
 
             // Don't start swiping when image viewer is in pan mode (zoomed in)
             if (target.closest("[data-pan-mode]")) {
-              pendingTouchSwipeRef.current = null;
+              pendingSwipeRef.current = null;
               return;
             }
 
@@ -697,7 +711,7 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
                 duration: reducedMotion ? 0 : SWIPE_CARD_RETURN_DURATION,
                 ease: "easeOut",
               });
-              pendingTouchSwipeRef.current = null;
+              pendingSwipeRef.current = null;
               return;
             }
 
@@ -707,35 +721,46 @@ export const ReviewSwipeCard = memo(function ReviewSwipeCardMemo({
             }
 
             // Touch: delay starting drag until the finger moves a bit.
-            pendingTouchSwipeRef.current = {
+            pendingSwipeRef.current = {
               pointerId: e.pointerId,
+              pointerType: e.pointerType,
               startX: e.clientX,
               startY: e.clientY,
+              hadPrimaryButton: false,
               eligible: true,
               started: false,
             };
             return;
           }
 
-          if (isPinching) return;
+          if (e.button !== 0 || isPinching) return;
 
           const target = e.target as HTMLElement;
           // Don't start swiping when interacting with actual media control elements.
           // Be specific: exclude buttons, sliders, interactive elements - NOT entire overlays.
           // Only the controls bar blocks swiping, not the full player area.
           if (target.closest(INTERACTIVE_ELEMENT_SELECTOR)) {
+            pendingSwipeRef.current = null;
             return;
           }
 
           // Don't start swiping when image viewer is in pan mode (zoomed in)
           if (target.closest("[data-pan-mode]")) {
+            pendingSwipeRef.current = null;
             return;
           }
 
-          // Ensure we capture the pointer for touch to work reliably
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-          dragControls.start(e, { snapToCursor: false });
+          // Delay mouse/pen drag until movement exceeds the slop distance so quick
+          // clicks and double-tap-and-hold touchpad drags both work reliably.
+          pendingSwipeRef.current = {
+            pointerId: e.pointerId,
+            pointerType: e.pointerType,
+            startX: e.clientX,
+            startY: e.clientY,
+            hadPrimaryButton: (e.buttons & 1) !== 0,
+            eligible: true,
+            started: false,
+          };
         }}
         initial={false}
         animate={isExiting ? undefined : { x: 0, y: 0 }}

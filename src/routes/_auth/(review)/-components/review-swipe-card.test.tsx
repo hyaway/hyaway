@@ -75,7 +75,9 @@ vi.mock("motion/react", async (original) => {
             ref={props.ref}
             className={props.className}
             onPointerDown={props.onPointerDown}
+            onPointerMove={props.onPointerMove}
             onPointerUp={props.onPointerUp}
+            onPointerCancel={props.onPointerCancel}
           >
             {actual.isMotionValue(props.children)
               ? props.children.get()
@@ -700,3 +702,54 @@ test.each(["reduced motion", "instant action"])(
     expect(onExitComplete).toHaveBeenCalledExactlyOnceWith();
   },
 );
+
+test("delays mouse swipe drag until pointer movement crosses slop distance so double-tap-and-hold works", () => {
+  const { card, node } = setup();
+  const top = card(0);
+  if (!top.dragControls) throw new Error("Card dragControls missing");
+  const startSpy = vi.spyOn(top.dragControls, "start");
+  const element = node(0).firstElementChild;
+  if (!(element instanceof HTMLElement))
+    throw new Error("Card element missing");
+
+  const dispatchPointer = (
+    type: "pointerdown" | "pointermove" | "pointerup",
+    x: number,
+    y: number,
+    buttons = 1,
+  ) => {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      clientX: x,
+      clientY: y,
+      button: 0,
+      buttons,
+    });
+    Object.defineProperties(event, {
+      pointerType: { value: "mouse" },
+      pointerId: { value: 1 },
+    });
+    fireEvent(element, event);
+  };
+
+  // First tap (no drag)
+  dispatchPointer("pointerdown", 400, 300, 1);
+  dispatchPointer("pointerup", 400, 300, 0);
+  expect(startSpy).not.toHaveBeenCalled();
+
+  // Second press + sub-threshold jitter (still no drag)
+  dispatchPointer("pointerdown", 400, 300, 1);
+  dispatchPointer("pointermove", 403, 300, 1);
+  expect(startSpy).not.toHaveBeenCalled();
+
+  // Deliberate drag starts cleanly (including virtual mice that report buttons: 0)
+  dispatchPointer("pointermove", 420, 300, 1);
+  expect(startSpy).toHaveBeenCalledTimes(1);
+  dispatchPointer("pointerup", 420, 300, 0);
+
+  // Virtual mouse (e.g. Android DeX) with buttons: 0 on both down & move still starts drag
+  startSpy.mockClear();
+  dispatchPointer("pointerdown", 400, 300, 0);
+  dispatchPointer("pointermove", 420, 300, 0);
+  expect(startSpy).toHaveBeenCalledTimes(1);
+});

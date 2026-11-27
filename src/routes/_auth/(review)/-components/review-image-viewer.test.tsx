@@ -759,8 +759,30 @@ test.each(["wheel", "pinch", "double-click"])(
         clientY: 250,
       });
     } else {
-      fireEvent.pointerDown(root, { clientX: 400, clientY: 300 });
-      fireEvent.pointerDown(root, { clientX: 400, clientY: 300 });
+      fireEvent.pointerDown(root, {
+        pointerType: "mouse",
+        pointerId: 1,
+        clientX: 400,
+        clientY: 300,
+      });
+      fireEvent.pointerUp(root, {
+        pointerType: "mouse",
+        pointerId: 1,
+        clientX: 400,
+        clientY: 300,
+      });
+      fireEvent.pointerDown(root, {
+        pointerType: "mouse",
+        pointerId: 1,
+        clientX: 400,
+        clientY: 300,
+      });
+      fireEvent.pointerUp(root, {
+        pointerType: "mouse",
+        pointerId: 1,
+        clientX: 400,
+        clientY: 300,
+      });
     }
     await settleZoom();
 
@@ -952,11 +974,25 @@ test("retains original quality when double-clicking back to fit", async () => {
   const doubleClick = () => {
     fireEvent.pointerDown(root, {
       pointerType: "mouse",
+      pointerId: 1,
+      clientX: 400,
+      clientY: 300,
+    });
+    fireEvent.pointerUp(root, {
+      pointerType: "mouse",
+      pointerId: 1,
       clientX: 400,
       clientY: 300,
     });
     fireEvent.pointerDown(root, {
       pointerType: "mouse",
+      pointerId: 1,
+      clientX: 400,
+      clientY: 300,
+    });
+    fireEvent.pointerUp(root, {
+      pointerType: "mouse",
+      pointerId: 1,
       clientX: 400,
       clientY: 300,
     });
@@ -1049,4 +1085,51 @@ test("keeps fast Review detail upgrades quiet without delaying their image reque
   expect(
     screen.queryByRole("status", { name: "Loading image detail" }),
   ).toBeNull();
+});
+
+test("does not zoom or block propagation on a touchpad double-tap-and-hold drag", async () => {
+  const parentPointerDown = vi.fn();
+  const { root, image } = setup();
+  root.parentElement?.addEventListener("pointerdown", parentPointerDown);
+  fireEvent.load(image);
+  await tick();
+
+  // First tap
+  fireEvent.pointerDown(root, {
+    pointerType: "mouse",
+    pointerId: 1,
+    clientX: 400,
+    clientY: 300,
+  });
+  fireEvent.pointerUp(root, {
+    pointerType: "mouse",
+    pointerId: 1,
+    clientX: 400,
+    clientY: 300,
+  });
+
+  // Second press + drag (double-tap-and-hold on DeX / laptop touchpad)
+  fireEvent.pointerDown(root, {
+    pointerType: "mouse",
+    pointerId: 1,
+    clientX: 400,
+    clientY: 300,
+  });
+  fireEvent.pointerMove(root, {
+    pointerType: "mouse",
+    pointerId: 1,
+    clientX: 450,
+    clientY: 300,
+  });
+  fireEvent.pointerUp(root, {
+    pointerType: "mouse",
+    pointerId: 1,
+    clientX: 450,
+    clientY: 300,
+  });
+
+  await settleZoom();
+  expect(parentPointerDown).toHaveBeenCalledTimes(2);
+  expect(root.dataset.panMode).toBeUndefined();
+  expect(originals).toHaveLength(0);
 });
