@@ -85,12 +85,12 @@ function Item({
 }
 
 const itemMediaVariants = cva(
-  "flex shrink-0 items-center justify-center gap-2.5 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none",
+  "flex shrink-0 items-center justify-center gap-2.5 group-has-data-[slot=item-description]/item:self-start [&_svg]:pointer-events-none",
   {
     variants: {
       variant: {
         default: "bg-transparent",
-        icon: "[&_svg:not([class*='size-'])]:size-6",
+        icon: "[--item-icon-size:--spacing(6)] group-has-data-[slot=item-description]/item:my-[calc((1lh-var(--item-icon-size))/2)] [&_svg:not([class*='size-'])]:size-(--item-icon-size)",
         image:
           "size-12 overflow-hidden rounded-lg group-data-[size=sm]/item:size-10 group-data-[size=xs]/item:size-8 group-data-[size=xs]/item:rounded-md [&_img]:size-full [&_img]:object-cover",
       },

@@ -68,12 +68,15 @@ export function PermissionsChecklist(props: PermissionsChecklistProps) {
             isCustomSubset || permission === MINIMUM_REQUIRED_PERMISSIONS;
 
           return (
-            <li key={permission} className="flex items-center gap-2">
+            <li
+              key={permission}
+              className="flex items-start gap-2 [--check-icon-size:--spacing(4)]"
+            >
               {granted ? (
-                <IconCheck className="text-success size-4 shrink-0" />
+                <IconCheck className="text-success my-[calc((1lh-var(--check-icon-size))/2)] size-(--check-icon-size) shrink-0" />
               ) : (
                 <IconX
-                  className={`size-4 shrink-0 ${isRequired ? "text-destructive" : "text-warning"}`}
+                  className={`my-[calc((1lh-var(--check-icon-size))/2)] size-(--check-icon-size) shrink-0 ${isRequired ? "text-destructive" : "text-warning"}`}
                 />
               )}
               <span

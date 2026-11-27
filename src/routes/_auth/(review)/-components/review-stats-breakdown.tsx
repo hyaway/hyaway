@@ -216,17 +216,17 @@ function InlineStatItem({
     <Popover>
       <PopoverTrigger render={trigger} />
       <PopoverContent side="bottom" align="center" className="w-64 gap-3 p-3">
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-2 text-sm">
           <span
             className={cn(
-              "mt-0.5 flex shrink-0 items-center",
+              "my-[calc((1lh-1rem)/2)] flex shrink-0 items-center",
               descriptor.textClass,
             )}
           >
             <ActionIcon className="size-4" strokeWidth={2.5} />
             <DirectionIcon className="size-4" strokeWidth={2.5} />
           </span>
-          <div className="flex min-w-0 flex-col gap-2 text-sm">
+          <div className="flex min-w-0 flex-col gap-2">
             <span>{descriptor.primaryActionLabel}</span>
             <InlineSecondaryActionSection
               title="Tags"

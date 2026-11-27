@@ -23,11 +23,11 @@ export function SwipeActionWarning({
     <div
       role="alert"
       className={cn(
-        "bg-card text-card-foreground @container flex min-w-0 items-start gap-3 rounded-lg border px-5 py-4 text-left text-sm",
+        "bg-card text-card-foreground @container flex min-w-0 items-start gap-3 rounded-lg border px-[calc(var(--alert-py)+(1lh-1cap)/2)] py-(--alert-py) text-left text-sm [--alert-icon-size:--spacing(6)] [--alert-py:--spacing(4)] @[14rem]:pl-[calc(var(--alert-py)+(1lh-var(--alert-icon-size))/2)]",
         variant === "destructive" && "text-destructive",
       )}
     >
-      <IconAlertCircle className="mt-0.5 hidden size-6 shrink-0 @[14rem]:block" />
+      <IconAlertCircle className="my-[calc((1lh-var(--alert-icon-size))/2)] hidden size-(--alert-icon-size) shrink-0 @[14rem]:block" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="font-medium wrap-break-word">{title}</div>
         <div
