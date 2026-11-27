@@ -343,6 +343,16 @@ test("keeps the blurhash below cached full pixels while a new decode call is pen
   }
 });
 
+test("renders inbox and trash state icons on the preview card underneath", () => {
+  const { getByRole } = render(
+    <Preview
+      file={{ ...metadata, mime: "image/png", is_inbox: true, is_trashed: true }}
+    />,
+  );
+  expect(getByRole("img", { name: "In inbox", hidden: true })).toBeTruthy();
+  expect(getByRole("img", { name: "Trashed", hidden: true })).toBeTruthy();
+});
+
 test("restores the blurhash error fallback if a cached image fails to decode", async () => {
   vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
   vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(

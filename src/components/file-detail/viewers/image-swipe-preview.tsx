@@ -13,6 +13,7 @@ import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
 import { getContainedImageStyle } from "@/lib/optimize-image-settings";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
+import { FileStateOverlay } from "@/components/file-detail/file-state-overlay";
 import { RatingsOverlay } from "@/components/file-detail/ratings-overlay";
 import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
@@ -240,9 +241,12 @@ export function ImageSwipePreview({
         </span>
       )}
       {metadata && (
-        <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
-          <RatingsOverlay item={metadata} size="lg" />
-        </div>
+        <>
+          <FileStateOverlay data={metadata} />
+          <div className="pointer-events-none absolute top-2 right-2 z-20 sm:top-3 sm:right-3">
+            <RatingsOverlay item={metadata} size="lg" />
+          </div>
+        </>
       )}
     </motion.div>
   );
