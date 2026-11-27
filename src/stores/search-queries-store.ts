@@ -674,6 +674,13 @@ const DEFAULT_ENTRY = defaultEntry();
 export const useSearchQueryEntry = (key: string): SearchQueryEntry =>
   useSearchQueriesStore((state) => state.entries[key] ?? DEFAULT_ENTRY);
 
+/** Read a search entry's display name imperatively (e.g. for notifications). */
+export const getSearchQueryName = (key: string): string | undefined =>
+  (
+    useSearchQueriesStore.getState().entries[key] as
+      SearchQueryEntry | undefined
+  )?.displayName;
+
 /** Get existing search entries for a set of keys. Missing entries are omitted. */
 export const useExistingSearchQueryEntries = (keys: Array<string>) =>
   useSearchQueriesStore(

@@ -25,7 +25,7 @@ export function FileCommandMenuItem({ action }: { action: FileCommand }) {
       title={action.disabledReason}
     >
       <FileCommandIcon command={action} />
-      {action.label}
+      {action.labelContent ?? action.label}
       {action.external && <IconExternalLink className="ml-auto opacity-50" />}
     </ContextMenuItem>
   );

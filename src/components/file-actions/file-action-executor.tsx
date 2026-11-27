@@ -39,7 +39,11 @@ import { getConfiguredRatingOperation } from "@/lib/file-rating-operations";
 import { getConfiguredTagOperation } from "@/lib/file-tag-operations";
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useReviewQueueRemaining } from "@/stores/review-queue-store";
-import { useSearchQueriesActions } from "@/stores/search-queries-store";
+import {
+  getSearchQueryName,
+  useSearchQueriesActions,
+} from "@/stores/search-queries-store";
+import { useNamespaceColors } from "@/integrations/hydrus-api/queries/options";
 import { getServices } from "@/integrations/hydrus-api/api-client";
 import { singleFileMetadataOptions } from "@/integrations/hydrus-api/queries/file-metadata-query-options";
 import { createTagItems } from "@/lib/tag-sidebar-items";
@@ -83,6 +87,7 @@ export type FileItemActionData = Pick<
 >;
 
 export interface FileCommand extends FileAction {
+  labelContent?: ReactNode;
   disabledReason?: string;
   rating?: {
     operation: RatingOperation;
@@ -240,6 +245,7 @@ function useFileActionExecutor(
   const client = useQueryClient();
   const navigate = useNavigate();
   const { createOrReuseSearchFromTags } = useSearchQueriesActions();
+  const namespaceColors = useNamespaceColors();
   const searchPending = useRef(new Set<number>());
   const { forFile: management } = useFileManagementActionFactory(readMetadata);
   const opening = useFileOpeningActionFactory();
@@ -312,6 +318,9 @@ function useFileActionExecutor(
               reason,
               "Show file tags",
             );
+          const namespaceColor = namespace
+            ? namespaceColors[namespace] || namespaceColors["null"] || undefined
+            : undefined;
           const search = async () => {
             if (searchPending.current.has(fileId)) {
               toast.warning(
@@ -358,17 +367,32 @@ function useFileActionExecutor(
                 action.combinator ?? "or",
               );
               if (action.openSearch === false) {
-                toast.success(`Created ${namespace} search`, {
-                  action: {
-                    label: "Open search",
-                    onClick: () => {
-                      void navigate({
-                        to: "/search/$searchId",
-                        params: { searchId },
-                      });
+                const searchName = getSearchQueryName(searchId);
+                toast.success(
+                  <span>
+                    Created{" "}
+                    <span
+                      style={
+                        namespaceColor ? { color: namespaceColor } : undefined
+                      }
+                    >
+                      {namespace}
+                    </span>{" "}
+                    search
+                  </span>,
+                  {
+                    description: searchName,
+                    action: {
+                      label: "Open search",
+                      onClick: () => {
+                        void navigate({
+                          to: "/search/$searchId",
+                          params: { searchId },
+                        });
+                      },
                     },
                   },
-                });
+                );
               } else {
                 await navigate({
                   to: "/search/$searchId",
@@ -386,14 +410,27 @@ function useFileActionExecutor(
               searchPending.current.delete(fileId);
             }
           };
-          return command(
-            action.type,
-            () => {
-              void search();
-            },
-            reason,
-            `Search ${action.combinator === "and" ? "all" : "any"} matching ${namespace || "namespace"}`,
-          );
+          const combinatorLabel = action.combinator === "and" ? "all" : "any";
+          return {
+            ...command(
+              action.type,
+              () => {
+                void search();
+              },
+              reason,
+              `Search ${combinatorLabel} matching ${namespace || "namespace"}`,
+            ),
+            labelContent: namespace ? (
+              <span>
+                Search {combinatorLabel} matching{" "}
+                <span
+                  style={namespaceColor ? { color: namespaceColor } : undefined}
+                >
+                  {namespace}
+                </span>
+              </span>
+            ) : undefined,
+          };
         }
         case "similarSearch": {
           const distance = action.distance ?? 4;
@@ -623,6 +660,7 @@ function useFileActionExecutor(
       isFetched,
       isRatingPending,
       isTagPending,
+      namespaceColors,
       navigate,
       createOrReuseSearchFromTags,
       management,

@@ -70,13 +70,15 @@ const mocks = vi.hoisted(() => ({
   services: vi.fn(),
   renderTile: vi.fn(),
   error: vi.fn(),
-  success:
-    vi.fn<
-      (
-        message: string,
-        options?: { action?: { label: string; onClick: () => void } },
-      ) => void
-    >(),
+  success: vi.fn<
+    (
+      message: ReactNode,
+      options?: {
+        description?: ReactNode;
+        action?: { label: string; onClick: () => void };
+      },
+    ) => void
+  >(),
   navigate: vi.fn(),
   updateFileTags: vi.fn(),
   setRating: vi.fn(),
@@ -108,8 +110,10 @@ vi.mock("@/integrations/hydrus-api/api-client", () => ({
 vi.mock("@/integrations/hydrus-api/hydrus-config-store", () => ({
   useIsApiConfigured: () => true,
 }));
+const mockNamespaceColors = { creator: "rgb(100, 150, 200)" };
 vi.mock("@/integrations/hydrus-api/queries/options", () => ({
   useHydrusHideFromViewOptions: () => ({ hideTrashedFiles: false }),
+  useNamespaceColors: () => mockNamespaceColors,
 }));
 
 const hasPermission = (permission: Permission) =>
@@ -299,7 +303,7 @@ function TagCommand({
   const command = useFileItemActions(item).getCommand(action);
   return (
     <button disabled={command.disabled} onClick={command.onClick}>
-      {command.label}
+      {command.labelContent ?? command.label}
     </button>
   );
 }
@@ -453,15 +457,24 @@ test("creates a namespace search in the background with a toast link when openSe
     combinator: "or",
     openSearch: false,
   });
-  fireEvent.click(
-    screen.getByRole("button", { name: "Search any matching creator" }),
+  const button = screen.getByRole("button", {
+    name: "Search any matching creator",
+  });
+  expect(button.querySelector("span span")?.getAttribute("style")).toContain(
+    "color: rgb(100, 150, 200)",
   );
+  fireEvent.click(button);
 
   await waitFor(() => expect(mocks.success).toHaveBeenCalledOnce());
   expect(mocks.navigate).not.toHaveBeenCalled();
 
   const [message, options] = mocks.success.mock.calls[0];
-  expect(message).toBe("Created creator search");
+  const toastView = render(<>{message}</>);
+  expect(toastView.container.textContent).toBe("Created creator search");
+  expect(
+    toastView.container.querySelector("span span")?.getAttribute("style"),
+  ).toContain("color: rgb(100, 150, 200)");
+  expect(options?.description).toBe("creator:alice OR creator:bob");
   expect(options?.action?.label).toBe("Open search");
 
   options?.action?.onClick();

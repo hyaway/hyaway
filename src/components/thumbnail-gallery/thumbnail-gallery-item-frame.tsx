@@ -560,7 +560,7 @@ function ThumbnailOverflowAction({
           onClick={command.onClick}
         >
           <FileCommandIcon command={command} />
-          {command.label}
+          {command.labelContent ?? command.label}
           {command.external && (
             <IconExternalLink
               aria-hidden="true"

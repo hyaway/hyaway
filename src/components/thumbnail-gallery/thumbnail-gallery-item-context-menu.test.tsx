@@ -107,6 +107,7 @@ vi.mock("@/integrations/hydrus-api/queries/permissions", () => ({
 }));
 vi.mock("@/integrations/hydrus-api/queries/options", () => ({
   useHydrusHideFromViewOptions: () => ({ hideTrashedFiles: false }),
+  useNamespaceColors: () => ({ creator: "rgb(100, 150, 200)" }),
 }));
 vi.mock("@/stores/review-queue-store", () => ({
   useReviewQueueActions: () => ({
