@@ -6,12 +6,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { FileDetail } from "@/components/file-detail/file-detail";
 import { PagePermissionGate } from "@/components/page-shell/page-permission-gate";
 import { Permission } from "@/integrations/hydrus-api/models";
+import { fileRouteBeforeLoad } from "@/lib/file-route-title";
 
 export const Route = createFileRoute("/_auth/file/$fileId")({
   component: RouteComponent,
-  beforeLoad: ({ params }) => ({
-    getTitle: () => `File ${params.fileId}`,
-  }),
+  beforeLoad: fileRouteBeforeLoad,
 });
 
 const PAGE_TITLE = "File detail";

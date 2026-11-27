@@ -11,15 +11,14 @@ import { FileDetail } from "@/components/file-detail/file-detail";
 import { useFileContextNavigation } from "@/hooks/use-file-context-navigation";
 import { getVisibleFileIds } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useGetPageInfoQuery } from "@/integrations/hydrus-api/queries/manage-pages";
+import { fileRouteBeforeLoad } from "@/lib/file-route-title";
 import { useResolvedPage } from "./-hooks/use-resolved-page";
 
 export const Route = createFileRoute(
   "/_auth/(remote-pages)/pages/$pageId/$fileId",
 )({
   component: RouteComponent,
-  beforeLoad: ({ params }) => ({
-    getTitle: () => `File ${params.fileId}`,
-  }),
+  beforeLoad: fileRouteBeforeLoad,
 });
 
 function RouteComponent() {

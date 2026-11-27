@@ -14,15 +14,14 @@ import { getHiddenFileIds } from "@/integrations/hydrus-api/queries/file-metadat
 import { useInfiniteGetFilesMetadata } from "@/integrations/hydrus-api/queries/manage-files";
 import { isNamespaceSortConfig } from "@/stores/search-defaults";
 import { useCommittedSearch } from "@/stores/search-queries-store";
+import { fileRouteBeforeLoad } from "@/lib/file-route-title";
 import { useCommittedSearchFilesQuery } from "./-hooks/use-committed-search-query";
 
 export const Route = createFileRoute(
   "/_auth/(search)/search/$searchId/$fileId",
 )({
   component: RouteComponent,
-  beforeLoad: ({ params }) => ({
-    getTitle: () => `File ${params.fileId}`,
-  }),
+  beforeLoad: fileRouteBeforeLoad,
 });
 
 function RouteComponent() {

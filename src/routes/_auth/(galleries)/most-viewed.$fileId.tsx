@@ -7,12 +7,11 @@ import { FileDetail } from "@/components/file-detail/file-detail";
 import { useFileContextNavigation } from "@/hooks/use-file-context-navigation";
 import { getVisibleFileIds } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import { useMostViewedFilesQuery } from "@/integrations/hydrus-api/queries/search";
+import { fileRouteBeforeLoad } from "@/lib/file-route-title";
 
 export const Route = createFileRoute("/_auth/(galleries)/most-viewed/$fileId")({
   component: RouteComponent,
-  beforeLoad: ({ params }) => ({
-    getTitle: () => `File ${params.fileId}`,
-  }),
+  beforeLoad: fileRouteBeforeLoad,
 });
 
 function RouteComponent() {

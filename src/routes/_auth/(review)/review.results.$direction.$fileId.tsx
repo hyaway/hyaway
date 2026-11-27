@@ -5,14 +5,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { FileDetail } from "@/components/file-detail/file-detail";
 import { useFileContextNavigation } from "@/hooks/use-file-context-navigation";
 import { useReviewDirectionFileIds } from "@/stores/review-queue-store";
+import { fileRouteBeforeLoad } from "@/lib/file-route-title";
 
 export const Route = createFileRoute(
   "/_auth/(review)/review/results/$direction/$fileId",
 )({
   component: RouteComponent,
-  beforeLoad: ({ params }) => ({
-    getTitle: () => `File ${params.fileId}`,
-  }),
+  beforeLoad: fileRouteBeforeLoad,
 });
 
 function RouteComponent() {
