@@ -1968,3 +1968,39 @@ test("accepts the next touch drag before the previous image hand-off finishes", 
   await act(() => vi.advanceTimersByTimeAsync(500));
   expect(navigate.mock.calls.map(([id]) => id)).toEqual([43, 44]);
 });
+
+test("allows panning a zoomed theater image extra space past the bottom edge to clear the floating bar", async () => {
+  const { wrapper, content } = await openViewer();
+  const fitTransform = getTransform(content);
+  expect(fitTransform.y).toBeCloseTo((STAGE_HEIGHT - IMAGE_HEIGHT) / 2, 1);
+
+  // Double-click zooms to 2x (scaledHeight = 1540 > STAGE_HEIGHT = 1001)
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  const zoomed = getTransform(content);
+  expect(zoomed.scale).toBeCloseTo(2, 2);
+  const expectedMinY = STAGE_HEIGHT - IMAGE_HEIGHT * zoomed.scale - 72;
+
+  // End key scrolls to bottom edge + 72px clearance above the floating controls bar
+  fireEvent.keyDown(window, { key: "End" });
+  expect(getTransform(content).y).toBeCloseTo(expectedMinY, 0);
+
+  // Home key still scrolls flush to top edge (0)
+  fireEvent.keyDown(window, { key: "Home" });
+  expect(getTransform(content).y).toBeCloseTo(0, 0);
+
+  // Mouse drag upward also reaches the extra bottom clearance
+  fireEvent.mouseDown(wrapper, { clientX: 500, clientY: 900, button: 0 });
+  fireEvent.mouseMove(window, { clientX: 500, clientY: -2500, buttons: 1 });
+  fireEvent.mouseUp(window, { clientX: 500, clientY: -2500, button: 0 });
+  await act(() => vi.advanceTimersByTimeAsync(200));
+  expect(getTransform(content).y).toBeLessThan(
+    STAGE_HEIGHT - IMAGE_HEIGHT * zoomed.scale,
+  );
+  expect(getTransform(content).y).toBeCloseTo(expectedMinY, 0);
+
+  // Returning to fit re-centers cleanly without extra bottom offset
+  fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(getTransform(content).y).toBeCloseTo(fitTransform.y, 0);
+});

@@ -55,6 +55,34 @@ import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 
 const SCALE_TOLERANCE = 0.03;
 const MAX_ZOOM = 4;
+// Extra bottom pan clearance when zoomed in overlay modes so the bottom edge
+// of the image can be scrolled clear of the floating controls bar (~58 px tall).
+const OVERLAY_CONTROLS_BOTTOM_CLEARANCE = 72;
+// Relative zoom above the vertical-overflow threshold over which bottom clearance ramps 0 -> 72px.
+const OVERLAY_BOTTOM_CLEARANCE_RAMP = 0.25;
+
+function getOverlayBottomClearance(
+  scale: number,
+  fitScale: number,
+  overlayHeight: number,
+  imageHeight: number,
+): number {
+  if (scale <= 0 || fitScale <= 0 || overlayHeight <= 0 || imageHeight <= 0) {
+    return 0;
+  }
+  if (imageHeight * scale <= overlayHeight) return 0;
+
+  const overflowStartScale = Math.max(fitScale, overlayHeight / imageHeight);
+  const rampEndScale = overflowStartScale * (1 + OVERLAY_BOTTOM_CLEARANCE_RAMP);
+  const progress = Math.min(
+    1,
+    Math.max(
+      0,
+      (scale - overflowStartScale) / (rampEndScale - overflowStartScale),
+    ),
+  );
+  return OVERLAY_CONTROLS_BOTTOM_CLEARANCE * progress;
+}
 
 interface ImageViewerProps {
   fileUrl: string;
@@ -137,6 +165,7 @@ function ImageViewerContent({
   const imageNaturalSize = originalDimensions ?? loadedNaturalSize;
   const [isAtFit, setIsAtFit] = useState(true);
   const [isAt1x, setIsAt1x] = useState(false);
+  const [overlayScale, setOverlayScale] = useState(0);
   const [modeChangeToken, setModeChangeToken] = useState(0);
   const previousModeRef = useRef(viewerMode);
   const inlineRootRef = useRef<HTMLDivElement>(null);
@@ -273,6 +302,21 @@ function ImageViewerContent({
     fitScale > 0 &&
     overlaySize.width > 0 &&
     overlaySize.height > 0;
+  const effectiveOverlayScale = overlayScale > 0 ? overlayScale : fitScale;
+  const overlayBottomClearance = overlayReady
+    ? getOverlayBottomClearance(
+        effectiveOverlayScale,
+        fitScale,
+        overlaySize.height,
+        imageNaturalSize.height,
+      )
+    : 0;
+  const overlayMinPositionY =
+    overlayBottomClearance > 0
+      ? overlaySize.height -
+        imageNaturalSize.height -
+        overlayBottomClearance / effectiveOverlayScale
+      : null;
   const overlayStageStyle =
     loaded || !fillCanvasBackground
       ? containerStyle
@@ -323,6 +367,11 @@ function ImageViewerContent({
     (scale: number) => {
       const changed = currentScaleRef.current !== scale;
       currentScaleRef.current = scale;
+      if (changed) {
+        setOverlayScale((prev) =>
+          Math.abs(prev - scale) > 0.005 ? scale : prev,
+        );
+      }
       if (
         changed &&
         detailRequestModeRef.current !== "fit" &&
@@ -411,13 +460,19 @@ function ImageViewerContent({
       if (scaledHeight <= overlaySize.height) {
         clampedY = centerY;
       } else {
-        const minY = overlaySize.height - scaledHeight;
+        const bottomClearance = getOverlayBottomClearance(
+          scale,
+          fitScale,
+          overlaySize.height,
+          imageNaturalSize.height,
+        );
+        const minY = overlaySize.height - scaledHeight - bottomClearance;
         clampedY = Math.min(0, Math.max(minY, clampedY));
       }
 
       return { x: clampedX, y: clampedY };
     },
-    [imageNaturalSize, overlaySize],
+    [fitScale, imageNaturalSize, overlaySize],
   );
 
   const getVerticalBoundY = useCallback(
@@ -435,10 +490,16 @@ function ImageViewerContent({
         return (overlaySize.height - scaledHeight) / 2;
       }
 
-      const minY = overlaySize.height - scaledHeight;
+      const bottomClearance = getOverlayBottomClearance(
+        scale,
+        fitScale,
+        overlaySize.height,
+        imageNaturalSize.height,
+      );
+      const minY = overlaySize.height - scaledHeight - bottomClearance;
       return edge === "top" ? 0 : minY;
     },
-    [imageNaturalSize.height, overlaySize.height],
+    [fitScale, imageNaturalSize.height, overlaySize.height],
   );
 
   useLayoutEffect(() => {
@@ -766,6 +827,7 @@ function ImageViewerContent({
                   key={modeChangeToken}
                   minScale={minScale}
                   maxScale={MAX_ZOOM}
+                  minPositionY={overlayMinPositionY}
                   initialScale={fitScale}
                   initialPositionX={fitPosition.x}
                   initialPositionY={fitPosition.y}
