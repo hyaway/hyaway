@@ -8,10 +8,9 @@ import { Skeleton } from "@/components/ui-primitives/skeleton";
 import { formatDuration } from "@/lib/format-utils";
 import {
   DEFAULT_THUMBNAIL_SIZE,
-  useGalleryQuickActionsDisplayMode,
-  useGalleryShowFooter,
+  useGalleryHorizontalGap,
+  useGalleryVerticalGap,
 } from "@/stores/gallery-settings-store";
-import { useQuickActionButtons } from "@/stores/quick-actions-store";
 import { RightSidebarPortal } from "../app-shell/right-sidebar-portal";
 
 /**
@@ -23,9 +22,8 @@ export function ThumbnailGallerySkeleton({
 }: {
   itemCount?: number;
 }) {
-  const showFooter = useGalleryShowFooter();
-  const quickActionButtons = useQuickActionButtons();
-  const displayMode = useGalleryQuickActionsDisplayMode();
+  const horizontalGap = useGalleryHorizontalGap();
+  const verticalGap = useGalleryVerticalGap();
   // Generate random but stable heights for skeleton items
   const heights = useMemo(
     () =>
@@ -65,24 +63,18 @@ export function ThumbnailGallerySkeleton({
       )}
       <div className="flex w-full flex-row">
         <div
-          className="w-full columns-(--thumbnail-width) gap-2"
+          className="w-full columns-(--thumbnail-width)"
           style={{
             "--thumbnail-width": `${DEFAULT_THUMBNAIL_SIZE}px`,
+            columnGap: `${horizontalGap}px`,
           }}
         >
           {heights.map((height, i) => (
-            <div
+            <Skeleton
               key={i}
-              className="mb-2 flex w-full break-inside-avoid flex-col"
-            >
-              <Skeleton style={{ height }} />
-              {(displayMode === "footer-below" ||
-                displayMode === "footer-below-combined") &&
-                quickActionButtons.length > 0 && (
-                  <Skeleton className="h-11 rounded-none" />
-                )}
-              {showFooter && <Skeleton className="h-6 rounded-none" />}
-            </div>
+              className="w-full break-inside-avoid rounded-sm"
+              style={{ height, marginBottom: `${verticalGap}px` }}
+            />
           ))}
         </div>
         <RightSidebarPortal>

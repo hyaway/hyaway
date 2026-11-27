@@ -19,7 +19,7 @@ export function FileViewerSkeleton({
             "bg-background inset-ring-border rounded-lg shadow-lg inset-ring-1",
         )}
       >
-        <Skeleton className="h-full w-full max-w-4xl rounded" />
+        <Skeleton className="h-full w-full rounded-none" />
       </div>
     </div>
   );
