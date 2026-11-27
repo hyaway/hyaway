@@ -284,7 +284,7 @@ function SearchPage() {
   const deleteSearchAction = useMemo(
     (): FloatingFooterAction => ({
       id: "delete-search",
-      label: "Delete",
+      label: "Delete search",
       icon: IconTrash,
       onClick: handleDelete,
       variant: "destructive",
