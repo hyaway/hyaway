@@ -14,7 +14,6 @@ import { useState } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { HydrusFileSortType } from "@/integrations/hydrus-api/models";
 import { SearchQueryBuilder } from "./system-predicate-builder";
-import type { ReactNode } from "react";
 import type * as ReactQueryBuilder from "react-querybuilder";
 
 const runtime = vi.hoisted(() => ({ loaded: false, initialOpen: false }));
@@ -94,13 +93,6 @@ vi.mock("./search-sort-tag", () => ({
   SearchSortTag: () => <span>Sort</span>,
 }));
 vi.mock("./sort-select", () => ({ SortSection: () => null }));
-vi.mock("@/components/ui-primitives/collapsible", () => ({
-  Collapsible: ({ children }: { children: ReactNode }) => children,
-  CollapsibleTrigger: (props: React.ComponentProps<"button">) => (
-    <button {...props} />
-  ),
-  CollapsibleContent: ({ children }: { children: ReactNode }) => children,
-}));
 
 afterEach(() => {
   cleanup();
@@ -110,7 +102,8 @@ afterEach(() => {
 test("keeps the query runtime deferred until selecting a root entry or opening the builder", async () => {
   const { container } = render(<SearchQueryBuilder />);
   expect(runtime.loaded).toBe(false);
-  expect(screen.getByRole("button", { name: "Show builder" })).toBeTruthy();
+  const builderToggle = screen.getByRole("button", { name: "Builder" });
+  expect(builderToggle.getAttribute("aria-pressed")).toBe("false");
 
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "test" }));
@@ -122,16 +115,20 @@ test("keeps the query runtime deferred until selecting a root entry or opening t
     ).not.toBeNull(),
   );
   expect(runtime.loaded).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "Show builder" }));
-  expect(screen.getByRole("button", { name: "Hide builder" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Hide builder" }));
+  expect(builderToggle.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(builderToggle);
+  expect(builderToggle.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(builderToggle);
+  expect(builderToggle.getAttribute("aria-pressed")).toBe("false");
   expect(container.querySelector('[data-rule-group-id="root"]')).toBeNull();
 });
 
 test("loads the editor when the builder is initially open from route state", async () => {
   runtime.initialOpen = true;
   const { container } = render(<SearchQueryBuilder />);
-  expect(screen.getByRole("button", { name: "Hide builder" })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Builder" }).getAttribute("aria-pressed"),
+  ).toBe("true");
   await waitFor(() =>
     expect(
       container.querySelector('[data-rule-group-id="root"]'),

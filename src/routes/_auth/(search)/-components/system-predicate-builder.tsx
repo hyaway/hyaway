@@ -9,15 +9,11 @@ import {
   useMemo,
   useState,
 } from "react";
-import { IconChevronDown, IconChevronUp } from "@tabler/icons-react";
+import { IconListTree } from "@tabler/icons-react";
 import { generateID } from "@react-querybuilder/core";
 import { useGetServicesQuery } from "@/integrations/hydrus-api/queries/services";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui-primitives/collapsible";
+import { Toggle } from "@/components/ui-primitives/toggle";
 import { Badge } from "@/components/ui-primitives/badge";
 import {
   Select,
@@ -241,15 +237,18 @@ export function SearchQueryBuilder({ onCommit }: SearchQueryBuilderProps) {
   const builderContentOpen = isOpen || pickedSection !== null;
   const showQueryBuilderContent = isOpen || selectedRootSectionId !== null;
 
-  const handleToggleRootBuilder = useCallback(() => {
-    if (isOpen) {
-      setBuilderOpen(false);
-      setPickedSection(null);
-      return;
-    }
+  const handleToggleRootBuilder = useCallback(
+    (pressed: boolean) => {
+      if (!pressed) {
+        setBuilderOpen(false);
+        setPickedSection(null);
+        return;
+      }
 
-    setBuilderOpen(true);
-  }, [isOpen, setBuilderOpen]);
+      setBuilderOpen(true);
+    },
+    [setBuilderOpen],
+  );
 
   const handleRootEntrySelect = useCallback((id: RootSearchSectionId) => {
     setPickedSection((current) =>
@@ -366,8 +365,8 @@ export function SearchQueryBuilder({ onCommit }: SearchQueryBuilderProps) {
     setPickedSection(null);
   }, [pickedSection, rootSearchEntries]);
 
-  const builderContent = (
-    <CollapsibleContent
+  const builderContent = builderContentOpen ? (
+    <div
       className={cn(
         "flex flex-col gap-2.5",
         !isOpen && pickedSection !== null && "pt-1",
@@ -409,35 +408,28 @@ export function SearchQueryBuilder({ onCommit }: SearchQueryBuilderProps) {
           />
         </div>
       )}
-    </CollapsibleContent>
-  );
+    </div>
+  ) : null;
 
   return (
-    <Collapsible
-      open={builderContentOpen}
-      className="flex flex-col gap-2 rounded-lg border-b pb-2"
-    >
+    <div className="flex flex-col gap-2 rounded-lg border-b pb-2">
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
         <InstantSearchSwitch
           className="text-muted-foreground shrink-0 pt-1 pb-2"
           size="default"
         />
-        <CollapsibleTrigger
-          className={cn(
-            "text-muted-foreground hover:bg-muted ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 pt-1 pb-2 text-sm transition-colors",
-            "focus-visible:ring-ring/50 outline-none focus-visible:ring-3",
-          )}
+        <Toggle
+          variant="outline-muted"
+          size="sm"
+          pressed={isOpen}
+          onPressedChange={handleToggleRootBuilder}
           onMouseEnter={() => void loadSearchQueryEditor()}
           onFocus={() => void loadSearchQueryEditor()}
-          onClick={handleToggleRootBuilder}
+          className="text-muted-foreground ms-auto"
         >
-          {isOpen ? (
-            <IconChevronUp className="size-4" />
-          ) : (
-            <IconChevronDown className="size-4" />
-          )}
-          {isOpen ? "Hide builder" : "Show builder"}
-        </CollapsibleTrigger>
+          <IconListTree className="size-4" aria-hidden="true" />
+          Builder
+        </Toggle>
       </div>
       {!isOpen && (
         <CollapsedSearchQueryControls
@@ -480,7 +472,7 @@ export function SearchQueryBuilder({ onCommit }: SearchQueryBuilderProps) {
           />
         </div>
       )}
-    </Collapsible>
+    </div>
   );
 }
 
