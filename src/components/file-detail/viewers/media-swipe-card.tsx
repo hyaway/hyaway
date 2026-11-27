@@ -530,9 +530,11 @@ function MediaSwipeCardFrame({
 export function MediaSwipeContent({
   children,
   imageSizing,
+  active = true,
 }: {
   children: ReactNode;
   imageSizing?: "fit" | "expanded";
+  active?: boolean;
 }) {
   const {
     activePreview,
@@ -543,22 +545,23 @@ export function MediaSwipeContent({
   } = useMediaSwipe();
   const fillCanvasBackground = useFillCanvasBackground();
   const scale = useMotionValue(1);
+  const preview = active ? activePreview : null;
   return (
     <>
       <div
-        className={cn("contents", activePreview && "invisible")}
-        inert={!!activePreview}
+        className={cn("contents", preview && "invisible")}
+        inert={!!preview}
       >
         {children}
       </div>
-      {activePreview && (
+      {preview && (
         <div
           className="pointer-events-none absolute inset-0 z-10"
           data-swipe-active=""
         >
           <ImageSwipePreview
-            key={activePreview.fileId}
-            target={activePreview}
+            key={preview.fileId}
+            target={preview}
             kind="active"
             scale={scale}
             imageBackground={imageBackground}

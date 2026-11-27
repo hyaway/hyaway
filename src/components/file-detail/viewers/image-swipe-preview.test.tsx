@@ -19,6 +19,10 @@ import { useMotionValue } from "motion/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
+import {
+  BLURHASH_REVEAL_DELAY_MS,
+  BLURHASH_REVEAL_FADE_MS,
+} from "@/hooks/use-delayed-blurhash-reveal";
 import { ImageSwipePreview } from "./image-swipe-preview";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
@@ -148,6 +152,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   queryClient.clear();
   const { result, unmount } = renderHook(useFileViewerSettingsActions);
@@ -173,8 +178,9 @@ test.each([
   { kind: "neighbor", mime: "application/x-krita", source: "/render.webp" },
   { kind: "active", mime: "application/x-krita", source: "/render.webp" },
 ] as const)(
-  "keeps a blurhash in the fitted $kind $mime box until full-image decoding completes",
+  "delays then keeps a fading blurhash in the fitted $kind $mime box until full-image decoding completes",
   async ({ kind, mime, source }) => {
+    vi.useFakeTimers();
     let finishDecode: (() => void) | undefined;
     const decoded = new Promise<void>((resolve) => {
       finishDecode = resolve;
@@ -188,24 +194,14 @@ test.each([
         <Preview file={{ ...metadata, mime }} fill={false} kind={kind} />,
       );
       const image = container.querySelector<HTMLImageElement>("img");
-      const blurhash = container.querySelector<HTMLCanvasElement>(
-        "[data-swipe-blurhash]",
-      );
-      if (!image || !blurhash)
-        throw new Error(
-          "Progressive preview did not mount its image and blurhash",
-        );
+      if (!image)
+        throw new Error("Progressive preview did not mount its image");
       expect(image.getAttribute("src")).toBe(source);
       expect(container.querySelectorAll("img")).toHaveLength(1);
-      expect(blurhash.width).toBe(32);
-      expect(blurhash.height).toBe(32);
-      expect(blurhash.classList.contains("object-fill")).toBe(true);
-      expect(
-        blurhash.classList.contains("motion-safe:animate-blurhash-pulse"),
-      ).toBe(true);
-      expect(image.className).not.toContain("animate-blurhash-pulse");
-      const placeholder = blurhash.parentElement;
-      expect(placeholder?.className).not.toContain("animate-blurhash-pulse");
+      expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
+      const placeholder = container.querySelector<HTMLElement>(
+        "[data-swipe-placeholder]",
+      );
       expect(placeholder?.style.width).toBe(image.style.width);
       expect(placeholder?.style.height).toBe(image.style.height);
       expect(placeholder?.style.backgroundColor).toBe(
@@ -214,6 +210,27 @@ test.each([
       expect(image.style.backgroundColor).toBe("");
       expect(image.classList.contains("z-10")).toBe(true);
       expect(placeholder?.classList.contains("z-0")).toBe(true);
+
+      act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS));
+      const blurhash = container.querySelector<HTMLCanvasElement>(
+        "[data-swipe-blurhash]",
+      );
+      if (!blurhash)
+        throw new Error("Progressive preview did not reveal its blurhash");
+      expect(blurhash.width).toBe(32);
+      expect(blurhash.height).toBe(32);
+      expect(blurhash.classList.contains("object-fill")).toBe(true);
+      expect(
+        blurhash.classList.contains(
+          "motion-safe:animate-blurhash-reveal-pulse",
+        ),
+      ).toBe(true);
+      expect(
+        blurhash.style.getPropertyValue("--blurhash-reveal-duration"),
+      ).toBe(`${BLURHASH_REVEAL_FADE_MS}ms`);
+      expect(image.className).not.toContain("animate-blurhash-pulse");
+      expect(placeholder?.className).not.toContain("animate-blurhash-pulse");
+      expect(blurhash.parentElement).toBe(placeholder);
       fireEvent.load(image);
       expect(container.querySelector("[data-swipe-blurhash]")).toBe(blurhash);
       expect(image.classList.contains("invisible")).toBe(false);
@@ -230,9 +247,67 @@ test.each([
   },
 );
 
+test("skips blurhash rendering when a full image finishes decoding before the reveal delay", async () => {
+  vi.useFakeTimers();
+  let finishDecode: (() => void) | undefined;
+  const decoded = new Promise<void>((resolve) => {
+    finishDecode = resolve;
+  });
+  Object.defineProperty(HTMLImageElement.prototype, "decode", {
+    configurable: true,
+    value: vi.fn(() => decoded),
+  });
+  try {
+    const { container } = render(
+      <Preview file={{ ...metadata, mime: "image/png" }} kind="active" />,
+    );
+    const image = container.querySelector<HTMLImageElement>("img");
+    if (!image) throw new Error("Full image did not mount");
+    act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS - 30));
+    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
+    fireEvent.load(image);
+    await act(() => {
+      finishDecode?.();
+      return decoded;
+    });
+    act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS));
+    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
+    expect(container.querySelector("[data-swipe-placeholder]")).toBeNull();
+  } finally {
+    Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+  }
+});
+
+test("preserves mid-fade blurhash progress when handing off from neighbor preview to active preview", () => {
+  vi.useFakeTimers();
+  const file = { ...metadata, mime: "image/png" };
+  const { container, rerender } = render(
+    <Preview key="neighbor" file={file} kind="neighbor" />,
+  );
+  act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS + 120));
+  expect(container.querySelector("[data-swipe-blurhash]")).not.toBeNull();
+
+  // Separate unmount + mount in the same commit, matching MediaSwipeUnderCard -> MediaSwipeContent
+  rerender(<Preview key="active" file={file} kind="active" />);
+  const handedOff = container.querySelector<HTMLCanvasElement>(
+    "[data-swipe-blurhash]",
+  );
+  expect(handedOff).not.toBeNull();
+  expect(
+    handedOff?.classList.contains("motion-safe:animate-blurhash-reveal-pulse"),
+  ).toBe(true);
+  expect(handedOff?.style.getPropertyValue("--blurhash-reveal-delay")).toBe(
+    "-120ms",
+  );
+  expect(handedOff?.style.getPropertyValue("--blurhash-pulse-delay")).toBe(
+    "-120ms",
+  );
+});
+
 test.each(["neighbor", "active"] as const)(
   "uses expanded geometry for the cold $kind image and its blurhash",
   (kind) => {
+    vi.useFakeTimers();
     const { container } = render(
       <Preview
         file={{ ...metadata, mime: "image/png", width: 1140, height: 1734 }}
@@ -261,6 +336,7 @@ test.each(["neighbor", "active"] as const)(
     expect(placeholder.style.width).toBe(image.style.width);
     expect(placeholder.style.height).toBe(image.style.height);
     expect(placeholder.style.aspectRatio).toBe(image.style.aspectRatio);
+    act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS));
     expect(placeholder.querySelector("[data-swipe-blurhash]")).not.toBeNull();
   },
 );
@@ -308,7 +384,8 @@ test("removes the blurhash after a cached full image is ready", async () => {
   }
 });
 
-test("keeps the blurhash below cached full pixels while a new decode call is pending", async () => {
+test("keeps the blurhash below cached full pixels when a new decode call stays pending past the reveal delay", async () => {
+  vi.useFakeTimers();
   let finishDecode: (() => void) | undefined;
   const decoded = new Promise<void>((resolve) => {
     finishDecode = resolve;
@@ -327,6 +404,8 @@ test("keeps the blurhash below cached full pixels while a new decode call is pen
     );
     const image = container.querySelector("img");
     expect(image?.classList.contains("invisible")).toBe(false);
+    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
+    act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS));
     expect(container.querySelector("[data-swipe-blurhash]")).not.toBeNull();
     expect(
       container
@@ -346,7 +425,12 @@ test("keeps the blurhash below cached full pixels while a new decode call is pen
 test("renders inbox and trash state icons on the preview card underneath", () => {
   const { getByRole } = render(
     <Preview
-      file={{ ...metadata, mime: "image/png", is_inbox: true, is_trashed: true }}
+      file={{
+        ...metadata,
+        mime: "image/png",
+        is_inbox: true,
+        is_trashed: true,
+      }}
     />,
   );
   expect(getByRole("img", { name: "In inbox", hidden: true })).toBeTruthy();
@@ -378,6 +462,7 @@ test("restores the blurhash error fallback if a cached image fails to decode", a
 });
 
 test("ignores a previous source's decode completion after the preview changes", async () => {
+  vi.useFakeTimers();
   const finishDecodes: Array<() => void> = [];
   const decoded: Array<Promise<void>> = [];
   Object.defineProperty(HTMLImageElement.prototype, "decode", {
@@ -410,6 +495,7 @@ test("ignores a previous source's decode completion after the preview changes", 
     });
     expect(current.classList.contains("invisible")).toBe(false);
     expect(container.querySelector("[data-swipe-placeholder]")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS));
     expect(
       container.querySelector("canvas[data-swipe-blurhash]"),
     ).not.toBeNull();
@@ -420,9 +506,7 @@ test("ignores a previous source's decode completion after the preview changes", 
       return decoded[1];
     });
     expect(current.classList.contains("invisible")).toBe(false);
-    await waitFor(() =>
-      expect(container.querySelector("[data-swipe-blurhash]")).toBeNull(),
-    );
+    expect(container.querySelector("[data-swipe-blurhash]")).toBeNull();
   } finally {
     Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
   }
@@ -659,17 +743,19 @@ test.each([
 ])(
   "resolves a $mime preview after a buffered swipe captured a target without metadata",
   async ({ mime, source }) => {
+    vi.useFakeTimers();
     const { container } = render(<Preview includeMetadata={false} />);
     expect(container.querySelector("img")).toBeNull();
-    act(() => {
+    await act(async () => {
       queryClient.setQueryData(["getSingleFileMetadata", metadata.file_id], {
         ...metadata,
         mime,
       });
+      await vi.advanceTimersByTimeAsync(0);
     });
-    await waitFor(() =>
-      expect(container.querySelector("img")?.getAttribute("src")).toBe(source),
-    );
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(source);
+    expect(container.querySelector("canvas[data-swipe-blurhash]")).toBeNull();
+    act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS));
     expect(
       container.querySelector("canvas[data-swipe-blurhash]"),
     ).not.toBeNull();

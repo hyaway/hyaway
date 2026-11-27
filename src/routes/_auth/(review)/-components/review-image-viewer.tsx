@@ -35,6 +35,7 @@ import { shouldIgnoreKeyboardEvent } from "@/lib/keyboard-utils";
 import { getContainedImageStyle } from "@/lib/optimize-image-settings";
 import { useProgressiveImageSource } from "@/hooks/use-progressive-image-source";
 import { useImageBackgroundCycle } from "@/hooks/use-image-background-cycle";
+import { useDelayedBlurhashReveal } from "@/hooks/use-delayed-blurhash-reveal";
 import { BlurhashCanvas } from "@/components/blurhash-canvas";
 import { ImageDetailLoadingIndicator } from "@/components/file-detail/viewers/image-detail-loading-indicator";
 import { Toggle } from "@/components/ui-primitives/toggle";
@@ -150,6 +151,12 @@ export function ReviewImageViewer({
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const loaded = loadedUrl === fileUrl || imageSource.decodedReady;
+  const blurhashReveal = useDelayedBlurhashReveal({
+    timelineKey: `review-image:${fileId}:${fileUrl}`,
+    active: (!loaded || failedUrl === fileUrl) && !!blurhash,
+    immediate: failedUrl === fileUrl,
+    pulse: failedUrl !== fileUrl,
+  });
   const [loadedNaturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
   const metadataDimensions = useMemo(
     () =>
@@ -1186,13 +1193,14 @@ export function ReviewImageViewer({
                 : undefined),
             }}
           >
-            {blurhash && (
+            {blurhash && blurhashReveal.visible && (
               <BlurhashCanvas
                 data-review-blurhash=""
                 blurhash={blurhash}
+                style={blurhashReveal.style}
                 className={cn(
                   "block size-full object-fill select-none",
-                  failedUrl !== fileUrl && "motion-safe:animate-blurhash-pulse",
+                  blurhashReveal.className,
                 )}
               />
             )}

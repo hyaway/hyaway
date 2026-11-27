@@ -195,9 +195,9 @@ For a fixed-size media preview, `@container-size` on the preview canvas exposes 
 
 ### Image Blurhash Underlays
 
-Keep fitted blurhash placeholders at `z-0` below the image at `z-10`. Let browser-rendered pixels appear during loading and decoding; remove the underlay as soon as decoding completes. Do not animate placeholder removal, add a reveal timer, filter the main image, or animate its opacity.
+Keep fitted blurhash placeholders at `z-0` below the image at `z-10`. Let browser-rendered pixels appear during loading and decoding; remove the underlay as soon as decoding completes without animating placeholder removal, filtering the main image, or animating the image's opacity.
 
-While loading, apply `motion-safe:animate-blurhash-pulse` to the canvas itself. Its two-second ease-in-out cycle changes brightness between 100% and 95%, keeping the canvas fully opaque. Remove the pulse on error fallbacks. Reduced motion disables the pulse, and neither the bitmap nor the rest of the card is animated.
+For image viewers (`ImageSwipePreview` and `ReviewImageViewer`), `useDelayedBlurhashReveal` delays mounting and decoding `BlurhashCanvas` by 150 ms so fast/cached navigations skip the blurhash entirely. Once revealed, `motion-safe:animate-blurhash-reveal-pulse` fades the canvas in over 450 ms (`--blurhash-reveal-duration`) while running the two-second brightness pulse (`100%` to `95%`). Same-commit preview-to-active handoffs share a ref-counted timeline and apply negative `--blurhash-reveal-delay` and `--blurhash-pulse-delay` CSS variables so fade and pulse continue seamlessly across remounts. Error fallbacks render immediately without fade or pulse, and reduced motion disables both animations (rendering statically at `opacity: 1` after the 150 ms delay). Video placeholders keep immediate `motion-safe:animate-blurhash-pulse`.
 
 ### Entry Animations with `starting:`
 

@@ -748,7 +748,7 @@ function ImageViewerContent({
                 "inset-ring-border rounded-lg shadow-lg inset-ring-1",
             )}
           >
-            <MediaSwipeContent>
+            <MediaSwipeContent active={isOverlayActive}>
               <ImageSwipeBackground
                 className={overlayStageClassName}
                 style={overlayStageStyle}
@@ -1136,7 +1136,10 @@ function InlineViewer({
             "inset-ring-border rounded-lg shadow-lg inset-ring-1",
         )}
       >
-        <MediaSwipeContent imageSizing={isExpanded ? "expanded" : "fit"}>
+        <MediaSwipeContent
+          active={swipeActive}
+          imageSizing={isExpanded ? "expanded" : "fit"}
+        >
           <ImageSwipeBackground
             style={
               !loaded && fillCanvasBackground

@@ -8,6 +8,7 @@ import {
   useImagePreviewUrl,
   useThumbnailUrl,
 } from "@/hooks/use-url-with-api-key";
+import { useDelayedBlurhashReveal } from "@/hooks/use-delayed-blurhash-reveal";
 import { isImageProjectFile } from "@/lib/mime-utils";
 import { getAverageColorFromBlurhash } from "@/lib/color-utils";
 import { cn } from "@/lib/utils";
@@ -86,6 +87,15 @@ export function ImageSwipePreview({
   const hasFullImage = isImage && !!metadata && media.url !== thumbnail.url;
   const waitingForFullImage = hasFullImage && readySource !== media.url;
   const unavailable = failedSource === media.url || (!metadata && isError);
+  const blurhashReveal = useDelayedBlurhashReveal({
+    timelineKey: `file-image:${target.fileId}:${media.url}`,
+    active:
+      hasFullImage &&
+      (waitingForFullImage || unavailable) &&
+      !!metadata.blurhash,
+    immediate: unavailable,
+    pulse: !unavailable,
+  });
   const handleLoad = (image: HTMLImageElement) => {
     if (imageRef.current !== image || decodingRef.current === image) return;
     decodingRef.current = image;
@@ -223,13 +233,14 @@ export function ImageSwipePreview({
             ...(imageSize ?? { width: "100%", height: "100%" }),
           }}
         >
-          {metadata.blurhash && (
+          {metadata.blurhash && blurhashReveal.visible && (
             <BlurhashCanvas
               data-swipe-blurhash=""
               blurhash={metadata.blurhash}
+              style={blurhashReveal.style}
               className={cn(
                 "block size-full object-fill select-none",
-                !unavailable && "motion-safe:animate-blurhash-pulse",
+                blurhashReveal.className,
               )}
             />
           )}

@@ -13,6 +13,10 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
 import { getImageDetailCheckpointDimensions } from "@/lib/optimize-image-settings";
+import {
+  BLURHASH_REVEAL_DELAY_MS,
+  BLURHASH_REVEAL_FADE_MS,
+} from "@/hooks/use-delayed-blurhash-reveal";
 import { ReviewImageViewer } from "./review-image-viewer";
 import type * as MotionModule from "motion/react";
 import type * as UrlHooks from "@/hooks/use-url-with-api-key";
@@ -262,7 +266,7 @@ test("keeps preview controls mounted and inert until the image becomes active", 
   expect(controls?.hasAttribute("inert")).toBe(true);
 });
 
-test("shows a fitted blurhash and optimized preview without requesting a thumbnail or original", async () => {
+test("delays then shows a fitted fading blurhash and optimized preview without requesting a thumbnail or original", async () => {
   const { root, image } = setup({ blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj" });
   await tick();
   expect(image.getAttribute("src")).toContain("/render/42.webp");
@@ -271,17 +275,24 @@ test("shows a fitted blurhash and optimized preview without requesting a thumbna
   );
   expect(image.className).not.toMatch(/opacity-0|invisible/);
   expect(image.className).toContain("z-10");
+  expect(root.querySelector("[data-review-blurhash]")).toBeNull();
+  expect(root.querySelectorAll("img")).toHaveLength(1);
+  expect(root.querySelectorAll("canvas")).toHaveLength(0);
+
+  act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS));
   const blurhash = root.querySelector<HTMLCanvasElement>(
     "[data-review-blurhash]",
   );
-  expect(root.querySelectorAll("img")).toHaveLength(1);
   expect(root.querySelectorAll("canvas")).toHaveLength(1);
   expect(blurhash?.width).toBe(32);
   expect(blurhash?.height).toBe(32);
   expect(blurhash?.classList.contains("object-fill")).toBe(true);
   expect(
-    blurhash?.classList.contains("motion-safe:animate-blurhash-pulse"),
+    blurhash?.classList.contains("motion-safe:animate-blurhash-reveal-pulse"),
   ).toBe(true);
+  expect(blurhash?.style.getPropertyValue("--blurhash-reveal-duration")).toBe(
+    `${BLURHASH_REVEAL_FADE_MS}ms`,
+  );
   expect(image.className).not.toContain("animate-blurhash-pulse");
   expect(blurhash?.parentElement?.className).not.toContain(
     "animate-blurhash-pulse",
@@ -301,7 +312,7 @@ test("shows a fitted blurhash and optimized preview without requesting a thumbna
 });
 
 test.each([true, false])(
-  "retains the fitted blurhash through decoding and load errors (top=%s)",
+  "retains the fitted blurhash through slow decoding and shows it immediately on load errors (top=%s)",
   async (isTop) => {
     const { root, image } = setup({
       isTop,
@@ -315,6 +326,8 @@ test.each([true, false])(
     });
     Object.defineProperty(image, "decode", { value: () => decoded });
     fireEvent.load(image);
+    expect(root.querySelector("[data-review-blurhash]")).toBeNull();
+    act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS));
     const blurhash = root.querySelector("[data-review-blurhash]");
     expect(blurhash).not.toBeNull();
     expect(root.querySelectorAll("canvas")).toHaveLength(1);
@@ -332,16 +345,17 @@ test.each([true, false])(
     act(() => actions.setInitialPreviewQuality(80));
     expect(
       root
-        .querySelector("[data-review-blurhash]")
-        ?.parentElement?.classList.contains("z-0"),
+        .querySelector("[data-review-placeholder]")
+        ?.classList.contains("z-0"),
     ).toBe(true);
+    expect(root.querySelector("[data-review-blurhash]")).toBeNull();
     expect(image.classList.contains("invisible")).toBe(false);
     fireEvent.error(image);
     expect(screen.getByText("Preview unavailable")).not.toBeNull();
     expect(root.querySelector("[data-review-blurhash]")).not.toBeNull();
     expect(
       root.querySelector("[data-review-blurhash]")?.className,
-    ).not.toContain("animate-blurhash-pulse");
+    ).not.toContain("animate-blurhash");
   },
 );
 
@@ -352,7 +366,7 @@ test("keeps a plain fitted background when Review blurhash is missing", () => {
   expect(root.querySelectorAll("img")).toHaveLength(1);
 });
 
-test("keeps the blurhash beneath a prefetched Review image while its decode promise is pending", async () => {
+test("skips the blurhash for a fast prefetched Review image decode and reveals it only if decoding stalls", async () => {
   vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
   const { root, image } = setup({ blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj" });
   let finish: (() => void) | undefined;
@@ -365,9 +379,12 @@ test("keeps the blurhash beneath a prefetched Review image while its decode prom
   ).toBe(true);
   fireEvent.load(image);
   await tick();
-  expect(root.querySelector("[data-review-blurhash]")).not.toBeNull();
+  expect(root.querySelector("[data-review-blurhash]")).toBeNull();
   expect(image.classList.contains("invisible")).toBe(false);
   expect(image.classList.contains("z-10")).toBe(true);
+
+  act(() => vi.advanceTimersByTime(BLURHASH_REVEAL_DELAY_MS));
+  expect(root.querySelector("[data-review-blurhash]")).not.toBeNull();
   await act(() => {
     finish?.();
     return decoded;

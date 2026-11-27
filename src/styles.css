@@ -170,9 +170,26 @@
 }
 
 @theme inline {
-  --animate-blurhash-pulse: blurhash-pulse 2s ease-in-out infinite;
+  --animate-blurhash-pulse: blurhash-pulse 2s ease-in-out
+    var(--blurhash-pulse-delay, 0ms) infinite;
+  --animate-blurhash-reveal: blurhash-reveal
+    var(--blurhash-reveal-duration, 450ms) ease-out
+    var(--blurhash-reveal-delay, 0ms) backwards;
+  --animate-blurhash-reveal-pulse:
+    blurhash-reveal var(--blurhash-reveal-duration, 450ms) ease-out
+      var(--blurhash-reveal-delay, 0ms) backwards,
+    blurhash-pulse 2s ease-in-out var(--blurhash-pulse-delay, 0ms) infinite;
   --animate-gallery-item-enter: gallery-item-enter
     var(--gallery-entry-duration, 0ms) ease-out;
+
+  @keyframes blurhash-reveal {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 
   @keyframes blurhash-pulse {
     0%,

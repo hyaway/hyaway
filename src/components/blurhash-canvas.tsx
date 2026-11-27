@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { memo, useEffect, useRef } from "react";
+import { memo, useLayoutEffect, useRef } from "react";
 import { decode } from "blurhash";
 import { cn } from "@/lib/utils";
 
@@ -30,7 +30,7 @@ export const BlurhashCanvas = memo(function BlurhashCanvasMemo({
 }: BlurhashCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !blurhash) return;
 
