@@ -10,6 +10,7 @@ import {
   FileQuickActionItem,
 } from "@/components/file-actions/file-quick-action-item";
 import { useQuickActionButtons } from "@/stores/quick-actions-store";
+import { useIsStandalonePwa } from "@/hooks/use-is-standalone-pwa";
 import { cn } from "@/lib/utils";
 import {
   ContextMenuContent,
@@ -86,8 +87,11 @@ function ThumbnailContextMenuBody({
     hideReviewActions,
   );
   const { infoMode } = useThumbnailGalleryItemContext();
+  const isStandalonePwa = useIsStandalonePwa();
   const buttons = useQuickActionButtons();
   const permanentlyDeleted = item.is_deleted && !item.is_trashed;
+  const showOpenAction = Boolean(fileLink && (showOpenFile || isStandalonePwa));
+  const showOpenInNewTabAction = !isStandalonePwa || !fileLink;
   const showClearViewtime = infoMode === "viewtime";
   const showClearViews = infoMode === "views";
   const quickActions = buttons
@@ -169,7 +173,7 @@ function ThumbnailContextMenuBody({
           Open
         </ContextMenuSubTrigger>
         <ContextMenuSubContent>
-          {fileLink && showOpenFile && (
+          {showOpenAction && (
             <FileQuickActionItem
               action={{ type: "open" }}
               getCommand={getCommand}
@@ -177,7 +181,9 @@ function ThumbnailContextMenuBody({
               item={item}
             />
           )}
-          <FileCommandMenuItem action={getCommand("openInNewTab")} />
+          {showOpenInNewTabAction && (
+            <FileCommandMenuItem action={getCommand("openInNewTab")} />
+          )}
           {!permanentlyDeleted && (
             <>
               <FileCommandMenuItem action={getCommand("download")} />

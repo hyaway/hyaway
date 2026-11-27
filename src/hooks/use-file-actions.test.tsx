@@ -174,6 +174,79 @@ test("opening actions identify their destinations without changing how they open
   ]);
 });
 
+test("converts openInNewTab to in-app navigation and opens raw files in the same window in standalone PWA mode", () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  const assign = vi.fn();
+  const originalLocation = window.location;
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { ...originalLocation, assign },
+  });
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(display-mode: standalone)",
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    const { result } = setup(true, false);
+    const navigationActions =
+      result.current.groups.find((group) => group.id === "navigation")
+        ?.actions ?? [];
+    expect(
+      navigationActions.map(({ id, label, href, external }) => ({
+        id,
+        label,
+        href,
+        external,
+      })),
+    ).toEqual([
+      {
+        id: "open-details",
+        label: "Open details",
+        href: undefined,
+        external: false,
+      },
+    ]);
+
+    act(() => {
+      navigationActions[0].onClick();
+    });
+    expect(mocks.navigate).toHaveBeenCalledWith({
+      to: "/file/$fileId",
+      params: { fileId: "42" },
+    });
+
+    const externalActions =
+      result.current.groups.find((group) => group.id === "external")?.actions ??
+      [];
+    const fileActions = externalActions.filter((action) => !action.download);
+
+    expect(
+      fileActions.map(({ label, href, external }) => ({
+        label,
+        href,
+        external,
+      })),
+    ).toEqual([
+      { label: "Open original file", href: "file-url", external: false },
+      { label: "Open thumbnail", href: "thumbnail-url", external: false },
+    ]);
+
+    act(() => {
+      for (const action of fileActions) action.onClick();
+    });
+    expect(open).not.toHaveBeenCalled();
+    expect(assign.mock.calls).toEqual([["file-url"], ["thumbnail-url"]]);
+  } finally {
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: originalLocation,
+    });
+    vi.unstubAllGlobals();
+  }
+});
+
 test.each([
   [true, false, 0, "trash"],
   [true, false, 1, "archive"],

@@ -34,6 +34,7 @@ import {
 import { mutationTargetsFile } from "@/lib/file-mutation-targets";
 import { useScratchpadHideSentFiles } from "@/stores/scratchpad-settings-store";
 import { QUICK_ACTION_DEFINITIONS } from "@/lib/quick-actions";
+import { useIsStandalonePwa } from "@/hooks/use-is-standalone-pwa";
 import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import type {
   FileManagementOperation,
@@ -285,8 +286,18 @@ interface ExternalActionData {
   mime: string;
 }
 
+function openExternalUrl(url: string, isStandalonePwa: boolean) {
+  if (isStandalonePwa) {
+    window.location.assign(url);
+  } else {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+}
+
 export function useFileOpeningActionFactory() {
   const getUrls = useFileActionUrls();
+  const navigate = useNavigate();
+  const isStandalonePwa = useIsStandalonePwa();
   return useCallback(
     (data: ExternalActionData) => {
       const { fileUrl, thumbnailUrl, downloadUrl } = getUrls(data.file_id);
@@ -297,21 +308,34 @@ export function useFileOpeningActionFactory() {
           : data.mime.startsWith("audio/")
             ? IconMusic
             : QUICK_ACTION_DEFINITIONS.openOriginal.icon;
+      const openInNewTab = !isStandalonePwa;
 
       return {
-        openInNewTab: {
-          id: "open-details-new-tab",
-          ...QUICK_ACTION_DEFINITIONS.openInNewTab,
-          onClick: () => {
-            window.open(
-              `/file/${data.file_id}`,
-              "_blank",
-              "noopener,noreferrer",
-            );
-          },
-          href: `/file/${data.file_id}`,
-          external: true,
-        },
+        openInNewTab: isStandalonePwa
+          ? {
+              id: "open-details",
+              ...QUICK_ACTION_DEFINITIONS.open,
+              onClick: () => {
+                navigate({
+                  to: "/file/$fileId",
+                  params: { fileId: String(data.file_id) },
+                });
+              },
+              external: false,
+            }
+          : {
+              id: "open-details-new-tab",
+              ...QUICK_ACTION_DEFINITIONS.openInNewTab,
+              onClick: () => {
+                window.open(
+                  `/file/${data.file_id}`,
+                  "_blank",
+                  "noopener,noreferrer",
+                );
+              },
+              href: `/file/${data.file_id}`,
+              external: true,
+            },
         download: {
           id: "download",
           label: "Download",
@@ -331,25 +355,25 @@ export function useFileOpeningActionFactory() {
           ...QUICK_ACTION_DEFINITIONS.openOriginal,
           icon: mimeBasedIcon,
           onClick: () => {
-            window.open(fileUrl, "_blank", "noopener,noreferrer");
+            openExternalUrl(fileUrl, isStandalonePwa);
           },
           href: fileUrl,
-          external: true,
+          external: openInNewTab,
           overflowOnly: true,
         },
         openThumbnail: {
           id: "view-thumbnail",
           ...QUICK_ACTION_DEFINITIONS.openThumbnail,
           onClick: () => {
-            window.open(thumbnailUrl, "_blank", "noopener,noreferrer");
+            openExternalUrl(thumbnailUrl, isStandalonePwa);
           },
           href: thumbnailUrl,
-          external: true,
+          external: openInNewTab,
           overflowOnly: true,
         },
       };
     },
-    [getUrls],
+    [getUrls, navigate, isStandalonePwa],
   );
 }
 
@@ -440,7 +464,7 @@ export function useFileActions(
 
   const groups: Array<FileActionsGroup> = [];
 
-  if (includeOpen) {
+  if (includeOpen && openingGroups[0].actions.length > 0) {
     groups.push(openingGroups[0]);
   }
 

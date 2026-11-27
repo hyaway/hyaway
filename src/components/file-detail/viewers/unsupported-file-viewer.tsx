@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { IconFileSad } from "@tabler/icons-react";
+import { useIsStandalonePwa } from "@/hooks/use-is-standalone-pwa";
 import { cn } from "@/lib/utils";
 import { viewerFixedHeight } from "./style-constants";
 
@@ -14,6 +15,8 @@ export function UnsupportedFileViewer({
   fileUrl,
   mime,
 }: UnsupportedFileViewerProps) {
+  const isStandalonePwa = useIsStandalonePwa();
+
   return (
     <div
       className={cn(
@@ -27,11 +30,11 @@ export function UnsupportedFileViewer({
       </p>
       <a
         href={fileUrl}
-        target="_blank"
-        rel="noopener noreferrer"
+        target={isStandalonePwa ? undefined : "_blank"}
+        rel={isStandalonePwa ? undefined : "noopener noreferrer"}
         className="text-primary underline"
       >
-        Open file in new tab
+        Open file
       </a>
     </div>
   );

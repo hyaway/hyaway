@@ -28,6 +28,7 @@ import {
 import { ThumbnailGalleryItemContextMenu } from "./thumbnail-gallery-item-context-menu";
 import { ThumbnailActionsProvider } from "./thumbnail-actions-provider";
 import { ThumbnailGalleryItemContextRoot } from "./thumbnail-gallery-context";
+import type { ReactNode } from "react";
 import type * as ManagementQueries from "@/integrations/hydrus-api/queries/manage-files";
 import type * as Router from "@tanstack/react-router";
 import type {
@@ -87,6 +88,11 @@ const mocks = vi.hoisted(() => {
 });
 vi.mock("@tanstack/react-router", async (original) => ({
   ...(await original<typeof Router>()),
+  Link: ({ children, to, ...props }: { children?: ReactNode; to?: string }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
   useNavigate: () => mocks.navigate,
 }));
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
@@ -275,10 +281,14 @@ function Menus({
   count = 1,
   hideReviewActions = false,
   infoMode = mocks.context.infoMode,
+  fileLink,
+  showOpenFile,
 }: {
   count?: number;
   hideReviewActions?: boolean;
   infoMode?: "filesize" | "views" | "viewtime";
+  fileLink?: { to: "/file/$fileId"; params: { fileId: string } };
+  showOpenFile?: boolean;
 }) {
   return (
     <QueryClientProvider client={client}>
@@ -300,6 +310,8 @@ function Menus({
               <ContextMenuTrigger render={<button>File {index}</button>} />
               <ThumbnailGalleryItemContextMenu
                 hideReviewActions={hideReviewActions}
+                fileLink={fileLink}
+                showOpenFile={showOpenFile}
                 item={{
                   file_id: 42 + index,
                   hash: "a".repeat(64),
@@ -587,6 +599,33 @@ test("keeps opening and download commands inside the Open submenu", async () => 
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("menuitem", { name: "Download" }));
   expect(download).toHaveBeenCalledOnce();
+});
+
+test("shows Open details instead of Open details in new tab inside the Open submenu in standalone PWA mode", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === "(display-mode: standalone)",
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  try {
+    render(
+      <Menus
+        fileLink={{ to: "/file/$fileId", params: { fileId: "42" } }}
+        showOpenFile={false}
+      />,
+    );
+    fireEvent.contextMenu(screen.getByRole("button", { name: "File 0" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Open" }));
+    expect(
+      await screen.findByRole("menuitem", { name: "Open details" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("menuitem", { name: "Open details in new tab" }),
+    ).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test("view statistics and source-scoped hiding remain available in lazy content", async () => {

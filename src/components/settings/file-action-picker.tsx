@@ -14,6 +14,7 @@ import {
   QUICK_ACTION_DEFINITIONS,
   isQuickActionType,
 } from "@/lib/quick-actions";
+import { useIsStandalonePwa } from "@/hooks/use-is-standalone-pwa";
 import { Button } from "@/components/ui-primitives/button";
 import {
   DropdownMenu,
@@ -103,6 +104,7 @@ export function FileActionPicker({
   unassignedIcon?: Icon;
   placeholder?: ReactNode;
 }) {
+  const isStandalonePwa = useIsStandalonePwa();
   const definition = action ? DEFINITIONS[action.type] : undefined;
   const SelectedIcon =
     action?.type === "none" ? unassignedIcon : definition?.icon;
@@ -187,6 +189,7 @@ export function FileActionPicker({
         {GROUPS.map(({ label: groupLabel, icon: GroupIcon, actions }) => {
           const options = actions.filter(
             (type) =>
+              (!isStandalonePwa || type !== "openInNewTab") &&
               (mode !== "quick" || isQuickActionType(type)) &&
               ((mode === "primary" && type === "open") ||
                 !topLevelActions.includes(type)),
