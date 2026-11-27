@@ -351,8 +351,8 @@ function SearchPage() {
           />
         )}
         {!isLoading && !isError && showNamespaceSortWarning && (
-          <Alert className="mb-3 gap-1 pb-3">
-            <IconInfoCircle className="size-4" />
+          <Alert className="mb-3 gap-1 pb-3 [--alert-icon-size:--spacing(4)]">
+            <IconInfoCircle />
             <AlertTitle>Namespace sorting needs more metadata</AlertTitle>
             <AlertDescription className="flex min-w-0 flex-col gap-2">
               <span className="min-w-0 text-wrap">
@@ -380,8 +380,8 @@ function SearchPage() {
           </Alert>
         )}
         {!isLoading && !isError && showLargeNamespaceSortWarning && (
-          <Alert className="mb-3 gap-1 pb-3">
-            <IconInfoCircle className="size-4" />
+          <Alert className="mb-3 gap-1 pb-3 [--alert-icon-size:--spacing(4)]">
+            <IconInfoCircle />
             <AlertTitle>There are a lot of results</AlertTitle>
             <AlertDescription className="flex min-w-0 flex-col gap-2">
               <span className="min-w-0 text-wrap">

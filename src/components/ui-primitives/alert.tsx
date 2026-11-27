@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import type { VariantProps } from "class-variance-authority";
 
 const alertVariants = cva(
-  "group/alert relative grid w-full grid-cols-[minmax(0,1fr)] gap-1 rounded-lg border px-5 py-4 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-20 has-[>svg]:grid-cols-[auto_minmax(0,1fr)] has-[>svg]:gap-x-3 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-6",
+  "group/alert relative grid w-full grid-cols-[minmax(0,1fr)] items-start gap-1 rounded-lg border px-[calc(var(--alert-py)+(1lh-1cap)/2)] py-(--alert-py) text-left text-sm [--alert-icon-size:--spacing(6)] [--alert-py:--spacing(4)] has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-20 has-[>svg]:grid-cols-[auto_minmax(0,1fr)] has-[>svg]:gap-x-3 has-[>svg]:pl-[calc(var(--alert-py)+(1lh-var(--alert-icon-size))/2)] *:[svg]:row-span-2 *:[svg]:my-[calc((1lh-var(--alert-icon-size))/2)] *:[svg]:size-(--alert-icon-size) *:[svg]:text-current",
   {
     variants: {
       variant: {
