@@ -91,7 +91,7 @@ export function VideoViewer({
       <div className={cn("flex h-full w-full items-center justify-center")}>
         <MediaSwipeViewport>
           <MediaSwipeUnderCard />
-          <MediaSwipeSurface className="flex items-center justify-center bg-black">
+          <MediaSwipeSurface className="flex items-center justify-center bg-black inset-ring-0">
             <VideoPlayer title={`🎞️${fileId}`}>
               <VideoPlayerLayout
                 mime={mime}

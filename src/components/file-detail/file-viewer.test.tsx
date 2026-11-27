@@ -5,6 +5,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { FileViewer } from "./file-viewer";
+import { FileViewerSkeleton } from "./file-viewer-skeleton";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
 import type { ReactNode } from "react";
 
@@ -80,4 +81,11 @@ test("shows images immediately while deferring unused media implementations", as
   rerender(<FileViewer data={{ ...data, mime: "audio/mpeg" }} />);
   expect(await screen.findByText("Audio viewer")).toBeTruthy();
   expect(imports.audio).toBe(true);
+});
+
+test("does not draw an inset ring border on the loading skeleton", () => {
+  const { container } = render(<FileViewerSkeleton hasNavigation />);
+  for (const el of container.querySelectorAll("div")) {
+    expect(el.className).not.toMatch(/inset-ring|border/);
+  }
 });

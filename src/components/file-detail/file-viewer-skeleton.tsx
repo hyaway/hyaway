@@ -15,8 +15,7 @@ export function FileViewerSkeleton({
       <div
         className={cn(
           "relative flex h-full w-full items-center justify-center overflow-hidden",
-          hasNavigation &&
-            "bg-background inset-ring-border rounded-lg shadow-lg inset-ring-1",
+          hasNavigation && "bg-background rounded-lg shadow-lg",
         )}
       >
         <Skeleton className="h-full w-full rounded-none" />
