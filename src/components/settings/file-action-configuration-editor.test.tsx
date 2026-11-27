@@ -326,6 +326,14 @@ test("chooses a namespace from colors and sort presets, excluding special color 
   );
   fireEvent.click(screen.getByRole("button", { name: "All (AND)" }));
   expect(saved().combinator).toBe("and");
+  const openSearch = screen.getByRole("switch", {
+    name: "Open search",
+  });
+  expect(openSearch.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(openSearch);
+  expect(saved().openSearch).toBe(false);
+  fireEvent.click(openSearch);
+  expect(saved().openSearch).toBe(true);
 });
 
 test("filters namespaces and allows custom entry when client options are unavailable", async () => {

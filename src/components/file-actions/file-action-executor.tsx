@@ -357,9 +357,31 @@ function useFileActionExecutor(
                 tags,
                 action.combinator ?? "or",
               );
-              await navigate({ to: "/search/$searchId", params: { searchId } });
+              if (action.openSearch === false) {
+                toast.success(`Created ${namespace} search`, {
+                  action: {
+                    label: "Open search",
+                    onClick: () => {
+                      void navigate({
+                        to: "/search/$searchId",
+                        params: { searchId },
+                      });
+                    },
+                  },
+                });
+              } else {
+                await navigate({
+                  to: "/search/$searchId",
+                  params: { searchId },
+                });
+              }
             } catch (error) {
-              notifyFileOperationFailure("Could not open a tag search.", error);
+              notifyFileOperationFailure(
+                action.openSearch === false
+                  ? "Could not create a tag search."
+                  : "Could not open a tag search.",
+                error,
+              );
             } finally {
               searchPending.current.delete(fileId);
             }

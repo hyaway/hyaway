@@ -22,6 +22,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
+import { SwitchField } from "./setting-fields";
 import {
   RatingActionEditor,
   getEmptyRatingAction,
@@ -51,7 +52,7 @@ export function FileSimilarSearchActionEditor({
   onChange: (action: QuickSimilaritySearchAction) => void;
 }) {
   return (
-    <div className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2">
+    <div className="bg-muted/20 flex min-w-0 flex-col gap-3 rounded-md border p-3">
       <SimilarityDistanceSelect
         value={String(action.distance ?? 4)}
         onChange={(distance) =>
@@ -74,7 +75,7 @@ export function FileTagSearchActionEditor({
 }) {
   const id = useId();
   return (
-    <div className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2">
+    <div className="bg-muted/20 flex min-w-0 flex-col gap-3 rounded-md border p-3">
       <NamespaceSelect
         value={action.namespace ?? ""}
         onChange={(namespace) => onChange({ ...action, namespace })}
@@ -101,6 +102,12 @@ export function FileTagSearchActionEditor({
           </ToggleGroupItem>
         </ToggleGroup>
       </div>
+      <SwitchField
+        id={`${id}-open-search`}
+        label="Open search"
+        checked={action.openSearch ?? true}
+        onCheckedChange={(openSearch) => onChange({ ...action, openSearch })}
+      />
     </div>
   );
 }

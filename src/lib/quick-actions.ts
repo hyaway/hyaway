@@ -36,6 +36,7 @@ export type QuickTagSearchAction = {
   type: "tagSearch";
   namespace?: string;
   combinator?: "and" | "or";
+  openSearch?: boolean;
 };
 export type QuickSimilaritySearchAction = {
   type: "similarSearch";

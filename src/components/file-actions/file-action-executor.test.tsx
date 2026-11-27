@@ -70,6 +70,13 @@ const mocks = vi.hoisted(() => ({
   services: vi.fn(),
   renderTile: vi.fn(),
   error: vi.fn(),
+  success:
+    vi.fn<
+      (
+        message: string,
+        options?: { action?: { label: string; onClick: () => void } },
+      ) => void
+    >(),
   navigate: vi.fn(),
   updateFileTags: vi.fn(),
   setRating: vi.fn(),
@@ -87,7 +94,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
   useNavigate: () => mocks.navigate,
 }));
 vi.mock("sonner", () => ({
-  toast: { error: mocks.error, warning: mocks.warning, success: vi.fn() },
+  toast: { error: mocks.error, warning: mocks.warning, success: mocks.success },
 }));
 vi.mock("@/integrations/hydrus-api/api-client", () => ({
   archiveFiles: mocks.archive,
@@ -435,6 +442,43 @@ test.each(["and", "or"] as const)(
     });
   },
 );
+
+test("creates a namespace search in the background with a toast link when openSearch is false", async () => {
+  mocks.services.mockResolvedValue({
+    services: { all: { type: ServiceType.ALL_KNOWN_TAGS } },
+  });
+  renderTagCommand({
+    type: "tagSearch",
+    namespace: "creator",
+    combinator: "or",
+    openSearch: false,
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "Search any matching creator" }),
+  );
+
+  await waitFor(() => expect(mocks.success).toHaveBeenCalledOnce());
+  expect(mocks.navigate).not.toHaveBeenCalled();
+
+  const [message, options] = mocks.success.mock.calls[0];
+  expect(message).toBe("Created creator search");
+  expect(options?.action?.label).toBe("Open search");
+
+  options?.action?.onClick();
+  expect(mocks.navigate).toHaveBeenCalledOnce();
+  const [
+    {
+      to,
+      params: { searchId },
+    },
+  ] = mocks.navigate.mock.calls[0];
+  expect(to).toBe("/search/$searchId");
+  const entry = renderHook(() => useSearchQueryEntry(searchId)).result.current;
+  expect(queryToHydrusSearch(entry.staged.query)).toEqual([
+    ["creator:alice", "creator:bob"],
+    "system:limit = 256",
+  ]);
+});
 
 test("loads missing metadata on demand and deduplicates repeated clicks", async () => {
   mocks.services.mockResolvedValue({
