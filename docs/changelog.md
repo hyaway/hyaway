@@ -14,6 +14,7 @@ All notable changes to hyAway are documented here.
 
 - **File-state overlay** — Floating inbox, trash, and deleted status icons now appear at the top left of the file viewer and Review cards, sharing one translucent pill when multiple states apply
 - **Review setup page** — Empty review queues now open on `/review/setup`, separating swipe-binding setup from active Review
+- **Create searches without leaving the current file** — Namespace tag-search actions now have an **Open search** switch; turn it off to save the search and open it later from the confirmation notification
 
 ### Changed
 
@@ -21,6 +22,11 @@ All notable changes to hyAway are documented here.
 - **Gallery layout and animations** — Hidden thumbnails fade out smoothly while remaining items reflow without overshooting or jitter, the trailing gap after the last column is removed, and the **File info strip · menu** quick-action bar uses a larger 44 px touch target
 - **File viewer spacing** — Removed the extra gap separating the file viewer from the floating footer
 - **Review results summary** — Four action counts now switch between a 4-column row and a balanced 2×2 grid instead of wrapping into 3+1
+- **Installed-app navigation** — File details open within the app instead of in a new tab, new-tab choices are hidden, and original files and thumbnails open in the current window
+- **Image loading placeholders** — Fast-loading images no longer flash a blurhash; slower loads gently reveal it without restarting the animation when a swipe preview becomes active
+- **Search controls** — The query builder uses a toggle with a visible active state, and namespace search-action labels use your configured namespace colors
+- Mobile file breadcrumbs show just the file ID to leave more room for navigation
+- Notifications use clearer status colors and distinct action buttons
 
 ### Fixed
 
@@ -28,6 +34,10 @@ All notable changes to hyAway are documented here.
 - Sorting, filtering, or removing tags in the tags sidebar, search tag lists, and default query settings no longer flashes colors from recycled badges
 - The tags sidebar scrollbar stays bounded between the header and footer
 - Reordering or removing files in Review filmstrips keeps each remaining tile's state attached to the right file
+- Permanently deleted files support swipe navigation and remain viewable in theater and fullscreen modes, with a deleted-file placeholder in swipe previews
+- Touchpad double-tap-and-hold gestures swipe Review cards instead of accidentally zooming; virtual mouse drags also work in Review and file navigation
+- Images in theater and fullscreen can be panned far enough to reveal their bottom edge above the floating controls
+- Review cards no longer overlap the progress text in theater or fullscreen mode
 
 ---
 
