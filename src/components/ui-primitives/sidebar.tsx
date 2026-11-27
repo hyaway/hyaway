@@ -33,6 +33,8 @@ import {
 } from "@/components/ui-primitives/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useSidebarSide, useSidebarStoreActions } from "@/stores/sidebar-store";
+import { SidebarContext } from "./sidebar-context";
+import type { SidebarContextProps } from "./sidebar-context";
 import type { SidebarSide } from "@/stores/sidebar-store";
 import type { VariantProps } from "class-variance-authority";
 import type { LinkProps } from "@tanstack/react-router";
@@ -40,19 +42,6 @@ import type { LinkProps } from "@tanstack/react-router";
 // ============================================================================
 // Context
 // ============================================================================
-
-type SidebarContextProps = {
-  side: SidebarSide;
-  state: "expanded" | "collapsed";
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  openMobile: boolean;
-  setOpenMobile: (open: boolean) => void;
-  isMobile: boolean;
-  toggleSidebar: () => void;
-};
-
-const SidebarContext = React.createContext<SidebarContextProps | null>(null);
 
 /**
  * Hook to access sidebar context. Must be used within a Sidebar component.

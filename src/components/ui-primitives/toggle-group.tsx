@@ -9,19 +9,8 @@ import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group
 
 import { cn } from "@/lib/utils";
 import { toggleVariants } from "@/components/ui-primitives/toggle";
+import { ToggleGroupContext } from "./toggle-group-context";
 import type { VariantProps } from "class-variance-authority";
-
-const ToggleGroupContext = React.createContext<
-  VariantProps<typeof toggleVariants> & {
-    spacing?: number;
-    orientation?: "horizontal" | "vertical";
-  }
->({
-  size: "default",
-  variant: "default",
-  spacing: 0,
-  orientation: "horizontal",
-});
 
 function ToggleGroup({
   className,

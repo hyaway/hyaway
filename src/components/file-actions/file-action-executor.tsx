@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  createContext,
   use,
   useCallback,
   useMemo,
@@ -46,6 +45,10 @@ import { singleFileMetadataOptions } from "@/integrations/hydrus-api/queries/fil
 import { createTagItems } from "@/lib/tag-sidebar-items";
 import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
 import { FileTagsSheet } from "@/components/tag/file-tags-sheet";
+import {
+  FileActionExecutorContext,
+  FileTagsFileIdContext,
+} from "./file-action-contexts";
 import type { ReviewSource } from "@/stores/review-queue-store";
 import type { FileMetadataReader } from "@/integrations/hydrus-api/queries/file-metadata-cache";
 import type { QuickAction } from "@/lib/quick-actions";
@@ -635,11 +638,7 @@ function useFileActionExecutor(
   );
 }
 
-type FileActionExecutor = ReturnType<typeof useFileActionExecutor>;
-const FileActionExecutorContext = createContext<FileActionExecutor | null>(
-  null,
-);
-const FileTagsFileIdContext = createContext<number | undefined>(undefined);
+export type FileActionExecutor = ReturnType<typeof useFileActionExecutor>;
 
 export function FileActionsProvider({
   children,

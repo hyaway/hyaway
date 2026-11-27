@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
-  createContext,
   memo,
   useCallback,
   useContext,
@@ -55,6 +54,8 @@ import {
   INTERACTIVE_TAG_BADGE_TRIGGER_CLASSNAME,
   useSelectedTagBadgeStyle,
 } from "@/components/tag/tag-badge-selection";
+import { TagActionMenuContext } from "./tag-action-menu-context";
+import type { TagActionMenuPayload } from "./tag-action-menu-context";
 import type { DropdownMenuHandle } from "@/components/ui-primitives/dropdown-menu";
 import type {
   CSSProperties,
@@ -292,18 +293,6 @@ export function useFavouriteTagAction(tag: string): TagAction | null {
 }
 
 // --- Tag Action Menu (shared single-instance dropdown) ---
-
-interface TagActionMenuContextValue {
-  menuHandle: DropdownMenuHandle<TagActionMenuPayload>;
-}
-
-interface TagActionMenuPayload {
-  tag: string;
-}
-
-const TagActionMenuContext = createContext<TagActionMenuContextValue | null>(
-  null,
-);
 
 export function useTagActionMenu() {
   return useContext(TagActionMenuContext);
