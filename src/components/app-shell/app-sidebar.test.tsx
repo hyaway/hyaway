@@ -56,10 +56,10 @@ afterEach(() => {
   cleanup();
   act(() => actions.clearQueue());
 });
-test("points Review navigation directly at Results once concluded and switches back for a new queue", () => {
+test("points Review navigation at Setup when empty, Results once concluded, and Review for an active queue", () => {
   render(<AppSidebar />);
   const review = screen.getByRole("link", { name: /Review queue/ });
-  expect(review.getAttribute("href")).toBe("/review");
+  expect(review.getAttribute("href")).toBe("/review/setup");
   act(() => {
     actions.setQueue([42]);
     actions.skipToEnd();
@@ -68,5 +68,5 @@ test("points Review navigation directly at Results once concluded and switches b
   act(() => actions.setQueue([43]));
   expect(review.getAttribute("href")).toBe("/review");
   act(() => actions.clearQueue());
-  expect(review.getAttribute("href")).toBe("/review");
+  expect(review.getAttribute("href")).toBe("/review/setup");
 });
