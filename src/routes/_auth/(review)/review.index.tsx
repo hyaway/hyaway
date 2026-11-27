@@ -76,7 +76,12 @@ function ActiveReview() {
   // Calculate available height accounting for header, footer, and main padding
   // The deck will size itself based on viewport
   return (
-    <div className={cn("flex h-full flex-col", isImmersive && "relative z-45")}>
+    <div
+      className={cn(
+        "flex h-full flex-col",
+        isImmersive && "bg-background fixed inset-0 z-45",
+      )}
+    >
       {currentFileId !== undefined && (
         <FileTagsSidebar fileId={currentFileId} />
       )}
@@ -89,9 +94,7 @@ function ActiveReview() {
         data-review-progress=""
         className={cn(
           "text-muted-foreground flex shrink-0 items-center gap-2 px-4 text-sm tabular-nums",
-          isImmersive
-            ? "fixed inset-x-0 top-0 z-60 py-2"
-            : "-mx-4 pt-0 pb-1 sm:-mx-6",
+          isImmersive ? "py-2" : "-mx-4 pt-0 pb-1 sm:-mx-6",
         )}
       >
         <Progress value={progress} className="min-w-0 flex-1" />
@@ -128,10 +131,8 @@ function ActiveReview() {
       {/* Swipe deck — goes fullscreen in theater mode via CSS only */}
       <div
         className={cn(
-          "group flex h-full flex-1 items-center justify-center",
-          isImmersive
-            ? "bg-background fixed inset-0 z-50 pt-12"
-            : "-mx-4 -mb-4 sm:-mx-6",
+          "group flex min-h-0 flex-1 items-center justify-center",
+          !isImmersive && "-mx-4 -mb-4 sm:-mx-6",
         )}
       >
         <ReviewSwipeDeckVisual

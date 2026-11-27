@@ -239,3 +239,18 @@ test.each([false, true])(
     expect(header?.classList.contains("sm:-mx-6")).toBe(!immersive);
   },
 );
+
+test("keeps immersive review cards above the progress bar while staying below z-50 overlays and sidebars", async () => {
+  state.immersive = true;
+  const { container } = render(<Page />);
+  await screen.findByTestId("deck");
+  const progress = container.querySelector("[data-review-progress]");
+  const deckWrapper = screen.getByTestId("deck").parentElement;
+  const root = deckWrapper?.parentElement;
+
+  expect(root?.className).toContain("fixed");
+  expect(root?.className).toContain("inset-0");
+  expect(root?.className).toContain("z-45");
+  expect(progress?.className).not.toMatch(/\bz-\d+/);
+  expect(deckWrapper?.className).not.toMatch(/\bz-\d+/);
+});
