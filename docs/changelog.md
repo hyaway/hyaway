@@ -8,6 +8,29 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-27
+
+### Added
+
+- **File-state overlay** — Floating inbox, trash, and deleted status icons now appear at the top left of the file viewer and Review cards, sharing one translucent pill when multiple states apply
+- **Review setup page** — Empty review queues now open on `/review/setup`, separating swipe-binding setup from active Review
+
+### Changed
+
+- **Faster navigation and startup** — Video and audio players, the Search query builder, and quick-action drag-and-drop now load only when needed, while common routes and upcoming media preload in the background
+- **Gallery layout and animations** — Hidden thumbnails fade out smoothly while remaining items reflow without overshooting or jitter, the trailing gap after the last column is removed, and the **File info strip · menu** quick-action bar uses a larger 44 px touch target
+- **File viewer spacing** — Removed the extra gap separating the file viewer from the floating footer
+- **Review results summary** — Four action counts now switch between a 4-column row and a balanced 2×2 grid instead of wrapping into 3+1
+
+### Fixed
+
+- Thumbnail entry animations now follow the configured **Entry animation** duration independently from hover zoom, instead of always zooming in at the hover-zoom duration on load
+- Sorting, filtering, or removing tags in the tags sidebar, search tag lists, and default query settings no longer flashes colors from recycled badges
+- The tags sidebar scrollbar stays bounded between the header and footer
+- Reordering or removing files in Review filmstrips keeps each remaining tile's state attached to the right file
+
+---
+
 ## 2026-11-26
 
 ### Fixed
