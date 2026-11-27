@@ -25,7 +25,7 @@ for installation and source-update guidance.
 | Component   | File              | Description                                        |
 | ----------- | ----------------- | -------------------------------------------------- |
 | Card        | `card.tsx`        | Container with header, content, footer             |
-| Accordion   | `accordion.tsx`   | Expandable sections with keyboard-visible focus   |
+| Accordion   | `accordion.tsx`   | Expandable sections with keyboard-visible focus    |
 | Collapsible | `collapsible.tsx` | Expandable content section                         |
 | Separator   | `separator.tsx`   | Visual divider                                     |
 | Sidebar     | `sidebar.tsx`     | App sidebar (modified for dual left/right support) |
@@ -79,6 +79,17 @@ highlighted option is not selected by the internal handler.
 | ContextMenu  | `context-menu.tsx`  | Right-click menu; `ContextMenuButtonTrigger` supports button activation |
 | DropdownMenu | `dropdown-menu.tsx` | Click-triggered menu                                                    |
 | Alert        | `alert.tsx`         | Alert/notification banner                                               |
+| Toaster      | `sonner.tsx`        | Sonner notifications styled with the app's typography and theme tokens  |
+
+The shared `Toaster` uses Sonner's unstyled mode for app-owned presentation,
+including popover surfaces, muted descriptions, and shared button variants.
+Notification icons use Alert's 24px sizing and line-box-based optical alignment.
+Sonner's dark-mode description rule still applies in unstyled mode, so only
+that color needs an important override; close-button colors use Sonner's
+supported CSS variables.
+Sonner still manages positioning, stacking, announcements, and dismissal.
+Pass `toastOptions.classNames` to override individual slots without replacing
+the other defaults.
 
 Context menus keep keyboard events inside the menu, preventing page shortcuts
 such as image panning or Review decisions. Root menus retain focus on Left Arrow;
