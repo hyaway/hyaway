@@ -20,6 +20,7 @@ import { useGetSingleFileMetadata } from "@/integrations/hydrus-api/queries/mana
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
 import { VideoPlaceholder } from "./video-placeholder";
 import { AudioViewerPreview } from "./audio-viewer-preview";
+import { DeletedFileCardContent } from "./deleted-file-card-content";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 import type { ImageSwipeTarget } from "./use-image-swipe";
 import type { MotionValue } from "motion/react";
@@ -68,9 +69,10 @@ export function ImageSwipePreview({
   const metadata = fetchedMetadata ?? target.metadata;
   const imageMedia = useImagePreviewUrl(target.fileId, metadata);
   const thumbnail = useThumbnailUrl(target.fileId);
-  const isVideo = metadata?.mime.startsWith("video/") ?? false;
-  const isAudio = metadata?.mime.startsWith("audio/") ?? false;
-  const isImage = !isVideo && !isAudio;
+  const isDeleted = !!(metadata?.is_deleted && !metadata.is_trashed);
+  const isVideo = !isDeleted && (metadata?.mime.startsWith("video/") ?? false);
+  const isAudio = !isDeleted && (metadata?.mime.startsWith("audio/") ?? false);
+  const isImage = !isDeleted && !isVideo && !isAudio;
   const expandedImage = isImage && imageSizing === "expanded";
   const inlinePlayback = !isImage && imageSizing === "expanded";
   const videoStartExpanded = useVideoStartExpanded();
@@ -154,7 +156,7 @@ export function ImageSwipePreview({
         "isolate z-0 flex items-center justify-center overflow-hidden",
         expandedImage && viewerMinHeight,
         inlinePlayback && viewerFixedHeight,
-        isVideo ? "bg-black" : isAudio && "bg-background",
+        isVideo ? "bg-black" : (isAudio || isDeleted) && "bg-background",
         isAudio && fillCanvasBackground && backgroundClass,
         imageSize && !expandedImage && "@container-size",
       )}
@@ -168,6 +170,9 @@ export function ImageSwipePreview({
           className={fillCanvasBackground ? backgroundClass : undefined}
           style={fillCanvasBackground ? background : undefined}
         />
+      )}
+      {metadata && isDeleted && (
+        <DeletedFileCardContent blurhash={metadata.blurhash} />
       )}
       {isVideo && (
         <VideoPlaceholder

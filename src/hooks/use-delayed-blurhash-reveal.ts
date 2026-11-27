@@ -221,7 +221,7 @@ export function useDelayedBlurhashReveal({
     className: pulse ? "motion-safe:animate-blurhash-pulse" : undefined,
     style:
       pulse && pulseOffset > 0
-        ? ({ "--blurhash-pulse-delay": `-${pulseOffset}ms` })
+        ? { "--blurhash-pulse-delay": `-${pulseOffset}ms` }
         : undefined,
   };
 }

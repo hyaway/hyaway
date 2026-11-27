@@ -27,8 +27,19 @@ vi.mock("./viewers/audio-viewer", () => {
   imports.audio = true;
   return { AudioViewer: () => <div>Audio viewer</div> };
 });
+vi.mock("./viewers/deleted-file-viewer", () => ({
+  DeletedFileViewer: () => <div>Deleted file viewer</div>,
+}));
+const boundaryProps = vi.hoisted(() => ({
+  last: null as Record<string, unknown> | null,
+}));
 vi.mock("./viewers/media-swipe-card", () => ({
-  MediaSwipeBoundary: ({ children }: { children: ReactNode }) => children,
+  MediaSwipeBoundary: (
+    props: Record<string, unknown> & { children: ReactNode },
+  ) => {
+    boundaryProps.last = props;
+    return props.children;
+  },
 }));
 vi.mock("./ratings-overlay", () => ({ RatingsOverlay: () => null }));
 vi.mock("./file-detail-quick-actions", () => ({
@@ -81,6 +92,23 @@ test("shows images immediately while deferring unused media implementations", as
   rerender(<FileViewer data={{ ...data, mime: "audio/mpeg" }} />);
   expect(await screen.findByText("Audio viewer")).toBeTruthy();
   expect(imports.audio).toBe(true);
+});
+
+test("wraps permanently deleted files in MediaSwipeBoundary without an image initialPreview", () => {
+  const imageNavigation = {
+    previous: null,
+    next: null,
+    navigate: vi.fn(),
+  };
+  render(
+    <FileViewer
+      data={{ ...data, is_deleted: true, is_trashed: false }}
+      imageNavigation={imageNavigation}
+    />,
+  );
+  expect(screen.getByText("Deleted file viewer")).toBeTruthy();
+  expect(boundaryProps.last?.navigation).toBe(imageNavigation);
+  expect(boundaryProps.last?.initialPreview).toBeUndefined();
 });
 
 test("does not draw an inset ring border on the loading skeleton", () => {

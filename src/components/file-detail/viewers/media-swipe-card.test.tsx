@@ -30,6 +30,7 @@ import { MediaSwipeBoundary } from "./media-swipe-card";
 import { VideoViewer } from "./video-viewer";
 import { AudioViewer } from "./audio-viewer";
 import { ImageViewer } from "./image-viewer";
+import { DeletedFileViewer } from "./deleted-file-viewer";
 import type { CSSProperties, ComponentProps, ReactNode } from "react";
 import type * as MotionModule from "motion/react";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
@@ -1517,4 +1518,107 @@ test("preserves the viewer's background choice from image to audio and back", ()
       "[data-swipe-card] [data-swipe-card-background]",
     )?.style.backgroundColor,
   ).toBe("");
+});
+
+test("drags a deleted file card to navigate to next and previous files", async () => {
+  const deletedFile: FileMetadata = {
+    ...previewMetadata,
+    file_id: 42,
+    mime: "image/png",
+    is_deleted: true,
+    is_trashed: false,
+  };
+  const nextFile: FileMetadata = {
+    ...previewMetadata,
+    file_id: 43,
+    mime: "image/png",
+  };
+  const previousFile: FileMetadata = {
+    ...previewMetadata,
+    file_id: 41,
+    mime: "image/png",
+  };
+  const navigate = vi.fn();
+  const navigation = {
+    previous: { fileId: 41, metadata: previousFile },
+    next: { fileId: 43, metadata: nextFile },
+    navigate,
+  };
+  const { container } = render(
+    <MediaSwipeBoundary fileId={42} fileUrl="/42" navigation={navigation}>
+      <DeletedFileViewer data={deletedFile} />
+    </MediaSwipeBoundary>,
+  );
+  const viewport = container.querySelector<HTMLElement>("[data-media-swipe]");
+  if (!viewport) throw new Error("Deleted file swipe viewport did not mount");
+  expect(viewport.querySelector("[data-deleted-file-card]")).not.toBeNull();
+  expect(viewport.className).toContain("cursor-grab");
+
+  mouseDrag(viewport, false);
+  expect(
+    viewport.querySelector('[data-swipe-preview="43"] img'),
+  ).not.toBeNull();
+  fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
+});
+
+test("swiping onto a deleted file previews the deleted card and hands off cleanly", async () => {
+  const deletedNext: FileMetadata = {
+    ...previewMetadata,
+    file_id: 43,
+    mime: "image/png",
+    is_deleted: true,
+    is_trashed: false,
+  };
+  const navigate = vi.fn();
+  const navigation = {
+    previous: null,
+    next: { fileId: 43, metadata: deletedNext },
+    navigate,
+  };
+  const { container, rerender } = render(
+    <MediaSwipeBoundary fileId={42} fileUrl="/42" navigation={navigation}>
+      <ImageViewer
+        fileId={42}
+        fileUrl="/42"
+        width={640}
+        height={360}
+        onLoad={vi.fn()}
+        onError={vi.fn()}
+        navigation={navigation}
+      />
+    </MediaSwipeBoundary>,
+  );
+  fireEvent.load(screen.getByAltText("File 42"));
+  const viewport = container.querySelector<HTMLElement>("[data-image-swipe]");
+  if (!viewport) throw new Error("Image swipe viewport did not mount");
+
+  mouseDrag(viewport, false);
+  expect(
+    viewport.querySelector(
+      '[data-swipe-preview="43"] [data-deleted-file-card]',
+    ),
+  ).not.toBeNull();
+  expect(viewport.querySelector('[data-swipe-preview="43"] img')).toBeNull();
+
+  fireEvent.mouseUp(window, { clientX: 120, clientY: 125, button: 0 });
+  await act(() => vi.advanceTimersByTimeAsync(500));
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(43);
+
+  rerender(
+    <MediaSwipeBoundary
+      fileId={43}
+      fileUrl="/43"
+      navigation={{
+        previous: { fileId: 42, metadata: previewMetadata },
+        next: null,
+        navigate,
+      }}
+    >
+      <DeletedFileViewer data={deletedNext} />
+    </MediaSwipeBoundary>,
+  );
+  expect(container.querySelector("[data-swipe-active-preview]")).toBeNull();
+  expect(container.querySelector("[data-deleted-file-card]")).not.toBeNull();
 });

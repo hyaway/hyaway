@@ -154,11 +154,14 @@ function MediaSwipeProvider({
     backgroundTarget?.fileId ?? fileId,
   );
   const metadata = backgroundMetadata ?? backgroundTarget?.metadata;
-  const averageColor = metadata?.mime.startsWith("video/")
-    ? undefined
-    : getAverageColorFromBlurhash(metadata?.blurhash ?? undefined);
+  const isDeletedTarget = !!(metadata?.is_deleted && !metadata.is_trashed);
+  const averageColor =
+    metadata?.mime.startsWith("video/") || isDeletedTarget
+      ? undefined
+      : getAverageColorFromBlurhash(metadata?.blurhash ?? undefined);
   const isImageTarget =
     !!metadata &&
+    !isDeletedTarget &&
     (metadata.mime.startsWith("image/") || isImageProjectFile(metadata.mime));
   const previewTarget = swipe.activeTarget ?? initialPreview;
   const activePreview =
@@ -548,10 +551,7 @@ export function MediaSwipeContent({
   const preview = active ? activePreview : null;
   return (
     <>
-      <div
-        className={cn("contents", preview && "invisible")}
-        inert={!!preview}
-      >
+      <div className={cn("contents", preview && "invisible")} inert={!!preview}>
         {children}
       </div>
       {preview && (

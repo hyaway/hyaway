@@ -72,7 +72,7 @@ export function FileViewer({
     optimizedImage,
   );
 
-  const isDeleted = data.is_deleted && !data.is_trashed;
+  const isDeleted = !!(data.is_deleted && !data.is_trashed);
   const overlays = (
     <>
       <FileStateOverlay data={data} />
@@ -82,22 +82,15 @@ export function FileViewer({
     </>
   );
 
-  if (isDeleted) {
-    return (
-      <div className="relative">
-        <DeletedFileViewer data={data} />
-        {overlays}
-      </div>
-    );
-  }
-
   // Determine file type from MIME
   // Image project files (PSD, Krita) should be treated as images
-  const isImage = data.mime.startsWith("image/") || projectFile;
-  const isVideo = data.mime.startsWith("video/");
-  const isAudio = data.mime.startsWith("audio/");
+  const isImage = !isDeleted && (data.mime.startsWith("image/") || projectFile);
+  const isVideo = !isDeleted && data.mime.startsWith("video/");
+  const isAudio = !isDeleted && data.mime.startsWith("audio/");
 
-  const content = isImage ? (
+  const content = isDeleted ? (
+    <DeletedFileViewer data={data}>{overlays}</DeletedFileViewer>
+  ) : isImage ? (
     <ImageViewer
       fileUrl={fileUrl}
       fileId={data.file_id}
@@ -170,7 +163,9 @@ export function FileViewer({
       fileUrl={fileUrl}
       navigation={imageNavigation}
       initialPreview={
-        optimizedImage ? { fileId: data.file_id, metadata: data } : undefined
+        !isDeleted && optimizedImage
+          ? { fileId: data.file_id, metadata: data }
+          : undefined
       }
     >
       {isImage || isVideo || isAudio ? (

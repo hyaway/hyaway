@@ -1021,3 +1021,37 @@ test.each(["active", "neighbor"] as const)(
     expect(layer?.className).not.toMatch(/opacity-/);
   },
 );
+
+test("renders the deleted file card without requesting media when previewing a permanently deleted file", () => {
+  const { container, getByText } = render(
+    <Preview
+      file={{
+        ...metadata,
+        mime: "image/png",
+        is_deleted: true,
+        is_trashed: false,
+      }}
+    />,
+  );
+  expect(container.querySelector("[data-deleted-file-card]")).not.toBeNull();
+  expect(
+    getByText("This file has been deleted and is no longer available."),
+  ).toBeTruthy();
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector("canvas")).not.toBeNull();
+});
+
+test("still previews trashed files as normal media rather than permanently deleted cards", () => {
+  const { container } = render(
+    <Preview
+      file={{
+        ...metadata,
+        mime: "image/png",
+        is_deleted: true,
+        is_trashed: true,
+      }}
+    />,
+  );
+  expect(container.querySelector("[data-deleted-file-card]")).toBeNull();
+  expect(container.querySelector("img")?.getAttribute("src")).toBe("/file.png");
+});
