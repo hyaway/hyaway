@@ -73,7 +73,10 @@ function getOverlayBottomClearance(
   if (imageHeight * scale <= overlayHeight) return 0;
 
   const overflowStartScale = Math.max(fitScale, overlayHeight / imageHeight);
-  const rampEndScale = overflowStartScale * (1 + OVERLAY_BOTTOM_CLEARANCE_RAMP);
+  const rampEndScale =
+    overflowStartScale < 1
+      ? Math.min(1, overflowStartScale * (1 + OVERLAY_BOTTOM_CLEARANCE_RAMP))
+      : overflowStartScale * (1 + OVERLAY_BOTTOM_CLEARANCE_RAMP);
   const progress = Math.min(
     1,
     Math.max(

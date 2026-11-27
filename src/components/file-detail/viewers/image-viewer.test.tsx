@@ -2004,3 +2004,24 @@ test("allows panning a zoomed theater image extra space past the bottom edge to 
   await act(() => vi.advanceTimersByTimeAsync(400));
   expect(getTransform(content).y).toBeCloseTo(fitTransform.y, 0);
 });
+
+test("reaches full 72px bottom clearance by 1x even when the image is only slightly taller than the viewport", async () => {
+  const slightOverflowHeight = STAGE_HEIGHT + 100;
+  vi.spyOn(HTMLImageElement.prototype, "naturalHeight", "get").mockReturnValue(
+    slightOverflowHeight,
+  );
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
+    slightOverflowHeight,
+  );
+  const { content } = await openViewer();
+
+  fireEvent.click(screen.getByRole("button", { name: "1x" }));
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(getTransform(content).scale).toBeCloseTo(1, 2);
+
+  fireEvent.keyDown(window, { key: "End" });
+  expect(getTransform(content).y).toBeCloseTo(
+    STAGE_HEIGHT - slightOverflowHeight - 72,
+    0,
+  );
+});
