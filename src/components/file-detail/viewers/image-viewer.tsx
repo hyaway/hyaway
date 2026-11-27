@@ -58,33 +58,25 @@ const MAX_ZOOM = 4;
 // Extra bottom pan clearance when zoomed in overlay modes so the bottom edge
 // of the image can be scrolled clear of the floating controls bar (~58 px tall).
 const OVERLAY_CONTROLS_BOTTOM_CLEARANCE = 72;
-// Relative zoom above the vertical-overflow threshold over which bottom clearance ramps 0 -> 72px.
-const OVERLAY_BOTTOM_CLEARANCE_RAMP = 0.25;
+// Vertical pixel overflow over which bottom clearance ramps smoothly 0 -> 72 px.
+const OVERLAY_BOTTOM_CLEARANCE_RAMP_PX = OVERLAY_CONTROLS_BOTTOM_CLEARANCE * 2;
 
 function getOverlayBottomClearance(
   scale: number,
-  fitScale: number,
   overlayHeight: number,
   imageHeight: number,
 ): number {
-  if (scale <= 0 || fitScale <= 0 || overlayHeight <= 0 || imageHeight <= 0) {
+  if (scale <= 0 || overlayHeight <= 0 || imageHeight <= 0) {
     return 0;
   }
-  if (imageHeight * scale <= overlayHeight) return 0;
+  const overflowPx = imageHeight * scale - overlayHeight;
+  if (overflowPx <= 0) return 0;
 
-  const overflowStartScale = Math.max(fitScale, overlayHeight / imageHeight);
-  const rampEndScale =
-    overflowStartScale < 1
-      ? Math.min(1, overflowStartScale * (1 + OVERLAY_BOTTOM_CLEARANCE_RAMP))
-      : overflowStartScale * (1 + OVERLAY_BOTTOM_CLEARANCE_RAMP);
-  const progress = Math.min(
-    1,
-    Math.max(
-      0,
-      (scale - overflowStartScale) / (rampEndScale - overflowStartScale),
-    ),
-  );
-  return OVERLAY_CONTROLS_BOTTOM_CLEARANCE * progress;
+  const rampPx =
+    imageHeight > overlayHeight
+      ? Math.min(OVERLAY_BOTTOM_CLEARANCE_RAMP_PX, imageHeight - overlayHeight)
+      : OVERLAY_BOTTOM_CLEARANCE_RAMP_PX;
+  return OVERLAY_CONTROLS_BOTTOM_CLEARANCE * Math.min(1, overflowPx / rampPx);
 }
 
 interface ImageViewerProps {
@@ -309,7 +301,6 @@ function ImageViewerContent({
   const overlayBottomClearance = overlayReady
     ? getOverlayBottomClearance(
         effectiveOverlayScale,
-        fitScale,
         overlaySize.height,
         imageNaturalSize.height,
       )
@@ -465,7 +456,6 @@ function ImageViewerContent({
       } else {
         const bottomClearance = getOverlayBottomClearance(
           scale,
-          fitScale,
           overlaySize.height,
           imageNaturalSize.height,
         );
@@ -475,7 +465,7 @@ function ImageViewerContent({
 
       return { x: clampedX, y: clampedY };
     },
-    [fitScale, imageNaturalSize, overlaySize],
+    [imageNaturalSize, overlaySize],
   );
 
   const getVerticalBoundY = useCallback(
@@ -495,14 +485,13 @@ function ImageViewerContent({
 
       const bottomClearance = getOverlayBottomClearance(
         scale,
-        fitScale,
         overlaySize.height,
         imageNaturalSize.height,
       );
       const minY = overlaySize.height - scaledHeight - bottomClearance;
       return edge === "top" ? 0 : minY;
     },
-    [fitScale, imageNaturalSize.height, overlaySize.height],
+    [imageNaturalSize.height, overlaySize.height],
   );
 
   useLayoutEffect(() => {
