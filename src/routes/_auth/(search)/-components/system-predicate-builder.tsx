@@ -9,7 +9,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { IconListTree } from "@tabler/icons-react";
+import { IconEditBulk } from "@tabler/icons-react";
 import { generateID } from "@react-querybuilder/core";
 import { useGetServicesQuery } from "@/integrations/hydrus-api/queries/services";
 import { useRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
@@ -425,9 +425,9 @@ export function SearchQueryBuilder({ onCommit }: SearchQueryBuilderProps) {
           onPressedChange={handleToggleRootBuilder}
           onMouseEnter={() => void loadSearchQueryEditor()}
           onFocus={() => void loadSearchQueryEditor()}
-          className="text-muted-foreground ms-auto"
+          className="ms-auto"
         >
-          <IconListTree className="size-4" aria-hidden="true" />
+          <IconEditBulk aria-hidden="true" />
           Builder
         </Toggle>
       </div>

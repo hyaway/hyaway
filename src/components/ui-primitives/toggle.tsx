@@ -18,7 +18,7 @@ const toggleVariants = cva(
         muted:
           "aria-pressed:bg-muted aria-pressed:text-foreground bg-transparent",
         "outline-muted":
-          "border-input hover:bg-muted aria-pressed:bg-muted aria-pressed:text-foreground border bg-transparent",
+          "border-border hover:border-ring/50 hover:bg-accent/50 aria-pressed:bg-muted aria-pressed:text-foreground border bg-transparent",
       },
       size: {
         default: "h-11 min-w-11 rounded-[min(var(--radius-2xl),12px)] px-3",
