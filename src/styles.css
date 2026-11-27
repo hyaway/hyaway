@@ -171,6 +171,8 @@
 
 @theme inline {
   --animate-blurhash-pulse: blurhash-pulse 2s ease-in-out infinite;
+  --animate-gallery-item-enter: gallery-item-enter
+    var(--gallery-entry-duration, 0ms) ease-out;
 
   @keyframes blurhash-pulse {
     0%,
@@ -179,6 +181,13 @@
     }
     50% {
       filter: brightness(0.95);
+    }
+  }
+
+  @keyframes gallery-item-enter {
+    from {
+      opacity: 0;
+      scale: 0.98;
     }
   }
 
@@ -361,31 +370,31 @@
  ---break---
  */
 @utility duration-media-* {
-    transition-duration: --value(--duration-media-*);
+  transition-duration: --value(--duration-media-*);
 }
 /*
  ---break---
  */
 @utility delay-media-* {
-    transition-delay: --value(--delay-media-*);
+  transition-delay: --value(--delay-media-*);
 }
 /*
  ---break---
  */
 @utility filter-media-* {
-    filter: --value(--filter-media-*);
+  filter: --value(--filter-media-*);
 }
 /*
  ---break---
  */
 @utility backdrop-filter-media-* {
-    backdrop-filter: --value(--backdrop-filter-media-*);
+  backdrop-filter: --value(--backdrop-filter-media-*);
 }
 /*
  ---break---
  */
 @utility font-media {
-    font-family: var(--media-font-family, var(--font-sans));
+  font-family: var(--media-font-family, var(--font-sans));
 }
 /*
  ---break---
@@ -718,7 +727,9 @@
     ) {
     @slot;
   }
-  &:where(:focus-visible, [aria-expanded="true"], [data-highlighted]):where(:not([aria-disabled="true"])) {
+  &:where(:focus-visible, [aria-expanded="true"], [data-highlighted]):where(
+      :not([aria-disabled="true"])
+    ) {
     @slot;
   }
 }
@@ -762,157 +773,198 @@
  ---break---
  */
 @utility highlight-media {
-    background-color: var(--media-accent);
-    color: var(--media-accent-foreground);
+  background-color: var(--media-accent);
+  color: var(--media-accent-foreground);
 }
 /*
  ---break---
  */
 @utility surface-media {
-    box-shadow: 0 0 0 1px var(--media-surface-border, var(--media-border)), var(--media-shadow-surface);
-    backdrop-filter: var(--media-backdrop-filter-surface);
+  box-shadow:
+    0 0 0 1px var(--media-surface-border, var(--media-border)),
+    var(--media-shadow-surface);
+  backdrop-filter: var(--media-backdrop-filter-surface);
 }
 /*
  ---break---
  */
 @utility surface-media-inset {
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-    pointer-events: none;
-    border-radius: inherit;
-    box-shadow: var(--media-shadow-surface-inset);
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: var(--media-shadow-surface-inset);
 }
 /*
  ---break---
  */
 @utility surface-media-none {
-    background-color: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
+  background-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 /*
  ---break---
  */
 @utility focus-ring-media {
-    outline: 2px solid transparent;
-    outline-offset: -2px;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
 }
 /*
  ---break---
  */
 @utility mask-media-volume {
-    mask-repeat: no-repeat;
-    mask-position: 100% 0;
-    transition: mask-position var(--media-duration-instant) ease-out;
+  mask-repeat: no-repeat;
+  mask-position: 100% 0;
+  transition: mask-position var(--media-duration-instant) ease-out;
 }
 /*
  ---break---
  */
 @utility mask-media-volume-open {
-    mask-image: linear-gradient(to right, transparent 10%, black 25%, black 100%);
-    mask-position: 0 0;
+  mask-image: linear-gradient(to right, transparent 10%, black 25%, black 100%);
+  mask-position: 0 0;
 }
 /*
  ---break---
  */
 @utility nudge-media {
-    transform: translateX(0.25px);
-    transition: transform 300ms linear(0, -24 20%, 16 40%, -8 60%, 4 80%, 1);
+  transform: translateX(0.25px);
+  transition: transform 300ms linear(0, -24 20%, 16 40%, -8 60%, 4 80%, 1);
 }
 /*
  ---break---
  */
 @utility layer-media {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border-radius: inherit;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
 }
 /*
  ---break---
  */
 @utility object-media {
-    object-fit: var(--media-object-fit, contain);
-    object-position: var(--media-object-position, center);
+  object-fit: var(--media-object-fit, contain);
+  object-position: var(--media-object-position, center);
 }
 /*
  ---break---
  */
 @utility transition-media-popup {
-    transition-property: opacity, filter, transform, scale;
-    transition-duration: var(--media-duration-fast);
-    transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  transition-property: opacity, filter, transform, scale;
+  transition-duration: var(--media-duration-fast);
+  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
 }
 /*
  ---break---
  */
 @utility transition-media-menu-resize {
-    transition-property: opacity, filter, transform, scale, width, height;
-    transition-duration: var(--media-duration-fast), var(--media-duration-fast), var(--media-duration-fast), var(--media-duration-fast), var(--media-duration-menu), var(--media-duration-menu);
+  transition-property: opacity, filter, transform, scale, width, height;
+  transition-duration:
+    var(--media-duration-fast), var(--media-duration-fast),
+    var(--media-duration-fast), var(--media-duration-fast),
+    var(--media-duration-menu), var(--media-duration-menu);
 }
 /*
  ---break---
  */
 @utility motion-media-* {
-    transition-property: --value([*]);
-    will-change: --value([*]);
+  transition-property: --value([*]);
+  will-change: --value([*]);
 }
 /*
  ---break---
  */
 @utility anchor-media-highlight {
-    position: absolute;
-    position-anchor: --media-menu-item-highlight-anchor;
-    inset: anchor(inside);
-    overflow-anchor: none;
-    pointer-events: none;
-    border-radius: var(--media-menu-item-radius);
-    background-color: var(--media-accent);
-    transition: inset var(--media-duration-fast) ease-in-out;
+  position: absolute;
+  position-anchor: --media-menu-item-highlight-anchor;
+  inset: anchor(inside);
+  overflow-anchor: none;
+  pointer-events: none;
+  border-radius: var(--media-menu-item-radius);
+  background-color: var(--media-accent);
+  transition: inset var(--media-duration-fast) ease-in-out;
 }
 /*
  ---break---
  */
 @utility clip-media-x-* {
-    left: calc(var(--media-slider-chapter-start, 0%) + var(--media-spacing) * var(--media-chapter-inset-start, 0));
-    right: max( calc(100% - var(--value([*]), 0%)), calc(100% - var(--media-slider-chapter-end, 100%) + var(--media-spacing) * var(--media-chapter-inset-end, 0)) );
-    clip-path: inset(-1px 0);
+  left: calc(
+    var(--media-slider-chapter-start, 0%) + var(--media-spacing) *
+      var(--media-chapter-inset-start, 0)
+  );
+  right: max(
+    calc(100% - var(--value([*]), 0%)),
+    calc(
+      100% - var(--media-slider-chapter-end, 100%) + var(--media-spacing) *
+        var(--media-chapter-inset-end, 0)
+    )
+  );
+  clip-path: inset(-1px 0);
 }
 /*
  ---break---
  */
 @utility clip-media-y-* {
-    bottom: calc(var(--media-slider-chapter-start, 0%) + var(--media-spacing) * var(--media-chapter-inset-start, 0));
-    top: max( calc(100% - var(--value([*]), 0%)), calc(100% - var(--media-slider-chapter-end, 100%) + var(--media-spacing) * var(--media-chapter-inset-end, 0)) );
-    clip-path: inset(0 -1px);
+  bottom: calc(
+    var(--media-slider-chapter-start, 0%) + var(--media-spacing) *
+      var(--media-chapter-inset-start, 0)
+  );
+  top: max(
+    calc(100% - var(--value([*]), 0%)),
+    calc(
+      100% - var(--media-slider-chapter-end, 100%) + var(--media-spacing) *
+        var(--media-chapter-inset-end, 0)
+    )
+  );
+  clip-path: inset(0 -1px);
 }
 /*
  ---break---
  */
 @utility clip-media-chapter-x {
-    clip-path: inset(0 calc(100% - var(--media-slider-chapter-end)) 0 var(--media-slider-chapter-start));
+  clip-path: inset(
+    0 calc(100% - var(--media-slider-chapter-end)) 0
+      var(--media-slider-chapter-start)
+  );
 }
 /*
  ---break---
  */
 @utility clip-media-chapter-y {
-    clip-path: inset(calc(100% - var(--media-slider-chapter-end)) 0 var(--media-slider-chapter-start) 0);
+  clip-path: inset(
+    calc(100% - var(--media-slider-chapter-end)) 0
+      var(--media-slider-chapter-start) 0
+  );
 }
 /*
  ---break---
  */
 @utility clip-media-chapter-track-x {
-    left: calc(var(--media-slider-chapter-start) + var(--media-spacing) * var(--media-chapter-inset-start));
-    right: calc(100% - var(--media-slider-chapter-end) + var(--media-spacing) * var(--media-chapter-inset-end));
-    clip-path: inset(-1px);
+  left: calc(
+    var(--media-slider-chapter-start) + var(--media-spacing) *
+      var(--media-chapter-inset-start)
+  );
+  right: calc(
+    100% - var(--media-slider-chapter-end) + var(--media-spacing) *
+      var(--media-chapter-inset-end)
+  );
+  clip-path: inset(-1px);
 }
 /*
  ---break---
  */
 @utility clip-media-chapter-track-y {
-    top: calc(100% - var(--media-slider-chapter-end) + var(--media-spacing) * var(--media-chapter-inset-end));
-    bottom: calc(var(--media-slider-chapter-start) + var(--media-spacing) * var(--media-chapter-inset-start));
-    clip-path: inset(-1px);
+  top: calc(
+    100% - var(--media-slider-chapter-end) + var(--media-spacing) *
+      var(--media-chapter-inset-end)
+  );
+  bottom: calc(
+    var(--media-slider-chapter-start) + var(--media-spacing) *
+      var(--media-chapter-inset-start)
+  );
+  clip-path: inset(-1px);
 }

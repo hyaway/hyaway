@@ -229,9 +229,8 @@ function ThumbnailImageElement({
       src={url}
       alt={`${sourceType === "image" ? "Image" : "Thumbnail"} for file ID ${fileId}`}
       className={cn(
-        "h-full w-full starting:scale-98 starting:opacity-0",
+        "animate-gallery-item-enter h-full w-full",
         sourceType === "image" ? "object-contain" : "object-cover",
-        "transition-[opacity,scale] duration-(--gallery-entry-duration)",
         // Before load: always use average color from parent's --average-color CSS variable
         !loaded && "bg-(--average-color,var(--muted))/50",
         // After load: apply background based on setting
