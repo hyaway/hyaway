@@ -86,11 +86,11 @@ Choose one of these options:
 
 ## Step 3: Verify connection
 
-Once configured, you'll see these success messages in each card:
+Once configured, you'll see these success messages:
 
 - **Endpoint is valid!**
 - **API access key is valid!**
-- **Session key is valid!**
+- **Session key is valid!** (when **Use session key for API requests** is enabled)
 
 ![Hyaway access key valid card](images/hyaway-access-key-valid.png)
 
@@ -106,17 +106,24 @@ Try visiting [Search](https://hyaway.com/search) to build a query, [Pages](https
 
 hyAway requests these permissions from the [Hydrus Client API](https://hydrusnetwork.github.io/hydrus/client_api.html):
 
-| Permission                 | Required | Purpose                                                     |
-| -------------------------- | -------- | ----------------------------------------------------------- |
-| Search for and fetch files | ✓ Yes    | Core functionality — searching, browsing, and viewing files |
-| Import and delete files    | Optional | Archive/trash file management                               |
-| Manage pages               | Optional | View and interact with Hydrus pages                         |
-| Manage database            | Optional | Access thumbnail dimensions and namespace colors            |
-| Edit file times            | Optional | Sync view statistics to Hydrus                              |
-| Edit file ratings          | Optional | Set file ratings                                            |
-| Edit file tags             | Optional | Save and remove favourite tags                              |
+| Permission                 | Required | Purpose                                                                           |
+| -------------------------- | -------- | --------------------------------------------------------------------------------- |
+| Search for and fetch files | ✓ Yes    | Core functionality: searching, browsing galleries, and viewing files              |
+| Import and delete files    | Optional | Archive, unarchive, trash, undelete, and review queue file actions                |
+| Edit file tags             | Optional | Tag autocomplete, favourite tags, quick tag actions, and review swipe tag actions |
+| Manage pages               | Optional | View, focus, refresh, create, and close Hydrus pages, and add files to scratchpad |
+| Manage database            | Optional | Hydrus thumbnail dimensions, namespace colors, and default namespace sorts        |
+| Edit file times            | Optional | Sync watch history and view time to Hydrus, and clear viewing statistics          |
+| Edit file ratings          | Optional | Set ratings in the file viewer, quick actions, and review swipes                  |
+| Edit file notes            | Optional | Add, edit, and delete file notes                                                  |
 
-You can grant all permissions or only the ones you need.
+You can grant all permissions or only the ones you need. Features that require an ungranted optional permission degrade gracefully or appear disabled with a tooltip showing the missing permission.
+
+---
+
+## Hydrus version requirements
+
+Keep your Hydrus client up to date for full feature support and Client API security fixes. When you connect, hyAway checks your Hydrus Client API version automatically and shows warnings in **Settings → Connection** if your Hydrus client is missing security updates or features.
 
 ---
 
@@ -160,15 +167,16 @@ hyAway automatically refreshes expired sessions. If it persists:
 
 ### Access keys vs session keys
 
-- **Access key**: long-lived secret (treat it like a password). In Hydrus terms, the access key _is the account_.
-- **Session key**: short-lived key derived from the access key. Session keys expire, and they also reset when the Hydrus client restarts.
+- **Access key:** Long-lived secret (treat it like a password). In Hydrus terms, the access key _is the account_.
+- **Session key:** Short-lived key derived from the access key. Session keys expire and also reset when the Hydrus client restarts.
 
-hyAway uses **session keys by default**, which means:
+You can toggle **Use session key for API requests** under **Settings → Connection → 3. Get a session key**:
 
-- Your access key is only used to obtain a session key when needed, rather than being sent with every API request.
-- If the Hydrus client restarts (or the session expires), hyAway will request a fresh session key automatically.
+- **HTTPS endpoints (for example, Tailscale):** Session keys are **enabled by default**. Your access key is only used to obtain a fresh session key when needed, reducing risk if a request is intercepted.
+- **HTTP endpoints (for example, `http://127.0.0.1:45869`):** Session keys are **disabled by default** when you set an `http://` endpoint, though you can still enable them manually.
+- **Caching tradeoff:** Disabling session keys lets your browser keep cached images and thumbnails across Hydrus client restarts because image URLs do not change when a session key rotates.
 
-hyAway stores your endpoint + keys in your browser's local storage.
+hyAway stores your endpoint and keys in your browser's local storage.
 
 ---
 
