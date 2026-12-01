@@ -95,10 +95,13 @@ export default defineConfig({
           { text: "Pages", link: "/feature-guide/pages" },
           { text: "Quick actions", link: "/feature-guide/quick-actions" },
           { text: "Ratings", link: "/feature-guide/ratings" },
+          { text: "Scratchpad", link: "/feature-guide/scratchpad" },
           {
             text: "Watch history & statistics",
             link: "/feature-guide/watch-history",
           },
+          { text: "PIN lock", link: "/feature-guide/pin-lock" },
+          { text: "Settings", link: "/feature-guide/settings" },
         ],
       },
       {

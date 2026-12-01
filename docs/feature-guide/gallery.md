@@ -30,7 +30,7 @@ Use the floating bottom bar on any gallery to run page-level actions:
 
 - **Refetch:** Reloads the current gallery.
 - **Review:** Sends the gallery's files to the [review queue](./review-queue).
-- **More → Load all metadata:** Loads metadata for every file in the gallery so tags sidebar counts and namespace sorting cover all files.
+- **More → Load all metadata:** Loads metadata for every file in the gallery so tags sidebar counts and namespace sorting cover all files. To do this automatically for all galleries without waiting for scroll, enable **Load all metadata by default** under **Settings → Data → Metadata loading**.
 - **More → Show hidden files:** Appears when you have hidden files from the current view with **Hide from view**. Select it to restore hidden files.
 
 ## Tags sidebar

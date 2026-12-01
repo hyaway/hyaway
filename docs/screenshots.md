@@ -94,8 +94,12 @@ A visual tour of hyAway's main features.
 
 ## Customization
 
+[Read the Settings guide →](./feature-guide/settings)
+
 ![Settings and customization](images/feature-guide/settings-appearance.avif)
 
 ## PIN lock
+
+[Read the PIN lock guide →](./feature-guide/pin-lock)
 
 ![PIN lock screen](images/feature-guide/settings-pin-lock.avif)
