@@ -1,6 +1,6 @@
 # Review queue
 
-The review queue lets you process files one at a time with swipe gestures, footer buttons, or keyboard shortcuts. Each swipe direction can run a file action together with optional tag and rating actions.
+Use the review queue to process files one at a time with swipe gestures, footer buttons, or keyboard shortcuts. Each swipe direction runs a primary file action and optional tag and rating actions.
 
 ## Start a review
 
@@ -85,7 +85,7 @@ Additional controls available during review:
 
 ## Review controls and thresholds
 
-Open the **Settings** panel during review, or go to **Settings → Appearance → Review controls**, to adjust how controls behave:
+Open the **Settings** panel during review, or open **Settings → Appearance → Review controls**, to adjust how controls behave:
 
 - **Keyboard shortcuts:** Enables or disables review keyboard shortcuts.
 - **Swipe gestures:** Enables or disables drag-to-swipe on review cards.

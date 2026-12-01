@@ -22,7 +22,7 @@ Open **Pages** from the left sidebar to see all open Hydrus media pages as thumb
 
 1. Select **More** in the bottom bar on **Pages**.
 2. Select **New page of pages**.
-3. Choose **(new page here)** to create a top-level page group, or open an existing page group to nest the new group inside it.
+3. Select **(new page here)** to create a top-level page group, or open an existing page group to nest the new group inside it.
 4. Enter a name and confirm.
 
 Creating pages requires the **Manage pages** permission in Hydrus.
@@ -37,7 +37,7 @@ Select any card on **Pages** to open its files in a thumbnail gallery. The paren
 
 Use the bottom bar on a Hydrus page to run actions:
 
-- **Refetch:** Pulls the page's current file list from Hydrus into hyAway again without changing the page in Hydrus. Use this to sync with changes already on the page.
+- **Refetch:** Fetches the page's current file list from Hydrus into hyAway again without changing the page in Hydrus. Use this to sync with changes already on the page.
 - **Review:** Loads the page's files into the [review queue](./review-queue).
 - **More → Refresh remote:** Triggers a page refresh inside your Hydrus client (such as re-running a search page query or re-shuffling a random sort), then reloads the list in hyAway. If the page is still searching in Hydrus, hyAway checks automatically until it finishes loading.
 - **More → Focus remote:** Brings the page tab into focus inside your desktop Hydrus client.
@@ -45,7 +45,7 @@ Use the bottom bar on a Hydrus page to run actions:
 
 ## Pages settings
 
-Open the **Settings** panel on **Pages**, or go to **Settings → Appearance → Pages display**, to customize how pages behave:
+Open the **Settings** panel on **Pages**, or open **Settings → Appearance → Pages display**, to configure how pages behave:
 
 - **Friendly URLs:** Uses readable page slugs in URLs instead of full Hydrus page keys.
 - **Last opened page:** Shows or hides the **Last opened** shortcut card on **Pages**.

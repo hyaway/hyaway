@@ -47,7 +47,7 @@ Scroll below the viewer to inspect and edit file details:
 
 - **Status badges:** Shows whether the file is in inbox, archived, trashed, or permanently deleted.
 - **File metadata:** Displays dimensions, file size, audio indicator, file ID, hash, MIME type, file type, and extension.
-- **Ratings:** Displays all Hydrus rating services (like/dislike, numerical, and increment/decrement) and lets you edit ratings directly when your API key has **Edit file ratings** permission.
+- **Ratings:** Displays all Hydrus rating services (like/dislike, numerical, and increment/decrement). You can edit ratings directly when your API key has the **Edit file ratings** permission.
 - **Notes:** Displays Hydrus file notes. Expand or collapse notes individually, or open them expanded by default in settings.
 - **Known URLs:** Lists URLs associated with the file in Hydrus.
 - **Viewing statistics:** Shows Hydrus view count, total view time, and last-viewed time across viewing contexts.
@@ -65,16 +65,16 @@ Use the bottom bar to navigate and act on the file:
 
 ## Viewer settings
 
-Open the **Settings** panel on any file page, or go to **Settings → Appearance → Media viewer** and **File details**:
+Open the **Settings** panel on any file page, or open **Settings → Appearance → Media viewer** and **File details**:
 
 ![File viewer settings panel](../images/feature-guide/file-viewer-settings.avif)
 
 ### Media viewer
 
 - **Display:** Enable **Open images expanded** or **Open videos expanded** to launch directly into theater mode.
-- **Image background:** Choose **Solid**, **Checkerboard**, or **Average from image**, and toggle **Fill canvas with background** to extend the background across the full viewer canvas.
-- **Preview loading:** Enable **Ask Hydrus to resize preview image to fit screen** to load a resized preview first at your chosen **Resized image quality**. Expanding or zooming in loads higher-resolution detail automatically.
-- **Video & Audio:** Toggle **Start automatically** and **Start with sound** for video and audio playback.
+- **Image background:** Select **Solid**, **Checkerboard**, or **Average from image**. Enable **Fill canvas with background** to extend the background across the full viewer canvas.
+- **Preview loading:** Enable **Ask Hydrus to resize preview image to fit screen** to load a resized preview first at your selected **Resized image quality**. Expanding or zooming in loads higher-resolution detail automatically.
+- **Video & Audio:** Enable or disable **Start automatically** and **Start with sound** for video and audio playback.
 
 ### File details
 

@@ -11,13 +11,13 @@ Individual settings cards include a reset button in their header, and the **Conn
 Configures how hyAway connects to your Hydrus Client API. See [Connect to Hydrus](../connect) for setup details.
 
 - **API endpoint, access key, and session key:** Manage your Hydrus URL, permissions, and whether to use session keys.
-- **Reset connection settings:** Choose **Reset API values** to clear only the endpoint and keys, or **Reset API values and clear saved data** to also clear your default search, saved searches, review queue, and watch history.
+- **Reset connection settings:** Select **Reset API values** to clear only the endpoint and keys, or **Reset API values and clear saved data** to also clear your default search, saved searches, review queue, and watch history.
 
 ## Appearance
 
 Controls visual layout, controls, and display preferences across views:
 
-- **Theme:** Choose **Light**, **Dark**, or **System** (also available from **Switch theme** in the sidebar footer).
+- **Theme:** Select **Light**, **Dark**, or **System** (also available from **Switch theme** in the sidebar footer).
 - **Search, Pages, Gallery, Quick actions, Ratings, Tags sidebar, Media viewer, File details, and Review controls:** See the [Search](./search), [Pages](./pages), [Gallery](./gallery), [Quick actions](./quick-actions), [Ratings](./ratings), [File viewer](./file-viewer), and [Review queue](./review-queue) guides.
 - **Reset all appearance settings:** Restores appearance settings to defaults. Does not reset your theme preference, and does not reset review swipe bindings while a review queue is active.
 

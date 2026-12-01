@@ -31,6 +31,6 @@ See [Watch history & statistics](./watch-history) for tracking, Hydrus sync, and
 ## Sidebar header and footer
 
 - **hyAway:** Returns to the home page.
-- **Lock:** Appears next to the logo when PIN lock is enabled. Select it to lock the app immediately.
+- **Lock:** Appears next to the logo when [PIN lock](./pin-lock) is enabled. Select it to lock the app immediately.
 - **Switch theme:** Cycles between light, dark, and system themes.
-- **Settings:** Opens the **Connection**, **Appearance**, **Data**, and **PIN lock** settings pages.
+- **[Settings](./settings):** Opens the **Connection**, **Appearance**, **Data**, and **PIN** settings tabs.

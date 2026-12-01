@@ -17,7 +17,7 @@ On **Remote history**, **Most viewed**, and **Longest viewed**, you can select *
 
 ### Local watch history
 
-When **Record new views in hyAway** is enabled, opening a file in the file viewer adds it to **Watch history** on this device. Viewing a file that is already in history moves it to the top. Turning recording off keeps your existing entries.
+When **Record new views in hyAway** is enabled, opening a file in the file viewer adds it to **Watch history** on this device. Viewing a file that is already in history moves it to the top. Disabling recording keeps your existing entries.
 
 ### Syncing views to Hydrus
 
@@ -41,7 +41,7 @@ By default, watch history tracks files opened in the file viewer. To also track 
 
 ### Watch history settings
 
-Open the **Settings** panel on **Watch history**, or go to **Settings → Data → Watch history**:
+Open the **Settings** panel on **Watch history**, or open **Settings → Data → Watch history**:
 
 - **Record new views in hyAway:** Enables or disables local watch history recording.
 - **Max entries:** Sets how many entries to keep locally. Lowering the limit trims older entries.
@@ -49,4 +49,4 @@ Open the **Settings** panel on **Watch history**, or go to **Settings → Data �
 
 ### Statistics gallery limits
 
-Open the **Settings** panel on **Remote history**, **Most viewed**, or **Longest viewed** (or go to **Settings → Data → Search limits**) to adjust **Max files** for each view.
+Open the **Settings** panel on **Remote history**, **Most viewed**, or **Longest viewed** (or open **Settings → Data → Search limits**) to adjust **Max files** for each view.

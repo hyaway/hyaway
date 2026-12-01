@@ -58,7 +58,7 @@ Select any tag in the sidebar to open its action menu:
 
 ## Gallery display settings
 
-Open the **Settings** panel in any gallery, or go to **Settings → Appearance → Thumbnail gallery**, to customize the layout and image loading.
+Open the **Settings** panel in any gallery, or open **Settings → Appearance → Thumbnail gallery**, to configure the layout and image loading.
 
 ### Gallery layout
 
@@ -75,17 +75,17 @@ Open the **Settings** panel in any gallery, or go to **Settings → Appearance �
 
 ![Thumbnail and image loading settings panel](../images/feature-guide/gallery-settings-thumbnails.avif)
 
-- **Image background:** Chooses **Solid**, **Checkerboard**, or **Average from image** behind transparent images. On the Appearance settings page, you can sync this with the file viewer.
+- **Image background:** Selects **Solid**, **Checkerboard**, or **Average from image** behind transparent images. On **Settings → Appearance**, you can sync this setting with the file viewer.
 - **Show footer strip:** Shows or hides the metadata strip below gallery images.
 - **Image loading source:**
-  - **Thumbnail:** Uses Hydrus's pre-generated thumbnails for all files. Fastest for browsing and uses the least bandwidth.
-  - **Optimized:** Balances sharpness and download size for image files (videos and other non-image files still use Hydrus thumbnails):
+  - **Thumbnail:** Uses Hydrus thumbnails for all files. Fastest for browsing and uses the least bandwidth.
+  - **Optimized:** Balances sharpness and download size for image files. Videos and other non-image files still use Hydrus thumbnails:
     - Images at or below **Optimize images over** (including animated images) load as the original file directly.
-    - Static images above **Optimize images over** (or with very large dimensions) request a resized WebP render from Hydrus at your chosen **Optimized quality** level when larger than your screen, or fall back to the Hydrus thumbnail if they already fit your screen.
+    - Static images above **Optimize images over** (or with very large dimensions) request a resized WebP render at your selected **Optimized quality** level when larger than your screen. Static images that already fit your screen fall back to the Hydrus thumbnail.
     - Animated images above **Optimize images over** fall back to the Hydrus thumbnail.
     - Set **Optimize images over** to **Any size** to avoid loading original files directly.
-  - **Full size:** Loads the original full-resolution file for all supported image types (including animated images). Uses much more bandwidth and memory in large galleries. Videos and other non-image files still use Hydrus thumbnails.
-- **Hover zoom:** Slightly enlarges thumbnails on pointer hover, with an adjustable zoom duration.
+  - **Full size:** Loads the original full-resolution file for all supported image types (including animated images). Uses more bandwidth and memory in large galleries. Videos and other non-image files still use Hydrus thumbnails.
+- **Hover zoom:** Enlarges thumbnails slightly on pointer hover, with an adjustable zoom duration.
 
 ### Single-column reader layout
 

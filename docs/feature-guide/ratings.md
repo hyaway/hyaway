@@ -5,7 +5,7 @@ hyAway supports Hydrus like/dislike, numerical, and increment/decrement rating s
 ## Supported rating types
 
 - **Like / Dislike:** Set a like, set a dislike, or clear the rating.
-- **Numerical:** Choose a star or number value, or clear the rating.
+- **Numerical:** Select a star or number value, or clear the rating.
 - **Increment / Decrement:** Increase or decrease a numeric counter.
 
 ## Where to view and edit ratings
@@ -30,9 +30,9 @@ Open **Settings → Appearance → Ratings**, or open the **Ratings** section in
 
 - **Rating overlay source:**
   - **Hydrus:** Follows each rating service's overlay visibility settings configured in Hydrus.
-  - **Custom:** Lets you configure **Show overlay** and **Show when unset** per service directly in hyAway.
+  - **Custom:** Allows you to configure **Show overlay** and **Show when unset** per service directly in hyAway.
 - **Show overlay:** Displays a rating service on gallery thumbnails and in file viewers. Editable when **Rating overlay source** is set to **Custom**.
 - **Show when unset:** Displays the rating in overlays even when the file has no rating yet (or zero for increment/decrement counters).
 - **Read-only:** Displays ratings for that service without edit controls, quick actions, or review buttons. Use this for imported or synced score services that you do not want to edit by accident.
-- **Button in review:** Chooses which editable rating services appear in the review queue footer button.
-- **Orphaned services:** Appears when hyAway has stored settings for a rating service that no longer exists in Hydrus, allowing you to remove those leftover settings.
+- **Button in review:** Selects which editable rating services appear in the review queue footer button.
+- **Orphaned services:** Lists stored settings for rating services that no longer exist in Hydrus. Select the remove button to delete them.

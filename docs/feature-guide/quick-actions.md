@@ -20,7 +20,7 @@ You can configure quick actions in two locations:
 ### Reorder or remove a quick action
 
 - To reorder an action, drag the grip handle on the left side of the row.
-- To change an action, select its picker and choose a different action.
+- To change an action, select its picker and select a different action.
 - To remove an action, select the **×** button on the right side of the row.
 
 ## Available actions
@@ -44,7 +44,7 @@ Quick actions are grouped into three categories.
 | ----------------------- | ----------------------------------------------------------------------------------------------- |
 | **Archive / Unarchive** | Moves an inbox file to the archive, or returns an archived file to the inbox.                   |
 | **Trash / Undelete**    | Moves the file to trash, or restores a trashed file.                                            |
-| **Add to scratchpad**   | Adds the file to the Hydrus scratchpad page.                                                    |
+| **Add to scratchpad**   | Adds the file to the [Hydrus scratchpad page](./scratchpad).                                    |
 | **Hide from view**      | Removes the file from the current gallery view. This action does not modify the file in Hydrus. |
 
 ### Open & download

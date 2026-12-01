@@ -32,14 +32,14 @@ Select **Builder** to expand the full query builder and edit every rule, sort or
 
 ![System predicates multi-level dropdown](../images/feature-guide/search-system-dropdown.avif)
 
-- **OR groups:** Select **+ Add OR group** to group rules that match when any rule in the group applies. Top-level rules always require all rules to match (AND).
+- **OR groups:** Select **+ Add OR group** to group rules that match when any rule in the group matches. Top-level rules always require all rules to match (AND).
 
 ### Sort and file domain
 
 Inside the expanded builder:
 
-- **Sort by:** Choose a Hydrus sort order or choose **namespaces** to sort files by tag namespaces. When **namespaces** is selected, focus the namespace input to pick one of your Hydrus **preset namespaces**, or type hyphen-separated namespaces (for example, `creator-series-title`) to use a custom sort. Select the direction button next to **Sort by** to switch between ascending and descending order (`a-z` or `z-a` for namespaces).
-- **File domain:** Choose which Hydrus file service to search, or keep **(default)**.
+- **Sort by:** Select a Hydrus sort order or select **namespaces** to sort files by tag namespaces. When **namespaces** is selected, focus the namespace input to select one of your Hydrus **preset namespaces**, or type hyphen-separated namespaces (for example, `creator-series-title`) for a custom sort. Select the direction button next to **Sort by** to switch between ascending and descending order (`a-z` or `z-a` for namespaces).
+- **File domain:** Select which Hydrus file service to search, or keep **(default)**.
 
 ![Sorting search results by preset tag namespaces](../images/feature-guide/search-namespace-sort.avif)
 
@@ -63,18 +63,18 @@ All searches appear under **Saved searches** on the **Search** page.
 Frequently viewed searches load faster when saved as a Hydrus page.
 
 1. Open the **⋯** menu on a search card, or open **More** in the bottom bar of a search page.
-2. Select **Save as page** to create a matching page in the default `hyAway` folder in Hydrus, or select **Save as page in...** to choose a specific Hydrus page group.
+2. Select **Save as page** to create a matching page in the default `hyAway` folder in Hydrus, or select **Save as page in...** to select a specific Hydrus page group.
 
 ## Search retention and cleanup
 
-Open the **Settings** panel on the **Search** page, or go to **Settings → Data → Search**, to manage automatic hiding and cleanup of saved searches.
+Open the **Settings** panel on the **Search** page, or open **Settings → Data → Search**, to manage automatic hiding and cleanup of saved searches.
 
 ![Search retention and deletion settings](../images/feature-guide/search-retention-settings.avif)
 
 ### Automatic retention
 
 - **Hide after:** Moves unpinned searches that you have not opened or edited for the selected number of days into the collapsible **Hidden searches** section on the **Search** page. Pinned searches are never hidden. Set to **Never** to disable automatic hiding.
-- **Delete hidden after:** Automatically deletes searches after they have stayed in **Hidden searches** for the selected number of days. Set to **Never** to keep hidden searches until you delete them manually.
+- **Delete hidden after:** Automatically deletes searches after they have remained in **Hidden searches** for the selected number of days. Set to **Never** to keep hidden searches until you delete them manually.
 
 ### Manual cleanup
 
