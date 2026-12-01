@@ -94,6 +94,10 @@ export default defineConfig({
           { text: "Search", link: "/feature-guide/search" },
           { text: "Pages", link: "/feature-guide/pages" },
           { text: "Quick actions", link: "/feature-guide/quick-actions" },
+          {
+            text: "Watch history & statistics",
+            link: "/feature-guide/watch-history",
+          },
         ],
       },
       {

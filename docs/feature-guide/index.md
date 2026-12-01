@@ -21,6 +21,8 @@ If your Hydrus API key does not have the required permission for a view, its lin
 
 ## Statistics
 
+See [Watch history & statistics](./watch-history) for tracking, Hydrus sync, and limits.
+
 - **Watch history:** Shows files you viewed in hyAway on this device.
 - **Remote history:** Shows files recently viewed in Hydrus, ordered by Hydrus last-viewed time.
 - **Most viewed:** Shows files with the highest view count in Hydrus.

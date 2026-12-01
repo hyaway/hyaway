@@ -88,7 +88,7 @@ A visual tour of hyAway's main features.
 
 ## Watch history
 
-[Read the Overview guide →](./feature-guide/#statistics)
+[Read the Watch history & statistics guide →](./feature-guide/watch-history)
 
 ![Watch history](images/feature-guide/watch-history.avif)
 
