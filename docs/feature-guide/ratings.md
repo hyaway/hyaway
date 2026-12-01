@@ -14,14 +14,13 @@ Editing ratings requires the **Edit file ratings** permission on your Hydrus API
 
 - **Thumbnail and viewer overlays:** Displays ratings in the top-right corner of gallery thumbnails and media viewers according to your overlay settings.
 - **File viewer:** The **Ratings** section below the media viewer shows edit controls for all editable rating services, plus read-only services when visible in overlays.
-
-![Ratings controls on a file page](../images/feature-guide/file-viewer-details.avif)
-
 - **Thumbnail context menu:** Right-click a thumbnail and open **Ratings** to rate a file without leaving the gallery.
 - **Quick actions and thumbnail clicks:** Configure **Quick rate** (apply a preset rating value or counter delta) or **Pick rating** (open a rating picker for one service) under [Quick actions](./quick-actions) or thumbnail primary/secondary click actions.
 - **Review queue:**
   - **Footer rating button:** When you enable one or more rating services under **Button in review**, a rating button appears in the review footer. With one service enabled, selecting the button applies or cycles it directly (or opens a picker for large numerical scales). With multiple services enabled, selecting **Rate** opens a popover with all enabled controls.
   - **Swipe actions:** Attach one or more rating changes to **Archive**, **Trash**, or **Skip** in [Review queue](./review-queue) setup.
+
+![Ratings controls on a file page](../images/feature-guide/file-viewer-details.avif)
 
 ## Ratings settings
 
