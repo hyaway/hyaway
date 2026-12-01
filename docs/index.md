@@ -19,9 +19,13 @@ hero:
 
 features:
   - title: No installation
-    details: Use the hosted app at hyaway.com — just connect to your Hydrus client
+    details: Use the hosted app at hyaway.com and connect directly to your Hydrus client
     link: /getting-started
     linkText: Get started
+  - title: Feature guide
+    details: "Learn how to use review queue, gallery, file viewer, search, quick actions, and more"
+    link: /feature-guide/
+    linkText: Read the feature guide
   - title: Screenshots
     details: "See hyAway in action: review queue, gallery, file viewer, and more"
     link: /screenshots

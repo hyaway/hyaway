@@ -8,7 +8,8 @@ If you just want to run hyAway, use the [pre-built Docker image](./docker) inste
 - Preset Hydrus credentials (danger zone)
 - Custom `VITE_APP_URL` for public instances
 - Code modifications
-  :::
+
+:::
 
 ---
 
@@ -68,7 +69,7 @@ VITE_APP_URL=https://your-domain.com
 docker compose --env-file .env.local -f docker/docker-compose.build.yml up -d --build
 ```
 
-For private/localhost instances, leave this unset — the app works fine without it.
+For private/localhost instances, leave this unset. The app works fine without it.
 
 ### Danger zone: Preset Hydrus credentials
 
@@ -82,7 +83,8 @@ Only use this for trusted private deployments where:
 - All users are trusted and should have identical Hydrus access
 - The instance is not publicly accessible, or access is controlled by other means (VPN, authentication proxy, etc.)
 - You understand that the access key grants full API access per its configured permissions
-  :::
+
+:::
 
 Set these via an env file:
 
@@ -139,7 +141,7 @@ When credentials are preset:
 - Users see "Preconfigured value" next to the fields
 - Users can still change the values if needed (changes are stored in their browser)
 
-If a user has already configured hyAway before (their endpoint/key are already persisted in the browser), the presets will not overwrite those values. They can go to **Settings → Connection** and click **Reset API settings** to clear the stored values.
+If a user has already configured hyAway before (their endpoint/key are already persisted in the browser), the presets will not overwrite those values. They can go to **Settings → Connection → Reset connection settings** and select **Reset API values** to clear the stored values.
 
 ---
 
@@ -166,5 +168,5 @@ This mounts your local `dist/` folder directly into the container, useful for:
 
 ## Next steps
 
-- [Deploy with Docker](./docker) — Use the pre-built image instead
-- [Local development](./local-dev) — Set up a development environment without Docker
+- [Deploy with Docker](./docker): Use the pre-built image instead
+- [Local development](./local-dev): Set up a development environment without Docker

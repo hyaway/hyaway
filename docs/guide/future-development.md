@@ -68,7 +68,7 @@ These are the parts of the app that support review today.
 
 New features will serve the review workflow. Some examples:
 
-- Add/remove tags from file pages and gallery items
+- Add/remove custom tags from file pages and gallery items (not via presets)
 - Actions on whole pages, like archive all or trash all
 - Multi select on gallery views
 - Stats about overall archive/review progress
@@ -80,10 +80,10 @@ New features will serve the review workflow. Some examples:
 
 Some features depend on Hydrus supporting them and exposing them through the Client API:
 
-- Namespace sorting though search api instead of doing it in hyAway
+- Namespace sorting through search API instead of doing it in hyAway
 - Showing the search query of saved media pages
 - Editing media page queries
-- Moving, closing pages, other media page management
+- Moving pages and other media page management
 - Using Hydrus saved searches instead of browser local storage
 - Notes positioning info for showing notes on images
 - Hydrus grouping, including sending a whole group to review

@@ -5,8 +5,9 @@ Connect hyAway to your Hydrus client by setting the API endpoint and access key.
 ::: tip Prerequisites
 
 1. [Enable the Hydrus Client API](./getting-started#enable-the-hydrus-client-api)
-2. Know your endpoint URL — see [Access methods](./access-methods) if you need remote access
-   :::
+2. Know your endpoint URL (see [Access methods](./access-methods) if you need remote access)
+
+:::
 
 ## TL;DR
 
@@ -28,13 +29,13 @@ Connect hyAway to your Hydrus client by setting the API endpoint and access key.
 Enter your endpoint URL:
 
 - **Same machine:** `http://127.0.0.1:45869`
-- **Tailscale:** `https://my-computer.tail1234.ts.net` (or `https://my-computer.tail1234.ts.net:45869` if you configured Serve to keep the port) — see [Remote access with Tailscale](./access-methods#remote-access-with-tailscale)
+- **Tailscale:** `https://my-computer.tail1234.ts.net` (or `https://my-computer.tail1234.ts.net:45869` if you configured Serve to keep the port). See [Remote access with Tailscale](./access-methods#remote-access-with-tailscale)
 - **Local network (Wi‑Fi/LAN, advanced):** `http://192.168.1.50:45869` (see [Local network access](./access-methods#local-network-wi-fi-lan))
 - **Custom setup (advanced):** Your reverse proxy or VPN URL
 
 Click **Check endpoint** to verify the connection. You should see the Hydrus and API version numbers.
 
-> **Note:** Your browser may ask for permission to access your local network. This is expected — Tailscale addresses are treated as private network addresses. Click **Allow** to continue.
+> **Note:** Your browser may ask for permission to access your local network. This is expected because Tailscale addresses are treated as private network addresses. Click **Allow** to continue.
 >
 > ![Browser local network access prompt](images/browser-local-network-prompt.png)
 
@@ -52,7 +53,7 @@ Choose one of these options:
 
 1. Go to **services → review services**
 2. In the left panel, expand **local** and select **client api**
-3. Click **add → from api request** — a dialog will appear waiting for the request
+3. Click **add → from api request**. A dialog appears waiting for the request.
 
    ![Hydrus waiting for request dialog](images/hydrus-request-from-api.png)
 
@@ -62,13 +63,13 @@ Choose one of these options:
 
 **Back in Hydrus:**
 
-5. A permission approval dialog will appear — review the permissions and click **Apply**
+5. A permission approval dialog appears. Review the permissions and click **Apply**.
 
    ![Hydrus permission approval dialog](images/hydrus-permission-approval.png)
 
 **In hyaway.com:**
 
-6. You'll see **New API access key saved** — the key is stored automatically
+6. You'll see **New API access key saved**, and the key is stored automatically.
 7. Click **Check API connection** to verify everything works
 
 > **Note:** If you see a "Complete the Hydrus permissions flow" message after checking, make sure you clicked **Apply** in the Hydrus dialog, then click **Check API connection** again.
@@ -98,7 +99,7 @@ Once configured, you'll see these success messages:
 
 At this point, hyAway should be connected to your Hydrus client and you can start browsing.
 
-Try visiting [Search](https://hyaway.com/search) to build a query, [Pages](https://hyaway.com/pages) to see your Hydrus pages, or [Review queue](https://hyaway.com/review) to start sorting inbox files.
+Try visiting [Search](https://hyaway.com/search) to build a query, [Pages](https://hyaway.com/pages) to see your Hydrus pages, or [Review queue](https://hyaway.com/review) to start sorting inbox files. See the [Feature guide](./feature-guide/) for a walkthrough of all views and controls.
 
 ---
 
@@ -133,7 +134,7 @@ Keep your Hydrus client up to date for full feature support and Client API secur
 
 - **Check Hydrus is running** and the Client API is enabled
 - **Verify the port** is `45869` (or matches your configuration)
-- **Check the URL** — use `https://` for Tailscale URLs
+- **Check the URL:** Use `https://` for Tailscale URLs
 - **Confirm Tailscale is connected** on both your device and home computer
 
 ### "403 Forbidden" when requesting access key
@@ -146,7 +147,7 @@ Keep your Hydrus client up to date for full feature support and Client API secur
 hyAway automatically refreshes expired sessions. If it persists:
 
 - Check that your access key is still valid in Hydrus
-- Try **Settings → Connection → Reset** and reconfigure
+- Try **Settings → Connection → Reset connection settings → Reset API values** and reconfigure
 
 ### Can't reach Hydrus
 

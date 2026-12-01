@@ -37,15 +37,15 @@ Next: open **Settings → Connection** (or [hyaway.com/settings/connection](http
 
 Use this setup to access Hydrus from your phone, laptop, or any other device.
 
-This also works great when you're on the same Wi-Fi/LAN — many people prefer using Tailscale everywhere so they don't have to switch setups between "at home" and "away".
+This also works great when you're on the same Wi-Fi/LAN. Many people prefer using Tailscale everywhere so they don't have to switch setups between "at home" and "away".
 
-[Tailscale](https://tailscale.com) creates an encrypted, private network between your devices — no port forwarding or firewall configuration needed.
+[Tailscale](https://tailscale.com) creates an encrypted, private network between your devices without port forwarding or firewall configuration.
 
 ### Install Tailscale
 
 1. [Download and install Tailscale](https://tailscale.com/download) on your home computer (where Hydrus runs)
 2. Install Tailscale on any devices you want to access Hydrus from (phone, laptop, etc.)
-3. Sign in with the same account on all devices — this creates your **tailnet** (your private Tailscale network)
+3. Sign in with the same account on all devices to create your **tailnet** (your private Tailscale network)
 
 ![Tailscale app showing connected devices](images/tailscale-connected-devices.png)
 
@@ -91,7 +91,7 @@ Serve started and running in the background.
 To disable the proxy, run: tailscale serve 45869 off
 ```
 
-**Take note of your Tailscale URL** (e.g., `https://my-computer.tail1234.ts.net:45869`) — you'll need it when connecting. You can also find this in the Tailscale app by clicking on your machine name to copy it.
+**Take note of your Tailscale URL** (e.g., `https://my-computer.tail1234.ts.net:45869`), as you'll need it when connecting. You can also find this in the Tailscale app by clicking on your machine name to copy it.
 
 ### Finding your Tailscale URL later
 
@@ -161,8 +161,8 @@ Tailscale creates an encrypted, private network between your devices. When you u
 
 ### Tailscale Serve vs Funnel
 
-- **Tailscale Serve**: Private, only accessible to your tailnet
-- **Tailscale Funnel**: Public access — anyone on the internet can try to connect. Only use if you explicitly want this.
+- **Tailscale Serve:** Private, only accessible to your tailnet
+- **Tailscale Funnel:** Public access where anyone on the internet can try to connect. Only use if you explicitly want this.
 
 ---
 
@@ -173,7 +173,10 @@ If you want to stop exposing Hydrus:
 ```bash
 # If running in foreground: press Ctrl+C
 
-# If running in background:
+# If you used `tailscale serve --bg 45869`:
+tailscale serve 45869 off
+
+# If you used `tailscale serve --bg --https 45869 ...`:
 tailscale serve --https=45869 off
 ```
 
@@ -183,9 +186,9 @@ tailscale serve --https=45869 off
 
 Tailscale isn't the only option. You can also use:
 
-- **Reverse proxy** (nginx, Caddy, Traefik) — If you already have one set up
-- **VPN** (WireGuard, OpenVPN) — If you have an existing VPN to your home network
-- **Port forwarding** — Not recommended due to security concerns, but works if you know what you're doing
+- **Reverse proxy** (nginx, Caddy, Traefik): If you already have one set up
+- **VPN** (WireGuard, OpenVPN): If you have an existing VPN to your home network
+- **Port forwarding:** Not recommended due to security concerns, but works if you know what you're doing
 
 With any of these, just use your custom URL when [connecting](./connect).
 

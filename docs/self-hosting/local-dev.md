@@ -12,9 +12,9 @@ Set up a local development environment to customize hyAway for your needs.
 
 ## Prerequisites
 
-- **Node.js 24.22.1+ (24.x LTS)** — [Download](https://nodejs.org/)
-- **pnpm** — Install with `corepack enable` or `npm install -g pnpm`
-- **Git** — [Download](https://git-scm.com/)
+- **Node.js 24.22.1+ (24.x LTS):** [Download](https://nodejs.org/)
+- **pnpm:** Install with `corepack enable` or `npm install -g pnpm`
+- **Git:** [Download](https://git-scm.com/)
 
 ---
 
@@ -160,7 +160,7 @@ pnpm dev:host
 
 # Option 2: Tailscale (any network)
 pnpm dev:ts
-# Access at https://your-machine.tail1234.ts.net:3000
+# Access at https://your-machine.tail1234.ts.net
 ```
 
 ---
@@ -195,9 +195,10 @@ This runs nginx with your local `dist/` folder mounted.
 The docs site (what you're reading now) is built with VitePress:
 
 ```bash
-pnpm docs:dev      # Start docs dev server
-pnpm docs:build    # Build docs
-pnpm docs:preview  # Preview built docs
+pnpm docs:dev             # Start docs dev server
+pnpm docs:build           # Build docs
+pnpm docs:preview         # Preview built docs
+pnpm docs:optimize-images # Convert feature-guide PNG/JPG screenshots to AVIF
 ```
 
 ---
@@ -244,5 +245,5 @@ pnpm install
 
 ## Next steps
 
-- [Docker deployment](./docker) — Deploy your customized build
-- [Connect to Hydrus](../connect) — Full connection guide
+- [Docker deployment](./docker): Deploy your customized build
+- [Connect to Hydrus](../connect): Full connection guide

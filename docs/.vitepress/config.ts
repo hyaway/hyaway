@@ -61,7 +61,8 @@ export default defineConfig({
     },
     nav: [
       { text: "Go to app", link: "https://hyaway.com" },
-      { text: "Guide", link: "/getting-started" },
+      { text: "Getting started", link: "/getting-started" },
+      { text: "Features", link: "/feature-guide/" },
       { text: "Screenshots", link: "/screenshots" },
       { text: "Changelog", link: "/changelog" },
     ],

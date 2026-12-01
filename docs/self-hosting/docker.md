@@ -39,9 +39,10 @@ hyAway will be available at **http://localhost:4929**
 ::: tip Image tags
 The default `docker-compose.yml` uses `ghcr.io/hyaway/hyaway:latest`. You can pin to a specific version:
 
-- `ghcr.io/hyaway/hyaway:build-42` — specific build number
-- `ghcr.io/hyaway/hyaway:a1b2c3d` — specific commit
-  :::
+- `ghcr.io/hyaway/hyaway:build-42`: specific build number
+- `ghcr.io/hyaway/hyaway:a1b2c3d`: specific commit
+
+:::
 
 ---
 
@@ -104,7 +105,7 @@ Then access it at `https://your-machine.tail1234.ts.net:4929`.
 
 ## TrueNAS Scale
 
-For TrueNAS Scale, you can deploy hyAway using Custom App with the Docker Compose below. Copy this complete example — all settings are included.
+For TrueNAS Scale, you can deploy hyAway using Custom App with the Docker Compose below. Copy this complete example, as all settings are included.
 
 ```yaml
 services:
@@ -169,10 +170,10 @@ The default `docker-compose.yml` includes security hardening suitable for produc
 
 ### Security features
 
-- **Read-only filesystem** — Container cannot write to disk
-- **Dropped capabilities** — Minimal Linux capabilities
-- **Security headers** — CSP, X-Frame-Options, etc. configured in nginx
-- **No root process** — nginx runs as unprivileged user
+- **Read-only filesystem:** Container cannot write to disk
+- **Dropped capabilities:** Minimal Linux capabilities
+- **Security headers:** CSP, X-Frame-Options, etc. configured in nginx
+- **No root process:** nginx runs as unprivileged user
 
 ### Resource limits
 
@@ -256,8 +257,8 @@ docker compose -f docker/docker-compose.yml logs -f
 
 Common issues:
 
-- Port 4929 already in use — change the port in `docker-compose.yml`
-- Docker not running — start Docker Desktop or the Docker daemon
+- Port 4929 already in use: change the port in `docker-compose.yml`
+- Docker not running: start Docker Desktop or the Docker daemon
 
 ### Can't connect to Hydrus
 
@@ -275,6 +276,6 @@ Clear your browser cache, or open in incognito mode. The nginx config uses cache
 
 ## Next steps
 
-- [Configure your connection](../connect) — Connect to Hydrus (same steps, just use your self-hosted URL)
-- [Build from source](./build-from-source) — For preset credentials or custom builds
-- [Local development](./local-dev) — Set up a development environment
+- [Configure your connection](../connect): Connect to Hydrus (same steps, using your self-hosted URL)
+- [Build from source](./build-from-source): For preset credentials or custom builds
+- [Local development](./local-dev): Set up a development environment
