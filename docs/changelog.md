@@ -8,6 +8,22 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-11-30
+
+### Added
+
+- **Feature guide documentation** — Added 12 feature guides covering Overview, Review queue, Gallery, File viewer, Search, Pages, Quick actions, Ratings, Scratchpad, Watch history & statistics, PIN lock, and Settings
+
+### Changed
+
+- **Documentation & screenshots** — Converted feature guide and screenshot gallery images to AVIF, linked screenshots to their feature guides, expanded the "What is hyAway?" overview, and updated connection docs with current permissions and HTTP/HTTPS session-key behavior
+
+### Fixed
+
+- Fixed VitePress callout blocks in the Connection, Docker, and Build from source docs that were not closing properly after lists
+
+---
+
 ## 2026-11-27
 
 ### Added
