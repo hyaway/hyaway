@@ -85,6 +85,18 @@ export default defineConfig({
         ],
       },
       {
+        text: "Feature guide",
+        items: [
+          { text: "Overview", link: "/feature-guide/" },
+          { text: "Review queue", link: "/feature-guide/review-queue" },
+          { text: "Gallery", link: "/feature-guide/gallery" },
+          { text: "File viewer", link: "/feature-guide/file-viewer" },
+          { text: "Search", link: "/feature-guide/search" },
+          { text: "Pages", link: "/feature-guide/pages" },
+          { text: "Quick actions", link: "/feature-guide/quick-actions" },
+        ],
+      },
+      {
         text: "Self-hosting",
         items: [
           { text: "Overview", link: "/self-hosting/" },
