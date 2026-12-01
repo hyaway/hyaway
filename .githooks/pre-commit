@@ -1,0 +1,13 @@
+#!/bin/sh
+
+staged_non_avif=$(git diff --cached --name-only --diff-filter=ACM -- docs/images/feature-guide/ | grep -iEv '\.avif$' || true)
+
+if [ -n "$staged_non_avif" ]; then
+  echo "Error: Only .avif images are allowed in docs/images/feature-guide/." >&2
+  echo "" >&2
+  echo "Staged non-AVIF file(s):" >&2
+  echo "$staged_non_avif" | sed 's/^/  - /' >&2
+  echo "" >&2
+  echo "Run 'pnpm docs:optimize-images' to convert PNG/JPEG files to AVIF, then stage the .avif files instead." >&2
+  exit 1
+fi
