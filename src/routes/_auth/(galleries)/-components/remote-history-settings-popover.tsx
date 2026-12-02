@@ -20,7 +20,7 @@ export function RemoteHistorySettingsPopover() {
         variant="remoteHistory"
       />
 
-      <ThumbnailGalleryDisplaySettingsContent />
+      <ThumbnailGalleryDisplaySettingsContent filterViewKey="predefinedSearch:remoteWatchHistory" />
     </SettingsPopover>
   );
 }

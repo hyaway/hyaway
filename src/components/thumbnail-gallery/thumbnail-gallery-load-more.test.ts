@@ -92,4 +92,17 @@ describe("thumbnail gallery load-more trigger", () => {
       }),
     ).toBe(false);
   });
+
+  it("keeps fetching when filtering leaves fewer visible items than the fetch threshold", () => {
+    expect(
+      getThumbnailGalleryFetchReason({
+        ...defaultInput,
+        loadedItemsCount: 256,
+        visibleItemsCount: 5,
+        renderedItemsCount: 5,
+        lastItemIndex: 4,
+        hasTriggeredNearEndFetch: true,
+      }),
+    ).toBe("loadedButSparse");
+  });
 });

@@ -20,7 +20,7 @@ export function LongestViewedSettingsPopover() {
         variant="longestViewed"
       />
 
-      <ThumbnailGalleryDisplaySettingsContent />
+      <ThumbnailGalleryDisplaySettingsContent filterViewKey="predefinedSearch:longestViewed" />
     </SettingsPopover>
   );
 }

@@ -23,7 +23,11 @@ import { SettingsPopover } from "@/components/settings/settings-popover";
 import { Separator } from "@/components/ui-primitives/separator";
 import { useHasRatingServices } from "@/integrations/hydrus-api/queries/use-rating-services";
 
-export function ThumbnailGalleryDisplaySettingsContent() {
+export function ThumbnailGalleryDisplaySettingsContent({
+  filterViewKey,
+}: {
+  filterViewKey?: string;
+} = {}) {
   const hasRatingServices = useHasRatingServices();
 
   return (
@@ -33,7 +37,11 @@ export function ThumbnailGalleryDisplaySettingsContent() {
           {THUMBNAIL_GALLERY_DISPLAY_SETTINGS_TITLE}
         </SettingsTitle>
       </SettingsHeader>
-      <ThumbnailGalleryDisplaySettings idPrefix="popover-" defaultOpen={true} />
+      <ThumbnailGalleryDisplaySettings
+        idPrefix="popover-"
+        defaultOpen={true}
+        filterViewKey={filterViewKey}
+      />
       <Separator className="my-2" />
       <SettingsHeader>
         <SettingsTitle>{QUICK_ACTIONS_SETTINGS_TITLE}</SettingsTitle>
@@ -57,10 +65,14 @@ export function ThumbnailGalleryDisplaySettingsContent() {
   );
 }
 
-export function ThumbnailGalleryDisplaySettingsPopover() {
+export function ThumbnailGalleryDisplaySettingsPopover({
+  filterViewKey,
+}: {
+  filterViewKey?: string;
+} = {}) {
   return (
     <SettingsPopover label="Settings">
-      <ThumbnailGalleryDisplaySettingsContent />
+      <ThumbnailGalleryDisplaySettingsContent filterViewKey={filterViewKey} />
     </SettingsPopover>
   );
 }

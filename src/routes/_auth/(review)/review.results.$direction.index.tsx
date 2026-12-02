@@ -24,7 +24,11 @@ function GroupGallery() {
   const { direction } = Route.useParams();
   const { getTitle } = Route.useRouteContext();
   const fileIds = useReviewDirectionFileIds(direction);
-  const gallery = useThumbnailGalleryModel({ fileIds });
+  const gallery = useThumbnailGalleryModel({
+    fileIds,
+    filterViewKey: `reviewResults:${direction}`,
+  });
+  const { hiddenLabel, visibleFileIds } = gallery.state;
   const getFileLink: FileLinkBuilder = (fileId) =>
     linkOptions({
       to: "/review/results/$direction/$fileId",
@@ -33,10 +37,12 @@ function GroupGallery() {
   return (
     <>
       <PageHeading
-        title={`${getTitle()} (${fileIds.length} ${fileIds.length === 1 ? "file" : "files"})`}
+        title={`${getTitle()} (${visibleFileIds.length} ${visibleFileIds.length === 1 ? "file" : "files"}${hiddenLabel ? `, ${hiddenLabel}` : ""})`}
       />
       <PageHeaderActions>
-        <ThumbnailGalleryDisplaySettingsPopover />
+        <ThumbnailGalleryDisplaySettingsPopover
+          filterViewKey={gallery.meta.filterViewKey}
+        />
       </PageHeaderActions>
       {fileIds.length > 0 ? (
         <ThumbnailGalleryRoot model={gallery}>

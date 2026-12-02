@@ -12,14 +12,18 @@ import {
 } from "@/components/settings/settings-ui";
 import { SettingsPopover } from "@/components/settings/settings-popover";
 
-export function RecentFilesSettingsPopover() {
+export function RecentFilesSettingsPopover({
+  filterViewKey,
+}: {
+  filterViewKey?: string;
+} = {}) {
   return (
     <SettingsPopover label="Settings">
       <SettingsHeader>
         <SettingsTitle>{RECENT_FILES_SETTINGS_TITLE}</SettingsTitle>
       </SettingsHeader>
       <RecentFilesSettings idPrefix="popover-" />
-      <ThumbnailGalleryDisplaySettingsContent />
+      <ThumbnailGalleryDisplaySettingsContent filterViewKey={filterViewKey} />
     </SettingsPopover>
   );
 }

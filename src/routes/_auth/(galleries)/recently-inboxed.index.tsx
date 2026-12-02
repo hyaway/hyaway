@@ -43,8 +43,10 @@ function RouteComponent() {
     hiddenFileViewData: data,
     reviewSource,
   });
-  const { hiddenLabel, visibleFileIds } = gallery.state;
-  const hasFiles = visibleFileIds.length > 0;
+  const { hiddenLabel, hiddenStatuses, visibleFileIds } = gallery.state;
+  const hasFiles =
+    visibleFileIds.length > 0 ||
+    (fileIds.length > 0 && hiddenStatuses.length > 0);
   const openSearchAction = useRecentlyInboxedSearchFooterAction();
 
   // Link builder for contextual navigation
@@ -113,7 +115,6 @@ function RouteComponent() {
             <ThumbnailGalleryFloatingFooter
               model={gallery}
               leftContent={refetchButton}
-              standardActionOrder="showHiddenThenLoadAll"
               actionsAfterStandard={[openSearchAction]}
             />
           </ThumbnailGalleryRoot>
@@ -122,13 +123,14 @@ function RouteComponent() {
         )}
       </>
       <PageHeaderActions>
-        <RecentFilesSettingsPopover />
+        <RecentFilesSettingsPopover
+          filterViewKey={gallery.meta.filterViewKey}
+        />
       </PageHeaderActions>
       {!hasFiles && (
         <ThumbnailGalleryStandardFloatingFooter
           model={gallery}
           leftContent={refetchButton}
-          standardActionOrder="showHiddenThenLoadAll"
           actionsAfterStandard={[openSearchAction]}
         />
       )}

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TagStatus } from "@/integrations/hydrus-api/models";
 import { getInfiniteFileMetadataQueryKey } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import { useGalleryFilterActions } from "@/stores/gallery-filter-store";
 import {
   ThumbnailGalleryRoot,
   useThumbnailGalleryContext,
@@ -80,6 +81,8 @@ beforeEach(() => {
   useInfiniteGetFilesMetadata.mockReturnValue(
     createMetadataQuery([metadata(1), metadata(2), metadata(3)]),
   );
+  const { result } = renderHook(() => useGalleryFilterActions());
+  act(() => result.current.resetAll());
 });
 
 afterEach(() => {
@@ -208,6 +211,59 @@ describe("useThumbnailGalleryModel", () => {
       false,
       { loadAll: true },
     );
+  });
+
+  it("applies per-view status filters alongside manual hidden files", () => {
+    useInfiniteGetFilesMetadata.mockReturnValue(
+      createMetadataQuery([
+        {
+          ...metadata(1),
+          is_inbox: true,
+          is_trashed: false,
+          is_deleted: false,
+        },
+        {
+          ...metadata(2),
+          is_inbox: false,
+          is_trashed: false,
+          is_deleted: false,
+        },
+        {
+          ...metadata(3),
+          is_inbox: false,
+          is_trashed: true,
+          is_deleted: true,
+        },
+      ]),
+    );
+
+    const reviewSource = {
+      type: "remotePage",
+      pageKey: "page-1",
+    } as const;
+    const { result: filterActions } = renderHook(() =>
+      useGalleryFilterActions(),
+    );
+    act(() => {
+      filterActions.current.toggleStatusVisible("remotePage:page-1", "archived");
+    });
+
+    const { result } = renderHook(
+      () =>
+        useThumbnailGalleryModel({
+          fileIds: [1, 2, 3, 4],
+          hiddenFileViewData: { hyaway: { hiddenFileIds: [1] } },
+          reviewSource,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    // 1 is manually hidden, 2 is archived-filtered, 3 is trashed (not hidden by archived), 4 is unloaded
+    expect(result.current.state.visibleFileIds).toEqual([3, 4]);
+    expect(result.current.state.view.reviewFileIds).toEqual([3, 4]);
+    expect(result.current.state.hiddenFileIds).toEqual([1, 2]);
+    expect(result.current.state.statusFilteredCount).toBe(1);
+    expect(result.current.state.hiddenLabel).toBe("1 hidden file, 1 filtered");
   });
 });
 

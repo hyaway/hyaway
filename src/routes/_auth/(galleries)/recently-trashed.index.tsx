@@ -40,7 +40,10 @@ function RouteComponent() {
     hiddenFileViewData: data,
     reviewSource,
   });
-  const { hiddenLabel, visibleFileIds } = gallery.state;
+  const { hiddenLabel, hiddenStatuses, visibleFileIds } = gallery.state;
+  const showGallery =
+    visibleFileIds.length > 0 ||
+    (fileIds.length > 0 && hiddenStatuses.length > 0);
 
   // Link builder for contextual navigation
   const getFileLink: FileLinkBuilder = (fileId) =>
@@ -102,7 +105,7 @@ function RouteComponent() {
         <PageHeading
           title={`Recently trashed (${visibleFileIds.length} files${hiddenLabel ? `, ${hiddenLabel}` : ""})`}
         />
-        {visibleFileIds.length > 0 ? (
+        {showGallery ? (
           <ThumbnailGalleryRoot model={gallery}>
             <ThumbnailGallery model={gallery} getFileLink={getFileLink} />
           </ThumbnailGalleryRoot>
@@ -111,12 +114,13 @@ function RouteComponent() {
         )}
       </>
       <PageHeaderActions>
-        <RecentFilesSettingsPopover />
+        <RecentFilesSettingsPopover
+          filterViewKey={gallery.meta.filterViewKey}
+        />
       </PageHeaderActions>
       <ThumbnailGalleryStandardFloatingFooter
         model={gallery}
         leftContent={refetchButton}
-        standardActionOrder="showHiddenThenLoadAll"
         actionsAfterStandard={[openSearchAction]}
       />
     </>

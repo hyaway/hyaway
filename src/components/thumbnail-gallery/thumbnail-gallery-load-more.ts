@@ -5,7 +5,7 @@ const FETCH_AHEAD_ROWS = 8;
 const MIN_FETCH_AHEAD_ITEMS = 16;
 
 export type ThumbnailGalleryFetchReason =
-  "loadAll" | "loadedButNothingVisible" | "nearRenderedEnd";
+  "loadAll" | "loadedButNothingVisible" | "loadedButSparse" | "nearRenderedEnd";
 
 type ThumbnailGalleryFetchInput = {
   hasNextPage: boolean;
@@ -68,6 +68,14 @@ export function getThumbnailGalleryFetchReason({
   const loadedButNothingVisible =
     totalItems > 0 && loadedItemsCount > 0 && visibleItemsCount === 0;
   if (loadedButNothingVisible) return "loadedButNothingVisible";
+
+  // When items are hidden or filtered out, keep fetching until the viewport
+  // has enough visible items to fill the fetch-ahead window.
+  const loadedButSparse =
+    totalItems > 0 &&
+    loadedItemsCount > visibleItemsCount &&
+    visibleItemsCount < getThumbnailGalleryFetchThreshold(lanes);
+  if (loadedButSparse) return "loadedButSparse";
 
   const isNearRenderedEnd = isThumbnailGalleryNearRenderedEnd({
     renderedItemsCount,

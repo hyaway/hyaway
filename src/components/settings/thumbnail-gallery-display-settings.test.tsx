@@ -14,6 +14,11 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  useDefaultGalleryHiddenStatuses,
+  useGalleryFilterActions,
+  useGalleryHiddenStatuses,
+} from "@/stores/gallery-filter-store";
+import {
   useGalleryEnableHoverZoom,
   useGalleryImageBackground,
   useGalleryQuickActionsDisplayMode,
@@ -525,7 +530,12 @@ test("keeps quick-action editing outside thumbnail interaction settings", async 
     thumbnail
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent),
-  ).toEqual(["Gallery", "Thumbnails", "Thumbnail interaction"]);
+  ).toEqual([
+    "Gallery",
+    "Show files",
+    "Thumbnails",
+    "Thumbnail interaction",
+  ]);
   fireEvent.click(dedicatedPicker);
   await selectQuickAction("Download", "Open & download");
   expect(dedicatedPicker.textContent).toContain("Download");
@@ -561,6 +571,47 @@ test("keeps hover zoom configurable while thumbnail buttons are shown", async ()
     screen.getByRole("button", { name: "Remove quick action 1" }),
   );
   expect(zoom.getAttribute("aria-checked")).toBe("false");
+});
+
+test("edits current gallery Show files in sidebar popover with default actions", () => {
+  const { result: filterActions } = renderHook(() => useGalleryFilterActions());
+  act(() => {
+    filterActions.current.resetAll();
+  });
+
+  const { result: currentHidden } = renderHook(() =>
+    useGalleryHiddenStatuses("remotePage:p1"),
+  );
+  const { result: defaultHidden } = renderHook(() =>
+    useDefaultGalleryHiddenStatuses(),
+  );
+
+  render(
+    <ThumbnailGalleryDisplaySettings
+      idPrefix="popover-"
+      filterViewKey="remotePage:p1"
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Show files" }));
+
+  const archivedSwitch = screen.getByRole("switch", { name: "Archived" });
+  expect(archivedSwitch.getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("button", { name: "Hide all" })).toBeTruthy();
+
+  fireEvent.click(archivedSwitch);
+  expect(currentHidden.current).toEqual(["archived"]);
+  expect(defaultHidden.current).toEqual([]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Set as default" }));
+  expect(defaultHidden.current).toEqual(["archived"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+  expect(currentHidden.current).toEqual([]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Reset to default" }));
+  expect(currentHidden.current).toEqual(["archived"]);
+
+  act(() => filterActions.current.resetAll());
 });
 
 test("allows click menus but not menu and page utilities as quick actions", async () => {

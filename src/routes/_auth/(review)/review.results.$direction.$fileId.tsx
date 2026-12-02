@@ -4,6 +4,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FileDetail } from "@/components/file-detail/file-detail";
 import { useFileContextNavigation } from "@/hooks/use-file-context-navigation";
+import { useGalleryContextFileIds } from "@/hooks/use-gallery-context-file-ids";
 import { useReviewDirectionFileIds } from "@/stores/review-queue-store";
 import { fileRouteBeforeLoad } from "@/lib/file-route-title";
 
@@ -17,7 +18,11 @@ export const Route = createFileRoute(
 function RouteComponent() {
   const { direction, fileId } = Route.useParams();
   const fileIdNum = Number(fileId);
-  const fileIds = useReviewDirectionFileIds(direction);
+  const sourceFileIds = useReviewDirectionFileIds(direction);
+  const fileIds = useGalleryContextFileIds({
+    sourceFileIds,
+    filterViewKey: `reviewResults:${direction}`,
+  });
   const { navActions, imageNavigation, shouldFallback } =
     useFileContextNavigation({
       fileId: fileIdNum,

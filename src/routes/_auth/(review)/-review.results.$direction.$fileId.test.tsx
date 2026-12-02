@@ -43,6 +43,10 @@ vi.mock("@/hooks/use-url-with-api-key", () => ({
 }));
 vi.mock("@/integrations/hydrus-api/queries/manage-files", () => ({
   useGetSingleFileMetadata: () => ({ data: undefined }),
+  useInfiniteGetFilesMetadata: () => ({ data: undefined }),
+}));
+vi.mock("@/integrations/hydrus-api/queries/services", () => ({
+  useAllKnownTagsServiceQuery: () => ({ data: undefined }),
 }));
 
 vi.setConfig({ testTimeout: 2000, hookTimeout: 2000 });

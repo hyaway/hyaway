@@ -4,10 +4,14 @@
 import { ThumbnailGalleryDisplaySettingsContent } from "@/components/thumbnail-gallery/thumbnail-gallery-display-settings-popover";
 import { SettingsPopover } from "@/components/settings/settings-popover";
 
-export function SearchSettingsPopover() {
+export function SearchSettingsPopover({
+  filterViewKey,
+}: {
+  filterViewKey?: string;
+} = {}) {
   return (
     <SettingsPopover label="Settings">
-      <ThumbnailGalleryDisplaySettingsContent />
+      <ThumbnailGalleryDisplaySettingsContent filterViewKey={filterViewKey} />
     </SettingsPopover>
   );
 }

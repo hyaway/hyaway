@@ -17,7 +17,7 @@ export function MostViewedSettingsPopover() {
       </SettingsHeader>
       <ViewStatisticsLimitSettings idPrefix="popover-" variant="mostViewed" />
 
-      <ThumbnailGalleryDisplaySettingsContent />
+      <ThumbnailGalleryDisplaySettingsContent filterViewKey="predefinedSearch:mostViewed" />
     </SettingsPopover>
   );
 }

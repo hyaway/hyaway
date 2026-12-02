@@ -15,11 +15,13 @@ import {
   CardDescription,
   CardHeader,
 } from "@/components/ui-primitives/card";
+import { useGalleryFilterActions } from "@/stores/gallery-filter-store";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 
 export function ThumbnailGalleryDisplaySettingsCard() {
   const { reset } = useGallerySettingsActions();
+  const { resetDefaults: resetFilterDefaults } = useGalleryFilterActions();
   const { reset: resetInteractions } = useThumbnailInteractionSettingsActions();
 
   return (
@@ -32,6 +34,7 @@ export function ThumbnailGalleryDisplaySettingsCard() {
           <SettingsResetButton
             onReset={() => {
               reset();
+              resetFilterDefaults();
               resetInteractions();
             }}
           />

@@ -9,7 +9,7 @@ import { PageHeading } from "@/components/page-shell/page-heading";
 import { PageLoading } from "@/components/page-shell/page-loading";
 import { FileDetail } from "@/components/file-detail/file-detail";
 import { useFileContextNavigation } from "@/hooks/use-file-context-navigation";
-import { getVisibleFileIds } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import { useGalleryContextFileIds } from "@/hooks/use-gallery-context-file-ids";
 import { useGetPageInfoQuery } from "@/integrations/hydrus-api/queries/manage-pages";
 import { fileRouteBeforeLoad } from "@/lib/file-route-title";
 import { useResolvedPage } from "./-hooks/use-resolved-page";
@@ -73,9 +73,11 @@ function FileDetailWithContext({
     true,
   );
 
-  const fileIds = data
-    ? getVisibleFileIds(data.page_info.media.hash_ids, data)
-    : undefined;
+  const fileIds = useGalleryContextFileIds({
+    sourceFileIds: data?.page_info.media.hash_ids,
+    hiddenFileViewData: data,
+    reviewSource: { type: "remotePage", pageKey: resolvedPageKey },
+  });
 
   const buildParams = (fid: number) => ({
     pageId: resolvedPageSlug,

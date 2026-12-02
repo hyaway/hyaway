@@ -129,12 +129,13 @@ function SearchPage() {
     namespaceSort,
     requestAllMetadata: !!namespaceSort && loadAllMetadataWhenNamespaceSort,
   });
-  const { hiddenLabel, visibleFileIds } = gallery.state;
+  const { hiddenLabel, hiddenStatuses, visibleFileIds } = gallery.state;
   const { loadAllMetadata } = gallery.actions;
   const { hasLoadedAllMetadata } = gallery.meta;
   const LoadAllMetadataIcon = loadAllMetadata.icon;
   const fileCount = visibleFileIds.length;
-  const hasFiles = fileCount > 0;
+  const hasFiles =
+    fileCount > 0 || (fileIds.length > 0 && hiddenStatuses.length > 0);
   const showNamespaceSortWarning =
     !!namespaceSort &&
     hasFiles &&
@@ -437,7 +438,7 @@ function SearchPage() {
         )}
       </>
       <PageHeaderActions>
-        <SearchSettingsPopover />
+        <SearchSettingsPopover filterViewKey={gallery.meta.filterViewKey} />
       </PageHeaderActions>
       {!showGallery && (
         <ThumbnailGalleryStandardFloatingFooter

@@ -42,7 +42,7 @@ export const defaultFileLinkBuilder: FileLinkBuilder = (fileId) =>
 // --- Main Item Component ---
 
 export interface ThumbnailGalleryExitAnimation {
-  hiddenFileIds: ReadonlyArray<number>;
+  hiddenFileIdSet: ReadonlySet<number>;
   durationMs: number;
 }
 
@@ -138,12 +138,12 @@ export const ThumbnailGalleryItem = memo(function ThumbnailGalleryItemMemo({
         exit="hidden"
         variants={{
           hidden: ({
-            hiddenFileIds,
+            hiddenFileIdSet,
             durationMs,
           }: ThumbnailGalleryExitAnimation) => ({
             opacity: 0,
             transition: {
-              duration: hiddenFileIds.includes(item.file_id)
+              duration: hiddenFileIdSet.has(item.file_id)
                 ? durationMs / 1000
                 : 0,
               ease: "easeIn",

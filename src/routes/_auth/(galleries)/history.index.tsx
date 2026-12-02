@@ -29,7 +29,11 @@ function RouteComponent() {
   const entries = useWatchHistoryEntries();
   const enabled = useWatchHistoryEnabled();
   const { clearHistory, setEnabled } = useWatchHistoryActions();
-  const gallery = useThumbnailGalleryModel({ fileIds });
+  const gallery = useThumbnailGalleryModel({
+    fileIds,
+    filterViewKey: "localHistory",
+  });
+  const { hiddenLabel, visibleFileIds } = gallery.state;
 
   // Link builder for contextual navigation
   const getFileLink: FileLinkBuilder = (fileId) =>
@@ -65,7 +69,7 @@ function RouteComponent() {
     <>
       <>
         <PageHeading
-          title={`Watch history (${fileIds.length} ${fileIds.length === 1 ? "file" : "files"})`}
+          title={`Watch history (${visibleFileIds.length} ${visibleFileIds.length === 1 ? "file" : "files"}${hiddenLabel ? `, ${hiddenLabel}` : ""})`}
         />
         {fileIds.length > 0 ? (
           <ThumbnailGalleryRoot

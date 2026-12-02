@@ -47,12 +47,20 @@ import {
   useImageBackground,
 } from "@/stores/file-viewer-settings-store";
 import {
+  areStatusListsEqual,
+  useDefaultGalleryHiddenStatuses,
+  useGalleryFilterActions,
+  useGalleryHiddenStatuses,
+  useHasGalleryFilterOverride,
+} from "@/stores/gallery-filter-store";
+import {
   useTagsSettingsActions,
   useTagsSortMode,
 } from "@/stores/tags-settings-store";
 import { Permission } from "@/integrations/hydrus-api/models";
 import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { Accordion } from "@/components/ui-primitives/accordion";
+import { Button } from "@/components/ui-primitives/button";
 import { Label } from "@/components/ui-primitives/label";
 import { Switch } from "@/components/ui-primitives/switch";
 import {
@@ -94,6 +102,7 @@ import type {
   GalleryImageLoadMode,
   GalleryQuickActionsDisplayMode,
 } from "@/stores/gallery-settings-store";
+import type { FileStatusFilter } from "@/stores/gallery-filter-store";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
 
 function subscribeToWindowSize(callback: () => void) {
@@ -146,6 +155,97 @@ const QUICK_ACTIONS_DISPLAY_GROUPS = [
   label: string;
   modes: ReadonlyArray<GalleryQuickActionsDisplayMode>;
 }>;
+
+const DEFAULT_VISIBLE_STATUS_OPTIONS: ReadonlyArray<{
+  value: FileStatusFilter;
+  label: string;
+}> = [
+  { value: "inbox", label: "Inbox" },
+  { value: "archived", label: "Archived" },
+  { value: "trashed", label: "Trashed" },
+  { value: "deleted", label: "Permanently deleted" },
+];
+
+export function GalleryDefaultFilterSettings({
+  idPrefix = "",
+  filterViewKey,
+  settingsPage = false,
+}: {
+  idPrefix?: string;
+  filterViewKey?: string;
+  settingsPage?: boolean;
+}) {
+  const viewKey = settingsPage ? undefined : filterViewKey;
+  const defaultHiddenStatuses = useDefaultGalleryHiddenStatuses();
+  const viewHiddenStatuses = useGalleryHiddenStatuses(viewKey);
+  const hasOverride = useHasGalleryFilterOverride(viewKey);
+  const {
+    toggleDefaultStatusVisible,
+    toggleStatusVisible,
+    showAllStatuses,
+    hideAllStatuses,
+    resetViewToDefault,
+    setViewAsDefault,
+  } = useGalleryFilterActions();
+
+  const hiddenStatuses = viewKey ? viewHiddenStatuses : defaultHiddenStatuses;
+  const hiddenCount = hiddenStatuses.length;
+  const differsFromDefault =
+    viewKey !== undefined &&
+    !areStatusListsEqual(viewHiddenStatuses, defaultHiddenStatuses);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <span className="text-muted-foreground text-xs">
+        {viewKey ? "For this gallery." : "Shown by default in galleries."}
+      </span>
+      {DEFAULT_VISIBLE_STATUS_OPTIONS.map(({ value, label }) => (
+        <SwitchField
+          key={value}
+          id={`${idPrefix}gallery-show-${value}-switch`}
+          label={label}
+          checked={!hiddenStatuses.includes(value)}
+          onCheckedChange={() =>
+            viewKey
+              ? toggleStatusVisible(viewKey, value)
+              : toggleDefaultStatusVisible(value)
+          }
+        />
+      ))}
+      {viewKey && (
+        <div className="flex flex-wrap gap-2 pt-1">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              hiddenCount === 0
+                ? hideAllStatuses(viewKey)
+                : showAllStatuses(viewKey)
+            }
+          >
+            {hiddenCount === 0 ? "Hide all" : "Show all"}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!hasOverride}
+            onClick={() => resetViewToDefault(viewKey)}
+          >
+            Reset to default
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!differsFromDefault}
+            onClick={() => setViewAsDefault(viewKey)}
+          >
+            Set as default
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function GalleryHorizontalGapSettings({
   idPrefix = "",
@@ -333,6 +433,8 @@ export interface ThumbnailGalleryDisplaySettingsProps {
   defaultOpen?: boolean;
   /** When true, styles the settings for use on a settings page */
   settingsPage?: boolean;
+  /** Active gallery view key for per-gallery Show files controls */
+  filterViewKey?: string;
 }
 
 export function ThumbnailGalleryDisplaySettings({
@@ -340,6 +442,7 @@ export function ThumbnailGalleryDisplaySettings({
   openMultiple = false,
   defaultOpen = false,
   settingsPage = false,
+  filterViewKey,
 }: ThumbnailGalleryDisplaySettingsProps) {
   const windowWidth = useWindowWidth();
   const galleryMinLanes = useGalleryMinLanes();
@@ -529,6 +632,14 @@ export function ThumbnailGalleryDisplaySettings({
           formatValue={(v) => (v === 0 ? "Off" : `${v}ms`)}
         />
         <GalleryEntryAnimationSettings idPrefix={idPrefix} />
+      </AccordionSection>
+
+      <AccordionSection value="filter" title="Show files">
+        <GalleryDefaultFilterSettings
+          idPrefix={idPrefix}
+          filterViewKey={filterViewKey}
+          settingsPage={settingsPage}
+        />
       </AccordionSection>
 
       <AccordionSection value="thumbnails" title="Thumbnails">

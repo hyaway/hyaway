@@ -5,7 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { FileDetail } from "@/components/file-detail/file-detail";
 import { useFileContextNavigation } from "@/hooks/use-file-context-navigation";
-import { getVisibleFileIds } from "@/integrations/hydrus-api/queries/file-metadata-cache";
+import { useGalleryContextFileIds } from "@/hooks/use-gallery-context-file-ids";
 import { useRecentlyArchivedFilesQuery } from "@/integrations/hydrus-api/queries/search";
 import { fileRouteBeforeLoad } from "@/lib/file-route-title";
 
@@ -23,9 +23,11 @@ function RouteComponent() {
   // Load the context (list of file IDs in this gallery)
   const { data, isLoading, isError } = useRecentlyArchivedFilesQuery();
 
-  const fileIds = data
-    ? getVisibleFileIds(data.file_ids ?? [], data)
-    : undefined;
+  const fileIds = useGalleryContextFileIds({
+    sourceFileIds: data ? (data.file_ids ?? []) : undefined,
+    hiddenFileViewData: data,
+    reviewSource: { type: "predefinedSearch", key: "recentlyArchived" },
+  });
 
   const buildParams = (fid: number) => ({ fileId: String(fid) });
 

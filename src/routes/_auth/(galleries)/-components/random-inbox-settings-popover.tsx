@@ -20,7 +20,7 @@ export function RandomInboxSettingsPopover() {
       </SettingsHeader>
       <RandomInboxSettings idPrefix="popover-" min={10} step={10} />
 
-      <ThumbnailGalleryDisplaySettingsContent />
+      <ThumbnailGalleryDisplaySettingsContent filterViewKey="predefinedSearch:randomInbox" />
     </SettingsPopover>
   );
 }

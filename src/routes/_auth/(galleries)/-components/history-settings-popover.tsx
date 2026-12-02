@@ -19,7 +19,7 @@ export function HistorySettingsPopover() {
         <SettingsTitle>{WATCH_HISTORY_SETTINGS_TITLE}</SettingsTitle>
       </SettingsHeader>
       <HistorySettings idPrefix="popover-" />
-      <ThumbnailGalleryDisplaySettingsContent />
+      <ThumbnailGalleryDisplaySettingsContent filterViewKey="localHistory" />
     </SettingsPopover>
   );
 }

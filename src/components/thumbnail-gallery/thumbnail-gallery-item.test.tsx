@@ -158,7 +158,10 @@ function galleryWithPresence(
   return (
     <QueryClientProvider client={client}>
       <ul>
-        <AnimatePresence initial={false} custom={{ hiddenFileIds, durationMs }}>
+        <AnimatePresence
+          initial={false}
+          custom={{ hiddenFileIdSet: new Set(hiddenFileIds), durationMs }}
+        >
           {fileIds.map((fileId, index) => (
             <ThumbnailGalleryItem
               key={fileId}

@@ -3,28 +3,74 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useAllKnownTagsServiceQuery } from "@/integrations/hydrus-api/queries/services";
+import { isFileHiddenByStatusFilter } from "@/stores/gallery-filter-store";
 import { getIncrementalNamespaceSortedItems } from "./thumbnail-gallery-namespace-sort";
 import type { NamespaceSortedItemsState } from "./thumbnail-gallery-namespace-sort";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
+import type { FileStatusFilter } from "@/stores/gallery-filter-store";
 import type { NamespaceSortConfig } from "@/stores/search-defaults";
+
+const EMPTY_FILE_IDS: Array<number> = [];
+const EMPTY_FILE_ID_SET: ReadonlySet<number> = new Set();
+
+export function getStatusFilteredFileIds(
+  items: ReadonlyArray<FileMetadata>,
+  hiddenStatuses?: ReadonlyArray<FileStatusFilter>,
+): Array<number> {
+  if (!hiddenStatuses?.length || items.length === 0) return EMPTY_FILE_IDS;
+
+  const filteredIds: Array<number> = [];
+  for (const item of items) {
+    if (isFileHiddenByStatusFilter(item, hiddenStatuses)) {
+      filteredIds.push(item.file_id);
+    }
+  }
+  return filteredIds.length === 0 ? EMPTY_FILE_IDS : filteredIds;
+}
+
+export function mergeHiddenFileIds(
+  hiddenFileIds?: ReadonlyArray<number>,
+  statusFilteredFileIds?: ReadonlyArray<number>,
+): ReadonlyArray<number> {
+  if (!statusFilteredFileIds?.length) {
+    return hiddenFileIds?.length ? hiddenFileIds : EMPTY_FILE_IDS;
+  }
+  if (!hiddenFileIds?.length) {
+    return statusFilteredFileIds;
+  }
+
+  const merged = new Set(hiddenFileIds);
+  for (const fileId of statusFilteredFileIds) {
+    merged.add(fileId);
+  }
+  return [...merged];
+}
+
+function toHiddenFileIdSet(
+  hiddenFileIds?: ReadonlyArray<number> | ReadonlySet<number>,
+): ReadonlySet<number> {
+  if (!hiddenFileIds) return EMPTY_FILE_ID_SET;
+  if ("size" in hiddenFileIds) return hiddenFileIds;
+  return hiddenFileIds.length > 0 ? new Set(hiddenFileIds) : EMPTY_FILE_ID_SET;
+}
 
 export function getVisibleSourceFileIds(
   sourceFileIds: Array<number>,
-  hiddenFileIds?: Array<number>,
+  hiddenFileIds?: ReadonlyArray<number> | ReadonlySet<number>,
 ) {
-  if (!hiddenFileIds?.length) return sourceFileIds;
+  const hiddenFileIdSet = toHiddenFileIdSet(hiddenFileIds);
+  if (hiddenFileIdSet.size === 0) return sourceFileIds;
 
-  const hiddenFileIdSet = new Set(hiddenFileIds);
   return sourceFileIds.filter((fileId) => !hiddenFileIdSet.has(fileId));
 }
 
 export function getVisibleLoadedItems(
   items: Array<FileMetadata>,
-  hiddenFileIds?: Array<number>,
+  hiddenFileIds?: ReadonlyArray<number> | ReadonlySet<number>,
 ) {
-  if (!hiddenFileIds?.length) return items;
+  const hiddenFileIdSet = toHiddenFileIdSet(hiddenFileIds);
+  if (hiddenFileIdSet.size === 0) return items;
 
-  const hiddenFileIdSet = new Set(hiddenFileIds);
   return items.filter((item) => !hiddenFileIdSet.has(item.file_id));
 }
 
@@ -51,22 +97,18 @@ export function getNavigationFileIds({
 }
 
 function useLoadedThumbnailGalleryView({
-  data,
-  hiddenFileIds,
+  loaded,
+  effectiveHiddenFileIdSet,
   namespaceSort,
   allTagsServiceId,
 }: {
-  data: { pages: Array<{ metadata: Array<FileMetadata> }> } | undefined;
-  hiddenFileIds?: Array<number>;
+  loaded: Array<FileMetadata>;
+  effectiveHiddenFileIdSet: ReadonlySet<number>;
   namespaceSort?: NamespaceSortConfig;
   allTagsServiceId?: string;
 }) {
   const namespaceSortStateRef = useRef<NamespaceSortedItemsState | undefined>(
     undefined,
-  );
-  const loaded = useMemo(
-    () => (data ? data.pages.flatMap((page) => page.metadata) : []),
-    [data],
   );
   const sortedLoadedResult = useMemo(() => {
     return getIncrementalNamespaceSortedItems({
@@ -84,7 +126,7 @@ function useLoadedThumbnailGalleryView({
   return useMemo(() => {
     const visibleItems = getVisibleLoadedItems(
       sortedLoadedResult.items,
-      hiddenFileIds,
+      effectiveHiddenFileIdSet,
     );
 
     return {
@@ -92,26 +134,62 @@ function useLoadedThumbnailGalleryView({
       visibleItems,
       visibleFileIds: visibleItems.map((item) => item.file_id),
     };
-  }, [loaded.length, sortedLoadedResult.items, hiddenFileIds]);
+  }, [loaded.length, sortedLoadedResult.items, effectiveHiddenFileIdSet]);
 }
 
 export function useThumbnailGalleryView({
   sourceFileIds,
   data,
   hiddenFileIds,
+  hiddenStatuses,
   namespaceSort,
 }: {
   sourceFileIds: Array<number>;
   data: { pages: Array<{ metadata: Array<FileMetadata> }> } | undefined;
-  hiddenFileIds?: Array<number>;
+  hiddenFileIds?: ReadonlyArray<number>;
+  hiddenStatuses?: ReadonlyArray<FileStatusFilter>;
   namespaceSort?: NamespaceSortConfig;
 }): ThumbnailGalleryView {
   const allTagsServiceId = useAllKnownTagsServiceQuery().data;
 
+  const loaded = useMemo(
+    () => (data ? data.pages.flatMap((page) => page.metadata) : []),
+    [data],
+  );
+
+  const statusFilteredFileIds = useMemo(
+    () => getStatusFilteredFileIds(loaded, hiddenStatuses),
+    [loaded, hiddenStatuses],
+  );
+
+  const effectiveHiddenFileIds = useMemo(
+    () => mergeHiddenFileIds(hiddenFileIds, statusFilteredFileIds),
+    [hiddenFileIds, statusFilteredFileIds],
+  );
+
+  const effectiveHiddenFileIdSet = useMemo(
+    () =>
+      effectiveHiddenFileIds.length > 0
+        ? new Set(effectiveHiddenFileIds)
+        : EMPTY_FILE_ID_SET,
+    [effectiveHiddenFileIds],
+  );
+
+  const statusFilteredCount = useMemo(() => {
+    if (statusFilteredFileIds.length === 0) return 0;
+    if (!hiddenFileIds?.length) return statusFilteredFileIds.length;
+    const manualHiddenSet = new Set(hiddenFileIds);
+    let count = 0;
+    for (const fileId of statusFilteredFileIds) {
+      if (!manualHiddenSet.has(fileId)) count++;
+    }
+    return count;
+  }, [hiddenFileIds, statusFilteredFileIds]);
+
   // Source-order IDs drive total counts, unsorted navigation, and unloaded tails.
   const visibleFileIds = useMemo(
-    () => getVisibleSourceFileIds(sourceFileIds, hiddenFileIds),
-    [sourceFileIds, hiddenFileIds],
+    () => getVisibleSourceFileIds(sourceFileIds, effectiveHiddenFileIdSet),
+    [sourceFileIds, effectiveHiddenFileIdSet],
   );
 
   const {
@@ -119,8 +197,8 @@ export function useThumbnailGalleryView({
     visibleItems: visibleLoadedItems,
     visibleFileIds: visibleLoadedFileIds,
   } = useLoadedThumbnailGalleryView({
-    data,
-    hiddenFileIds,
+    loaded,
+    effectiveHiddenFileIdSet,
     namespaceSort,
     allTagsServiceId,
   });
@@ -130,7 +208,7 @@ export function useThumbnailGalleryView({
 
     const remainingVisibleSourceFileIds = getVisibleSourceFileIds(
       sourceFileIds.slice(loadedItemsCount),
-      hiddenFileIds,
+      effectiveHiddenFileIdSet,
     );
 
     return getHybridSortedLoadedFileIds({
@@ -142,7 +220,7 @@ export function useThumbnailGalleryView({
     visibleFileIds,
     sourceFileIds,
     loadedItemsCount,
-    hiddenFileIds,
+    effectiveHiddenFileIdSet,
     visibleLoadedFileIds,
   ]);
   return {
@@ -153,6 +231,9 @@ export function useThumbnailGalleryView({
     visibleLoadedItems,
     visibleLoadedFileIds,
     reviewFileIds,
+    effectiveHiddenFileIds,
+    effectiveHiddenFileIdSet,
+    statusFilteredCount,
   };
 }
 
@@ -164,4 +245,7 @@ export type ThumbnailGalleryView = {
   visibleLoadedItems: Array<FileMetadata>;
   visibleLoadedFileIds: Array<number>;
   reviewFileIds: Array<number>;
+  effectiveHiddenFileIds: ReadonlyArray<number>;
+  effectiveHiddenFileIdSet: ReadonlySet<number>;
+  statusFilteredCount: number;
 };

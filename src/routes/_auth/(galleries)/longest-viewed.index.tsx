@@ -40,7 +40,10 @@ function RouteComponent() {
     hiddenFileViewData: data,
     reviewSource,
   });
-  const { hiddenLabel, visibleFileIds } = gallery.state;
+  const { hiddenLabel, hiddenStatuses, visibleFileIds } = gallery.state;
+  const showGallery =
+    visibleFileIds.length > 0 ||
+    (fileIds.length > 0 && hiddenStatuses.length > 0);
 
   // Link builder for contextual navigation
   const getFileLink: FileLinkBuilder = (fileId) =>
@@ -102,7 +105,7 @@ function RouteComponent() {
         <PageHeading
           title={`Longest viewed (${visibleFileIds.length} files${hiddenLabel ? `, ${hiddenLabel}` : ""})`}
         />
-        {visibleFileIds.length > 0 ? (
+        {showGallery ? (
           <ThumbnailGalleryRoot model={gallery} infoMode="viewtime">
             <ThumbnailGallery model={gallery} getFileLink={getFileLink} />
           </ThumbnailGalleryRoot>
@@ -116,7 +119,6 @@ function RouteComponent() {
       <ThumbnailGalleryStandardFloatingFooter
         model={gallery}
         leftContent={refetchButton}
-        standardActionOrder="showHiddenThenLoadAll"
         actionsAfterStandard={[openSearchAction]}
       />
     </>

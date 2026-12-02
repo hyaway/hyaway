@@ -296,7 +296,9 @@ function PageContent({
         )}
       </>
       <PageHeaderActions>
-        <ThumbnailGalleryDisplaySettingsPopover />
+        <ThumbnailGalleryDisplaySettingsPopover
+          filterViewKey={gallery.meta.filterViewKey}
+        />
       </PageHeaderActions>
       {!data?.page_info.media && (
         <ThumbnailGalleryStandardFloatingFooter

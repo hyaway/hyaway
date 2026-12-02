@@ -3,31 +3,28 @@
 
 import { PageFloatingFooter } from "@/components/page-shell/page-floating-footer";
 import { useReviewActions } from "@/hooks/use-review-actions";
+import { useGalleryFilterFooterAction } from "./thumbnail-gallery-filter-dropdown";
 import type { ReactNode } from "react";
 import type { FloatingFooterAction } from "@/components/page-shell/page-floating-footer";
 import type { ThumbnailGalleryModel } from "./use-thumbnail-gallery-model";
-
-type StandardActionOrder = "loadAllThenShowHidden" | "showHiddenThenLoadAll";
 
 interface ThumbnailGalleryFloatingFooterProps {
   model: ThumbnailGalleryModel;
   actionsBeforeStandard?: Array<FloatingFooterAction>;
   actionsAfterStandard?: Array<FloatingFooterAction>;
-  standardActionOrder?: StandardActionOrder;
   leftContent?: ReactNode;
   className?: string;
 }
 
 function getStandardActions(
   model: ThumbnailGalleryModel,
-  order: StandardActionOrder,
+  filterAction: FloatingFooterAction | null,
 ) {
   const { loadAllMetadata, showHiddenFiles } = model.actions;
   const showHiddenActions = showHiddenFiles ? [showHiddenFiles] : [];
+  const filterActions = filterAction ? [filterAction] : [];
 
-  return order === "showHiddenThenLoadAll"
-    ? [...showHiddenActions, loadAllMetadata]
-    : [loadAllMetadata, ...showHiddenActions];
+  return [...filterActions, ...showHiddenActions, loadAllMetadata];
 }
 
 function ThumbnailGalleryFooter({
@@ -35,13 +32,16 @@ function ThumbnailGalleryFooter({
   leadingActions = [],
   actionsBeforeStandard = [],
   actionsAfterStandard = [],
-  standardActionOrder = "loadAllThenShowHidden",
   leftContent,
   className,
 }: ThumbnailGalleryFloatingFooterProps & {
   leadingActions?: Array<FloatingFooterAction>;
 }) {
-  const standardActions = getStandardActions(model, standardActionOrder);
+  const filterAction = useGalleryFilterFooterAction(
+    model.meta.filterViewKey,
+    model.state.sourceFileIds.length > 0,
+  );
+  const standardActions = getStandardActions(model, filterAction);
 
   return (
     <PageFloatingFooter

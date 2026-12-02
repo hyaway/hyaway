@@ -10,6 +10,7 @@ import {
   CardHeader,
 } from "@/components/ui-primitives/card";
 import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
+import { useGalleryFilterActions } from "@/stores/gallery-filter-store";
 import { useGallerySettingsActions } from "@/stores/gallery-settings-store";
 import { useThumbnailInteractionSettingsActions } from "@/stores/thumbnail-interaction-settings-store";
 import { useQuickActions } from "@/stores/quick-actions-store";
@@ -21,6 +22,8 @@ import { useReviewQueueIsEmpty } from "@/stores/review-queue-store";
 
 export function ResetAllAppearanceSettingsCard() {
   const { reset: resetGallery } = useGallerySettingsActions();
+  const { resetDefaults: resetGalleryFilterDefaults } =
+    useGalleryFilterActions();
   const { reset: resetThumbnailInteractions } =
     useThumbnailInteractionSettingsActions();
   const { reset: resetQuickActions } = useQuickActions();
@@ -39,6 +42,7 @@ export function ResetAllAppearanceSettingsCard() {
 
   const handleResetAll = () => {
     resetGallery();
+    resetGalleryFilterDefaults();
     resetThumbnailInteractions();
     resetQuickActions();
     resetFileViewer();

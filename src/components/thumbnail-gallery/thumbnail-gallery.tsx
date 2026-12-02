@@ -13,8 +13,11 @@ import React, {
 } from "react";
 import { ScrollPositionBadge } from "@/components/scroll-position-badge";
 import { ThumbnailGalleryTagsSidebar } from "@/components/tag/thumbnail-gallery-tags-sidebar";
+import { EmptyState } from "@/components/page-shell/empty-state";
 import { PageError } from "@/components/page-shell/page-error";
+import { Button } from "@/components/ui-primitives/button";
 import { Spinner } from "@/components/ui-primitives/spinner";
+import { useGalleryFilterActions } from "@/stores/gallery-filter-store";
 import {
   useEffectiveGalleryBaseWidthMode,
   useThumbnailDimensions,
@@ -81,8 +84,8 @@ export function ThumbnailGallery({
   "aria-label": ariaLabel = "File gallery",
 }: ThumbnailGalleryProps) {
   const defaultDimensions = useThumbnailDimensions();
-  const { sourceFileIds, hiddenFileIds, view } = model.state;
-  const { metadataQuery, shouldLoadAllMetadata } = model.meta;
+  const { sourceFileIds, hiddenStatuses, view } = model.state;
+  const { metadataQuery, shouldLoadAllMetadata, filterViewKey } = model.meta;
 
   if (sourceFileIds.length === 0) {
     return <p>Page is empty.</p>;
@@ -110,7 +113,8 @@ export function ThumbnailGallery({
       <PureThumbnailGallery
         metadataQuery={metadataQuery}
         galleryView={view}
-        hiddenFileIds={hiddenFileIds}
+        hiddenStatuses={hiddenStatuses}
+        filterViewKey={filterViewKey}
         loadAll={shouldLoadAllMetadata}
         defaultDimensions={defaultDimensions}
         getFileLink={getFileLink}
@@ -124,7 +128,8 @@ export function ThumbnailGallery({
 function PureThumbnailGallery({
   metadataQuery,
   galleryView,
-  hiddenFileIds,
+  hiddenStatuses,
+  filterViewKey,
   loadAll,
   defaultDimensions,
   getFileLink,
@@ -133,7 +138,8 @@ function PureThumbnailGallery({
 }: {
   metadataQuery: ThumbnailGalleryModel["meta"]["metadataQuery"];
   galleryView: ThumbnailGalleryView;
-  hiddenFileIds: ReadonlyArray<number>;
+  hiddenStatuses: ThumbnailGalleryModel["state"]["hiddenStatuses"];
+  filterViewKey?: string;
   loadAll?: boolean;
   defaultDimensions: { width: number; height: number };
   getFileLink?: FileLinkBuilder;
@@ -141,6 +147,7 @@ function PureThumbnailGallery({
   "aria-label"?: string;
 }) {
   const { isFetchingNextPage, fetchNextPage, hasNextPage } = metadataQuery;
+  const { showAllStatuses } = useGalleryFilterActions();
   const router = useRouter();
   const preloadedRouteRef = useRef<string | null>(null);
   const {
@@ -183,7 +190,7 @@ function PureThumbnailGallery({
   const hoverZoomDuration = useGalleryHoverZoomDuration();
   const reducedMotion = useReducedMotion();
   const exitAnimation: ThumbnailGalleryExitAnimation = {
-    hiddenFileIds,
+    hiddenFileIdSet: galleryView.effectiveHiddenFileIdSet,
     durationMs: reducedMotion ? 0 : Math.min(reflowDuration, 120),
   };
 
@@ -399,6 +406,12 @@ function PureThumbnailGallery({
     [containerStyle, reflowDuration, entryDuration, hoverZoomDuration],
   ) as React.CSSProperties;
 
+  const allFilteredOut =
+    renderedItems.length === 0 &&
+    !isFetchingNextPage &&
+    !hasNextPage &&
+    hiddenStatuses.length > 0;
+
   return (
     <div
       className="group/gallery w-full"
@@ -408,6 +421,21 @@ function PureThumbnailGallery({
     >
       {isMeasuring ? (
         <ThumbnailGallerySkeleton />
+      ) : allFilteredOut ? (
+        <EmptyState
+          message="No files match the current filter."
+          action={
+            filterViewKey ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => showAllStatuses(filterViewKey)}
+              >
+                Show all
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <>
           <ul

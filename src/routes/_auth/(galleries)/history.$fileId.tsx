@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { FileDetail } from "@/components/file-detail/file-detail";
 import { useFileContextNavigation } from "@/hooks/use-file-context-navigation";
+import { useGalleryContextFileIds } from "@/hooks/use-gallery-context-file-ids";
 import { useWatchHistoryFileIds } from "@/stores/watch-history-store";
 import { fileRouteBeforeLoad } from "@/lib/file-route-title";
 
@@ -18,7 +19,11 @@ function RouteComponent() {
   const fileIdNum = Number(fileId);
 
   // Load the context (list of file IDs in history)
-  const fileIds = useWatchHistoryFileIds();
+  const sourceFileIds = useWatchHistoryFileIds();
+  const fileIds = useGalleryContextFileIds({
+    sourceFileIds,
+    filterViewKey: "localHistory",
+  });
 
   const buildParams = (fid: number) => ({ fileId: String(fid) });
 

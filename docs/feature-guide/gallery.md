@@ -30,8 +30,9 @@ Use the floating bottom bar on any gallery to run page-level actions:
 
 - **Refetch:** Reloads the current gallery.
 - **Review:** Sends the gallery's files to the [review queue](./review-queue).
-- **More → Load all metadata:** Loads metadata for every file in the gallery so tags sidebar counts and namespace sorting cover all files. To do this automatically for all galleries without waiting for scroll, enable **Load all metadata by default** under **Settings → Data → Metadata loading**.
+- **More → Show files:** Shows or hides **Inbox**, **Archived**, **Trashed**, and **Permanently deleted** files in the current gallery. Changes apply for the current session and survive page refetches; use **Hide all**, **Show all**, or **Reset to default** to adjust quickly.
 - **More → Show hidden files:** Appears when you have hidden files from the current view with **Hide from view**. Select it to restore hidden files.
+- **More → Load all metadata:** Loads metadata for every file in the gallery so tags sidebar counts, status filtering, and namespace sorting cover all files. To do this automatically for all galleries without waiting for scroll, enable **Load all metadata by default** under **Settings → Data → Metadata loading**.
 
 ## Tags sidebar
 
@@ -70,6 +71,11 @@ Open the **Settings** panel in any gallery, or open **Settings → Appearance �
 - **Show scroll position:** Shows or hides the floating counter in the bottom-right corner of the gallery that displays your current position out of the total files.
 - **Spacing:** Sets the gap **Between columns** and **Between rows**.
 - **Animation:** Adjusts **Layout transition** and **Entry animation** durations, or turns them off.
+
+### Show files
+
+- **In Settings → Appearance → Thumbnail gallery:** Sets which files (**Inbox**, **Archived**, **Trashed**, **Permanently deleted**) are shown by default in galleries. Status-specific views (**Recently archived**, **Recently trashed**, **Recently inboxed**, **Random inbox**) ignore defaults that would hide their own files.
+- **In a gallery's Settings panel:** Overrides **Show files** for the current gallery for the session, with **Hide all / Show all**, **Reset to default**, and **Set as default** buttons.
 
 ### Thumbnails and image loading
 

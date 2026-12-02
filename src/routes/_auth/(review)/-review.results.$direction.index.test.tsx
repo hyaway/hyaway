@@ -42,7 +42,12 @@ vi.mock("@/components/thumbnail-gallery/use-thumbnail-gallery-model", () => ({
   useThumbnailGalleryModel: ({ fileIds }: { fileIds: Array<number> }) => {
     state.sourceIds = fileIds;
     return {
-      state: { sourceFileIds: fileIds, view: { reviewFileIds: fileIds } },
+      state: {
+        sourceFileIds: fileIds,
+        visibleFileIds: fileIds,
+        hiddenLabel: "",
+        view: { reviewFileIds: fileIds },
+      },
       meta: {},
     };
   },

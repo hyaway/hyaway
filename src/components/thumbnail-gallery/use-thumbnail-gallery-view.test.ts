@@ -6,8 +6,10 @@ import { TagStatus } from "@/integrations/hydrus-api/models";
 import {
   getHybridSortedLoadedFileIds,
   getNavigationFileIds,
+  getStatusFilteredFileIds,
   getVisibleLoadedItems,
   getVisibleSourceFileIds,
+  mergeHiddenFileIds,
 } from "./use-thumbnail-gallery-view";
 import {
   getIncrementalNamespaceSortedItems,
@@ -54,6 +56,34 @@ describe("thumbnail gallery view helpers", () => {
     const items = [metadata(1, []), metadata(2, [])];
 
     expect(getVisibleLoadedItems(items)).toBe(items);
+  });
+
+  it("extracts status-filtered IDs and merges them with manual hidden IDs without duplicates", () => {
+    const items = [
+      {
+        ...metadata(1, []),
+        is_inbox: true,
+        is_trashed: false,
+        is_deleted: false,
+      },
+      {
+        ...metadata(2, []),
+        is_inbox: false,
+        is_trashed: false,
+        is_deleted: false,
+      },
+      {
+        ...metadata(3, []),
+        is_inbox: false,
+        is_trashed: true,
+        is_deleted: true,
+      },
+    ];
+
+    const filtered = getStatusFilteredFileIds(items, ["archived"]);
+    expect(filtered).toEqual([2]);
+    expect(mergeHiddenFileIds([1, 2], filtered)).toEqual([1, 2]);
+    expect(mergeHiddenFileIds([1], filtered)).toEqual([1, 2]);
   });
 
   it("keeps sorted loaded IDs first and appends remaining visible source IDs", () => {
