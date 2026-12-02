@@ -8,7 +8,7 @@ All notable changes to hyAway are documented here.
 
 ---
 
-## 2026-11-30
+## 2026-12-02
 
 ### Added
 
@@ -42,6 +42,7 @@ All notable changes to hyAway are documented here.
 
 #### Galleries, Pages & Docs
 
+- **Gallery file filter (Show files)** — Show or hide Inbox, Archived, Trashed, and Permanently deleted files in any gallery from **More → Show files** or the gallery **Settings** panel, with persisted defaults, per-gallery session overrides, live updates after archive or trash actions, and stable file-viewer navigation
 - **Close remote pages** — Close Hydrus pages from the footer menu (requires Hydrus v696+, with a connection warning on older versions)
 - **Gallery Page Up / Page Down** — Scroll while keeping keyboard focus on the topmost visible thumbnail in the column
 - **Feature guides** — Added 12 documentation guides covering all major features
