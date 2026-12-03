@@ -2140,3 +2140,78 @@ test("centers cleanly when double-tapping to zoom out on a portrait viewport wit
   expect(getTransform(content).scale).toBeCloseTo(fitTransform.scale, 4);
   expectCentered(content);
 });
+
+test("keeps the image vertically centered when zooming out with keyboard '-' across the vertical-fit threshold", async () => {
+  stageSize = { width: 390, height: 844 };
+  const { wrapper, content } = await openViewer();
+  expectCentered(content);
+
+  // Zoom in so scaledHeight > stageSize.height and overlayMinPositionY is active
+  fireEvent.wheel(wrapper, { deltaY: -2000, clientX: 195, clientY: 422 });
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(getTransform(content).scale).toBeGreaterThan(1.1);
+
+  // Step down with '-' until the image fits vertically (scaledHeight <= 844)
+  for (let i = 0; i < 18; i++) {
+    fireEvent.keyDown(window, { key: "-" });
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    if (IMAGE_HEIGHT * getTransform(content).scale <= stageSize.height) break;
+  }
+
+  const { y, scale } = getTransform(content);
+  expect(IMAGE_HEIGHT * scale).toBeLessThanOrEqual(stageSize.height);
+  expect(y).toBeCloseTo((stageSize.height - IMAGE_HEIGHT * scale) / 2, 1);
+});
+
+test("keeps the image centered after a fast pinch-out that crosses vertical fit on release", async () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, 390, 844),
+  );
+  stageSize = { width: 390, height: 844 };
+  const { wrapper, content } = await openViewer();
+  const fitTransform = getTransform(content);
+  expectCentered(content);
+
+  // Zoom in far enough that scaledHeight > stageSize.height and overlayMinPositionY is active
+  fireEvent.wheel(wrapper, { deltaY: -2000, clientX: 195, clientY: 422 });
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(getTransform(content).scale).toBeGreaterThan(1.5);
+
+  const touch = (clientX: number, clientY: number, identifier: number) => ({
+    clientX,
+    clientY,
+    pageX: clientX,
+    pageY: clientY,
+    identifier,
+  });
+
+  // Pinch inward rapidly and release before React commits the new overlayScale
+  fireEvent.touchStart(wrapper, {
+    touches: [touch(50, 100, 1), touch(340, 740, 2)],
+  });
+  act(() => {
+    const moveEvent = new Event("touchmove", { bubbles: true, cancelable: true });
+    Object.defineProperty(moveEvent, "touches", {
+      value: [touch(185, 412, 1), touch(205, 432, 2)],
+    });
+    const endEvent = new Event("touchend", { bubbles: true, cancelable: true });
+    Object.defineProperty(endEvent, "touches", { value: [] });
+    Object.defineProperty(endEvent, "changedTouches", {
+      value: [touch(185, 412, 1), touch(205, 432, 2)],
+    });
+    wrapper.dispatchEvent(moveEvent);
+    wrapper.dispatchEvent(endEvent);
+  });
+  await act(() => vi.advanceTimersByTimeAsync(600));
+
+  expect(getTransform(content).scale).toBeCloseTo(fitTransform.scale, 2);
+  expectCentered(content);
+});

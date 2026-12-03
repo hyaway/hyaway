@@ -79,6 +79,20 @@ function getOverlayBottomClearance(
   return OVERLAY_CONTROLS_BOTTOM_CLEARANCE * Math.min(1, overflowPx / rampPx);
 }
 
+function getOverlayMinPositionY(
+  scale: number,
+  overlayHeight: number,
+  imageHeight: number,
+): number | null {
+  const bottomClearance = getOverlayBottomClearance(
+    scale,
+    overlayHeight,
+    imageHeight,
+  );
+  if (bottomClearance <= 0) return null;
+  return overlayHeight - imageHeight - bottomClearance / scale;
+}
+
 function stopTransformMotion(
   controls: Pick<ReactZoomPanPinchRef, "instance"> | null,
 ) {
@@ -340,19 +354,13 @@ function ImageViewerContent({
     overlaySize.width > 0 &&
     overlaySize.height > 0;
   const effectiveOverlayScale = overlayScale > 0 ? overlayScale : fitScale;
-  const overlayBottomClearance = overlayReady
-    ? getOverlayBottomClearance(
+  const overlayMinPositionY = overlayReady
+    ? getOverlayMinPositionY(
         effectiveOverlayScale,
         overlaySize.height,
         imageNaturalSize.height,
       )
-    : 0;
-  const overlayMinPositionY =
-    overlayBottomClearance > 0
-      ? overlaySize.height -
-        imageNaturalSize.height -
-        overlayBottomClearance / effectiveOverlayScale
-      : null;
+    : null;
   const overlayStageStyle =
     loaded || !fillCanvasBackground
       ? containerStyle
@@ -404,6 +412,14 @@ function ImageViewerContent({
       const changed = currentScaleRef.current !== scale;
       currentScaleRef.current = scale;
       if (changed) {
+        const instance = transformRef.current?.instance;
+        if (instance && overlayReady) {
+          instance.setup.minPositionY = getOverlayMinPositionY(
+            scale,
+            overlaySize.height,
+            imageNaturalSize.height,
+          );
+        }
         setOverlayScale((prev) =>
           Math.abs(prev - scale) > 0.005 ? scale : prev,
         );
@@ -422,6 +438,9 @@ function ImageViewerContent({
       zoomFeedbackSource,
       activePreview,
       fileId,
+      overlayReady,
+      overlaySize.height,
+      imageNaturalSize.height,
       imageSource.requestDetail,
       imageSource.scheduleDetail,
     ],
@@ -610,16 +629,30 @@ function ImageViewerContent({
 
       switch (event.key) {
         case "+":
-        case "=":
+        case "=": {
           event.preventDefault();
           requestZoomFeedback();
+          const targetScale = Math.min(MAX_ZOOM, currentScale + 0.2);
+          controls.instance.setup.minPositionY = getOverlayMinPositionY(
+            targetScale,
+            overlaySize.height,
+            imageNaturalSize.height,
+          );
           controls.zoomIn(0.2, 150, "easeOut");
           return;
-        case "-":
+        }
+        case "-": {
           event.preventDefault();
           requestZoomFeedback();
+          const targetScale = Math.max(fitScale, currentScale - 0.2);
+          controls.instance.setup.minPositionY = getOverlayMinPositionY(
+            targetScale,
+            overlaySize.height,
+            imageNaturalSize.height,
+          );
           controls.zoomOut(0.2, 150, "easeOut");
           return;
+        }
         case "0":
           event.preventDefault();
           requestZoomFeedback();
@@ -784,7 +817,9 @@ function ImageViewerContent({
     cycleImageBackground,
     fitScale,
     getVerticalBoundY,
+    imageNaturalSize.height,
     isOverlayActive,
+    overlaySize.height,
     requestZoomFeedback,
     setZoomIntent,
     stopActiveTransformMotion,
