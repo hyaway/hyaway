@@ -5,16 +5,6 @@ allowBuilds:
   msw: false
   unrs-resolver: false
 minimumReleaseAgeStrict: true
-minimumReleaseAgeExclude:
-  - "@videojs/core@10.6.0"
-  - "@videojs/google-cast@10.6.0"
-  - "@videojs/media@10.6.0"
-  - "@videojs/native-hls-video@10.6.0"
-  - "@videojs/react@10.6.0"
-  - "@videojs/spf@10.6.0"
-  - "@videojs/store@10.6.0"
-  - "@videojs/utils@10.6.0"
-  - "video.js@10.6.0"
 permissions:
   "@react-querybuilder/core":
     skills: true
