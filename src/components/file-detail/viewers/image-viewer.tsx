@@ -79,6 +79,48 @@ function getOverlayBottomClearance(
   return OVERLAY_CONTROLS_BOTTOM_CLEARANCE * Math.min(1, overflowPx / rampPx);
 }
 
+function stopTransformMotion(
+  controls: Pick<ReactZoomPanPinchRef, "instance"> | null,
+) {
+  const instance = controls?.instance;
+  if (!instance) return;
+
+  // react-zoom-pan-pinch's animate(..., 0) updates state without cancelling
+  // in-flight velocity/alignment frames or active touch gestures.
+  if (instance.animationFrame !== null) {
+    cancelAnimationFrame(instance.animationFrame);
+  }
+  instance.animationFrame = null;
+  instance.isAnimating = false;
+  instance.animation = null;
+  instance.resizeAnimation = null;
+  instance.isResizeAlignmentPending = false;
+  instance.velocity = null;
+  instance.velocityTime = null;
+  instance.lastMousePosition = null;
+
+  const resolve = instance.animationResolve;
+  instance.animationResolve = null;
+  resolve?.();
+
+  if (instance.isPanning) {
+    instance.isPanning = false;
+    instance.startCoords = null;
+    instance.panStartPosition = null;
+    instance.unlockTextSelection();
+  }
+
+  if (instance.isPinching || instance.pinchStartScale !== null) {
+    instance.isPinching = false;
+    instance.distance = null;
+    instance.lastDistance = null;
+    instance.pinchStartDistance = null;
+    instance.pinchStartScale = null;
+    instance.pinchMidpoint = null;
+    instance.pinchPreviousCenter = null;
+  }
+}
+
 interface ImageViewerProps {
   fileUrl: string;
   fileId: number;
@@ -411,6 +453,13 @@ function ImageViewerContent({
 
   const getCurrentScale = useCallback(() => currentScaleRef.current, []);
 
+  const stopActiveTransformMotion = useCallback(() => {
+    stopTransformMotion(transformRef.current);
+    isZoomingRef.current = false;
+    isPanningRef.current = false;
+    setIsPanning(false);
+  }, []);
+
   const setZoomIntent = useCallback(
     (intent: ZoomIntent) => {
       zoomIntentRef.current = intent;
@@ -576,6 +625,8 @@ function ImageViewerContent({
           requestZoomFeedback();
           detailRequestModeRef.current = "fit";
           imageSource.cancelScheduledDetail();
+          setZoomIntent("fit");
+          stopActiveTransformMotion();
           controls.centerView(fitScale, 0, "linear");
           return;
         case "z":
@@ -590,6 +641,8 @@ function ImageViewerContent({
             detailRequestModeRef.current = "fit";
             imageSource.cancelScheduledDetail();
           } else imageSource.requestDetail(targetScale);
+          setZoomIntent(targetScale === fitScale ? "fit" : "1x");
+          stopActiveTransformMotion();
           controls.centerView(targetScale, 0, "linear");
           return;
         }
@@ -598,6 +651,7 @@ function ImageViewerContent({
           if (currentScale <= fitScale + SCALE_TOLERANCE) return;
           event.preventDefault();
           {
+            stopActiveTransformMotion();
             const clamped = clampToBounds(x, y + panStep, currentScale);
             controls.setTransform(
               clamped.x,
@@ -613,6 +667,7 @@ function ImageViewerContent({
           if (currentScale <= fitScale + SCALE_TOLERANCE) return;
           event.preventDefault();
           {
+            stopActiveTransformMotion();
             const clamped = clampToBounds(x, y - panStep, currentScale);
             controls.setTransform(
               clamped.x,
@@ -628,6 +683,7 @@ function ImageViewerContent({
           if (currentScale <= fitScale + SCALE_TOLERANCE) return;
           event.preventDefault();
           {
+            stopActiveTransformMotion();
             const clamped = clampToBounds(x + panStep, y, currentScale);
             controls.setTransform(
               clamped.x,
@@ -643,6 +699,7 @@ function ImageViewerContent({
           if (currentScale <= fitScale + SCALE_TOLERANCE) return;
           event.preventDefault();
           {
+            stopActiveTransformMotion();
             const clamped = clampToBounds(x - panStep, y, currentScale);
             controls.setTransform(
               clamped.x,
@@ -657,6 +714,7 @@ function ImageViewerContent({
           if (currentScale <= fitScale + SCALE_TOLERANCE) return;
           event.preventDefault();
           {
+            stopActiveTransformMotion();
             const clamped = clampToBounds(x, y + panStep * 6, currentScale);
             controls.setTransform(
               clamped.x,
@@ -671,6 +729,7 @@ function ImageViewerContent({
           if (currentScale <= fitScale + SCALE_TOLERANCE) return;
           event.preventDefault();
           {
+            stopActiveTransformMotion();
             const clamped = clampToBounds(x, y - panStep * 6, currentScale);
             controls.setTransform(
               clamped.x,
@@ -685,6 +744,7 @@ function ImageViewerContent({
           if (currentScale <= fitScale + SCALE_TOLERANCE) return;
           event.preventDefault();
           {
+            stopActiveTransformMotion();
             const targetY = getVerticalBoundY(currentScale, "top");
             const clamped = clampToBounds(x, targetY, currentScale);
             controls.setTransform(
@@ -700,6 +760,7 @@ function ImageViewerContent({
           if (currentScale <= fitScale + SCALE_TOLERANCE) return;
           event.preventDefault();
           {
+            stopActiveTransformMotion();
             const targetY = getVerticalBoundY(currentScale, "bottom");
             const clamped = clampToBounds(x, targetY, currentScale);
             controls.setTransform(
@@ -725,6 +786,8 @@ function ImageViewerContent({
     getVerticalBoundY,
     isOverlayActive,
     requestZoomFeedback,
+    setZoomIntent,
+    stopActiveTransformMotion,
     toggleFullscreen,
     toggleTheater,
     imageSource.cancelScheduledDetail,
@@ -979,19 +1042,16 @@ function ImageViewerContent({
                   detailRequestModeRef.current = "fit";
                   imageSource.cancelScheduledDetail();
                   setZoomIntent("fit");
+                  stopActiveTransformMotion();
                   transformRef.current?.centerView(fitScale, 0, "linear");
                 }}
                 onOneX={() => {
                   requestZoomFeedback();
-                  imageSource.requestDetail(
-                    Math.min(MAX_ZOOM, Math.max(fitScale, 1)),
-                  );
+                  const targetScale = Math.min(MAX_ZOOM, Math.max(fitScale, 1));
+                  imageSource.requestDetail(targetScale);
                   setZoomIntent("1x");
-                  transformRef.current?.centerView(
-                    Math.min(MAX_ZOOM, Math.max(fitScale, 1)),
-                    0,
-                    "linear",
-                  );
+                  stopActiveTransformMotion();
+                  transformRef.current?.centerView(targetScale, 0, "linear");
                 }}
               />
             </>
@@ -1597,13 +1657,13 @@ function OverlayFitReset({
   onZoomIntentChange: (intent: ZoomIntent) => void;
   isReady: boolean;
 }) {
-  const { setTransform } = useControls();
-  const setTransformRef = useRef(setTransform);
+  const controls = useControls();
+  const controlsRef = useRef(controls);
   const lastTokenRef = useRef<string | null>(null);
 
   useEffect(() => {
-    setTransformRef.current = setTransform;
-  }, [setTransform]);
+    controlsRef.current = controls;
+  }, [controls]);
 
   useLayoutEffect(() => {
     if (!isReady || fitScale <= 0) return;
@@ -1613,8 +1673,9 @@ function OverlayFitReset({
 
     onZoomIntentChange("fit");
     onScaleChange(fitScale);
+    stopTransformMotion(controlsRef.current);
     // The replacement bitmap may still have the previous image's DOM size.
-    setTransformRef.current(
+    controlsRef.current.setTransform(
       fitPosition.x,
       fitPosition.y,
       fitScale,
@@ -1646,13 +1707,13 @@ function OverlayResizeClamp({
   onZoomIntentChange: (intent: ZoomIntent) => void;
   isReady: boolean;
 }) {
-  const { centerView } = useControls();
-  const centerViewRef = useRef(centerView);
+  const controls = useControls();
+  const controlsRef = useRef(controls);
   const lastSizeRef = useRef(containerSize);
 
   useEffect(() => {
-    centerViewRef.current = centerView;
-  }, [centerView]);
+    controlsRef.current = controls;
+  }, [controls]);
 
   useEffect(() => {
     if (!isReady || fitScale <= 0) return;
@@ -1671,22 +1732,26 @@ function OverlayResizeClamp({
     const nearOneX = isNearScale(currentScale, 1);
 
     if (currentScale > MAX_ZOOM) {
-      centerViewRef.current(MAX_ZOOM, 0, "linear");
+      stopTransformMotion(controlsRef.current);
+      controlsRef.current.centerView(MAX_ZOOM, 0, "linear");
       return;
     }
 
     if (currentScale < fitScale) {
-      centerViewRef.current(fitScale, 0, "linear");
+      stopTransformMotion(controlsRef.current);
+      controlsRef.current.centerView(fitScale, 0, "linear");
       onZoomIntentChange("fit");
       return;
     }
 
     if (currentScale <= 1 + SCALE_TOLERANCE) {
       const targetScale = nearOneX ? 1 : fitScale;
-      centerViewRef.current(targetScale, 0, "linear");
+      stopTransformMotion(controlsRef.current);
+      controlsRef.current.centerView(targetScale, 0, "linear");
       onZoomIntentChange(targetScale === 1 ? "1x" : "fit");
     } else if (nearFit) {
-      centerViewRef.current(fitScale, 0, "linear");
+      stopTransformMotion(controlsRef.current);
+      controlsRef.current.centerView(fitScale, 0, "linear");
       onZoomIntentChange("fit");
     }
   }, [containerSize, fitScale, getCurrentScale, isReady, onZoomIntentChange]);

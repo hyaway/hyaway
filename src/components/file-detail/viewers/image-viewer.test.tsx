@@ -2025,3 +2025,91 @@ test("reaches full 72px bottom clearance by 1x even when the image is only sligh
     0,
   );
 });
+
+test("centers cleanly when pressing Fit while a zoomed touch image is gliding with momentum", async () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+  stageSize = { width: 390, height: 844 };
+  const { wrapper, content } = await openViewer();
+  const fitTransform = getTransform(content);
+  expectCentered(content);
+
+  // Zoom in via double-click so the image overflows the phone viewport
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(getTransform(content).scale).toBeGreaterThan(fitTransform.scale);
+
+  // Flick diagonally with touch to start velocity momentum panning
+  const touch = (clientX: number, clientY: number) => ({
+    clientX,
+    clientY,
+    pageX: clientX,
+    pageY: clientY,
+    identifier: 1,
+  });
+  fireEvent.touchStart(wrapper, { touches: [touch(200, 400)] });
+  await act(() => vi.advanceTimersByTimeAsync(16));
+  fireEvent.touchMove(wrapper, { touches: [touch(120, 260)] });
+  await act(() => vi.advanceTimersByTimeAsync(16));
+  fireEvent.touchMove(wrapper, { touches: [touch(20, 80)] });
+  fireEvent.touchEnd(wrapper, {
+    touches: [],
+    changedTouches: [touch(20, 80)],
+  });
+
+  // Press Fit while the velocity animation is still in flight
+  fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+  await act(() => vi.advanceTimersByTimeAsync(600));
+
+  expect(getTransform(content).scale).toBeCloseTo(fitTransform.scale, 4);
+  expectCentered(content);
+});
+
+test("centers cleanly when pressing Fit while a zoomed touch image is actively being dragged", async () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+  stageSize = { width: 390, height: 844 };
+  const { wrapper, content } = await openViewer();
+  const fitTransform = getTransform(content);
+  expectCentered(content);
+
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(getTransform(content).scale).toBeGreaterThan(fitTransform.scale);
+
+  const touch = (clientX: number, clientY: number) => ({
+    clientX,
+    clientY,
+    pageX: clientX,
+    pageY: clientY,
+    identifier: 1,
+  });
+  fireEvent.touchStart(wrapper, { touches: [touch(200, 400)] });
+  await act(() => vi.advanceTimersByTimeAsync(16));
+  fireEvent.touchMove(wrapper, { touches: [touch(100, 250)] });
+
+  // Press Fit mid-drag, then continue moving and release the dragging finger
+  fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+  await act(() => vi.advanceTimersByTimeAsync(16));
+  fireEvent.touchMove(wrapper, { touches: [touch(40, 120)] });
+  fireEvent.touchEnd(wrapper, {
+    touches: [],
+    changedTouches: [touch(40, 120)],
+  });
+  await act(() => vi.advanceTimersByTimeAsync(600));
+
+  expect(getTransform(content).scale).toBeCloseTo(fitTransform.scale, 4);
+  expectCentered(content);
+});
