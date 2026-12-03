@@ -2113,3 +2113,30 @@ test("centers cleanly when pressing Fit while a zoomed touch image is actively b
   expect(getTransform(content).scale).toBeCloseTo(fitTransform.scale, 4);
   expectCentered(content);
 });
+
+test("centers cleanly when double-tapping to zoom out on a portrait viewport with bottom clearance active", async () => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+  stageSize = { width: 390, height: 844 };
+  const { wrapper, content } = await openViewer();
+  const fitTransform = getTransform(content);
+  expectCentered(content);
+
+  // Zoom in far enough that scaledHeight > stageSize.height and overlayMinPositionY is active
+  fireEvent.wheel(wrapper, { deltaY: -2000, clientX: 195, clientY: 422 });
+  await act(() => vi.advanceTimersByTimeAsync(400));
+  expect(getTransform(content).scale).toBeGreaterThan(1.5);
+
+  // Double-tap / double-click to zoom back out to fit
+  fireEvent.doubleClick(wrapper);
+  await act(() => vi.advanceTimersByTimeAsync(400));
+
+  expect(getTransform(content).scale).toBeCloseTo(fitTransform.scale, 4);
+  expectCentered(content);
+});

@@ -923,7 +923,7 @@ function ImageViewerContent({
                     setIsPanning(false);
                   }}
                 >
-                  {({ centerView, resetTransform }) => (
+                  {({ centerView }) => (
                     <>
                       <OverlayTransformState
                         fitScale={fitScale}
@@ -976,7 +976,9 @@ function ImageViewerContent({
                             if (isZoomedIn) {
                               detailRequestModeRef.current = "fit";
                               imageSource.cancelScheduledDetail();
-                              resetTransform();
+                              setZoomIntent("fit");
+                              stopActiveTransformMotion();
+                              centerView(fitScale, 200, "easeOut");
                               return;
                             }
                             const nearFit = fitScale >= 0.5;
@@ -985,6 +987,7 @@ function ImageViewerContent({
                               : Math.min(MAX_ZOOM, 1);
 
                             imageSource.requestDetail(targetScale);
+                            stopActiveTransformMotion();
                             centerView(targetScale, 300, "easeOut");
                           },
                         }}
