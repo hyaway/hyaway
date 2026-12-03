@@ -8,6 +8,14 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-12-03
+
+### Fixed
+
+- Pressing **Fit** or **1x** in the image viewer while a zoomed image is still gliding or being dragged on touch devices now stops the in-flight motion so the image centers cleanly instead of drifting to the edge or offscreen
+
+---
+
 ## 2026-12-02
 
 ### Added
