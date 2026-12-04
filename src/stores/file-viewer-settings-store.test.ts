@@ -35,6 +35,7 @@ test("adds defaults to existing viewer preferences without importing Review or g
   );
   expect(renderHook(store.useResizeInitialImage).result.current).toBe(true);
   expect(renderHook(store.useInitialPreviewQuality).result.current).toBe(95);
+  expect(renderHook(store.useMediaStartLooped).result.current).toBe(true);
   expect(localStorage.getItem("hyaway-review-queue")).toBe(review);
   expect(localStorage.getItem("hyaway-gallery-settings")).toBe(gallery);
 });
@@ -60,6 +61,19 @@ test("persists loading preferences in the existing store and includes them in it
   expect(quality.result.current).toBe(95);
   expect(resize.result.current).toBe(true);
   expect(localStorage.getItem("hyaway-image-loading-settings")).toBeNull();
+});
+
+test("persists and resets mediaStartLooped", async () => {
+  const store = await import("./file-viewer-settings-store");
+  const actions = renderHook(store.useFileViewerSettingsActions).result.current;
+  const loop = renderHook(store.useMediaStartLooped);
+  expect(loop.result.current).toBe(true);
+  act(() => actions.setMediaStartLooped(false));
+  expect(loop.result.current).toBe(false);
+  const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
+  expect(saved.state).toMatchObject({ mediaStartLooped: false });
+  act(() => actions.reset());
+  expect(loop.result.current).toBe(true);
 });
 
 test("clamps preview quality to the same bounds exposed by the slider", async () => {

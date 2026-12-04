@@ -11,6 +11,7 @@ import type { ComponentProps, ReactNode } from "react";
 const settings = vi.hoisted(() => ({
   autoPlay: true,
   sound: false,
+  loop: true,
   active: true,
 }));
 const ready = vi.fn();
@@ -18,6 +19,7 @@ const cancel = vi.fn();
 vi.mock("@/stores/file-viewer-settings-store", () => ({
   useMediaAutoPlay: () => settings.autoPlay,
   useMediaStartWithSound: () => settings.sound,
+  useMediaStartLooped: () => settings.loop,
 }));
 vi.mock("./media-swipe-card", () => ({
   useMediaSwipe: () => ({
@@ -44,20 +46,59 @@ vi.mock("@/components/videojs/audio/player", () => ({
   AudioPlayer: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("./video-player-layout", () => ({
-  VideoPlayerLayout: ({ children }: { children: ReactNode }) => children,
+  VideoPlayerLayout: ({
+    children,
+    loop,
+    onLoopToggle,
+  }: {
+    children: ReactNode;
+    loop: boolean;
+    onLoopToggle?: () => void;
+  }) => (
+    <>
+      {children}
+      {onLoopToggle && (
+        <button type="button" onClick={onLoopToggle}>
+          {loop ? "Disable loop" : "Enable loop"}
+        </button>
+      )}
+    </>
+  ),
 }));
 vi.mock("./audio-viewer-layout", () => ({
-  AudioViewerLayout: ({ children }: { children: ReactNode }) => children,
+  AudioViewerLayout: ({
+    children,
+    loop,
+    onLoopToggle,
+  }: {
+    children: ReactNode;
+    loop: boolean;
+    onLoopToggle?: () => void;
+  }) => (
+    <>
+      {children}
+      {onLoopToggle && (
+        <button type="button" onClick={onLoopToggle}>
+          {loop ? "Disable loop" : "Enable loop"}
+        </button>
+      )}
+    </>
+  ),
 }));
 vi.mock("./video-poster", () => ({ VideoPoster: () => null }));
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(settings, { autoPlay: true, sound: false, active: true });
+  Object.assign(settings, {
+    autoPlay: true,
+    sound: false,
+    loop: true,
+    active: true,
+  });
 });
 afterEach(cleanup);
 
 test.each(["video", "audio"] as const)(
-  "keeps the %s source and initial playback settings, and forwards native readiness",
+  "keeps the %s source and initial playback settings, toggles loop locally, and forwards native readiness",
   (kind) => {
     const Viewer = kind === "video" ? VideoViewer : AudioViewer;
     const onLoad = vi.fn();
@@ -68,18 +109,25 @@ test.each(["video", "audio"] as const)(
       onLoad,
       onError: vi.fn(),
     };
-    const { container, rerender } = render(<Viewer {...props} />);
+    const { container, getByRole, rerender } = render(<Viewer {...props} />);
     const media = container.querySelector(kind);
     if (!media) throw new Error("Native media did not mount");
     expect(media.getAttribute("src")).toBe(props.fileUrl);
     expect(media.autoplay).toBe(true);
     expect(media.muted).toBe(true);
+    expect(media.loop).toBe(true);
     expect(media.crossOrigin).toBe("anonymous");
     settings.autoPlay = false;
     settings.sound = true;
+    settings.loop = false;
     rerender(<Viewer {...props} />);
     expect(media.autoplay).toBe(true);
     expect(media.muted).toBe(true);
+    expect(media.loop).toBe(true);
+    fireEvent.click(getByRole("button", { name: "Disable loop" }));
+    expect(media.loop).toBe(false);
+    fireEvent.click(getByRole("button", { name: "Enable loop" }));
+    expect(media.loop).toBe(true);
     fireEvent.canPlay(media);
     expect(onLoad).toHaveBeenCalledOnce();
     expect(ready).toHaveBeenCalledOnce();

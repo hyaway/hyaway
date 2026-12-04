@@ -10,6 +10,10 @@ All notable changes to hyAway are documented here.
 
 ## 2026-12-04
 
+### Added
+
+- **Loop playback** — Videos and audio now loop by default, with a **Loop by default** setting under **Media viewer → Video & Audio** and a per-player **Enable/Disable loop** toggle in the player's overflow menu (available in both the file viewer and Review)
+
 ### Fixed
 
 - **Setup documentation** — Updated setup instructions to match the current Hydrus UI, fixed a few other outdated docs issues

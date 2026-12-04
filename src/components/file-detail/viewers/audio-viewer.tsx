@@ -11,6 +11,7 @@ import {
 } from "@/stores/file-viewer-settings-store";
 import { viewerMinHeight } from "./style-constants";
 import { AudioViewerLayout } from "./audio-viewer-layout";
+import { useMediaLoop } from "./use-media-loop";
 import { useMediaViewerMode } from "./use-media-viewer-mode";
 import {
   MediaSwipeSurface,
@@ -59,6 +60,7 @@ export function AudioViewer({
     autoPlay: mediaAutoPlay,
     muted: !mediaStartWithSound,
   }));
+  const { loop, toggleLoop } = useMediaLoop(fileId);
 
   return (
     <div
@@ -79,6 +81,8 @@ export function AudioViewer({
               controlsVisible={controlsVisible}
               imageBackground={imageBackground}
               isTheater={isTheater}
+              loop={loop}
+              onLoopToggle={toggleLoop}
               onTheaterToggle={() => void toggleTheater()}
               fullscreen={
                 canFullscreenBoundary ? viewerMode === "fullscreen" : undefined
@@ -112,6 +116,7 @@ export function AudioViewer({
                 }}
                 autoPlay={initialSettings.autoPlay}
                 muted={initialSettings.muted}
+                loop={loop}
               />
               {children}
             </AudioViewerLayout>

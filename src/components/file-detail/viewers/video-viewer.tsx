@@ -11,6 +11,7 @@ import {
 import { viewerMinHeight } from "./style-constants";
 import { VideoPlayerLayout } from "./video-player-layout";
 import { VideoPoster } from "./video-poster";
+import { useMediaLoop } from "./use-media-loop";
 import { useMediaViewerMode } from "./use-media-viewer-mode";
 import {
   MediaSwipeSurface,
@@ -67,6 +68,7 @@ export function VideoViewer({
     autoPlay: mediaAutoPlay,
     muted: !mediaStartWithSound,
   }));
+  const { loop, toggleLoop } = useMediaLoop(fileId);
 
   const toggleZoom = useCallback(() => {
     setVideoZoomFill((prev) => !prev);
@@ -99,6 +101,8 @@ export function VideoViewer({
                 naturalWidth={width}
                 naturalHeight={height}
                 isTheater={isTheater}
+                loop={loop}
+                onLoopToggle={toggleLoop}
                 onZoomToggle={toggleZoom}
                 onTheaterToggle={() => void toggleTheater()}
                 fullscreen={
@@ -134,6 +138,7 @@ export function VideoViewer({
                   }}
                   autoPlay={initialSettings.autoPlay}
                   muted={initialSettings.muted}
+                  loop={loop}
                   style={{
                     width: zoomFill ? "100%" : width,
                     height: zoomFill ? "100%" : height,

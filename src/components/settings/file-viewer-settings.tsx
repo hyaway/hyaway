@@ -14,6 +14,7 @@ import {
   useImageBackground,
   useInitialPreviewQuality,
   useMediaAutoPlay,
+  useMediaStartLooped,
   useMediaStartWithSound,
   useResizeInitialImage,
   useVideoStartExpanded,
@@ -74,6 +75,7 @@ export function FileViewerSettings({
   const videoStartExpanded = useVideoStartExpanded();
   const mediaAutoPlay = useMediaAutoPlay();
   const mediaStartWithSound = useMediaStartWithSound();
+  const mediaStartLooped = useMediaStartLooped();
   const {
     setStartExpanded,
     setImageBackground,
@@ -83,6 +85,7 @@ export function FileViewerSettings({
     setVideoStartExpanded,
     setMediaAutoPlay,
     setMediaStartWithSound,
+    setMediaStartLooped,
   } = useFileViewerSettingsActions();
 
   // Sync with gallery when linked
@@ -208,6 +211,12 @@ export function FileViewerSettings({
           label="Start with sound"
           checked={mediaStartWithSound}
           onCheckedChange={setMediaStartWithSound}
+        />
+        <SwitchField
+          id={`${idPrefix}media-start-looped-switch`}
+          label="Loop by default"
+          checked={mediaStartLooped}
+          onCheckedChange={setMediaStartLooped}
         />
       </AccordionSection>
     </Accordion>

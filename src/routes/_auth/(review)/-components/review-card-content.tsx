@@ -176,6 +176,7 @@ export const ReviewCardContent = memo(function ReviewCardContentMemo({
                 onLoad={handleLoad}
                 onError={handleError}
                 zoomFill={zoomFill}
+                isExiting={isExiting}
                 isTheater={immersiveMode}
                 fullscreen={fullscreen}
                 onFullscreenToggle={onFullscreenToggle}

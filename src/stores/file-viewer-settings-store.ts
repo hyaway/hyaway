@@ -23,6 +23,7 @@ type FileViewerSettingsState = {
   // Media settings (video/audio)
   mediaAutoPlay: boolean;
   mediaStartWithSound: boolean;
+  mediaStartLooped: boolean;
   // Details settings
   notesOpenExpanded: boolean;
   actions: {
@@ -34,6 +35,7 @@ type FileViewerSettingsState = {
     setVideoStartExpanded: (expanded: boolean) => void;
     setMediaAutoPlay: (autoplay: boolean) => void;
     setMediaStartWithSound: (withSound: boolean) => void;
+    setMediaStartLooped: (loop: boolean) => void;
     setNotesOpenExpanded: (expanded: boolean) => void;
     reset: () => void;
   };
@@ -53,6 +55,7 @@ const useFileViewerSettingsStore = create<FileViewerSettingsState>()(
       // Media settings (video/audio)
       mediaAutoPlay: true,
       mediaStartWithSound: false,
+      mediaStartLooped: true,
       // Details settings
       notesOpenExpanded: false,
       actions: {
@@ -75,6 +78,8 @@ const useFileViewerSettingsStore = create<FileViewerSettingsState>()(
         setMediaAutoPlay: (mediaAutoPlay: boolean) => set({ mediaAutoPlay }),
         setMediaStartWithSound: (mediaStartWithSound: boolean) =>
           set({ mediaStartWithSound }),
+        setMediaStartLooped: (mediaStartLooped: boolean) =>
+          set({ mediaStartLooped }),
         setNotesOpenExpanded: (notesOpenExpanded: boolean) =>
           set({ notesOpenExpanded }),
         reset: () => set(store.getInitialState()),
@@ -111,6 +116,9 @@ export const useMediaAutoPlay = () =>
 
 export const useMediaStartWithSound = () =>
   useFileViewerSettingsStore((state) => state.mediaStartWithSound);
+
+export const useMediaStartLooped = () =>
+  useFileViewerSettingsStore((state) => state.mediaStartLooped);
 
 export const useNotesOpenExpanded = () =>
   useFileViewerSettingsStore((state) => state.notesOpenExpanded);

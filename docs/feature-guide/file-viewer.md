@@ -74,7 +74,7 @@ Open the **Settings** panel on any file page, or open **Settings → Appearance 
 - **Display:** Enable **Open images expanded** or **Open videos expanded** to launch directly into theater mode.
 - **Image background:** Select **Solid**, **Checkerboard**, or **Average from image**. Enable **Fill canvas with background** to extend the background across the full viewer canvas.
 - **Preview loading:** Enable **Ask Hydrus to resize preview image to fit screen** to load a resized preview first at your selected **Resized image quality**. Expanding or zooming in loads higher-resolution detail automatically.
-- **Video & Audio:** Enable or disable **Start automatically** and **Start with sound** for video and audio playback.
+- **Video & Audio:** Enable or disable **Start automatically**, **Start with sound**, and **Loop by default** for video and audio playback. You can also toggle looping for the current video or audio file from the player's overflow settings menu.
 
 ### File details
 

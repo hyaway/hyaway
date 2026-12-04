@@ -14,6 +14,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import {
   useFileViewerSettingsActions,
   useInitialPreviewQuality,
+  useMediaStartLooped,
   useResizeInitialImage,
 } from "@/stores/file-viewer-settings-store";
 import {
@@ -143,6 +144,17 @@ test("includes loading controls when used in Review without expanded-image contr
   expect(
     screen.getByRole("switch", { name: "Start automatically" }),
   ).toBeTruthy();
+  expect(screen.getByRole("switch", { name: "Loop by default" })).toBeTruthy();
+});
+
+test("toggles loop by default under Video & Audio", () => {
+  render(<FileViewerSettings defaultSections="all" openMultiple />);
+  const loopSwitch = screen.getByRole("switch", { name: "Loop by default" });
+  expect(loopSwitch.getAttribute("aria-checked")).toBe("true");
+  expect(renderHook(useMediaStartLooped).result.current).toBe(true);
+  fireEvent.click(loopSwitch);
+  expect(loopSwitch.getAttribute("aria-checked")).toBe("false");
+  expect(renderHook(useMediaStartLooped).result.current).toBe(false);
 });
 
 test("changes Review display mode without changing the viewer reset scope", () => {

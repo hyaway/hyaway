@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { AudioPlayer } from "@/components/videojs/audio/player";
 import { VideoPlayerLayout } from "@/components/file-detail/viewers/video-player-layout";
 import { AudioViewerLayout } from "@/components/file-detail/viewers/audio-viewer-layout";
+import { useMediaLoop } from "@/components/file-detail/viewers/use-media-loop";
 import {
   useMediaAutoPlay,
   useMediaStartWithSound,
@@ -25,6 +26,7 @@ export function ReviewMediaPlayer({
   onError,
   zoomFill,
   onZoomToggle,
+  isExiting = false,
   isTheater,
   onTheaterToggle,
   fullscreen,
@@ -39,6 +41,7 @@ export function ReviewMediaPlayer({
   onError: () => void;
   zoomFill: boolean;
   onZoomToggle?: () => void;
+  isExiting?: boolean;
   isTheater: boolean;
   onTheaterToggle?: () => void | Promise<void>;
   fullscreen?: boolean;
@@ -48,6 +51,8 @@ export function ReviewMediaPlayer({
 }) {
   const mediaAutoPlay = useMediaAutoPlay();
   const mediaStartWithSound = useMediaStartWithSound();
+  const { loop, toggleLoop } = useMediaLoop(data.file_id);
+  const onLoopToggle = isExiting ? undefined : toggleLoop;
   const videoPlayerRef = useRef<HTMLVideoElement>(null);
   const audioPlayerRef = useRef<HTMLAudioElement>(null);
 
@@ -82,6 +87,8 @@ export function ReviewMediaPlayer({
           naturalWidth={data.width}
           naturalHeight={data.height}
           zoomFill={zoomFill}
+          loop={loop}
+          onLoopToggle={onLoopToggle}
           isTheater={isTheater}
           fullscreen={fullscreen}
           onFullscreenToggle={onFullscreenToggle}
@@ -103,7 +110,7 @@ export function ReviewMediaPlayer({
             }}
             draggable={false}
             muted={!mediaStartWithSound}
-            loop
+            loop={loop}
             style={{
               width: zoomFill ? "100%" : data.width,
               height: zoomFill ? "100%" : data.height,
@@ -128,6 +135,8 @@ export function ReviewMediaPlayer({
         controlsVisible={loaded}
         imageBackground={imageBackground}
         isTheater={isTheater}
+        loop={loop}
+        onLoopToggle={onLoopToggle}
         onTheaterToggle={onTheaterToggle}
         quickActions={quickActions}
       >
@@ -143,7 +152,7 @@ export function ReviewMediaPlayer({
           }}
           draggable={false}
           muted={!mediaStartWithSound}
-          loop
+          loop={loop}
         />
       </AudioViewerLayout>
     </AudioPlayer>

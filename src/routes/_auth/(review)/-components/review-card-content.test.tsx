@@ -20,7 +20,10 @@ import {
   useReviewSettingsActions,
 } from "@/stores/review-settings-store";
 import { useSidebarSide } from "@/stores/sidebar-store";
-import { useFileViewerSettingsActions } from "@/stores/file-viewer-settings-store";
+import {
+  useFileViewerSettingsActions,
+  useMediaStartLooped,
+} from "@/stores/file-viewer-settings-store";
 import { ReviewCardContent } from "./review-card-content";
 import type { QuickAction } from "@/lib/quick-actions";
 import type { FileMetadata } from "@/integrations/hydrus-api/models";
@@ -147,11 +150,13 @@ vi.mock("@videojs/react/video", () => ({
     onCanPlay,
     style,
     className,
+    loop,
     ref,
   }: {
     onCanPlay?: () => void;
     style?: CSSProperties;
     className?: string;
+    loop?: boolean;
     ref?: Ref<HTMLVideoElement>;
   }) => (
     <div data-testid="player" onCanPlayCapture={onCanPlay}>
@@ -160,6 +165,7 @@ vi.mock("@videojs/react/video", () => ({
         data-testid="player-media"
         style={style}
         className={className}
+        loop={loop}
       />
     </div>
   ),
@@ -167,13 +173,15 @@ vi.mock("@videojs/react/video", () => ({
 vi.mock("@videojs/react/audio", () => ({
   Audio: ({
     onCanPlay,
+    loop,
     ref,
   }: {
     onCanPlay?: () => void;
+    loop?: boolean;
     ref?: Ref<HTMLAudioElement>;
   }) => (
     <div data-testid="player" onCanPlayCapture={onCanPlay}>
-      <audio ref={ref} />
+      <audio ref={ref} data-testid="player-media" loop={loop} />
     </div>
   ),
 }));
@@ -283,10 +291,47 @@ beforeEach(() => {
     settings.setImmersiveMode(false);
     sidebar.setMobileOpen(false);
     viewerSettings.setVideoStartExpanded(false);
+    viewerSettings.setMediaStartLooped(true);
     viewerSettings.setImageBackground("solid");
     viewerSettings.setFillCanvasBackground(false);
   });
 });
+
+test.each(["video/mp4", "audio/mpeg"])(
+  "preloaded Review %s card respects global mediaStartLooped changes before becoming active",
+  async (mime) => {
+    mocks.metadata.mime = mime;
+    const viewerSettings = renderHook(useFileViewerSettingsActions).result
+      .current;
+    const { rerender } = render(
+      <ReviewCardContent fileId={42} isTop={false} />,
+    );
+    act(() => viewerSettings.setMediaStartLooped(false));
+    rerender(<ReviewCardContent fileId={42} isTop />);
+    await screen.findByTestId("player");
+    const media = screen.getByTestId<HTMLMediaElement>("player-media");
+    expect(media.loop).toBe(false);
+  },
+);
+
+test.each(["video/mp4", "audio/mpeg"])(
+  "toggles loop locally from Review %s overflow menu without changing start setting",
+  async (mime) => {
+    mocks.metadata.mime = mime;
+    const startLooped = renderHook(useMediaStartLooped);
+    render(<ReviewCardContent fileId={42} isTop />);
+    await screen.findByTestId("player");
+    if (mime.startsWith("audio/"))
+      fireEvent.canPlay(screen.getByTestId("player"));
+    const media = screen.getByTestId<HTMLMediaElement>("player-media");
+    expect(media.loop).toBe(true);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Disable loop" }));
+    expect(media.loop).toBe(false);
+    expect(startLooped.result.current).toBe(true);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Enable loop" }));
+    expect(media.loop).toBe(true);
+  },
+);
 test.each([
   { mime: "video/mp4", isTop: true },
   { mime: "video/mp4", isTop: false },
@@ -416,6 +461,7 @@ test.each([false, true])(
       "Quick actions",
       "Enter theater mode",
       "Settings",
+      "Disable loop",
       "Fit to viewer",
       "Enter fullscreen",
     ]);
@@ -510,6 +556,7 @@ test.each([
     expect(
       screen.queryByRole("button", { name: "Enter theater mode" }),
     ).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Disable loop" })).toBeNull();
     expect(
       screen.queryByRole("menuitem", { name: "Fit to viewer" }),
     ).toBeNull();

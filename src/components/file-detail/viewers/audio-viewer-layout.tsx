@@ -8,6 +8,7 @@ import { FullscreenMenuItem } from "@/components/videojs/video/shared/screen-con
 import { SettingsMenu } from "@/components/videojs/video/shared/settings-menu";
 import { MediaTheaterButton } from "./media-theater-button";
 import { MediaFullscreenButton } from "./media-fullscreen-button";
+import { MediaLoopMenuItem } from "./media-loop-button";
 import { AudioPlayerLayout } from "./audio-player-layout";
 import type { ReactNode } from "react";
 import type { ImageBackground } from "@/stores/file-viewer-settings-store";
@@ -19,6 +20,8 @@ export function AudioViewerLayout({
   controlsVisible,
   imageBackground,
   isTheater,
+  loop,
+  onLoopToggle,
   onTheaterToggle,
   fullscreen,
   onFullscreenToggle,
@@ -30,6 +33,8 @@ export function AudioViewerLayout({
   controlsVisible: boolean;
   imageBackground?: ImageBackground;
   isTheater: boolean;
+  loop: boolean;
+  onLoopToggle?: () => void;
   onTheaterToggle?: () => void;
   fullscreen?: boolean;
   onFullscreenToggle?: () => void;
@@ -66,6 +71,9 @@ export function AudioViewerLayout({
           }
           menu={
             <SettingsMenu media="audio">
+              {onLoopToggle && (
+                <MediaLoopMenuItem loop={loop} onToggle={onLoopToggle} />
+              )}
               {onFullscreenToggle ? (
                 <MediaFullscreenButton
                   fullscreen={isFullscreen}
