@@ -25,7 +25,7 @@ Open **Pages** from the left sidebar to see all open Hydrus media pages as thumb
 3. Select **(new page here)** to create a top-level page group, or open an existing page group to nest the new group inside it.
 4. Enter a name and confirm.
 
-Creating pages requires the **Manage pages** permission in Hydrus.
+Creating pages requires **Hydrus v676 or newer** and the **Manage pages** permission.
 
 ## Viewing a Hydrus page
 
@@ -41,7 +41,7 @@ Use the bottom bar on a Hydrus page to run actions:
 - **Review:** Loads the page's files into the [review queue](./review-queue).
 - **More → Refresh remote:** Triggers a page refresh inside your Hydrus client (such as re-running a search page query or re-shuffling a random sort), then reloads the list in hyAway. If the page is still searching in Hydrus, hyAway checks automatically until it finishes loading.
 - **More → Focus remote:** Brings the page tab into focus inside your desktop Hydrus client.
-- **More → Close page:** Closes the page in Hydrus and returns to **Pages**. Requires the **Manage pages** permission.
+- **More → Close page:** Closes the page in Hydrus and returns to **Pages**. Requires **Hydrus v696 or newer** and the **Manage pages** permission.
 
 ## Pages settings
 

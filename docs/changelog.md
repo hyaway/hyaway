@@ -8,6 +8,14 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-12-04
+
+### Fixed
+
+- **Setup documentation** — Updated setup instructions to match the current Hydrus UI, fixed a few other outdated docs issues
+
+---
+
 ## 2026-12-03
 
 ### Fixed

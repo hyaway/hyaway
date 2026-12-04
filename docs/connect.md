@@ -51,7 +51,7 @@ Choose one of these options:
 
 **In Hydrus:**
 
-1. Go to **services → review services**
+1. Go to **services → review**
 2. In the left panel, expand **local** and select **client api**
 3. Click **add → from api request**. A dialog appears waiting for the request.
 
@@ -74,14 +74,19 @@ Choose one of these options:
 
 > **Note:** If you see a "Complete the Hydrus permissions flow" message after checking, make sure you clicked **Apply** in the Hydrus dialog, then click **Check API connection** again.
 
-### Option B: Use an existing key
+### Option B: Create a key manually
 
-1. In Hydrus, go to **services → review services**, then select **local → client api** in the left panel
+1. In Hydrus, go to **services → review**, then select **local → client api** in the left panel
 2. Click **add → manually**
 3. Give the key a name (e.g., "hyAway")
 4. Select the permissions you want to grant
 5. Copy the 64-character access key
-6. In hyaway.com, paste the key and click **Check API connection**
+6. Click **Apply** in Hydrus to save the key and permissions
+7. In hyaway.com, paste the key and click **Check API connection**
+
+If you already have a key, select it in Hydrus and click **copy api access key**, then paste it into hyAway.
+
+> **Hydrus v686 or older:** Use **services → review services** wherever these instructions say **services → review**.
 
 ---
 

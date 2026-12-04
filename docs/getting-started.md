@@ -8,16 +8,19 @@ This guide walks you through enabling the Hydrus Client API so hyAway can commun
 
 The [Client API](https://hydrusnetwork.github.io/hydrus/client_api.html) lets external apps like hyAway communicate with Hydrus.
 
-1. In Hydrus, go to **services → manage services**
-2. Look for an existing **client api** service, or click **add → client api** to create one
-3. Set the port to `45869` (Hydrus default)
-4. Leave **allow non-local connections** unchecked (recommended). Only enable it if you plan to connect from another device on your Wi‑Fi/LAN without Tailscale.
-5. Check **support CORS headers** (required for connecting between hyaway.com and your own domain)
-6. Click **Apply**
+1. In Hydrus, go to **services → edit…**
+2. Select the existing **client api** service and click **edit**. It is built in; you do not need to add a service.
+3. Check **run the client api?**
+4. Set **local port** to `45869` (Hydrus default)
+5. Leave **allow non-local connections** unchecked (recommended). Only enable it if you plan to connect from another device on your Wi‑Fi/LAN without Tailscale.
+6. Check **support CORS headers** (required for connecting between hyaway.com and your own domain)
+7. Click **Apply** in the service editor, then **Apply** in the services dialog to save the changes
+
+> **Hydrus v686 or older:** Use **services → manage services…** in step 1.
 
 > **Why CORS?** When you visit hyaway.com, your browser runs code from that website. By default, browsers don't let websites talk to other servers (like your local Hydrus). This is a security feature called CORS. Enabling it tells Hydrus "it's okay for hyaway.com to connect to me."
 
-![Hydrus manage services dialog with CORS enabled](images/hydrus-cors-settings.png)
+![Hydrus client API service editor with the API running and CORS enabled](images/hydrus-cors-settings.png)
 
 ### Verify the API is running
 

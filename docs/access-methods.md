@@ -69,7 +69,7 @@ tailscale serve --bg 45869
 >
 > **Want to try it temporarily first?** Run without `--bg` to test. Press `Ctrl+C` to stop when done.
 >
-> **To disable later:** Run `tailscale serve 45869 off` to stop exposing Hydrus.
+> **To disable later:** Run `tailscale serve --https=443 off` to stop exposing Hydrus.
 
 If you prefer keeping the port number in the URL:
 
@@ -77,9 +77,11 @@ If you prefer keeping the port number in the URL:
 tailscale serve --bg --https 45869 http://127.0.0.1:45869
 ```
 
+To disable this custom-port variant, run `tailscale serve --https=45869 off`.
+
 If this is your first time using Tailscale Serve, it will prompt you to enable HTTPS for your tailnet.
 
-You'll see output like:
+For the recommended no-port command, you'll see output like:
 
 ```
 Available within your tailnet:
@@ -88,10 +90,10 @@ https://my-computer.tail1234.ts.net/
 |-- proxy http://127.0.0.1:45869
 
 Serve started and running in the background.
-To disable the proxy, run: tailscale serve 45869 off
+To disable the proxy, run: tailscale serve --https=443 off
 ```
 
-**Take note of your Tailscale URL** (e.g., `https://my-computer.tail1234.ts.net:45869`), as you'll need it when connecting. You can also find this in the Tailscale app by clicking on your machine name to copy it.
+**Take note of your Tailscale URL** (e.g., `https://my-computer.tail1234.ts.net`, or `https://my-computer.tail1234.ts.net:45869` for the custom-port variant), as you'll need it when connecting. You can also find this in the Tailscale app by clicking on your machine name to copy it.
 
 ### Finding your Tailscale URL later
 
@@ -117,10 +119,14 @@ If you want the safer default for phones/tablets, use [Remote access with Tailsc
 
 ### Enable non-local connections
 
-In Hydrus: **services → manage services → client api**
+In Hydrus, open **services → edit…**, select **client api**, and click **edit**.
+
+> **Hydrus v686 or older:** Use **services → manage services…** instead.
 
 - Check **allow non-local connections**
 - Keep **support CORS headers** enabled
+
+Click **Apply** in the service editor, then **Apply** in the services dialog to save the changes.
 
 ### Find your endpoint URL
 
@@ -174,7 +180,7 @@ If you want to stop exposing Hydrus:
 # If running in foreground: press Ctrl+C
 
 # If you used `tailscale serve --bg 45869`:
-tailscale serve 45869 off
+tailscale serve --https=443 off
 
 # If you used `tailscale serve --bg --https 45869 ...`:
 tailscale serve --https=45869 off
