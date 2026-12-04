@@ -17,6 +17,7 @@ All notable changes to hyAway are documented here.
 
 ### Fixed
 
+- **Image zoom-out** — Double-tapping to zoom back to fit now stops in-flight motion and centers cleanly, and fast pinch-outs or keyboard zoom-outs (`-`) update vertical bounds immediately so images stay centered instead of drifting off-center
 - **Setup documentation** — Updated setup instructions to match the current Hydrus UI, fixed a few other outdated docs issues
 
 ---
