@@ -1,13 +1,13 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import * as React from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cva } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui-primitives/separator";
+import type * as React from "react";
 import type { VariantProps } from "class-variance-authority";
 
 function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {

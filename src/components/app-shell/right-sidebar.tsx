@@ -3,13 +3,13 @@
 
 "use client";
 
-import * as React from "react";
 import { Sidebar, SidebarContent } from "@/components/ui-primitives/sidebar";
 import { cn } from "@/lib/utils";
 import {
   RightSidebarSlot,
   useRightSidebarHasContent,
 } from "./right-sidebar-portal";
+import type * as React from "react";
 
 export function RightSidebar({
   className,

@@ -92,7 +92,8 @@ export function useGalleryContextFileIds({
       statusFilteredIds,
     );
 
-    const isMetadataReady = !hasStatusFilter || metadataQuery.data !== undefined;
+    const isMetadataReady =
+      !hasStatusFilter || metadataQuery.data !== undefined;
     if (!initialHiddenRef.current.captured && isMetadataReady) {
       initialHiddenRef.current.captured = true;
       initialHiddenRef.current.ids =

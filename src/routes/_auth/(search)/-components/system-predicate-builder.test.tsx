@@ -127,7 +127,9 @@ test("loads the editor when the builder is initially open from route state", asy
   runtime.initialOpen = true;
   const { container } = render(<SearchQueryBuilder />);
   expect(
-    screen.getByRole("button", { name: "Builder" }).getAttribute("aria-pressed"),
+    screen
+      .getByRole("button", { name: "Builder" })
+      .getAttribute("aria-pressed"),
   ).toBe("true");
   await waitFor(() =>
     expect(

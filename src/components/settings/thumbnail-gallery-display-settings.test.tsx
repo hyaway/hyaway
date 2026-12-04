@@ -530,12 +530,7 @@ test("keeps quick-action editing outside thumbnail interaction settings", async 
     thumbnail
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent),
-  ).toEqual([
-    "Gallery",
-    "Show files",
-    "Thumbnails",
-    "Thumbnail interaction",
-  ]);
+  ).toEqual(["Gallery", "Show files", "Thumbnails", "Thumbnail interaction"]);
   fireEvent.click(dedicatedPicker);
   await selectQuickAction("Download", "Open & download");
   expect(dedicatedPicker.textContent).toContain("Download");

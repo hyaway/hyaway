@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import * as React from "react";
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 
 import {
@@ -11,6 +10,7 @@ import {
   IconSelector,
 } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
+import type * as React from "react";
 
 const Select = SelectPrimitive.Root;
 

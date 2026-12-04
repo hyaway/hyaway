@@ -3,8 +3,6 @@
 
 "use client";
 
-import * as React from "react";
-
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui-primitives/sonner";
 import { Sidebar, SidebarLayout } from "@/components/ui-primitives/sidebar";
@@ -16,6 +14,7 @@ import { FooterPortalProvider, FooterPortalSlot } from "./footer-portal";
 import { HeaderActionsPortalProvider } from "./header-actions-portal";
 import { RightSidebarProvider } from "./right-sidebar-portal";
 import { RightSidebar } from "./right-sidebar";
+import type * as React from "react";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (

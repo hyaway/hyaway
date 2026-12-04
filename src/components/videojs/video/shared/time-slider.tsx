@@ -50,7 +50,7 @@ export function TimeSlider({
                 />
                 <TimeSliderPrimitive.Fill
                   className={cn(
-                    "bg-(--media-slider-fill-color) clip-media-x-[--media-slider-fill] absolute inset-y-0 forced-colors:forced-color-adjust-none",
+                    "clip-media-x-[--media-slider-fill] absolute inset-y-0 bg-(--media-slider-fill-color) forced-colors:forced-color-adjust-none",
                     "group-data-dragging/slider:clip-media-x-[--media-slider-pointer]",
                   )}
                 />
@@ -60,7 +60,7 @@ export function TimeSlider({
         ></TimeSliderPrimitive.Chapters>
         <TimeSliderPrimitive.Thumb
           className={cn(
-            "border-(--media-slider-thumb-border-color) ring-ring/50 absolute left-(--media-slider-fill,0%) size-5 transform-[translateX(-50%)] rounded-4xl border bg-(--media-slider-thumb-color) shadow-sm transition-colors hover:ring-4 focus-visible:ring-4",
+            "ring-ring/50 absolute left-(--media-slider-fill,0%) size-5 transform-[translateX(-50%)] rounded-4xl border border-(--media-slider-thumb-border-color) bg-(--media-slider-thumb-color) shadow-sm transition-colors hover:ring-4 focus-visible:ring-4",
             "group-data-dragging/slider:left-(--media-slider-pointer)",
             "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current",
             "forced-colors:forced-color-adjust-none",

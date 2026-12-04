@@ -3,8 +3,6 @@
 
 "use client";
 
-import * as React from "react";
-
 import {
   IconArchive,
   IconArchiveFilled,
@@ -61,6 +59,7 @@ import {
 } from "@/stores/review-queue-store";
 import { cn } from "@/lib/utils";
 import { SidebarThemeSwitcher } from "./theme-switcher";
+import type * as React from "react";
 
 /** Icon pair component that shows outline icon normally, filled when parent has data-active */
 function SidebarIcon({

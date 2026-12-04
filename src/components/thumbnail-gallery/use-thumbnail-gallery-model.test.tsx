@@ -245,7 +245,10 @@ describe("useThumbnailGalleryModel", () => {
       useGalleryFilterActions(),
     );
     act(() => {
-      filterActions.current.toggleStatusVisible("remotePage:page-1", "archived");
+      filterActions.current.toggleStatusVisible(
+        "remotePage:page-1",
+        "archived",
+      );
     });
 
     const { result } = renderHook(

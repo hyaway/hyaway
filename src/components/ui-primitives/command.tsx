@@ -1,7 +1,6 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import * as React from "react";
 import { Command as CommandPrimitive } from "cmdk";
 
 import { IconCheck, IconSearch } from "@tabler/icons-react";
@@ -17,6 +16,7 @@ import {
   InputGroup,
   InputGroupAddon,
 } from "@/components/ui-primitives/input-group";
+import type * as React from "react";
 
 function Command({
   className,

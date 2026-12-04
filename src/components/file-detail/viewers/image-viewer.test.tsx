@@ -2198,7 +2198,10 @@ test("keeps the image centered after a fast pinch-out that crosses vertical fit 
     touches: [touch(50, 100, 1), touch(340, 740, 2)],
   });
   act(() => {
-    const moveEvent = new Event("touchmove", { bubbles: true, cancelable: true });
+    const moveEvent = new Event("touchmove", {
+      bubbles: true,
+      cancelable: true,
+    });
     Object.defineProperty(moveEvent, "touches", {
       value: [touch(185, 412, 1), touch(205, 432, 2)],
     });

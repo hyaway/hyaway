@@ -35,11 +35,17 @@
       --media-muted: light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.1));
       --media-default-accent-color: light-dark(oklch(0 0 0), oklch(1 0 0));
       --media-default-accent-text-color: light-dark(oklch(1 0 0), oklch(0 0 0));
-      --media-internal-accent-text-fallback: light-dark(oklch(1 0 0), oklch(0 0 0));
+      --media-internal-accent-text-fallback: light-dark(
+        oklch(1 0 0),
+        oklch(0 0 0)
+      );
     }
   }
 
-  .media-skin:is([data-preset="audio"], [data-preset="live-audio"])[data-theme="neutral"] {
+  .media-skin:is(
+      [data-preset="audio"],
+      [data-preset="live-audio"]
+    )[data-theme="neutral"] {
     --media-controls: var(--media-background);
     --media-popover: var(--media-background);
     --media-controls-radius: calc(var(--media-spacing) * 3.5);

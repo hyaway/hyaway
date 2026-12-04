@@ -1,9 +1,9 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import * as React from "react";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/utils";
+import type * as React from "react";
 import type { VariantProps } from "class-variance-authority";
 
 const alertVariants = cva(
