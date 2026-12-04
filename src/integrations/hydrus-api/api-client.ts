@@ -9,6 +9,7 @@ import {
   GetPageInfoResponseSchema,
   GetPagesResponseSchema,
   GetServicesResponseSchema,
+  GetSiblingsAndParentsResponseSchema,
   RequestNewPermissionsResponseSchema,
   SetNotesResponseSchema,
   VerifyAccessKeyResponseSchema,
@@ -33,6 +34,7 @@ import type {
   GetPageInfoResponse,
   GetPagesResponse,
   GetServicesResponse,
+  GetSiblingsAndParentsResponse,
   Permission,
   RequestNewPermissionsResponse,
   SearchFilesOptions,
@@ -173,6 +175,28 @@ export async function cleanTags(
     },
   });
   return CleanTagsResponseSchema.parse(response.data);
+}
+
+/**
+ * Get sibling and parent relationships for one or more tags.
+ *
+ * @permission Requires: Add Tags (2)
+ * @see https://hydrusnetwork.github.io/hydrus/developer_api.html#add_tags_get_siblings_and_parents
+ */
+export async function getSiblingsAndParents(
+  tags: Array<string>,
+  signal?: AbortSignal,
+): Promise<GetSiblingsAndParentsResponse> {
+  const response = await sessionKeyClient.get(
+    "/add_tags/get_siblings_and_parents",
+    {
+      params: {
+        tags: JSON.stringify(tags),
+      },
+      signal,
+    },
+  );
+  return GetSiblingsAndParentsResponseSchema.parse(response.data);
 }
 
 /**

@@ -11,11 +11,13 @@ import {
 } from "react";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import {
+  IconBinaryTree2,
   IconCheck,
   IconCopy,
   IconFilterMinus,
   IconFilterPlus,
   IconFilterX,
+  IconKeyframes,
   IconSearch,
   IconTagStarred,
 } from "@tabler/icons-react";
@@ -31,6 +33,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui-primitives/dropdown-menu";
+import { Spinner } from "@/components/ui-primitives/spinner";
 import {
   useOtherSearchKeys,
   usePinnedSearchKeys,
@@ -41,8 +44,10 @@ import {
 import { createSearchRule } from "@/stores/search-defaults";
 import { cn } from "@/lib/utils";
 import {
+  useCanEditFileTags,
   useIsFavouriteTag,
   useSetFavouriteTagsMutation,
+  useTagSiblingsAndParentsQuery,
 } from "@/integrations/hydrus-api/queries/tags";
 import { useHasPermission } from "@/integrations/hydrus-api/queries/access";
 import { Permission } from "@/integrations/hydrus-api/models";
@@ -552,7 +557,146 @@ function TagActionMenuItems({
   );
 }
 
-function TagActionMenuContent({ tag }: { tag: string }) {
+function RelatedTagSubmenu({
+  tag,
+  badgeLabel,
+}: {
+  tag: string;
+  badgeLabel?: string;
+}) {
+  const { namespace, tag: tagText, negated } = parseTag(tag);
+  const color = useNamespaceColor(namespace);
+  const favouriteTag = namespace ? `${namespace}:${tagText}` : tagText;
+  const isFavourite = useIsFavouriteTag(favouriteTag);
+  const tagStyle = { "--badge-overlay": color } as CSSProperties;
+
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger
+        style={tagStyle}
+        className="min-w-56 focus:bg-[color-mix(in_srgb,var(--badge-overlay)_12%,transparent)] data-popup-open:bg-[color-mix(in_srgb,var(--badge-overlay)_12%,transparent)]"
+      >
+        <span className="min-w-0 flex-1 wrap-anywhere text-(--badge-overlay)">
+          {negated ? "-" : ""}
+          {namespace ? (
+            <>
+              <span className="whitespace-nowrap">{namespace}:</span>{" "}
+            </>
+          ) : null}
+          {tagText}
+        </span>
+        {badgeLabel && (
+          <span className="text-muted-foreground shrink-0 text-xs">
+            {badgeLabel}
+          </span>
+        )}
+        {isFavourite && (
+          <IconTagStarred className="size-5 shrink-0 text-(--badge-overlay)" />
+        )}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-auto">
+        <TagActionMenuContent tag={tag} includeRelationships={false} />
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+function TagRelationshipSubmenu({
+  label,
+  icon: Icon,
+  tags,
+  idealTag,
+  isPending,
+  isError,
+}: {
+  label: string;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  tags: Array<string>;
+  idealTag?: string;
+  isPending: boolean;
+  isError: boolean;
+}) {
+  const isEmpty = !isPending && !isError && tags.length === 0;
+
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger disabled={isEmpty}>
+        <Icon />
+        <span className="flex-1">{label}</span>
+        {isPending ? (
+          <Spinner className="text-muted-foreground size-4" />
+        ) : !isError ? (
+          <span className="text-muted-foreground text-xs tabular-nums">
+            {tags.length}
+          </span>
+        ) : null}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="max-h-[min(60dvh,var(--available-height))] min-w-56">
+        {isPending ? (
+          <DropdownMenuItem disabled>
+            <Spinner className="size-4" />
+            Loading…
+          </DropdownMenuItem>
+        ) : isError ? (
+          <DropdownMenuItem disabled>Could not load</DropdownMenuItem>
+        ) : tags.length === 0 ? (
+          <DropdownMenuItem disabled>None</DropdownMenuItem>
+        ) : (
+          tags.map((relatedTag) => (
+            <RelatedTagSubmenu
+              key={relatedTag}
+              tag={relatedTag}
+              badgeLabel={
+                idealTag && relatedTag === idealTag ? "ideal" : undefined
+              }
+            />
+          ))
+        )}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+function TagRelationshipsSubmenus({ tag }: { tag: string }) {
+  const canTags = useCanEditFileTags();
+  const { relationships, isPending, isError } = useTagSiblingsAndParentsQuery(
+    tag,
+    canTags,
+  );
+
+  if (!canTags) return null;
+
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <TagRelationshipSubmenu
+          label="Parents"
+          icon={IconBinaryTree2}
+          tags={relationships.parents}
+          isPending={isPending}
+          isError={isError}
+        />
+        <TagRelationshipSubmenu
+          label="Siblings"
+          icon={IconKeyframes}
+          tags={relationships.siblings}
+          idealTag={relationships.idealTag}
+          isPending={isPending}
+          isError={isError}
+        />
+      </DropdownMenuGroup>
+    </>
+  );
+}
+
+function TagActionMenuContent({
+  tag,
+  includeRelationships = true,
+}: {
+  tag: string;
+  includeRelationships?: boolean;
+}) {
   const sections = useTagActionSections(tag);
   const favouriteAction = useFavouriteTagAction(tag);
 
@@ -564,6 +708,7 @@ function TagActionMenuContent({ tag }: { tag: string }) {
         favouriteAction={favouriteAction}
       />
       <SearchTagActionsSubmenu tag={tag} />
+      {includeRelationships && <TagRelationshipsSubmenus tag={tag} />}
     </>
   );
 }

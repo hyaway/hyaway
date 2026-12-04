@@ -448,6 +448,28 @@ export const CleanTagsResponseSchema = BaseResponseSchema.extend({
 
 export type CleanTagsResponse = z.infer<typeof CleanTagsResponseSchema>;
 
+export const TagSiblingsAndParentsEntrySchema = z.object({
+  siblings: z.array(z.string()),
+  ideal_tag: z.string(),
+  descendants: z.array(z.string()),
+  ancestors: z.array(z.string()),
+});
+
+export type TagSiblingsAndParentsEntry = z.infer<
+  typeof TagSiblingsAndParentsEntrySchema
+>;
+
+export const GetSiblingsAndParentsResponseSchema = BaseResponseSchema.extend({
+  tags: z.record(
+    z.string(),
+    z.record(z.string(), TagSiblingsAndParentsEntrySchema),
+  ),
+});
+
+export type GetSiblingsAndParentsResponse = z.infer<
+  typeof GetSiblingsAndParentsResponseSchema
+>;
+
 export enum ContentUpdateAction {
   ADD = 0,
   DELETE = 1,

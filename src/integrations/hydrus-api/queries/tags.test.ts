@@ -3,8 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import { ContentUpdateAction, TagStatus } from "../models";
-import { applyStorageTagChange, getTagActionStateChange } from "./tags";
-import type { FileMetadata } from "../models";
+import {
+  applyStorageTagChange,
+  getTagActionStateChange,
+  resolveTagSiblingsAndParents,
+} from "./tags";
+import type { FileMetadata, GetSiblingsAndParentsResponse } from "../models";
 
 function metadata(currentTags?: Array<string>): FileMetadata {
   return {
@@ -123,5 +127,65 @@ describe("tag metadata helpers", () => {
     );
 
     expect(next).toBe(original);
+  });
+});
+
+describe("resolveTagSiblingsAndParents", () => {
+  const baseResponse: GetSiblingsAndParentsResponse = {
+    version: 70,
+    hydrus_version: 600,
+    tags: {
+      "character:samus": {
+        allKnown: {
+          siblings: ["character:samus", "samus aran", "character:samus aran"],
+          ideal_tag: "character:samus aran",
+          ancestors: ["series:metroid", "character:samus", "female"],
+          descendants: ["character:zero suit samus"],
+        },
+        localTags: {
+          siblings: ["character:samus"],
+          ideal_tag: "character:samus",
+          ancestors: ["bounty hunter"],
+          descendants: [],
+        },
+      },
+    },
+  };
+
+  it("prefers the all known tags service, excludes self, and places ideal sibling first", () => {
+    expect(
+      resolveTagSiblingsAndParents(baseResponse, "character:samus", "allKnown"),
+    ).toEqual({
+      parents: ["series:metroid", "female"],
+      siblings: ["character:samus aran", "samus aran"],
+      idealTag: "character:samus aran",
+    });
+  });
+
+  it("falls back to merging all services when all known tags service is unavailable", () => {
+    expect(
+      resolveTagSiblingsAndParents(baseResponse, "character:samus"),
+    ).toEqual({
+      parents: ["series:metroid", "bounty hunter", "female"],
+      siblings: ["character:samus aran", "samus aran"],
+      idealTag: "character:samus aran",
+    });
+  });
+
+  it("matches cleaned tag keys returned by Hydrus", () => {
+    expect(
+      resolveTagSiblingsAndParents(baseResponse, "Character:Samus", "allKnown"),
+    ).toEqual({
+      parents: ["series:metroid", "female"],
+      siblings: ["character:samus aran", "samus aran"],
+      idealTag: "character:samus aran",
+    });
+  });
+
+  it("returns empty arrays when response is undefined", () => {
+    expect(resolveTagSiblingsAndParents(undefined, "character:samus")).toEqual({
+      parents: [],
+      siblings: [],
+    });
   });
 });

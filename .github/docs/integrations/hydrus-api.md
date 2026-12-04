@@ -547,6 +547,37 @@ Used by `cleanTags()`.
 
 ---
 
+#### `GET /add_tags/get_siblings_and_parents`
+
+Look up active sibling and parent relationships for one or more tags. Requires `EDIT_FILE_TAGS` (`2`) permission.
+
+**Parameters:**
+
+| Name   | Type  | Description               |
+| ------ | ----- | ------------------------- |
+| `tags` | array | JSON-encoded list of tags |
+
+**Response:**
+
+```json
+{
+  "tags": {
+    "character:samus": {
+      "616c6c206b6e6f776e2074616773": {
+        "siblings": ["character:samus", "character:samus aran"],
+        "ideal_tag": "character:samus aran",
+        "descendants": [],
+        "ancestors": ["series:metroid"]
+      }
+    }
+  }
+}
+```
+
+Used by `getSiblingsAndParents()` and `useTagSiblingsAndParentsQuery()`.
+
+---
+
 #### `POST /add_tags/add_tags`
 
 Add or remove tag mappings for files. Review tag actions only target explicit local tag domain service keys; the app does not default to `my tags` or any other service during execution.

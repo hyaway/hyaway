@@ -1,11 +1,14 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifyFileOperationFailure } from "@/lib/file-operation-feedback";
+import { compareTagStrings } from "@/lib/tag-utils";
 import {
   cleanTags,
   getFavouriteTags,
+  getSiblingsAndParents,
   searchTags,
   setFavouriteTags,
   updateFileTags,
@@ -14,9 +17,12 @@ import { useIsApiConfigured } from "../hydrus-config-store";
 import { ContentUpdateAction, Permission, TagStatus } from "../models";
 import { useHasPermission } from "./access";
 import { updateFileMetadataCaches } from "./file-metadata-cache";
+import { useAllKnownTagsServiceQuery } from "./services";
 import type {
   FileMetadata,
+  GetSiblingsAndParentsResponse,
   SearchTagsOptions,
+  TagSiblingsAndParentsEntry,
   UpdateFileTagsOptions,
 } from "../models";
 
@@ -66,6 +72,130 @@ export const useSearchTagsQuery = (
 };
 
 const emptySet: ReadonlySet<string> = new Set<string>();
+
+export interface ResolvedTagRelationships {
+  parents: Array<string>;
+  siblings: Array<string>;
+  idealTag?: string;
+}
+
+const EMPTY_TAG_RELATIONSHIPS: ResolvedTagRelationships = {
+  parents: [],
+  siblings: [],
+};
+
+/**
+ * Resolve a single tag's parent (ancestor) and sibling relationships from
+ * a `/add_tags/get_siblings_and_parents` response.
+ *
+ * Prefers the `all known tags` service entry when available, falling back to
+ * merging across all returned tag services.
+ */
+export function resolveTagSiblingsAndParents(
+  response: GetSiblingsAndParentsResponse | undefined,
+  requestedTag: string,
+  allKnownTagsServiceKey?: string,
+): ResolvedTagRelationships {
+  if (!response) return EMPTY_TAG_RELATIONSHIPS;
+
+  const hasDirectEntry = Object.prototype.hasOwnProperty.call(
+    response.tags,
+    requestedTag,
+  );
+  const firstEntry = hasDirectEntry
+    ? ([requestedTag, response.tags[requestedTag]] as const)
+    : Object.entries(response.tags).at(0);
+
+  if (!firstEntry) return EMPTY_TAG_RELATIONSHIPS;
+
+  const [resolvedTag, serviceMap] = firstEntry;
+
+  const hasAllKnownEntry =
+    allKnownTagsServiceKey !== undefined &&
+    Object.prototype.hasOwnProperty.call(serviceMap, allKnownTagsServiceKey);
+
+  let mergedEntry: TagSiblingsAndParentsEntry;
+  if (hasAllKnownEntry) {
+    mergedEntry = serviceMap[allKnownTagsServiceKey];
+  } else {
+    const entries = Object.values(serviceMap);
+    if (entries.length === 0) return EMPTY_TAG_RELATIONSHIPS;
+
+    const siblingsSet = new Set<string>();
+    const ancestorsSet = new Set<string>();
+    const descendantsSet = new Set<string>();
+    let idealTag = "";
+
+    for (const entry of entries) {
+      for (const s of entry.siblings) siblingsSet.add(s);
+      for (const a of entry.ancestors) ancestorsSet.add(a);
+      for (const d of entry.descendants) descendantsSet.add(d);
+      if (!idealTag && entry.ideal_tag) {
+        idealTag = entry.ideal_tag;
+      }
+    }
+
+    mergedEntry = {
+      siblings: Array.from(siblingsSet),
+      ideal_tag: idealTag,
+      ancestors: Array.from(ancestorsSet),
+      descendants: Array.from(descendantsSet),
+    };
+  }
+
+  const idealTag = mergedEntry.ideal_tag || undefined;
+  const parents = Array.from(
+    new Set(mergedEntry.ancestors.filter((t) => t !== resolvedTag)),
+  ).sort(compareTagStrings);
+
+  const siblings = Array.from(
+    new Set(mergedEntry.siblings.filter((t) => t !== resolvedTag)),
+  ).sort((a, b) => {
+    if (idealTag && a === idealTag && b !== idealTag) return -1;
+    if (idealTag && b === idealTag && a !== idealTag) return 1;
+    return compareTagStrings(a, b);
+  });
+
+  return { parents, siblings, idealTag };
+}
+
+/**
+ * Fetch sibling and parent relationships for a single tag.
+ *
+ * Requires Add Tags permission. Results are cached for 5 minutes and
+ * in-flight requests are aborted if the caller unmounts.
+ */
+export const useTagSiblingsAndParentsQuery = (tag: string, enabled = true) => {
+  const isConfigured = useIsApiConfigured();
+  const canTags = useCanEditFileTags();
+  const { data: allKnownTagsServiceKey } = useAllKnownTagsServiceQuery();
+  const bareTag = tag.trim().replace(/^-+/, "");
+
+  const { data, isPending, isError, refetch } = useQuery({
+    queryKey: ["tagSiblingsAndParents", bareTag],
+    queryFn: ({ signal }) => getSiblingsAndParents([bareTag], signal),
+    enabled:
+      isConfigured &&
+      canTags &&
+      enabled &&
+      bareTag.length > 0 &&
+      !bareTag.startsWith("system:"),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+  const relationships = useMemo(
+    () => resolveTagSiblingsAndParents(data, bareTag, allKnownTagsServiceKey),
+    [data, bareTag, allKnownTagsServiceKey],
+  );
+
+  return {
+    relationships,
+    isPending,
+    isError,
+    refetch,
+  };
+};
 
 /**
  * Fetch the user's favourite tags as a Set.
