@@ -12,6 +12,7 @@ All notable changes to hyAway are documented here.
 
 ### Added
 
+- **Tag parents & siblings** — Inspect a tag's Hydrus parents and siblings directly from the tag action menu, with counts and full tag actions (copy, search, favourite, and add/exclude in searches) on each related tag (requires **Edit file tags** permission)
 - **Loop playback** — Videos and audio now loop by default, with a **Loop by default** setting under **Media viewer → Video & Audio** and a per-player **Enable/Disable loop** toggle in the player's overflow menu (available in both the file viewer and Review)
 
 ### Fixed

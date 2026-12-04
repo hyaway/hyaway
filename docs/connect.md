@@ -112,16 +112,16 @@ Try visiting [Search](https://hyaway.com/search) to build a query, [Pages](https
 
 hyAway requests these permissions from the [Hydrus Client API](https://hydrusnetwork.github.io/hydrus/client_api.html):
 
-| Permission                 | Required | Purpose                                                                           |
-| -------------------------- | -------- | --------------------------------------------------------------------------------- |
-| Search for and fetch files | ✓ Yes    | Core functionality: searching, browsing galleries, and viewing files              |
-| Import and delete files    | Optional | Archive, unarchive, trash, undelete, and review queue file actions                |
-| Edit file tags             | Optional | Tag autocomplete, favourite tags, quick tag actions, and review swipe tag actions |
-| Manage pages               | Optional | View, focus, refresh, create, and close Hydrus pages, and add files to scratchpad |
-| Manage database            | Optional | Hydrus thumbnail dimensions, namespace colors, and default namespace sorts        |
-| Edit file times            | Optional | Sync watch history and view time to Hydrus, and clear viewing statistics          |
-| Edit file ratings          | Optional | Set ratings in the file viewer, quick actions, and review swipes                  |
-| Edit file notes            | Optional | Add, edit, and delete file notes                                                  |
+| Permission                 | Required | Purpose                                                                                                   |
+| -------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| Search for and fetch files | ✓ Yes    | Core functionality: searching, browsing galleries, and viewing files                                      |
+| Import and delete files    | Optional | Archive, unarchive, trash, undelete, and review queue file actions                                        |
+| Edit file tags             | Optional | Tag autocomplete, favourite tags, tag parents & siblings, quick tag actions, and review swipe tag actions |
+| Manage pages               | Optional | View, focus, refresh, create, and close Hydrus pages, and add files to scratchpad                         |
+| Manage database            | Optional | Hydrus thumbnail dimensions, namespace colors, and default namespace sorts                                |
+| Edit file times            | Optional | Sync watch history and view time to Hydrus, and clear viewing statistics                                  |
+| Edit file ratings          | Optional | Set ratings in the file viewer, quick actions, and review swipes                                          |
+| Edit file notes            | Optional | Add, edit, and delete file notes                                                                          |
 
 You can grant all permissions or only the ones you need. Features that require an ungranted optional permission degrade gracefully or appear disabled with a tooltip showing the missing permission.
 

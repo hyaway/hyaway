@@ -54,6 +54,8 @@ Select any tag in the sidebar to open its action menu:
 - **Current search (on search pages):** Adds (`+tag`), excludes (`-tag`), or removes the tag from the current search.
 - **Saved searches (when saved searches exist):** Adds, excludes, or removes the tag in any saved search without leaving the current page.
 - **Add to favourites / Remove from favourites:** Toggles the tag in your Hydrus favourite tags. Requires the **Edit file tags** permission.
+- **Parents:** Opens a submenu listing the tag's Hydrus parent tags (ancestors), each with its own tag action submenu. Requires the **Edit file tags** permission.
+- **Siblings:** Opens a submenu listing the tag's Hydrus sibling tags, each with its own tag action submenu (if you open the menu on an aliased tag, the canonical sibling is marked `ideal`). Requires the **Edit file tags** permission.
 
 ![Tag action menu open on a tag in the Tags sidebar](../images/feature-guide/gallery-tag-menu.avif)
 

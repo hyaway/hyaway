@@ -158,6 +158,22 @@ React transition. Navigation keeps old
 sidebar content inert until the deferred file ID and tags catch up. This applies
 to both file pages and active Review; it does not wait for image loading.
 
+### `TagActionMenu` & Tag Relationships
+
+`TagActionMenu` uses a single shared `DropdownMenuShared` instance per list of
+`TagActionTrigger` items, so `TagActionMenuContent` only mounts while a tag's
+menu is open.
+
+When the user has `EDIT_FILE_TAGS` permission, `TagRelationshipsSubmenus`
+fetches `/add_tags/get_siblings_and_parents` lazily via
+`useTagSiblingsAndParentsQuery` on menu open (5-minute `staleTime`, `retry: false`,
+aborted on unmount) so menu opening stays synchronous and closed tag lists
+trigger no requests. The **Parents** and **Siblings** submenu triggers remain
+rendered at fixed height to prevent layout shift (spinner while pending, count
+once loaded, disabled when empty). Each related tag opens a nested
+`RelatedTagSubmenu` with standard tag actions (`includeRelationships={false}`),
+and canonical siblings are marked `ideal`.
+
 ## Utilities
 
 ### `parseTag(displayTag)`
