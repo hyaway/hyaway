@@ -1,6 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { useEffect } from "react";
 import { usePlayer } from "@videojs/react/video";
 import { GoogleCast } from "@videojs/react/extensions/google-cast";
 import { VideoSkin } from "@/components/videojs/video/skin";
@@ -25,6 +26,7 @@ export function VideoPlayerLayout({
   fullscreen,
   onFullscreenToggle,
   mime,
+  autoPlay = false,
 }: {
   children?: ReactNode;
   zoomFill: boolean;
@@ -40,12 +42,25 @@ export function VideoPlayerLayout({
   fullscreen?: boolean;
   onFullscreenToggle?: () => void;
   mime?: string;
+  autoPlay?: boolean;
 }) {
   const playerFullscreen = usePlayer((state) => state.isFullscreen);
+  const toggleControls = usePlayer((state) => state.toggleControls);
   const isFullscreen = fullscreen ?? playerFullscreen;
+
+  useEffect(() => {
+    if (autoPlay) {
+      toggleControls(false);
+    }
+  }, [autoPlay, toggleControls]);
+
   return (
     <VideoSkin
-      className="h-full w-full [--media-controls-before-start:visible]"
+      className={
+        autoPlay
+          ? "h-full w-full"
+          : "h-full w-full [--media-controls-before-start:visible]"
+      }
       noGestures={noGestures}
       onFullscreenToggle={onFullscreenToggle}
       quickActions={

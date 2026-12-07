@@ -102,6 +102,7 @@ export function VideoViewer({
                 naturalHeight={height}
                 isTheater={isTheater}
                 loop={loop}
+                autoPlay={initialSettings.autoPlay}
                 onLoopToggle={toggleLoop}
                 onZoomToggle={toggleZoom}
                 onTheaterToggle={() => void toggleTheater()}

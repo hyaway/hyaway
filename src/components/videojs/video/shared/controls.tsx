@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BufferingIndicator, Controls, Time, Tooltip } from "@videojs/react";
+import { usePlayer } from "@videojs/react/video";
 
 import { cn } from "@/lib/resolve-class-name";
 
@@ -99,6 +100,43 @@ export interface ControlsSlots extends ThumbnailSlot {
   seekForward?: ReactNode;
 }
 
+function CenterPlaybackControls({
+  seekBackward,
+  seekForward,
+}: {
+  seekBackward?: ReactNode;
+  seekForward?: ReactNode;
+}) {
+  const paused = usePlayer((state) => state.paused);
+
+  return (
+    <Controls.Group
+      className={cn(
+        "pointer-events-auto absolute top-1/2 left-1/2 flex min-h-1/3 min-w-1/3 transform-[translate(-50%,-50%)] items-center justify-center gap-3 p-6 group-not-data-visible/controls:pointer-events-none group-data-visible/buffering:hidden! rtl:flex-row-reverse",
+        "media-high-contrast:rounded-lg media-high-contrast:bg-media-background forced-colors:bg-transparent!",
+        "duration-media-instant group-not-data-visible/controls:duration-media-base transition-[opacity,transform] ease-out group-not-data-visible/controls:opacity-0 motion-reduce:transition-none",
+        "motion-safe:group-not-data-visible/controls:transform-[translate(-50%,-50%)_scale(0.9)]",
+        !paused &&
+          "pointer-events-none opacity-0 duration-media-base pointer-hover:pointer-events-auto group-data-visible/controls:pointer-hover:hover:opacity-100 group-data-visible/controls:pointer-hover:hover:duration-media-instant motion-safe:transform-[translate(-50%,-50%)_scale(0.9)] motion-safe:group-data-visible/controls:pointer-hover:hover:transform-[translate(-50%,-50%)_scale(1)]",
+      )}
+    >
+      {seekBackward}
+      <PlayButton
+        className={cn(
+          "media-high-contrast:bg-media-background! bg-[rgba(0,0,0,0.4)]! forced-colors:bg-[ButtonFace]!",
+          "hover:bg-[rgba(0,0,0,0.6)]! focus-visible:bg-[rgba(0,0,0,0.6)]! aria-expanded:bg-[rgba(0,0,0,0.6)]!",
+          "media-high-contrast:hover:bg-media-foreground! media-high-contrast:focus-visible:bg-media-foreground! media-high-contrast:aria-expanded:bg-media-foreground!",
+          "forced-colors:hover:bg-[Highlight]! forced-colors:focus-visible:bg-[Highlight]! forced-colors:aria-expanded:bg-[Highlight]!",
+          "media-max-360:size-10! size-14.5!",
+        )}
+        iconClassName={"size-7! media-max-360:size-5!"}
+        tooltip={false}
+      />
+      {seekForward}
+    </Controls.Group>
+  );
+}
+
 export function ControlsContent({
   audio = false,
   captions,
@@ -154,28 +192,10 @@ export function ControlsContent({
             </Controls.Group>
           )}
           {center && (
-            <Controls.Group
-              className={cn(
-                "pointer-events-auto absolute top-1/2 left-1/2 flex transform-[translate(-50%,-50%)] items-center gap-3 group-not-data-visible/controls:pointer-events-none group-data-visible/buffering:hidden! rtl:flex-row-reverse",
-                "media-high-contrast:rounded-lg media-high-contrast:bg-media-background forced-colors:bg-transparent!",
-                "duration-media-instant group-not-data-visible/controls:duration-media-base transition-[opacity,transform] ease-out group-not-data-visible/controls:opacity-0 motion-reduce:transition-none",
-                "motion-safe:group-not-data-visible/controls:transform-[translate(-50%,-50%)_scale(0.9)]",
-              )}
-            >
-              {seekBackward}
-              <PlayButton
-                className={cn(
-                  "media-high-contrast:bg-media-background! bg-[rgba(0,0,0,0.4)]! forced-colors:bg-[ButtonFace]!",
-                  "hover:bg-[rgba(0,0,0,0.6)]! focus-visible:bg-[rgba(0,0,0,0.6)]! aria-expanded:bg-[rgba(0,0,0,0.6)]!",
-                  "media-high-contrast:hover:bg-media-foreground! media-high-contrast:focus-visible:bg-media-foreground! media-high-contrast:aria-expanded:bg-media-foreground!",
-                  "forced-colors:hover:bg-[Highlight]! forced-colors:focus-visible:bg-[Highlight]! forced-colors:aria-expanded:bg-[Highlight]!",
-                  "media-max-360:size-10! size-14.5!",
-                )}
-                iconClassName={"size-7! media-max-360:size-5!"}
-                tooltip={false}
-              />
-              {seekForward}
-            </Controls.Group>
+            <CenterPlaybackControls
+              seekBackward={seekBackward}
+              seekForward={seekForward}
+            />
           )}
           <div
             className={cn(

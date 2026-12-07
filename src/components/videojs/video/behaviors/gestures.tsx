@@ -19,18 +19,18 @@ export function VideoGestures({
   });
   return (
     <>
+      <Gesture disabled={disabled} type="tap" action="togglePaused" />
       <Gesture
-        disabled={disabled}
+        disabled={!disabled}
         type="tap"
-        action="togglePaused"
-        pointer="mouse"
-        region="center"
+        action="toggleControls"
+        pointer="touch"
       />
-      <Gesture type="tap" action="toggleControls" pointer="touch" />
       <Gesture
         disabled={disabled}
         type="doubletap"
         action="seekStep"
+        pointer="touch"
         region="left"
       />
       <Gesture
@@ -43,6 +43,7 @@ export function VideoGestures({
         disabled={disabled}
         type="doubletap"
         action="seekStep"
+        pointer="touch"
         region="right"
       />
     </>
