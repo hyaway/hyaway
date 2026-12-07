@@ -88,11 +88,11 @@
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.59 0.2 277);
   --primary-foreground: oklch(0.96 0.02 272);
-  --secondary: oklch(0.274 0.006 286.033);
+  --secondary: oklch(0.274 0.012 277);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.371 0 0);
+  --muted: oklch(0.269 0.008 277);
+  --muted-foreground: oklch(0.71 0.014 277);
+  --accent: oklch(0.35 0.02 277);
   --accent-foreground: oklch(0.985 0 0);
   --menu-accent: color-mix(in oklab, var(--primary) 35%, transparent);
   --menu-accent-foreground: var(--primary-foreground);
@@ -100,7 +100,7 @@
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.56 0.03 277);
   --focus-ring: oklch(1 0 0);
   --chart-1: oklch(0.79 0.1 275);
   --chart-2: oklch(0.68 0.16 277);
@@ -111,10 +111,10 @@
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.68 0.16 277);
   --sidebar-primary-foreground: oklch(0.96 0.02 272);
-  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent: oklch(0.275 0.02 277);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-ring: oklch(0.56 0.03 277);
   --checkerboard-bg: repeating-conic-gradient(#404040 0% 25%, #262626 0% 50%);
 }
 
