@@ -17,6 +17,9 @@ All notable changes to hyAway are documented here.
 - **Video gestures** — Tap or click anywhere on a video to toggle play/pause, and double-tap the left or right sides on touch devices to seek backward or forward
 - **Keyboard focus & menu highlights** — Updated keyboard focus borders to high-contrast rings across the UI and aligned select and command menu highlights with dropdown menus
 - **Zoom level badge** — Added a smooth fade-out animation to the image zoom indicator
+- **Light theme** — Redesigned light mode with softer, less glaring colors and clearer contrast across cards, controls, and the audio player
+- **Dark theme** — Softened bright white text to off-white for easier reading, toned down the accent color, and matched the audio player to the theme
+- **Tags & ratings in light mode** — Made tag badges, tag menus, and inc/dec rating overlays more colorful and easier to read in light mode
 
 ---
 
