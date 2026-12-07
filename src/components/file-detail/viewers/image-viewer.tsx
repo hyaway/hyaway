@@ -15,6 +15,7 @@ import {
   IconPalette,
   IconX,
 } from "@tabler/icons-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   TransformComponent,
   TransformWrapper,
@@ -32,6 +33,7 @@ import { Toggle } from "@/components/ui-primitives/toggle";
 import { viewerFixedHeight, viewerMinHeight } from "./style-constants";
 import { ImageSwipeBackground } from "./image-swipe-preview";
 import { ImageDetailLoadingIndicator } from "./image-detail-loading-indicator";
+import { useOverlayControlsVisibility } from "./use-overlay-controls-visibility";
 import {
   MediaSwipeBoundary,
   MediaSwipeCard,
@@ -233,6 +235,12 @@ function ImageViewerContent({
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
 
   const isOverlayActive = viewerMode !== "inline";
+  const overlayControlsRef = useRef<HTMLDivElement>(null);
+  const overlayControlsVisibility = useOverlayControlsVisibility({
+    isActive: isOverlayActive,
+    isGestureActive: Boolean(swipe.session),
+    controlsRef: overlayControlsRef,
+  });
   const quickActionControls = useMemo(
     () =>
       typeof quickActions === "function"
@@ -882,6 +890,7 @@ function ImageViewerContent({
           ref={overlayViewportRef}
           data-image-swipe={navigation ? "" : undefined}
           onClickCapture={swipe.onClickCapture}
+          {...overlayControlsVisibility.viewportProps}
           style={viewportStyle}
           className={cn(
             "bg-background group relative h-full w-full overflow-hidden",
@@ -1065,6 +1074,9 @@ function ImageViewerContent({
               />
               {isOriginalLoading && <ImageDetailLoadingIndicator />}
               <OverlayControls
+                controlsRef={overlayControlsRef}
+                isVisible={overlayControlsVisibility.isVisible}
+                controlsProps={overlayControlsVisibility.controlsProps}
                 quickActions={quickActionControls}
                 isReady={overlayReady && loaded && !activePreview}
                 isAtFit={isAtFit}
@@ -1438,6 +1450,9 @@ function InlineModeControls({
 }
 
 function OverlayControls({
+  controlsRef,
+  isVisible,
+  controlsProps,
   quickActions,
   isReady,
   isAtFit,
@@ -1451,6 +1466,12 @@ function OverlayControls({
   onFit,
   onOneX,
 }: {
+  controlsRef: React.RefObject<HTMLDivElement | null>;
+  isVisible: boolean;
+  controlsProps: Pick<
+    React.HTMLAttributes<HTMLDivElement>,
+    "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur"
+  >;
   quickActions?: React.ReactNode;
   isReady: boolean;
   isAtFit: boolean;
@@ -1466,8 +1487,17 @@ function OverlayControls({
 }) {
   return (
     <div
+      ref={controlsRef}
       data-viewer-controls="overlay"
-      className="bg-card/90 pointer-hover:opacity-0 pointer-hover:group-hover:opacity-100 absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 cursor-default gap-1 rounded-md border p-1 opacity-100 shadow-lg backdrop-blur-sm transition-opacity focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100"
+      data-controls-visible={isVisible ? "true" : "false"}
+      {...controlsProps}
+      className={cn(
+        "bg-card/95 absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 cursor-default gap-1 rounded-md border p-1 shadow-lg transition-[opacity,translate] motion-reduce:transition-none",
+        "has-focus-visible:pointer-events-auto has-focus-visible:translate-y-0 has-focus-visible:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:translate-y-0 has-[[aria-expanded=true]]:opacity-100",
+        isVisible
+          ? "translate-y-0 opacity-100 duration-100 ease-out"
+          : "pointer-events-none opacity-0 duration-200 ease-out motion-safe:translate-y-4",
+      )}
     >
       {quickActions}
       <Toggle
@@ -1804,6 +1834,7 @@ function ZoomBadge({
   source: string;
   requestedSourceRef: React.RefObject<string | null>;
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const { state: transformState } = useControls();
   const [notification, setNotification] = useState<{
     source: string;
@@ -1833,16 +1864,33 @@ function ZoomBadge({
     }
     timeoutRef.current = setTimeout(() => {
       setNotification(null);
-    }, 1000);
+    }, 850);
   });
 
-  if (!notification || notification.source !== source) return null;
+  const activeNotification =
+    notification && notification.source === source ? notification : null;
 
   return (
     <div className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center pb-[15vh]">
-      <div className="bg-card/90 text-foreground rounded-md px-3 py-2 text-sm font-medium tabular-nums shadow-lg">
-        {notification.scale.toFixed(2)}×
-      </div>
+      <AnimatePresence>
+        {activeNotification && (
+          <motion.div
+            key={activeNotification.source}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{
+              opacity: 0,
+              transition: {
+                duration: prefersReducedMotion ? 0 : 0.1,
+                ease: "easeOut",
+              },
+            }}
+            className="bg-card/95 text-foreground rounded-md border px-3 py-2 text-sm font-medium tabular-nums shadow-lg"
+          >
+            {activeNotification.scale.toFixed(2)}×
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
