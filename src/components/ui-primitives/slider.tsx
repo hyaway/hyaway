@@ -69,7 +69,7 @@ function Slider({
             data-slot="slider-thumb"
             key={index}
             className={cn(
-              "border-primary ring-ring/50 focus-visible:ring-focus-ring block size-5 shrink-0 rounded-4xl border bg-white shadow-sm transition-colors select-none hover:ring-4 focus-visible:ring-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50",
+              "border-primary bg-popover dark:bg-foreground ring-ring/50 focus-visible:ring-focus-ring block size-5 shrink-0 rounded-4xl border shadow-sm transition-colors select-none hover:ring-4 focus-visible:ring-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50",
               renderThumb && "flex items-center justify-center",
             )}
           >

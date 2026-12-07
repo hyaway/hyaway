@@ -97,7 +97,7 @@
   --menu-accent: color-mix(in oklab, var(--primary) 35%, transparent);
   --menu-accent-foreground: var(--primary-foreground);
   --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(1 0 0);
+  --destructive-foreground: oklch(0.985 0.004 25);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.56 0.03 277);
