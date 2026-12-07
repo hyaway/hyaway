@@ -9,9 +9,9 @@
 type RGB = [number, number, number];
 
 // Background colors matching --background CSS variable
-// Light: oklch(1 0 0) = rgb(255, 255, 255)
+// Light: oklch(0.905 0.004 260) = rgb(222, 224, 226)
 // Dark: oklch(0.145 0 0) = rgb(10, 10, 10)
-const LIGHT_BG: RGB = [255, 255, 255];
+const LIGHT_BG: RGB = [222, 224, 226];
 const DARK_BG: RGB = [10, 10, 10];
 
 // Badge background opacity (20% of tag color over base background)
