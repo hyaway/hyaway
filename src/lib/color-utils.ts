@@ -8,18 +8,20 @@
 
 type RGB = [number, number, number];
 
-// Background colors matching --background CSS variable
-// Light: oklch(0.905 0.004 260) = rgb(222, 224, 226)
-// Dark: oklch(0.145 0 0) = rgb(10, 10, 10)
-const LIGHT_BG: RGB = [222, 224, 226];
+// Background colors for APCA contrast calculations
+// Light: --popover oklch(0.965 0.003 260) = rgb(242, 243, 245) (base for light overlay chips/menus)
+// Dark: --background oklch(0.145 0 0) = rgb(10, 10, 10)
+const LIGHT_BG: RGB = [242, 243, 245];
 const DARK_BG: RGB = [10, 10, 10];
 
-// Badge background opacity (20% of tag color over base background)
-const BADGE_BG_OPACITY = 0.2;
+// Badge background tint opacity over base background
+const LIGHT_BADGE_BG_OPACITY = 0.14;
+const DARK_BADGE_BG_OPACITY = 0.2;
 
 // APCA minimum contrast (Lc) for body text
 // Lc 60 is recommended for body text, 45 for large/bold text
 const MIN_APCA_CONTRAST = 60;
+const MIN_LIGHT_APCA_CONTRAST = 58;
 
 // APCA constants
 const APCA_NORM_BG = 0.56;
@@ -151,9 +153,13 @@ function rgbToOklch(rgb: RGB): [number, number, number] {
 }
 
 /**
- * Convert OKLCH to RGB.
+ * Convert OKLCH to linear RGB (unclamped, for gamut checking).
  */
-function oklchToRgb(L: number, C: number, H: number): RGB {
+function oklchToLinearRgb(
+  L: number,
+  C: number,
+  H: number,
+): [number, number, number] {
   // LCH to Lab
   const hRad = (H * Math.PI) / 180;
   const a = C * Math.cos(hRad);
@@ -173,78 +179,137 @@ function oklchToRgb(L: number, C: number, H: number): RGB {
   const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
   const bl = -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s;
 
-  return linearToRgb([r, g, bl]);
+  return [r, g, bl];
+}
+
+/**
+ * Convert OKLCH to RGB.
+ */
+function oklchToRgb(L: number, C: number, H: number): RGB {
+  return linearToRgb(oklchToLinearRgb(L, C, H));
+}
+
+function isInSrgbGamut(linear: [number, number, number]): boolean {
+  return (
+    linear[0] >= 0 &&
+    linear[0] <= 1 &&
+    linear[1] >= 0 &&
+    linear[1] <= 1 &&
+    linear[2] >= 0 &&
+    linear[2] <= 1
+  );
+}
+
+/**
+ * Convert OKLCH to sRGB while preserving exact hue and lightness by reducing
+ * chroma into the sRGB gamut instead of clipping individual RGB channels.
+ */
+function oklchToGamutRgb(L: number, C: number, H: number): RGB {
+  const linear = oklchToLinearRgb(L, C, H);
+  if (isInSrgbGamut(linear)) {
+    return linearToRgb(linear);
+  }
+
+  let lo = 0;
+  let hi = C;
+  for (let i = 0; i < 16; i++) {
+    const mid = (lo + hi) / 2;
+    if (isInSrgbGamut(oklchToLinearRgb(L, mid, H))) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+
+  return linearToRgb(oklchToLinearRgb(L, lo, H));
 }
 
 /**
  * Adjust a color's lightness to meet APCA contrast requirements.
  * Preserves hue and chroma while adjusting lightness using OKLCH color space.
- * Accounts for the badge background being 20% of the text color over the base background.
- * Adjusts chroma to compensate for lightness changes - boosts for light theme, reduces for dark.
+ * Accounts for the badge background tint over the base background.
+ * Adjusts chroma to compensate for lightness changes while keeping light-mode
+ * colors within the sRGB gamut to prevent hue shifts (e.g. amber -> maroon).
  */
 function adjustColorForContrast(color: RGB, baseBackground: RGB): RGB {
-  // Calculate effective background: base background with 20% of the color overlaid
-  const effectiveBackground = blendColors(
-    color,
-    baseBackground,
-    BADGE_BG_OPACITY,
-  );
+  const bgY = srgbToY(baseBackground);
+  const isDarkBg = bgY < 0.2; // APCA uses different threshold than WCAG
+  const badgeOpacity = isDarkBg
+    ? DARK_BADGE_BG_OPACITY
+    : LIGHT_BADGE_BG_OPACITY;
+  const minContrast = isDarkBg ? MIN_APCA_CONTRAST : MIN_LIGHT_APCA_CONTRAST;
+
+  const [L, C, H] = rgbToOklch(color);
+
+  if (!isDarkBg) {
+    // Light theme: boost chroma for chromatic colors (preserving neutrals) while
+    // staying inside the sRGB gamut so hues stay vivid instead of looking muddy.
+    const vividC = C < 0.02 ? C : Math.min(0.35, C * 1.65);
+    const vividCandidate = oklchToGamutRgb(L, vividC, H);
+    const candidateBg = blendColors(
+      vividCandidate,
+      baseBackground,
+      badgeOpacity,
+    );
+    if (Math.abs(getApcaContrast(vividCandidate, candidateBg)) >= minContrast) {
+      return vividCandidate;
+    }
+
+    let minL = 0;
+    let maxL = L;
+    for (let i = 0; i < 20; i++) {
+      const midL = (minL + maxL) / 2;
+      const testColor = oklchToGamutRgb(midL, vividC, H);
+      const testEffectiveBg = blendColors(
+        testColor,
+        baseBackground,
+        badgeOpacity,
+      );
+      if (
+        Math.abs(getApcaContrast(testColor, testEffectiveBg)) >= minContrast
+      ) {
+        minL = midL;
+      } else {
+        maxL = midL;
+      }
+    }
+
+    return oklchToGamutRgb(minL, vividC, H);
+  }
+
+  // Calculate effective background: base background with badge tint overlaid
+  const effectiveBackground = blendColors(color, baseBackground, badgeOpacity);
   const contrast = Math.abs(getApcaContrast(color, effectiveBackground));
 
-  if (contrast >= MIN_APCA_CONTRAST) {
+  if (contrast >= minContrast) {
     return color;
   }
 
-  const [L, C, H] = rgbToOklch(color);
-  const bgY = srgbToY(baseBackground);
-  const isDarkBg = bgY < 0.2; // APCA uses different threshold than WCAG
+  // Binary search for the right lightness (dark bg: go lighter)
+  let minL = L;
+  let maxL = 1;
 
-  // Binary search for the right lightness
-  let minL = isDarkBg ? L : 0;
-  let maxL = isDarkBg ? 1 : L;
-
-  // If on dark bg, we need to go lighter; if on light bg, we need to go darker
   for (let i = 0; i < 20; i++) {
     const midL = (minL + maxL) / 2;
     const testColor = oklchToRgb(midL, C, H);
-    // Recalculate effective background for this test color
     const testEffectiveBg = blendColors(
       testColor,
       baseBackground,
-      BADGE_BG_OPACITY,
+      badgeOpacity,
     );
     const testContrast = Math.abs(getApcaContrast(testColor, testEffectiveBg));
 
-    if (testContrast >= MIN_APCA_CONTRAST) {
-      if (isDarkBg) {
-        maxL = midL; // Try to find a darker valid color (closer to original)
-      } else {
-        minL = midL; // Try to find a lighter valid color (closer to original)
-      }
+    if (testContrast >= minContrast) {
+      maxL = midL; // Try to find a darker valid color (closer to original)
     } else {
-      if (isDarkBg) {
-        minL = midL; // Need to go lighter
-      } else {
-        maxL = midL; // Need to go darker
-      }
+      minL = midL; // Need to go lighter
     }
   }
 
-  const finalL = isDarkBg ? minL : maxL;
-
-  // Adjust chroma based on lightness change
+  const finalL = minL;
   const lightnessShift = Math.abs(finalL - L);
-  let adjustedC = C;
-
-  if (isDarkBg) {
-    // Dark theme: reduce chroma slightly when going lighter to avoid oversaturation
-    adjustedC = C * Math.max(0.7, 1 - lightnessShift * 0.3);
-  } else {
-    // Light theme: boost chroma when going darker to maintain vibrancy
-    // Also apply a base boost since darker colors appear less saturated
-    adjustedC = C * Math.min(1.5, 1 + lightnessShift * 0.8);
-  }
-
+  // Dark theme: reduce chroma slightly when going lighter to avoid oversaturation
+  const adjustedC = C * Math.max(0.7, 1 - lightnessShift * 0.3);
   return oklchToRgb(finalL, adjustedC, H);
 }
 

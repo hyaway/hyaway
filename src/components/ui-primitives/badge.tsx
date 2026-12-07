@@ -22,7 +22,7 @@ const badgeVariants = cva(
         ghost:
           "hover:bg-secondary hover:text-secondary-foreground dark:hover:bg-muted/50",
         overlay:
-          "bg-background relative isolate border-0 text-(--badge-overlay) before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-[color-mix(in_srgb,var(--badge-overlay)_20%,transparent)] before:transition-colors hover:before:bg-[color-mix(in_srgb,var(--badge-overlay)_25%,transparent)]",
+          "bg-popover dark:bg-background relative isolate border-0 text-(--badge-overlay) shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--badge-overlay)_32%,transparent)] before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-[color-mix(in_oklab,var(--badge-overlay)_14%,transparent)] before:transition-colors hover:before:bg-[color-mix(in_oklab,var(--badge-overlay)_22%,transparent)] dark:shadow-none dark:before:bg-[color-mix(in_srgb,var(--badge-overlay)_20%,transparent)] dark:hover:before:bg-[color-mix(in_srgb,var(--badge-overlay)_25%,transparent)]",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

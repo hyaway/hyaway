@@ -327,7 +327,7 @@ function CopyTagMenuItem({ tag }: { tag: string }) {
       onClick={handleCopy}
       closeOnClick={false}
       style={tagStyle}
-      className="cursor-pointer focus:bg-[color-mix(in_srgb,var(--badge-overlay)_12%,transparent)]"
+      className="cursor-pointer bg-[color-mix(in_oklab,var(--badge-overlay)_12%,transparent)] focus:bg-[color-mix(in_oklab,var(--badge-overlay)_22%,transparent)] dark:bg-transparent dark:focus:bg-[color-mix(in_srgb,var(--badge-overlay)_12%,transparent)]"
     >
       <span className="relative flex items-center justify-center">
         <IconCopy
@@ -340,7 +340,7 @@ function CopyTagMenuItem({ tag }: { tag: string }) {
           )}
         />
       </span>
-      <span className="min-w-0 flex-1 wrap-anywhere text-(--badge-overlay)">
+      <span className="min-w-0 flex-1 font-medium wrap-anywhere text-(--badge-overlay)! **:text-(--badge-overlay)! dark:font-normal">
         {negated ? "-" : ""}
         {namespace ? (
           <>
@@ -350,7 +350,7 @@ function CopyTagMenuItem({ tag }: { tag: string }) {
         {tagText}
       </span>
       {isFavourite && (
-        <IconTagStarred className="size-6 shrink-0 text-(--badge-overlay)" />
+        <IconTagStarred className="size-6 shrink-0 text-(--badge-overlay)!" />
       )}
     </DropdownMenuItem>
   );
@@ -574,9 +574,9 @@ function RelatedTagSubmenu({
     <DropdownMenuSub>
       <DropdownMenuSubTrigger
         style={tagStyle}
-        className="min-w-56 focus:bg-[color-mix(in_srgb,var(--badge-overlay)_12%,transparent)] data-popup-open:bg-[color-mix(in_srgb,var(--badge-overlay)_12%,transparent)]"
+        className="min-w-56 bg-[color-mix(in_oklab,var(--badge-overlay)_12%,transparent)] focus:bg-[color-mix(in_oklab,var(--badge-overlay)_22%,transparent)] data-popup-open:bg-[color-mix(in_oklab,var(--badge-overlay)_22%,transparent)] dark:bg-transparent dark:focus:bg-[color-mix(in_srgb,var(--badge-overlay)_12%,transparent)] dark:data-popup-open:bg-[color-mix(in_srgb,var(--badge-overlay)_12%,transparent)]"
       >
-        <span className="min-w-0 flex-1 wrap-anywhere text-(--badge-overlay)">
+        <span className="min-w-0 flex-1 font-medium wrap-anywhere text-(--badge-overlay)! **:text-(--badge-overlay)! dark:font-normal">
           {negated ? "-" : ""}
           {namespace ? (
             <>
@@ -591,7 +591,7 @@ function RelatedTagSubmenu({
           </span>
         )}
         {isFavourite && (
-          <IconTagStarred className="size-5 shrink-0 text-(--badge-overlay)" />
+          <IconTagStarred className="size-5 shrink-0 text-(--badge-overlay)!" />
         )}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="w-auto">

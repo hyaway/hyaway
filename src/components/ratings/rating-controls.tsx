@@ -621,7 +621,7 @@ export function IncDecRatingControl({
         className={cn(
           "text-center tabular-nums",
           incDecOverlayColor
-            ? "bg-background relative isolate overflow-hidden border border-(--badge-overlay)/50 text-(--badge-overlay) before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-[color-mix(in_srgb,var(--badge-overlay)_20%,transparent)]"
+            ? "bg-popover dark:bg-background relative isolate overflow-hidden border border-(--badge-overlay)/40 text-(--badge-overlay) before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-[color-mix(in_oklab,var(--badge-overlay)_14%,transparent)] dark:border-(--badge-overlay)/50 dark:before:bg-[color-mix(in_srgb,var(--badge-overlay)_20%,transparent)]"
             : "bg-muted border",
           compact
             ? "min-w-8 px-1.5 py-1 text-sm"

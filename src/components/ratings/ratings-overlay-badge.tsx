@@ -127,7 +127,7 @@ export function RatingsOverlayBadge({
       className={cn(
         badgeClassName,
         useIncDecOverlay &&
-          "bg-background relative isolate overflow-hidden border-0 text-(--badge-overlay) before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-[color-mix(in_srgb,var(--badge-overlay)_20%,transparent)]",
+          "bg-popover/95 dark:bg-background relative isolate overflow-hidden border-0 text-(--badge-overlay) shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--badge-overlay)_38%,transparent)] before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:bg-[color-mix(in_oklab,var(--badge-overlay)_16%,transparent)] dark:shadow-none dark:before:bg-[color-mix(in_srgb,var(--badge-overlay)_20%,transparent)]",
       )}
       style={incDecStyle}
     >

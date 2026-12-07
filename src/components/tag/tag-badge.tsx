@@ -98,7 +98,7 @@ function TagBadgeCount({
       variant="overlay"
       size="xs"
       className={cn(
-        "ms-1 -me-0.5 shrink-0 border border-(--badge-overlay)/30 px-1.5",
+        "ms-1 -me-0.5 shrink-0 border border-(--badge-overlay)/30 px-1.5 shadow-none",
         className,
       )}
       {...props}
@@ -241,7 +241,7 @@ export function OrTagBadge({
             size={size}
             style={style}
             className={cn(
-              "border-foreground/40 rounded-b-none border-y-2",
+              "border-foreground/40 rounded-b-none border-y-2 shadow-none",
               isFirst && "border-l-2",
               isLast && "border-r-2",
               className,
@@ -270,7 +270,7 @@ export function OrTagBadge({
                 size={size}
                 style={style}
                 className={cn(
-                  "border-foreground/40 rounded-b-none border-y-2",
+                  "border-foreground/40 rounded-b-none border-y-2 shadow-none",
                   isFirst && "border-l-2",
                   isLast && "border-r-2",
                   className,
