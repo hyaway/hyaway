@@ -103,7 +103,7 @@ function QuickActionRow({
     <li
       ref={itemRef}
       data-dragging={isDragging || undefined}
-      className="border-border/60 bg-card has-focus-visible:outline-ring relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-3 rounded-xl border px-3 py-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 data-[dragging]:cursor-grabbing data-[dragging]:shadow-lg data-[dragging]:**:cursor-grabbing"
+      className="border-border/60 bg-card has-focus-visible:outline-focus-ring relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 gap-y-3 rounded-xl border px-3 py-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 data-[dragging]:cursor-grabbing data-[dragging]:shadow-lg data-[dragging]:**:cursor-grabbing"
     >
       <Button
         ref={handleRef}

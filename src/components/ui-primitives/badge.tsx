@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { VariantProps } from "class-variance-authority";
 
 const badgeVariants = cva(
-  "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden rounded-4xl border border-transparent font-medium whitespace-nowrap transition-all select-all focus-visible:ring-[3px] [&>svg]:pointer-events-none",
+  "focus-visible:ring-focus-ring aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden rounded-4xl border border-transparent font-medium whitespace-nowrap transition-all outline-none select-all focus-visible:ring-2 [&>svg]:pointer-events-none",
   {
     variants: {
       variant: {
@@ -16,7 +16,7 @@ const badgeVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
-          "bg-destructive/10 [a]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20",
+          "bg-destructive/10 [a]:hover:bg-destructive/20 text-destructive dark:bg-destructive/20",
         outline:
           "border-border text-foreground [a]:hover:bg-secondary [a]:hover:text-secondary-foreground bg-input/30",
         ghost:

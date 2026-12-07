@@ -57,6 +57,7 @@ export function BottomNavButtonProvider({
 const bottomNavButtonVariants = cva(
   [
     "h-full flex-col items-center justify-center gap-0.5 border-none",
+    "focus-visible:inset-ring-focus-ring focus-visible:ring-0 focus-visible:inset-ring-2",
     "short:gap-0",
     "transition-[gap,padding] duration-200",
   ],

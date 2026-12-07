@@ -52,7 +52,7 @@ const Toaster = ({
         classNames: {
           // Sonner keeps positioning and motion in unstyled mode, but not stack content visibility.
           toast:
-            "cn-toast flex w-(--width) flex-wrap items-center gap-3 rounded-2xl border border-border bg-popover px-[calc(var(--toast-py)+(1lh-1cap)/2)] py-(--toast-py) text-sm/5 text-popover-foreground shadow-2xl [--toast-icon-size:--spacing(6)] [--toast-py:--spacing(4)] has-data-[close-button]:pe-14 has-data-[icon]:ps-[calc(var(--toast-py)+(1lh-var(--toast-icon-size))/2+var(--toast-icon-size)+--spacing(3))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[expanded=false]:data-[front=false]:*:opacity-0",
+            "cn-toast flex w-(--width) flex-wrap items-center gap-3 rounded-2xl border border-border bg-popover px-[calc(var(--toast-py)+(1lh-1cap)/2)] py-(--toast-py) text-sm/5 text-popover-foreground shadow-2xl [--toast-icon-size:--spacing(6)] [--toast-py:--spacing(4)] has-data-[close-button]:pe-14 has-data-[icon]:ps-[calc(var(--toast-py)+(1lh-var(--toast-icon-size))/2+var(--toast-icon-size)+--spacing(3))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring data-[expanded=false]:data-[front=false]:*:opacity-0",
           icon: "absolute start-[calc(var(--toast-py)+(1lh-var(--toast-icon-size))/2)] top-(--toast-py) my-[calc((1lh-var(--toast-icon-size))/2)] flex size-(--toast-icon-size) items-center justify-center text-current [&_svg]:size-full",
           content: "flex w-full min-w-0 flex-col gap-1",
           title: "font-medium",

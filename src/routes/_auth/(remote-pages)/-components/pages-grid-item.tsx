@@ -118,7 +118,7 @@ export const PagesGridItem = memo(function PagesGridItemMemo({
       }
       className={cn(
         "short:scroll-mt-[calc(var(--header-height-short)+0.5rem)] relative flex h-full scroll-mt-[calc(var(--header-height)+0.5rem)] flex-col flex-nowrap items-stretch",
-        "data-keyboard-focus-visible:focus-within:border-ring data-keyboard-focus-visible:focus-within:ring-ring/50 data-keyboard-focus-visible:focus-within:ring-[3px]",
+        "data-keyboard-focus-visible:focus-within:ring-focus-ring data-keyboard-focus-visible:focus-within:ring-2",
         className,
       )}
     >

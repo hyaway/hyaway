@@ -74,7 +74,7 @@ const quickActionRowVariants = cva("absolute flex", {
 });
 
 const quickActionButtonVariants = cva(
-  "pointer-events-auto rounded-none border-0 bg-clip-border p-0 shadow-none transition-none focus-visible:z-10 focus-visible:ring-0 focus-visible:inset-ring-3 focus-visible:inset-ring-black dark:focus-visible:inset-ring-white",
+  "pointer-events-auto rounded-none border-0 bg-clip-border p-0 shadow-none transition-none focus-visible:z-10 focus-visible:ring-0 focus-visible:inset-ring-3 focus-visible:inset-ring-focus-ring",
   {
     variants: {
       displayMode: {
@@ -605,7 +605,7 @@ export function ThumbnailGalleryItemVisual({
         "pointer-events-none h-full w-full",
         hoverZoom &&
           "pointer-hover:group-hover:[&_img]:scale-(--thumbnail-hover-scale) [&_img]:transition-transform [&_img]:duration-(--gallery-hover-zoom-duration) [&_img]:ease-out",
-        "group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-black group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-white dark:group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-white dark:group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-black",
+        "group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-focus-ring group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-3 group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-white dark:group-has-[[data-slot=thumbnail-primary-action]:is(:focus-visible,[data-keyboard-focus-visible]:focus-within)]:ring-offset-black",
         menuOpen &&
           "ring-primary-foreground ring-offset-primary ring-0 ring-offset-3",
         className,

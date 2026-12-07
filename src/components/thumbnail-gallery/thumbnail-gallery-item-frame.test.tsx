@@ -298,8 +298,7 @@ test("places custom action buttons outside the real link", () => {
   expect(action.classList.contains("opacity-50")).toBe(false);
   expect(action.className).not.toContain("hover:opacity-100");
   expect(action.className).toContain("focus-visible:inset-ring-3");
-  expect(action.className).toContain("focus-visible:inset-ring-black");
-  expect(action.className).toContain("dark:focus-visible:inset-ring-white");
+  expect(action.className).toContain("focus-visible:inset-ring-focus-ring");
   expect(renderMenu).toHaveBeenCalledWith(undefined, false, undefined);
 });
 

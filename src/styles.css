@@ -59,6 +59,7 @@
   --border: oklch(0.87 0.0052 247.8822);
   --input: oklch(0.84 0.0029 264.542);
   --ring: oklch(0.556 0 0);
+  --focus-ring: oklch(0 0 0);
   --chart-1: oklch(0.79 0.1 275);
   --chart-2: oklch(0.68 0.16 277);
   --chart-3: oklch(0.59 0.2 277);
@@ -100,6 +101,7 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  --focus-ring: oklch(1 0 0);
   --chart-1: oklch(0.79 0.1 275);
   --chart-2: oklch(0.68 0.16 277);
   --chart-3: oklch(0.59 0.2 277);
@@ -228,6 +230,7 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-focus-ring: var(--focus-ring);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -348,7 +351,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-focus-ring;
   }
   body {
     @apply bg-background text-foreground font-sans;

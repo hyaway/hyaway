@@ -314,7 +314,7 @@ function GridStatItem({
       <Link
         to="/review/results/$direction"
         params={{ direction }}
-        className="focus-visible:ring-ring hover:bg-accent/30 rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="focus-visible:ring-focus-ring hover:bg-accent/30 rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none"
         aria-label={`Open ${descriptor.label.replace(/\n/g, " · ")} gallery (${direction}, ${count} ${count === 1 ? "file" : "files"})`}
       >
         {content}

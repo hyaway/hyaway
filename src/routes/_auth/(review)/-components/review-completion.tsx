@@ -394,7 +394,7 @@ const DecisionFilmstripSection = memo(function DecisionFilmstripSectionMemo({
         <Link
           to="/review/results/$direction"
           params={{ direction }}
-          className="focus-visible:ring-ring hover:bg-accent/30 inline-flex items-center gap-2 rounded-md p-2 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-focus-ring hover:bg-accent/30 inline-flex items-center gap-2 rounded-md p-2 transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           <div
             className={cn(

@@ -142,7 +142,7 @@ export function SearchEntryCard({ searchId }: { searchId: string }) {
           to="/search/$searchId"
           params={{ searchId }}
           aria-label={displayName}
-          className="focus-visible:ring-ring/50 hover:bg-muted absolute inset-0 z-0 rounded-2xl outline-hidden transition-colors focus-visible:ring-[3px]"
+          className="focus-visible:inset-ring-focus-ring hover:bg-muted absolute inset-0 z-0 rounded-2xl outline-hidden transition-colors focus-visible:inset-ring-2"
         />
       )}
       <div className="pointer-events-none relative z-20 flex min-w-0 items-start justify-between gap-2 sm:gap-3">

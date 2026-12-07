@@ -261,7 +261,7 @@ export function SortSelect({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         className={cn(
-          "border-input bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 inline-flex h-9 max-w-2xl min-w-40 flex-1 basis-40 cursor-pointer items-center justify-between gap-1.5 rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-[3px] disabled:opacity-50",
+          "border-input bg-input/30 focus-visible:ring-focus-ring inline-flex h-9 max-w-2xl min-w-40 flex-1 basis-40 cursor-pointer items-center justify-between gap-1.5 rounded-lg border px-3 text-sm transition-colors outline-none focus-visible:ring-2 disabled:opacity-50",
           "border-(--badge-overlay)/30 bg-[color-mix(in_srgb,var(--badge-overlay)_20%,transparent)] text-(--badge-overlay) hover:bg-[color-mix(in_srgb,var(--badge-overlay)_25%,transparent)]",
         )}
         style={selectedOverlayStyle}

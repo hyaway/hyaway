@@ -41,7 +41,7 @@ const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(
           data-scroll-restoration-id={scrollRestorationId}
           tabIndex={tabIndex}
           className={cn(
-            "focus-visible:ring-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1",
+            "focus-visible:inset-ring-focus-ring size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:inset-ring-2",
             viewportClassName,
           )}
         >

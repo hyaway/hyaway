@@ -113,7 +113,7 @@ export function PageGroupPath({
               <Link
                 to="/pages"
                 search={{ q: segment }}
-                className="relative min-w-0 break-all underline-offset-2 outline-hidden hover:underline focus-visible:underline"
+                className="focus-visible:outline-focus-ring relative min-w-0 break-all underline-offset-2 outline-hidden hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid"
               >
                 <TouchTarget>
                   <HighlightedText

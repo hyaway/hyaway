@@ -82,11 +82,11 @@ export function AppBreadcrumb() {
   return (
     <div className="@container min-w-0 flex-1">
       <Breadcrumb>
-        <BreadcrumbList className="flex-nowrap truncate">
+        <BreadcrumbList className="flex-nowrap whitespace-nowrap">
           {/* Up button - goes to parent route or back in history */}
           {(shouldUseHistoryBack || parentCrumb) && (
             <>
-              <BreadcrumbItem>
+              <BreadcrumbItem className="shrink-0">
                 {shouldUseHistoryBack ? (
                   <Button
                     variant="ghost"
@@ -117,7 +117,7 @@ export function AppBreadcrumb() {
           {/* Full breadcrumb trail - hidden on mobile */}
           {breadcrumbs.slice(0, -1).map((crumb) => (
             <Fragment key={crumb.path}>
-              <BreadcrumbItem>
+              <BreadcrumbItem className="shrink-0">
                 <BreadcrumbLink
                   render={<Link to={crumb.path} />}
                   className="hidden @md:block"
@@ -125,13 +125,13 @@ export function AppBreadcrumb() {
                   <TouchTarget>{crumb.title}</TouchTarget>
                 </BreadcrumbLink>
               </BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden @md:block" />
+              <BreadcrumbSeparator className="hidden shrink-0 @md:block" />
             </Fragment>
           ))}
           {/* Current page */}
           {currentCrumb && (
-            <BreadcrumbItem>
-              <BreadcrumbPage>
+            <BreadcrumbItem className="min-w-0">
+              <BreadcrumbPage className="truncate">
                 {currentCrumb.mobileTitle &&
                 currentCrumb.mobileTitle !== currentCrumb.title ? (
                   <>
