@@ -8,6 +8,18 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-12-07
+
+### Changed
+
+- **Theater & fullscreen image controls** — The floating controls bar now auto-hides when idle and reappears on mouse movement or touch taps
+- **Video playback controls** — Center play and seek buttons now show only while paused or hovering the center of the video, and autoplaying videos start with controls hidden
+- **Video gestures** — Tap or click anywhere on a video to toggle play/pause, and double-tap the left or right sides on touch devices to seek backward or forward
+- **Keyboard focus & menu highlights** — Updated keyboard focus borders to high-contrast rings across the UI and aligned select and command menu highlights with dropdown menus
+- **Zoom level badge** — Added a smooth fade-out animation to the image zoom indicator
+
+---
+
 ## 2026-12-04
 
 ### Added
