@@ -9,9 +9,9 @@
 type RGB = [number, number, number];
 
 // Background colors for APCA contrast calculations
-// Light: --popover oklch(0.965 0.003 260) = rgb(242, 243, 245) (base for light overlay chips/menus)
+// Light: --popover oklch(0.968 0.006 276) = rgb(243, 244, 249) (base for light overlay chips/menus)
 // Dark: --background oklch(0.145 0 0) = rgb(10, 10, 10)
-const LIGHT_BG: RGB = [242, 243, 245];
+const LIGHT_BG: RGB = [243, 244, 249];
 const DARK_BG: RGB = [10, 10, 10];
 
 // Badge background tint opacity over base background
