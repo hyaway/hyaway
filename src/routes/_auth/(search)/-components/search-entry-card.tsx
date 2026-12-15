@@ -136,13 +136,13 @@ export function SearchEntryCard({ searchId }: { searchId: string }) {
   );
 
   return (
-    <div className="bg-card border-border/60 has-[>a:hover]:border-ring/50 @container/search-card relative flex flex-col gap-2.5 rounded-2xl border p-3 transition-colors sm:gap-3 sm:p-4 dark:border-transparent dark:has-[>a:hover]:border-transparent">
+    <div className="bg-card border-border/60 has-[>a:hover]:border-ring/40 @container/search-card relative flex flex-col gap-2.5 rounded-2xl border p-3 transition-colors sm:gap-3 sm:p-4 dark:border-transparent dark:has-[>a:hover]:border-transparent">
       {!isRenaming && (
         <Link
           to="/search/$searchId"
           params={{ searchId }}
           aria-label={displayName}
-          className="focus-visible:inset-ring-focus-ring hover:bg-accent/70 dark:hover:bg-accent/50 absolute inset-0 z-0 rounded-2xl outline-hidden transition-colors focus-visible:inset-ring-2"
+          className="focus-visible:inset-ring-focus-ring hover:bg-accent/40 dark:hover:bg-accent/55 absolute inset-0 z-0 rounded-2xl outline-hidden transition-colors focus-visible:inset-ring-2"
         />
       )}
       <div className="pointer-events-none relative z-20 flex min-w-0 items-start justify-between gap-2 sm:gap-3">

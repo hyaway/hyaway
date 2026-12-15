@@ -432,7 +432,7 @@ function ShortcutCard({
     <Link
       to={item.to}
       className={cn(
-        "bg-card border-border/60 hover:border-ring/50 hover:bg-accent/70 dark:hover:bg-accent/50 flex h-full items-start gap-4 rounded-2xl border p-4 transition-colors dark:border-transparent dark:hover:border-transparent",
+        "bg-card border-border/60 hover:border-ring/40 hover:bg-accent/40 dark:hover:bg-accent/55 flex h-full items-start gap-4 rounded-2xl border p-4 transition-colors dark:border-transparent dark:hover:border-transparent",
         isMuted && "opacity-50",
       )}
     >
