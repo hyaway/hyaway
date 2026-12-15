@@ -28,7 +28,7 @@ export function SearchLimitsSettingsCard() {
           <SettingsResetButton onReset={reset} />
         </div>
         <CardDescription>
-          Configure how many files are fetched for various search queries.
+          Configure how many files are fetched for each special page.
         </CardDescription>
       </CardHeader>
       <CardContent>

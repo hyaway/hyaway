@@ -8,6 +8,7 @@ import { ApiEndpointCard } from "./-components/api-endpoint-card";
 import { AccessKeyCard } from "./-components/access-key-card";
 import { SessionKeyCard } from "./-components/session-key-card";
 import { ResetCard } from "./-components/reset-card";
+import { SettingsSectionAnchor } from "./-components/settings-section-anchor";
 
 export const Route = createFileRoute("/(settings)/settings/connection")({
   component: SettingsConnectionComponent,
@@ -42,10 +43,18 @@ function SettingsConnectionComponent() {
         </a>
         .
       </p>
-      <ApiEndpointCard />
-      <AccessKeyCard />
-      <SessionKeyCard />
-      <ResetCard resetKey={resetKey} />
+      <SettingsSectionAnchor id="api-endpoint">
+        <ApiEndpointCard />
+      </SettingsSectionAnchor>
+      <SettingsSectionAnchor id="access-key">
+        <AccessKeyCard />
+      </SettingsSectionAnchor>
+      <SettingsSectionAnchor id="session-key">
+        <SessionKeyCard />
+      </SettingsSectionAnchor>
+      <SettingsSectionAnchor id="reset-connection">
+        <ResetCard resetKey={resetKey} />
+      </SettingsSectionAnchor>
     </div>
   );
 }

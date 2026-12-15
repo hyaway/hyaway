@@ -24,7 +24,7 @@ export function SearchSettingsCard() {
     <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
-          <SettingsCardTitle>Search</SettingsCardTitle>
+          <SettingsCardTitle>Saved searches</SettingsCardTitle>
           <SettingsResetButton onReset={resetSearchData} />
         </div>
         <CardDescription>

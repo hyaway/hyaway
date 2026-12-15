@@ -14,7 +14,6 @@ import {
   IconCards,
   IconChartArea,
   IconClock,
-  IconDatabase,
   IconDevices,
   IconExternalLink,
   IconEye,
@@ -97,9 +96,7 @@ interface NavItem {
     | "/most-viewed"
     | "/longest-viewed"
     | "/settings"
-    | "/settings/connection"
-    | "/settings/appearance"
-    | "/settings/data";
+    | "/settings/connection";
   icon: React.ComponentType<{ className?: string }>;
   requiredPermissions?: Array<Permission>;
 }
@@ -219,16 +216,10 @@ const NAV_GROUPS: Array<NavGroup> = [
         icon: IconLock,
       },
       {
-        title: "Appearance",
-        description: "Configure themes, layouts, and display options",
-        to: "/settings/appearance",
+        title: "All settings",
+        description: "Theme, gallery, viewer, search, and review settings",
+        to: "/settings",
         icon: IconLayoutDashboard,
-      },
-      {
-        title: "Data",
-        description: "Control data loading and local storage",
-        to: "/settings/data",
-        icon: IconDatabase,
       },
     ],
   },

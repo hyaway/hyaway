@@ -17,7 +17,7 @@ import {
 import { SettingsGroup, SliderField } from "./setting-fields";
 import { SettingsSubheading } from "./settings-ui";
 
-export const SEARCH_LIMITS_SETTINGS_TITLE = "Search limits";
+export const SEARCH_LIMITS_SETTINGS_TITLE = "Page limits";
 
 export interface SearchLimitsSettingsProps {
   idPrefix?: string;

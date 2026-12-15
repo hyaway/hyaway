@@ -28,7 +28,7 @@ export function SearchAppearanceSettingsCard() {
     <Card>
       <CardHeader>
         <div className="flex items-start justify-between gap-2">
-          <SettingsCardTitle>Search</SettingsCardTitle>
+          <SettingsCardTitle>Search behavior</SettingsCardTitle>
           <SettingsResetButton onReset={resetSearchAppearance} />
         </div>
         <CardDescription>

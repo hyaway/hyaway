@@ -13,10 +13,14 @@ import { Route as IndexRouteImport } from "./routes/index";
 import { Route as AuthRouteImport } from "./routes/_auth";
 import { Route as settingsSettingsRouteImport } from "./routes/(settings)/settings";
 import { Route as settingsSettingsIndexRouteImport } from "./routes/(settings)/settings.index";
-import { Route as settingsSettingsAppearanceRouteImport } from "./routes/(settings)/settings.appearance";
 import { Route as settingsSettingsConnectionRouteImport } from "./routes/(settings)/settings.connection";
-import { Route as settingsSettingsDataRouteImport } from "./routes/(settings)/settings.data";
+import { Route as settingsSettingsFilesRouteImport } from "./routes/(settings)/settings.files";
+import { Route as settingsSettingsGalleryRouteImport } from "./routes/(settings)/settings.gallery";
+import { Route as settingsSettingsPagesRouteImport } from "./routes/(settings)/settings.pages";
 import { Route as settingsSettingsPinRouteImport } from "./routes/(settings)/settings.pin";
+import { Route as settingsSettingsReviewRouteImport } from "./routes/(settings)/settings.review";
+import { Route as settingsSettingsSearchRouteImport } from "./routes/(settings)/settings.search";
+import { Route as settingsSettingsSpecialPagesRouteImport } from "./routes/(settings)/settings.special-pages";
 import { Route as AuthgalleriesHistoryRouteImport } from "./routes/_auth/(galleries)/history";
 import { Route as AuthgalleriesLongestViewedRouteImport } from "./routes/_auth/(galleries)/longest-viewed";
 import { Route as AuthgalleriesMostViewedRouteImport } from "./routes/_auth/(galleries)/most-viewed";
@@ -80,21 +84,25 @@ const settingsSettingsIndexRoute = settingsSettingsIndexRouteImport.update({
   path: "/",
   getParentRoute: () => settingsSettingsRoute,
 } as any);
-const settingsSettingsAppearanceRoute =
-  settingsSettingsAppearanceRouteImport.update({
-    id: "/appearance",
-    path: "/appearance",
-    getParentRoute: () => settingsSettingsRoute,
-  } as any);
 const settingsSettingsConnectionRoute =
   settingsSettingsConnectionRouteImport.update({
     id: "/connection",
     path: "/connection",
     getParentRoute: () => settingsSettingsRoute,
   } as any);
-const settingsSettingsDataRoute = settingsSettingsDataRouteImport.update({
-  id: "/data",
-  path: "/data",
+const settingsSettingsFilesRoute = settingsSettingsFilesRouteImport.update({
+  id: "/files",
+  path: "/files",
+  getParentRoute: () => settingsSettingsRoute,
+} as any);
+const settingsSettingsGalleryRoute = settingsSettingsGalleryRouteImport.update({
+  id: "/gallery",
+  path: "/gallery",
+  getParentRoute: () => settingsSettingsRoute,
+} as any);
+const settingsSettingsPagesRoute = settingsSettingsPagesRouteImport.update({
+  id: "/pages",
+  path: "/pages",
   getParentRoute: () => settingsSettingsRoute,
 } as any);
 const settingsSettingsPinRoute = settingsSettingsPinRouteImport.update({
@@ -102,6 +110,22 @@ const settingsSettingsPinRoute = settingsSettingsPinRouteImport.update({
   path: "/pin",
   getParentRoute: () => settingsSettingsRoute,
 } as any);
+const settingsSettingsReviewRoute = settingsSettingsReviewRouteImport.update({
+  id: "/review",
+  path: "/review",
+  getParentRoute: () => settingsSettingsRoute,
+} as any);
+const settingsSettingsSearchRoute = settingsSettingsSearchRouteImport.update({
+  id: "/search",
+  path: "/search",
+  getParentRoute: () => settingsSettingsRoute,
+} as any);
+const settingsSettingsSpecialPagesRoute =
+  settingsSettingsSpecialPagesRouteImport.update({
+    id: "/special-pages",
+    path: "/special-pages",
+    getParentRoute: () => settingsSettingsRoute,
+  } as any);
 const AuthgalleriesHistoryRoute = AuthgalleriesHistoryRouteImport.update({
   id: "/(galleries)/history",
   path: "/history",
@@ -354,10 +378,14 @@ const AuthreviewReviewResultsDirectionFileIdRoute =
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
   "/settings": typeof settingsSettingsRouteWithChildren;
-  "/settings/appearance": typeof settingsSettingsAppearanceRoute;
   "/settings/connection": typeof settingsSettingsConnectionRoute;
-  "/settings/data": typeof settingsSettingsDataRoute;
+  "/settings/files": typeof settingsSettingsFilesRoute;
+  "/settings/gallery": typeof settingsSettingsGalleryRoute;
+  "/settings/pages": typeof settingsSettingsPagesRoute;
   "/settings/pin": typeof settingsSettingsPinRoute;
+  "/settings/review": typeof settingsSettingsReviewRoute;
+  "/settings/search": typeof settingsSettingsSearchRoute;
+  "/settings/special-pages": typeof settingsSettingsSpecialPagesRoute;
   "/history": typeof AuthgalleriesHistoryRouteWithChildren;
   "/longest-viewed": typeof AuthgalleriesLongestViewedRouteWithChildren;
   "/most-viewed": typeof AuthgalleriesMostViewedRouteWithChildren;
@@ -405,10 +433,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute;
-  "/settings/appearance": typeof settingsSettingsAppearanceRoute;
   "/settings/connection": typeof settingsSettingsConnectionRoute;
-  "/settings/data": typeof settingsSettingsDataRoute;
+  "/settings/files": typeof settingsSettingsFilesRoute;
+  "/settings/gallery": typeof settingsSettingsGalleryRoute;
+  "/settings/pages": typeof settingsSettingsPagesRoute;
   "/settings/pin": typeof settingsSettingsPinRoute;
+  "/settings/review": typeof settingsSettingsReviewRoute;
+  "/settings/search": typeof settingsSettingsSearchRoute;
+  "/settings/special-pages": typeof settingsSettingsSpecialPagesRoute;
   "/file/$fileId": typeof AuthFileFileIdRoute;
   "/settings": typeof settingsSettingsIndexRoute;
   "/history/$fileId": typeof AuthgalleriesHistoryFileIdRoute;
@@ -444,10 +476,14 @@ export interface FileRoutesById {
   "/": typeof IndexRoute;
   "/_auth": typeof AuthRouteWithChildren;
   "/(settings)/settings": typeof settingsSettingsRouteWithChildren;
-  "/(settings)/settings/appearance": typeof settingsSettingsAppearanceRoute;
   "/(settings)/settings/connection": typeof settingsSettingsConnectionRoute;
-  "/(settings)/settings/data": typeof settingsSettingsDataRoute;
+  "/(settings)/settings/files": typeof settingsSettingsFilesRoute;
+  "/(settings)/settings/gallery": typeof settingsSettingsGalleryRoute;
+  "/(settings)/settings/pages": typeof settingsSettingsPagesRoute;
   "/(settings)/settings/pin": typeof settingsSettingsPinRoute;
+  "/(settings)/settings/review": typeof settingsSettingsReviewRoute;
+  "/(settings)/settings/search": typeof settingsSettingsSearchRoute;
+  "/(settings)/settings/special-pages": typeof settingsSettingsSpecialPagesRoute;
   "/_auth/(galleries)/history": typeof AuthgalleriesHistoryRouteWithChildren;
   "/_auth/(galleries)/longest-viewed": typeof AuthgalleriesLongestViewedRouteWithChildren;
   "/_auth/(galleries)/most-viewed": typeof AuthgalleriesMostViewedRouteWithChildren;
@@ -498,10 +534,14 @@ export interface FileRouteTypes {
   fullPaths:
     | "/"
     | "/settings"
-    | "/settings/appearance"
     | "/settings/connection"
-    | "/settings/data"
+    | "/settings/files"
+    | "/settings/gallery"
+    | "/settings/pages"
     | "/settings/pin"
+    | "/settings/review"
+    | "/settings/search"
+    | "/settings/special-pages"
     | "/history"
     | "/longest-viewed"
     | "/most-viewed"
@@ -549,10 +589,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
-    | "/settings/appearance"
     | "/settings/connection"
-    | "/settings/data"
+    | "/settings/files"
+    | "/settings/gallery"
+    | "/settings/pages"
     | "/settings/pin"
+    | "/settings/review"
+    | "/settings/search"
+    | "/settings/special-pages"
     | "/file/$fileId"
     | "/settings"
     | "/history/$fileId"
@@ -587,10 +631,14 @@ export interface FileRouteTypes {
     | "/"
     | "/_auth"
     | "/(settings)/settings"
-    | "/(settings)/settings/appearance"
     | "/(settings)/settings/connection"
-    | "/(settings)/settings/data"
+    | "/(settings)/settings/files"
+    | "/(settings)/settings/gallery"
+    | "/(settings)/settings/pages"
     | "/(settings)/settings/pin"
+    | "/(settings)/settings/review"
+    | "/(settings)/settings/search"
+    | "/(settings)/settings/special-pages"
     | "/_auth/(galleries)/history"
     | "/_auth/(galleries)/longest-viewed"
     | "/_auth/(galleries)/most-viewed"
@@ -673,13 +721,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof settingsSettingsIndexRouteImport;
       parentRoute: typeof settingsSettingsRoute;
     };
-    "/(settings)/settings/appearance": {
-      id: "/(settings)/settings/appearance";
-      path: "/appearance";
-      fullPath: "/settings/appearance";
-      preLoaderRoute: typeof settingsSettingsAppearanceRouteImport;
-      parentRoute: typeof settingsSettingsRoute;
-    };
     "/(settings)/settings/connection": {
       id: "/(settings)/settings/connection";
       path: "/connection";
@@ -687,11 +728,25 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof settingsSettingsConnectionRouteImport;
       parentRoute: typeof settingsSettingsRoute;
     };
-    "/(settings)/settings/data": {
-      id: "/(settings)/settings/data";
-      path: "/data";
-      fullPath: "/settings/data";
-      preLoaderRoute: typeof settingsSettingsDataRouteImport;
+    "/(settings)/settings/files": {
+      id: "/(settings)/settings/files";
+      path: "/files";
+      fullPath: "/settings/files";
+      preLoaderRoute: typeof settingsSettingsFilesRouteImport;
+      parentRoute: typeof settingsSettingsRoute;
+    };
+    "/(settings)/settings/gallery": {
+      id: "/(settings)/settings/gallery";
+      path: "/gallery";
+      fullPath: "/settings/gallery";
+      preLoaderRoute: typeof settingsSettingsGalleryRouteImport;
+      parentRoute: typeof settingsSettingsRoute;
+    };
+    "/(settings)/settings/pages": {
+      id: "/(settings)/settings/pages";
+      path: "/pages";
+      fullPath: "/settings/pages";
+      preLoaderRoute: typeof settingsSettingsPagesRouteImport;
       parentRoute: typeof settingsSettingsRoute;
     };
     "/(settings)/settings/pin": {
@@ -699,6 +754,27 @@ declare module "@tanstack/react-router" {
       path: "/pin";
       fullPath: "/settings/pin";
       preLoaderRoute: typeof settingsSettingsPinRouteImport;
+      parentRoute: typeof settingsSettingsRoute;
+    };
+    "/(settings)/settings/review": {
+      id: "/(settings)/settings/review";
+      path: "/review";
+      fullPath: "/settings/review";
+      preLoaderRoute: typeof settingsSettingsReviewRouteImport;
+      parentRoute: typeof settingsSettingsRoute;
+    };
+    "/(settings)/settings/search": {
+      id: "/(settings)/settings/search";
+      path: "/search";
+      fullPath: "/settings/search";
+      preLoaderRoute: typeof settingsSettingsSearchRouteImport;
+      parentRoute: typeof settingsSettingsRoute;
+    };
+    "/(settings)/settings/special-pages": {
+      id: "/(settings)/settings/special-pages";
+      path: "/special-pages";
+      fullPath: "/settings/special-pages";
+      preLoaderRoute: typeof settingsSettingsSpecialPagesRouteImport;
       parentRoute: typeof settingsSettingsRoute;
     };
     "/_auth/(galleries)/history": {
@@ -1283,18 +1359,26 @@ const AuthRouteChildren: AuthRouteChildren = {
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren);
 
 interface settingsSettingsRouteChildren {
-  settingsSettingsAppearanceRoute: typeof settingsSettingsAppearanceRoute;
   settingsSettingsConnectionRoute: typeof settingsSettingsConnectionRoute;
-  settingsSettingsDataRoute: typeof settingsSettingsDataRoute;
+  settingsSettingsFilesRoute: typeof settingsSettingsFilesRoute;
+  settingsSettingsGalleryRoute: typeof settingsSettingsGalleryRoute;
+  settingsSettingsPagesRoute: typeof settingsSettingsPagesRoute;
   settingsSettingsPinRoute: typeof settingsSettingsPinRoute;
+  settingsSettingsReviewRoute: typeof settingsSettingsReviewRoute;
+  settingsSettingsSearchRoute: typeof settingsSettingsSearchRoute;
+  settingsSettingsSpecialPagesRoute: typeof settingsSettingsSpecialPagesRoute;
   settingsSettingsIndexRoute: typeof settingsSettingsIndexRoute;
 }
 
 const settingsSettingsRouteChildren: settingsSettingsRouteChildren = {
-  settingsSettingsAppearanceRoute: settingsSettingsAppearanceRoute,
   settingsSettingsConnectionRoute: settingsSettingsConnectionRoute,
-  settingsSettingsDataRoute: settingsSettingsDataRoute,
+  settingsSettingsFilesRoute: settingsSettingsFilesRoute,
+  settingsSettingsGalleryRoute: settingsSettingsGalleryRoute,
+  settingsSettingsPagesRoute: settingsSettingsPagesRoute,
   settingsSettingsPinRoute: settingsSettingsPinRoute,
+  settingsSettingsReviewRoute: settingsSettingsReviewRoute,
+  settingsSettingsSearchRoute: settingsSettingsSearchRoute,
+  settingsSettingsSpecialPagesRoute: settingsSettingsSpecialPagesRoute,
   settingsSettingsIndexRoute: settingsSettingsIndexRoute,
 };
 

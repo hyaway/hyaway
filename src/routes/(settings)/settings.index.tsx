@@ -1,15 +1,71 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { IconChevronRight } from "@tabler/icons-react";
+import { Heading } from "@/components/ui-primitives/heading";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui-primitives/item";
+import { SETTINGS_NAV_GROUPS } from "./-components/settings-nav-config";
+import { SettingsSectionAnchor } from "./-components/settings-section-anchor";
+import { ThemeCard } from "./-components/theme-card";
 
 export const Route = createFileRoute("/(settings)/settings/")({
-  component: RouteComponent,
-  beforeLoad: () => {
-    throw redirect({ to: "/settings/connection" });
-  },
+  component: SettingsIndexComponent,
 });
 
-function RouteComponent() {
-  return null;
+function SettingsIndexComponent() {
+  return (
+    <div className="flex max-w-xl flex-col gap-6">
+      <Heading level={2} className="sr-only">
+        All settings
+      </Heading>
+      {SETTINGS_NAV_GROUPS.map((group) => (
+        <section key={group.id} className="flex flex-col gap-2">
+          {group.label && (
+            <h3 className="text-foreground px-1 text-base font-medium">
+              {group.label}
+            </h3>
+          )}
+          {group.id === "features" && (
+            <SettingsSectionAnchor id="theme">
+              <ThemeCard />
+            </SettingsSectionAnchor>
+          )}
+          <ItemGroup className="gap-2">
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Item
+                  key={item.to}
+                  variant="muted"
+                  size="sm"
+                  render={<Link to={item.to} />}
+                  className="flex-nowrap"
+                >
+                  <ItemMedia variant="icon">
+                    <Icon className="size-5" aria-hidden="true" />
+                  </ItemMedia>
+                  <ItemContent>
+                    <ItemTitle>{item.name}</ItemTitle>
+                    <ItemDescription>{item.description}</ItemDescription>
+                  </ItemContent>
+                  <IconChevronRight
+                    className="text-muted-foreground size-5 shrink-0"
+                    aria-hidden="true"
+                  />
+                </Item>
+              );
+            })}
+          </ItemGroup>
+        </section>
+      ))}
+    </div>
+  );
 }

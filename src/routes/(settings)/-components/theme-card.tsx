@@ -1,18 +1,17 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { SettingsCardTitle } from "@/components/settings/settings-ui";
+import { IconPalette } from "@tabler/icons-react";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui-primitives/card";
+  Item,
+  ItemContent,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui-primitives/item";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
-import { Label } from "@/components/ui-primitives/label";
 import { useThemeActions, useThemePreference } from "@/stores/theme-store";
 import type { Theme } from "@/stores/theme-store";
 
@@ -21,33 +20,31 @@ export function ThemeCard() {
   const { setThemePreference } = useThemeActions();
 
   return (
-    <Card>
-      <CardHeader>
-        <SettingsCardTitle>Theme</SettingsCardTitle>
-        <CardDescription>
-          Choose your preferred color scheme for the application.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-col gap-3">
-          <Label htmlFor="theme-toggle">Color scheme</Label>
-          <ToggleGroup
-            id="theme-toggle"
-            value={[themePreference]}
-            onValueChange={(value) => {
-              const newValue = value[0] as Theme | undefined;
-              if (newValue) {
-                setThemePreference(newValue);
-              }
-            }}
-            variant="outline"
-          >
-            <ToggleGroupItem value="light">Light</ToggleGroupItem>
-            <ToggleGroupItem value="dark">Dark</ToggleGroupItem>
-            <ToggleGroupItem value="system">System</ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-      </CardContent>
-    </Card>
+    <Item variant="muted" size="sm" className="justify-between gap-3">
+      <div className="flex items-center gap-3.5">
+        <ItemMedia variant="icon">
+          <IconPalette className="size-5" aria-hidden="true" />
+        </ItemMedia>
+        <ItemContent>
+          <ItemTitle>Theme</ItemTitle>
+        </ItemContent>
+      </div>
+      <ToggleGroup
+        aria-label="Theme"
+        value={[themePreference]}
+        onValueChange={(value) => {
+          const newValue = value[0] as Theme | undefined;
+          if (newValue) {
+            setThemePreference(newValue);
+          }
+        }}
+        variant="outline"
+        size="sm"
+      >
+        <ToggleGroupItem value="light">Light</ToggleGroupItem>
+        <ToggleGroupItem value="dark">Dark</ToggleGroupItem>
+        <ToggleGroupItem value="system">System</ToggleGroupItem>
+      </ToggleGroup>
+    </Item>
   );
 }

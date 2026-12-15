@@ -10,10 +10,18 @@ All notable changes to hyAway are documented here.
 
 ## 2026-12-14
 
+### Added
+
+- **Settings search** — Added a search bar in Settings to jump straight to any setting
+
 ### Changed
 
-- **Dark theme** — Restored brighter, crisper text contrast in dark mode
-- **Light theme** — Brightened surfaces into cleaner off-white tones with less cool tint, clearer surface hierarchy, and lighter form input fills
+- **Settings layout** — Split the old Appearance and Data tabs into smaller pages by feature (**Gallery**, **Pages**, **Files**, **Search**, **Review**, and **Special pages**), with **Theme** moved onto the main Settings page
+- **Themes** — Restored brighter text in dark mode, made light mode surfaces and inputs cleaner, and improved link contrast and card hover states across both themes
+
+### Removed
+
+- **Bulk settings resets** — Removed the "Reset all appearance/data settings" cards; use the reset button on individual cards instead. With growing number of settings the boundary between appearance, data storage, and data fetching got quite fuzzy. You can still clear all fetched data in connection page.
 
 ---
 
