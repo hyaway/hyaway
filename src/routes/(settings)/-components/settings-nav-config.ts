@@ -3,6 +3,7 @@
 
 import {
   IconAlbum,
+  IconAlbumFilled,
   IconCards,
   IconCardsFilled,
   IconDialpad,
@@ -101,7 +102,7 @@ export const SETTINGS_NAV_GROUPS: Array<SettingsNavGroup> = [
         description: "Watch history, page limits, and scratchpad",
         to: "/settings/special-pages",
         icon: IconAlbum,
-        filledIcon: IconAlbum,
+        filledIcon: IconAlbumFilled,
       },
     ],
   },
