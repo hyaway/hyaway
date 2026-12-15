@@ -8,6 +8,14 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-12-14
+
+### Changed
+
+- **Dark theme** — Restored brighter, crisper text contrast in dark mode
+
+---
+
 ## 2026-12-07
 
 ### Changed
