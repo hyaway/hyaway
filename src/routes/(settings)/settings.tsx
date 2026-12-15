@@ -5,9 +5,11 @@ import {
   Link,
   Outlet,
   createFileRoute,
+  useRouter,
   useRouterState,
 } from "@tanstack/react-router";
 import { IconArrowLeft } from "@tabler/icons-react";
+import { useEffect } from "react";
 import { PageHeading } from "@/components/page-shell/page-heading";
 import { Separator } from "@/components/ui-primitives/separator";
 import { cn } from "@/lib/utils";
@@ -50,13 +52,21 @@ function NavIcon({
 }
 
 function SettingsComponent() {
+  const router = useRouter();
   const pathname = useRouterState({
-    select: (state) => state.location.pathname,
+    select: (state) =>
+      state.resolvedLocation?.pathname ?? state.location.pathname,
   });
   const isHub = pathname === "/settings" || pathname === "/settings/";
   const activeCategory = ALL_SETTINGS_NAV_ITEMS.find(
     (item) => item.to === pathname,
   );
+
+  useEffect(() => {
+    for (const item of ALL_SETTINGS_NAV_ITEMS) {
+      void router.preloadRoute({ to: item.to });
+    }
+  }, [router]);
 
   return (
     <div>
@@ -122,7 +132,10 @@ function SettingsComponent() {
           </nav>
         </aside>
 
-        <div className="min-w-0">
+        <div
+          key={pathname}
+          className="animate-in fade-in-0 min-w-0 duration-150 motion-reduce:animate-none"
+        >
           <Outlet />
         </div>
       </div>
