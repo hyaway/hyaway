@@ -8,7 +8,6 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { IconArrowLeft } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { PageHeading } from "@/components/page-shell/page-heading";
 import { Separator } from "@/components/ui-primitives/separator";
@@ -57,7 +56,6 @@ function SettingsComponent() {
     select: (state) =>
       state.resolvedLocation?.pathname ?? state.location.pathname,
   });
-  const isHub = pathname === "/settings" || pathname === "/settings/";
   const activeCategory = ALL_SETTINGS_NAV_ITEMS.find(
     (item) => item.to === pathname,
   );
@@ -70,26 +68,15 @@ function SettingsComponent() {
 
   return (
     <div>
-      <PageHeading title="Settings" />
+      <div className="lg:hidden">
+        <PageHeading title={activeCategory?.name ?? "Settings"} />
+      </div>
+      <div className="hidden lg:block">
+        <PageHeading title="Settings" />
+      </div>
 
-      {/* Mobile header controls: search bar + back-to-hub link on sub-pages */}
-      <div className="mb-6 flex max-w-xl flex-col gap-3 lg:hidden">
-        {!isHub && (
-          <div className="flex items-center justify-between gap-2">
-            <Link
-              to="/settings"
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-focus-ring -ms-2 inline-flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2"
-            >
-              <IconArrowLeft className="size-4" aria-hidden="true" />
-              All settings
-            </Link>
-            {activeCategory && (
-              <span className="text-foreground text-sm font-medium">
-                {activeCategory.name}
-              </span>
-            )}
-          </div>
-        )}
+      {/* Mobile search bar */}
+      <div className="mb-6 max-w-xl lg:hidden">
         <SettingsSearch />
       </div>
 
