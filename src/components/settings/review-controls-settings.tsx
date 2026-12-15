@@ -126,7 +126,7 @@ export function ReviewControlsSettings({
         multiple={openMultiple}
         value={openSections}
         onValueChange={setOpenSections}
-        className="rounded-none border-0"
+        className="border-border rounded-none border-0 border-t"
       >
         {!hideSwipeActions && (
           <AccordionSection value="swipe-actions" title="Swipe actions">
