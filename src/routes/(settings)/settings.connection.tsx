@@ -36,7 +36,7 @@ function SettingsConnectionComponent() {
           href="https://docs.hyaway.com/getting-started"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:underline"
+          className="text-link underline-offset-4 hover:underline"
         >
           Read the setup guide
         </a>

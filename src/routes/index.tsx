@@ -321,7 +321,7 @@ function MarketingHeader() {
               href="https://hydrusnetwork.github.io/hydrus/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="text-link underline-offset-4 hover:underline"
             >
               hydrus network
             </a>{" "}
@@ -488,18 +488,24 @@ function AboutSection() {
               href="https://hydrusnetwork.github.io/hydrus/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="text-link underline-offset-4 hover:underline"
             >
               hydrus network
             </a>
             .
           </p>
           <p className="text-muted-foreground text-sm">
-            <a href="/LICENSE.txt" className="text-primary hover:underline">
+            <a
+              href="/LICENSE.txt"
+              className="text-link underline-offset-4 hover:underline"
+            >
               License
             </a>
             {" · "}
-            <a href="/NOTICE.txt" className="text-primary hover:underline">
+            <a
+              href="/NOTICE.txt"
+              className="text-link underline-offset-4 hover:underline"
+            >
               Notice
             </a>
             {" · "}
@@ -507,7 +513,7 @@ function AboutSection() {
               href="https://docs.hyaway.com/changelog"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-primary hover:underline"
+              className="text-link underline-offset-4 hover:underline"
             >
               Changelog
             </a>

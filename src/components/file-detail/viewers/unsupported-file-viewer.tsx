@@ -32,7 +32,7 @@ export function UnsupportedFileViewer({
         href={fileUrl}
         target={isStandalonePwa ? undefined : "_blank"}
         rel={isStandalonePwa ? undefined : "noopener noreferrer"}
-        className="text-primary underline"
+        className="text-link underline underline-offset-4"
       >
         Open file
       </a>
