@@ -110,7 +110,7 @@ export function FileNotesSection({ data }: FileNotesSectionProps) {
             ))}
           </div>
         ) : !isAdding ? (
-          <div className="bg-muted/30 text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
+          <div className="bg-card/60 text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
             No notes yet.
           </div>
         ) : null}
@@ -172,7 +172,7 @@ function FileNote({
   }
 
   return (
-    <div className="bg-muted/50 rounded-sm p-3 transition-colors">
+    <div className="bg-card border-border/60 rounded-sm border p-3 transition-colors dark:border-transparent">
       <div className="flex items-start gap-3">
         <dl className="min-w-0 flex-1 text-sm">
           <dt className="text-muted-foreground font-medium wrap-break-word">
@@ -357,7 +357,7 @@ function InlineNoteEditor({
 
   return (
     <form
-      className="bg-muted/50 rounded-sm p-3 transition-colors"
+      className="bg-card border-border/60 rounded-sm border p-3 transition-colors dark:border-transparent"
       onSubmit={(event) => {
         void handleSubmit(event);
       }}

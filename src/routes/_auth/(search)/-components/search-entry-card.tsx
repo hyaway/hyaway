@@ -136,7 +136,7 @@ export function SearchEntryCard({ searchId }: { searchId: string }) {
   );
 
   return (
-    <div className="bg-muted/50 @container/search-card relative flex flex-col gap-2.5 rounded-2xl border border-transparent p-3 transition-colors sm:gap-3 sm:p-4">
+    <div className="bg-card border-border/60 @container/search-card relative flex flex-col gap-2.5 rounded-2xl border p-3 transition-colors sm:gap-3 sm:p-4 dark:border-transparent">
       {!isRenaming && (
         <Link
           to="/search/$searchId"

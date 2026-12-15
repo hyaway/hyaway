@@ -61,7 +61,7 @@ function UrlListItem({ url }: { url: string }) {
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="bg-muted/50 hover:bg-muted flex items-center gap-2 rounded-lg border p-3 transition-colors"
+        className="bg-card hover:bg-muted flex items-center gap-2 rounded-lg border p-3 transition-colors"
       >
         <IconLink className="text-muted-foreground size-6 shrink-0" />
         <div className="min-w-0 flex-1">

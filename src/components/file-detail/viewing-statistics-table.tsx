@@ -64,7 +64,7 @@ export function ViewingStatisticsTable({
   return (
     <div className="space-y-3">
       {/* Summary row */}
-      <div className="bg-muted/50 rounded-sm p-3">
+      <div className="bg-card border-border/60 rounded-sm border p-3 dark:border-transparent">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm @sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground font-medium">Total Views</dt>

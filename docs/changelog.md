@@ -13,6 +13,7 @@ All notable changes to hyAway are documented here.
 ### Changed
 
 - **Dark theme** — Restored brighter, crisper text contrast in dark mode
+- **Light theme** — Brightened surfaces into cleaner off-white tones with less cool tint, clearer surface hierarchy, and lighter form input fills
 
 ---
 

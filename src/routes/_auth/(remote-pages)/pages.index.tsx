@@ -408,7 +408,9 @@ function PagesGrid({
                   pageName={page.name}
                   pageSlug={page.slug}
                   className={
-                    entry.isLatestCard ? "bg-primary/5 shadow-sm" : undefined
+                    entry.isLatestCard
+                      ? "border-primary/40 dark:border-primary/40 shadow-sm"
+                      : undefined
                   }
                   badgeLabel={entry.isLatestCard ? "Last opened" : undefined}
                   tabIndex={getTabIndex(virtualRow.index)}

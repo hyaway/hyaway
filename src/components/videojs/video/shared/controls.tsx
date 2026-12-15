@@ -117,7 +117,7 @@ function CenterPlaybackControls({
         "duration-media-instant group-not-data-visible/controls:duration-media-base transition-[opacity,transform] ease-out group-not-data-visible/controls:opacity-0 motion-reduce:transition-none",
         "motion-safe:group-not-data-visible/controls:transform-[translate(-50%,-50%)_scale(0.9)]",
         !paused &&
-          "pointer-events-none opacity-0 duration-media-base pointer-hover:pointer-events-auto group-data-visible/controls:pointer-hover:hover:opacity-100 group-data-visible/controls:pointer-hover:hover:duration-media-instant motion-safe:transform-[translate(-50%,-50%)_scale(0.9)] motion-safe:group-data-visible/controls:pointer-hover:hover:transform-[translate(-50%,-50%)_scale(1)]",
+          "duration-media-base pointer-hover:pointer-events-auto group-data-visible/controls:pointer-hover:hover:opacity-100 group-data-visible/controls:pointer-hover:hover:duration-media-instant motion-safe:group-data-visible/controls:pointer-hover:hover:transform-[translate(-50%,-50%)_scale(1)] pointer-events-none opacity-0 motion-safe:transform-[translate(-50%,-50%)_scale(0.9)]",
       )}
     >
       {seekBackward}
