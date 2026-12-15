@@ -40,9 +40,9 @@
   -moz-osx-font-smoothing: auto;
   --background: oklch(0.916 0.006 276);
   --foreground: oklch(0.185 0.018 276);
-  --card: oklch(0.966 0.004 276);
+  --card: oklch(0.948 0.004 276);
   --card-foreground: oklch(0.185 0.018 276);
-  --popover: oklch(0.978 0.003 276);
+  --popover: oklch(0.965 0.003 276);
   --popover-foreground: oklch(0.185 0.018 276);
   --primary: oklch(0.51 0.18 277);
   --primary-foreground: oklch(0.99 0.003 272);

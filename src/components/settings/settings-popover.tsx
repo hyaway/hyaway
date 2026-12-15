@@ -43,7 +43,10 @@ export function SettingsPopover({
           </Button>
         }
       />
-      <SheetContent side="right" className="@container flex flex-col gap-0 p-0">
+      <SheetContent
+        side="right"
+        className="bg-card @container flex flex-col gap-0 p-0"
+      >
         <SheetHeader>
           <SheetTitle>{label}</SheetTitle>
         </SheetHeader>
