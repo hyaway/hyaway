@@ -24,7 +24,7 @@ Editing ratings requires the **Edit file ratings** permission on your Hydrus API
 
 ## Ratings settings
 
-Open **Settings → Appearance → Ratings**, or open the **Ratings** section in the **Settings** panel of any gallery, file viewer, or review queue.
+Open **Settings → Files → Ratings**, or open the **Ratings** section in the **Settings** panel of any gallery, file viewer, or review queue.
 
 ![Ratings settings panel](../images/feature-guide/ratings-settings.avif)
 

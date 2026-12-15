@@ -65,7 +65,7 @@ Use the bottom bar to navigate and act on the file:
 
 ## Viewer settings
 
-Open the **Settings** panel on any file page, or open **Settings → Appearance → Media viewer** and **File details**:
+Open the **Settings** panel on any file page, or open **Settings → Files → Media viewer** and **File details**:
 
 ![File viewer settings panel](../images/feature-guide/file-viewer-settings.avif)
 

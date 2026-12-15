@@ -45,7 +45,7 @@ Use the bottom bar on a Hydrus page to run actions:
 
 ## Pages settings
 
-Open the **Settings** panel on **Pages**, or open **Settings → Appearance → Pages display**, to configure how pages behave:
+Open the **Settings** panel on **Pages**, or open **Settings → Pages**, to configure how pages behave:
 
 - **Friendly URLs:** Uses readable page slugs in URLs instead of full Hydrus page keys.
 - **Last opened page:** Shows or hides the **Last opened** shortcut card on **Pages**.

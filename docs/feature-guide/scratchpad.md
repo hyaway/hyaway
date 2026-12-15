@@ -16,7 +16,7 @@ Adding files to the scratchpad requires the **Manage pages** permission in Hydru
 
 ## Scratchpad settings
 
-Open **Settings → Data → Scratchpad** to configure the scratchpad page:
+Open **Settings → Special pages → Scratchpad** to configure the scratchpad page:
 
 - **Scratchpad page:** Select **(top page notebook)** or **hyAway** as the parent location, and enter the page name (default: `scratchpad`). hyAway matches an existing file search page in that location by name, or creates it automatically if it does not exist.
 - **Hide files sent to scratchpad:** Removes files from the current hyAway view after they are added to the scratchpad. This does not delete or archive the files in Hydrus.

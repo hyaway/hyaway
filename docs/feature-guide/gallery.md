@@ -32,7 +32,7 @@ Use the floating bottom bar on any gallery to run page-level actions:
 - **Review:** Sends the gallery's files to the [review queue](./review-queue).
 - **More → Show files:** Shows or hides **Inbox**, **Archived**, **Trashed**, and **Permanently deleted** files in the current gallery. Changes apply for the current session and survive page refetches; use **Hide all**, **Show all**, or **Reset to default** to adjust quickly.
 - **More → Show hidden files:** Appears when you have hidden files from the current view with **Hide from view**. Select it to restore hidden files.
-- **More → Load all metadata:** Loads metadata for every file in the gallery so tags sidebar counts, status filtering, and namespace sorting cover all files. To do this automatically for all galleries without waiting for scroll, enable **Load all metadata by default** under **Settings → Data → Metadata loading**.
+- **More → Load all metadata:** Loads metadata for every file in the gallery so tags sidebar counts, status filtering, and namespace sorting cover all files. To do this automatically for all galleries without waiting for scroll, enable **Load all metadata by default** under **Settings → Gallery → Metadata loading**.
 
 ## Tags sidebar
 
@@ -61,7 +61,7 @@ Select any tag in the sidebar to open its action menu:
 
 ## Gallery display settings
 
-Open the **Settings** panel in any gallery, or open **Settings → Appearance → Thumbnail gallery**, to configure the layout and image loading.
+Open the **Settings** panel in any gallery, or open **Settings → Gallery → Thumbnail gallery**, to configure the layout and image loading.
 
 ### Gallery layout
 
@@ -76,14 +76,14 @@ Open the **Settings** panel in any gallery, or open **Settings → Appearance �
 
 ### Show files
 
-- **In Settings → Appearance → Thumbnail gallery:** Sets which files (**Inbox**, **Archived**, **Trashed**, **Permanently deleted**) are shown by default in galleries. Status-specific views (**Recently archived**, **Recently trashed**, **Recently inboxed**, **Random inbox**) ignore defaults that would hide their own files.
+- **In Settings → Gallery → Thumbnail gallery:** Sets which files (**Inbox**, **Archived**, **Trashed**, **Permanently deleted**) are shown by default in galleries. Status-specific views (**Recently archived**, **Recently trashed**, **Recently inboxed**, **Random inbox**) ignore defaults that would hide their own files.
 - **In a gallery's Settings panel:** Overrides **Show files** for the current gallery for the session, with **Hide all / Show all**, **Reset to default**, and **Set as default** buttons.
 
 ### Thumbnails and image loading
 
 ![Thumbnail and image loading settings panel](../images/feature-guide/gallery-settings-thumbnails.avif)
 
-- **Image background:** Selects **Solid**, **Checkerboard**, or **Average from image** behind transparent images. On **Settings → Appearance**, you can sync this setting with the file viewer.
+- **Image background:** Selects **Solid**, **Checkerboard**, or **Average from image** behind transparent images. On **Settings → Gallery**, you can sync this setting with the file viewer.
 - **Show footer strip:** Shows or hides the metadata strip below gallery images.
 - **Image loading source:**
   - **Thumbnail:** Uses Hydrus thumbnails for all files. Fastest for browsing and uses the least bandwidth.

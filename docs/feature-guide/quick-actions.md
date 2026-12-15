@@ -6,7 +6,7 @@ Quick actions are reusable file actions that you configure once and use across h
 
 You can configure quick actions in two locations:
 
-- **Settings → Appearance → Quick actions**
+- **Settings → Files → Quick actions**
 - The **Settings** panel in any gallery, file viewer, or review queue, under **Quick actions**
 
 ![Quick actions settings panel](../images/feature-guide/quick-actions-settings.avif)
@@ -71,7 +71,7 @@ Your configured quick actions automatically appear in the following views:
 
 You can change how quick actions display on thumbnails and what happens when you click or right-click a thumbnail in two locations:
 
-- **Settings → Appearance → Thumbnail gallery → Thumbnail interaction**
+- **Settings → Gallery → Thumbnail gallery → Thumbnail interaction**
 - The **Settings** panel in any gallery, under **Thumbnail gallery → Thumbnail interaction**
 
 ![Thumbnail interaction settings panel](../images/feature-guide/thumbnail-interaction-settings.avif)

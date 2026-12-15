@@ -14,7 +14,7 @@ You can load files into the review queue in two ways:
 You can configure swipe actions in two locations:
 
 - Open **Review queue** when the queue is empty to view the **Swipe Actions** setup screen.
-- Open **Settings → Appearance → Review controls → Swipe actions**.
+- Open **Settings → Review → Review controls → Swipe actions**.
 
 You cannot edit swipe actions or switch profiles while files are in the queue. Select **Clear** to empty the queue before editing bindings.
 
@@ -85,13 +85,13 @@ Additional controls available during review:
 
 ## Review controls and thresholds
 
-Open the **Settings** panel during review, or open **Settings → Appearance → Review controls**, to adjust how controls behave:
+Open the **Settings** panel during review, or open **Settings → Review → Review controls**, to adjust how controls behave:
 
 - **Keyboard shortcuts:** Enables or disables review keyboard shortcuts.
 - **Swipe gestures:** Enables or disables drag-to-swipe on review cards.
 - **Swipe thresholds:** Adjusts how far you must drag a card in each direction before the action triggers. Enable **Show gesture thresholds** to display threshold lines while dragging.
 
-Under **Review queue** settings (in the review **Settings** panel or **Settings → Data → Review queue**):
+Under **Review queue** settings (in the review **Settings** panel or **Settings → Review → Review queue**):
 
 - **Track watch history:** Records reviewed files in your watch history.
 - **Clear queue:** Empties the current review queue.

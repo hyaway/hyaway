@@ -67,7 +67,7 @@ Frequently viewed searches load faster when saved as a Hydrus page.
 
 ## Search retention and cleanup
 
-Open the **Settings** panel on the **Search** page, or open **Settings → Data → Search**, to manage automatic hiding and cleanup of saved searches.
+Open the **Settings** panel on the **Search** page, or open **Settings → Search → Saved searches**, to manage automatic hiding and cleanup of saved searches.
 
 ![Search retention and deletion settings](../images/feature-guide/search-retention-settings.avif)
 
@@ -91,5 +91,5 @@ You can adjust additional search defaults in **Settings** or from the **Settings
 - **Instant search by default:** Enables **Instant** automatically when you open a search page.
 - **Open builder by default:** Opens search pages with the query builder expanded.
 - **Default query:** Sets the starting tags and system predicates added to every new search.
-- **Load all metadata for namespace sort:** Automatically loads metadata for all files whenever a search uses namespace sorting (under **Settings → Data → Metadata loading**).
+- **Load all metadata for namespace sort:** Automatically loads metadata for all files whenever a search uses namespace sorting (under **Settings → Gallery → Metadata loading**).
 - **Delete search after saving as page:** Removes the saved search in hyAway after creating the matching Hydrus page.

@@ -41,7 +41,7 @@ By default, watch history tracks files opened in the file viewer. To also track 
 
 ### Watch history settings
 
-Open the **Settings** panel on **Watch history**, or open **Settings → Data → Watch history**:
+Open the **Settings** panel on **Watch history**, or open **Settings → Special pages → Watch history**:
 
 - **Record new views in hyAway:** Enables or disables local watch history recording.
 - **Max entries:** Sets how many entries to keep locally. Lowering the limit trims older entries.
@@ -49,4 +49,4 @@ Open the **Settings** panel on **Watch history**, or open **Settings → Data �
 
 ### Statistics gallery limits
 
-Open the **Settings** panel on **Remote history**, **Most viewed**, or **Longest viewed** (or open **Settings → Data → Search limits**) to adjust **Max files** for each view.
+Open the **Settings** panel on **Remote history**, **Most viewed**, or **Longest viewed** (or open **Settings → Special pages → Page limits**) to adjust **Max files** for each view.
