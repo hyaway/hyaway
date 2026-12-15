@@ -13,6 +13,7 @@ All notable changes to hyAway are documented here.
 ### Added
 
 - **Settings search** — Added a search bar in Settings to jump straight to any setting
+- **Skip to main content** — Added a keyboard-accessible skip link to jump past the sidebar and header straight to page content
 
 ### Changed
 

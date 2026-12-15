@@ -19,6 +19,12 @@ import type * as React from "react";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <SidebarLayout>
+      <a
+        href="#main-content"
+        className="focus:bg-primary focus:text-primary-foreground focus:ring-focus-ring sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:shadow-lg focus:ring-2 focus:outline-none"
+      >
+        Skip to main content
+      </a>
       {/* Full-height left sidebar (uses fixed positioning internally) */}
       <Sidebar side="left" collapsible="icon">
         <AppSidebar />
@@ -34,7 +40,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* Content area - grows naturally, page scrolls */}
             <FooterPortalProvider>
-              <main className={cn("flex-1 overflow-x-clip px-4 pb-4 sm:px-6")}>
+              <main
+                id="main-content"
+                tabIndex={-1}
+                className={cn(
+                  "flex-1 overflow-x-clip px-4 pb-4 outline-none sm:px-6",
+                )}
+              >
                 {children}
               </main>
               {/* Floating footer - sticky at bottom of center column */}
