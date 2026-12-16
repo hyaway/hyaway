@@ -69,8 +69,7 @@ export function RequestNewPermissionsField() {
           </AlertTitle>
           <AlertDescription>
             <b>
-              services → review services → local → client api → add → from api
-              request
+              services → review → local → client api → add → from api request
             </b>
           </AlertDescription>
         </Alert>
