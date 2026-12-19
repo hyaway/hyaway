@@ -17,8 +17,13 @@ import { routeTree } from "./routeTree.gen";
 import "./styles.css";
 import { RouteError } from "./components/route-error.tsx";
 
-// Create a new router instance
+if (window.location.hash === "#hyaway-import-connection-cookies") {
+  const { consumeConnectionCookies } =
+    await import("./integrations/hydrus-api/connection-cookies");
+  consumeConnectionCookies();
+}
 
+// Create a new router instance
 const TanStackQueryProviderContext = TanStackQueryProvider.getContext();
 const router = createRouter({
   routeTree,
