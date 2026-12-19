@@ -1,6 +1,6 @@
 # Review queue
 
-Use the review queue to process files one at a time with swipe gestures, footer buttons, or keyboard shortcuts. Each swipe direction runs a primary file action and optional tag and rating actions.
+Review files one at a time with swipe gestures, footer buttons, or keyboard shortcuts. You can archive or trash files, [tag or rate them](#secondary-actions-for-tagging-and-rating), or combine these actions in a single swipe.
 
 ## Start a review
 
@@ -35,13 +35,8 @@ Each direction has a required **Primary action**:
 
 - **Archive:** Moves the file from inbox to archive.
 - **Trash:** Moves the file to trash.
-- **Skip:** Advances to the next file without changing the file in Hydrus.
+- **Skip:** Advances without archiving or trashing the file. Any tag or rating actions you attach still run.
 - **Undo:** Reverts the previous review decision and returns to that file.
-
-For **Archive**, **Trash**, and **Skip**, you can also attach optional secondary actions that run at the same time:
-
-- **Tag actions:** Select **+ Tag action** to add or remove a tag on a local tag service.
-- **Rating actions:** Select **+ Rating action** to set or clear a like/dislike or numerical rating, or to increment or decrement a counter.
 
 ### Action profiles
 
@@ -50,6 +45,23 @@ Use the **Profile** bar at the top of **Swipe Actions** to save different bindin
 - Select the **Profile** dropdown to switch profiles or select **New profile** to create one.
 - Select the edit button to rename the active profile.
 - Select **⋯** to clone, reset, or delete the active profile.
+
+## Secondary actions for tagging and rating
+
+You can save separate profiles for tagging and rating files. Use **Skip** as the primary action so each swipe applies the tag or rating changes without archiving or trashing the file.
+
+### Set up a review profile
+
+1. While the queue is empty, open **Swipe Actions**, select **Profile → New profile**, and name your profile.
+2. Set **Swipe Left** and **Swipe Right** to **Skip**. This replaces the default **Trash** and **Archive** actions for this profile.
+3. For each direction, select **+ Tag action** or **+ Rating action**:
+   - **Tag action:** Choose **Add** or **Remove**, select a local tag domain, then enter the tag. For example, set **Swipe Right** to add `cat` and **Swipe Left** to remove it.
+   - **Rating action:** Choose a rating service. For a like/dislike service, you could set **Swipe Right** to **Like** and **Swipe Left** to **Dislike**. For other services, choose a numerical rating or adjust a counter by **+1** or **−1**. Use the eraser to clear a rating.
+4. Leave **Swipe Up** as **Skip** with no secondary actions for files you're unsure about. Keep **Swipe Down** as **Undo** to correct mistakes.
+
+### Combine actions in one swipe
+
+You can attach multiple tag and rating actions to **Skip**, **Archive**, or **Trash**. For example, set **Swipe Right** to **Archive**, add the tag `reviewed`, remove `needs review`, and set your favourites rating to **Like**. One swipe does all four. **Undo** reverses the whole decision, including the tag and rating changes.
 
 ## Review files
 
