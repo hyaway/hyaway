@@ -152,7 +152,6 @@ export function ReviewControlsSettings({
                 <SwipeBindingsConfig
                   showHeader={false}
                   disabled={hasActiveQueue}
-                  columns={1}
                 />
               </>
             )}

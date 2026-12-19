@@ -3,6 +3,7 @@
 
 import { useMemo } from "react";
 import {
+  IconPlus,
   IconTag,
   IconTagMinus,
   IconTagPlus,
@@ -31,12 +32,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui-primitives/dropdown-menu";
-import { Label } from "@/components/ui-primitives/label";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
-import { cn } from "@/lib/utils";
 import { SwipeActionWarning } from "./swipe-action-warning";
 import type {
   LooseTagSwipeAction,
@@ -162,8 +161,8 @@ export function TagActionEditor({
   };
 
   return (
-    <div className="bg-muted/20 @container/tag-action flex min-w-0 flex-col gap-2 rounded-md border p-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+    <div className="bg-muted/20 @container/tag-action flex min-w-0 flex-col gap-2 rounded-md border p-2 @min-[0px]/swipe:border-0 @min-[0px]/swipe:bg-transparent @min-[0px]/swipe:p-0 @3xl/swipe:flex-row @3xl/swipe:flex-wrap @3xl/swipe:items-center">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 @[18rem]/swipe:flex-nowrap @3xl/swipe:contents">
         <ToggleGroup
           value={draft.type ? [draft.type] : []}
           onValueChange={(values) => {
@@ -174,7 +173,7 @@ export function TagActionEditor({
           size="sm"
         >
           <ToggleGroupItem value="add" aria-label="Add tag" disabled={disabled}>
-            <IconTagPlus className="size-4" />
+            <IconTagPlus className="size-4 @max-3xl/swipe:hidden" />
             <span>Add</span>
           </ToggleGroupItem>
           <ToggleGroupItem
@@ -182,12 +181,12 @@ export function TagActionEditor({
             aria-label="Remove tag"
             disabled={disabled}
           >
-            <IconTagMinus className="size-4" />
+            <IconTagMinus className="size-4 @max-3xl/swipe:hidden" />
             <span>Remove</span>
           </ToggleGroupItem>
         </ToggleGroup>
 
-        <div className="order-last min-w-0 basis-full @sm/tag-action:order-0 @sm/tag-action:flex-1 @sm/tag-action:basis-auto">
+        <div className="order-last min-w-0 basis-full @[18rem]/swipe:order-0 @[18rem]/swipe:flex-1 @[18rem]/swipe:basis-auto @sm/tag-action:order-0 @sm/tag-action:flex-1 @sm/tag-action:basis-auto @3xl/swipe:w-52 @3xl/swipe:flex-none">
           <DropdownMenu>
             <DropdownMenuTrigger
               render={(props) => (
@@ -195,12 +194,12 @@ export function TagActionEditor({
                   {...props}
                   variant="outline"
                   size="sm"
-                  className="w-full min-w-0 justify-start"
+                  className="h-auto min-h-9 w-full min-w-0 justify-start py-1 text-left whitespace-normal"
                   disabled={disabled}
                 >
                   <IconTag className="text-muted-foreground size-4 shrink-0" />
-                  <span className="truncate">
-                    {selectedTagService?.name ?? "Select tag domain…"}
+                  <span className="wrap-anywhere">
+                    {selectedTagService?.name ?? "Select tag domain"}
                   </span>
                 </Button>
               )}
@@ -242,7 +241,7 @@ export function TagActionEditor({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="shrink-0"
+            className="ml-auto shrink-0 transition-colors @3xl/swipe:order-1"
             aria-label="Remove tag action"
             onClick={onRemove}
           >
@@ -252,27 +251,29 @@ export function TagActionEditor({
       </div>
 
       {draft.serviceKey && (
-        <TagAutocompleteInput
-          value={draft.tag ?? ""}
-          onChange={(value) => updateDraft({ ...draft, tag: value })}
-          onSelect={handleCommit}
-          onSubmit={handleCommit}
-          onBlur={handleCommit}
-          placeholder="Enter tag"
-          ariaLabel="Tag action tag"
-          disabled={disabled || cleanTagsMutation.isPending}
-          systemTagSuggestions={[]}
-          showFavouriteSuggestions={false}
-          submitEmptyOnBlur
-          submitEmptyOnEnter
-          searchOptions={{
-            tag_display_type: "storage",
-          }}
-        />
+        <div className="min-w-0 @3xl/swipe:flex-1">
+          <TagAutocompleteInput
+            value={draft.tag ?? ""}
+            onChange={(value) => updateDraft({ ...draft, tag: value })}
+            onSelect={handleCommit}
+            onSubmit={handleCommit}
+            onBlur={handleCommit}
+            placeholder="Enter tag"
+            ariaLabel="Tag action tag"
+            disabled={disabled || cleanTagsMutation.isPending}
+            systemTagSuggestions={[]}
+            showFavouriteSuggestions={false}
+            submitEmptyOnBlur
+            submitEmptyOnEnter
+            searchOptions={{
+              tag_display_type: "storage",
+            }}
+          />
+        </div>
       )}
 
       {draft.validationMessage && (
-        <span className="text-destructive text-xs">
+        <span className="text-destructive order-2 basis-full text-xs">
           {draft.validationMessage}
         </span>
       )}
@@ -281,7 +282,7 @@ export function TagActionEditor({
         draft.serviceKey &&
         draft.tag &&
         !draft.validationMessage && (
-          <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
+          <div className="text-muted-foreground order-2 flex min-w-0 basis-full flex-wrap items-center gap-x-1.5 gap-y-1 text-xs @min-[0px]/swipe:sr-only">
             <span className="shrink-0">
               Will {draft.type === "add" ? "add" : "remove"}
             </span>
@@ -403,18 +404,7 @@ export function SwipeTagActionsEditor({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <Label
-        className={cn(
-          "text-xs",
-          canEditTags && hasLocalTagServices
-            ? "text-muted-foreground"
-            : "text-muted-foreground/50",
-        )}
-      >
-        Tag actions (optional)
-      </Label>
-
+    <>
       {!canEditTags && tagActions.length === 0 ? (
         <span className="text-muted-foreground/50 text-xs">
           No permission to edit file tags
@@ -426,7 +416,7 @@ export function SwipeTagActionsEditor({
       ) : null}
 
       {tagActions.length > 0 && (
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="border-border/60 flex min-w-0 basis-full flex-col gap-2 border-t pt-3">
           {tagActions.map((tagAction) => {
             const actionId = tagAction.id;
             const isOrphanedTag =
@@ -488,7 +478,7 @@ export function SwipeTagActionsEditor({
       <Button
         variant="outline"
         size="sm"
-        className="self-start"
+        className="order-last"
         onClick={() => {
           const actionId = createSecondarySwipeActionId("tag");
           upsertTagAction(
@@ -501,9 +491,9 @@ export function SwipeTagActionsEditor({
         }}
         disabled={!canAddTag}
       >
-        <IconTagPlus className="size-4" />
-        Add tag
+        <IconPlus className="size-4" />
+        Tag action
       </Button>
-    </div>
+    </>
   );
 }

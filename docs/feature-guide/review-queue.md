@@ -40,8 +40,8 @@ Each direction has a required **Primary action**:
 
 For **Archive**, **Trash**, and **Skip**, you can also attach optional secondary actions that run at the same time:
 
-- **Tag actions:** Select **Add tag** to add or remove specific tags on a chosen local tag service.
-- **Rating actions:** Select **Add rating** to set a like/dislike rating, set a numerical rating, or adjust an increment/decrement rating on a chosen rating service.
+- **Tag actions:** Select **+ Tag action** to add or remove a tag on a local tag service.
+- **Rating actions:** Select **+ Rating action** to set or clear a like/dislike or numerical rating, or to increment or decrement a counter.
 
 ### Action profiles
 

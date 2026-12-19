@@ -14,8 +14,6 @@ export interface SwipeBindingsConfigProps {
   showHeader?: boolean;
   /** When true, disables all interactive elements */
   disabled?: boolean;
-  /** Number of columns for direction editors. Defaults to 2 (responsive grid). Use 1 for list layout. */
-  columns?: 1 | 2;
 }
 
 /**
@@ -26,12 +24,11 @@ export function SwipeBindingsConfig({
   className,
   showHeader = true,
   disabled = false,
-  columns = 2,
 }: SwipeBindingsConfigProps) {
   return (
     <div
       className={cn(
-        "flex flex-col gap-4",
+        "flex w-full min-w-0 flex-col gap-4",
         disabled && "pointer-events-none opacity-60",
         className,
       )}
@@ -49,12 +46,7 @@ export function SwipeBindingsConfig({
 
       <BindingProfileControls disabled={disabled} />
 
-      <div
-        className={cn(
-          "grid min-w-0 gap-3 sm:gap-4",
-          columns === 2 && "lg:grid-cols-2",
-        )}
-      >
+      <div className="grid min-w-0 grid-cols-1 gap-x-3 gap-y-4 @min-[100rem]/setup:grid-cols-2">
         {SWIPE_DIRECTIONS.map((direction) => (
           <DirectionBindingEditor key={direction} direction={direction} />
         ))}

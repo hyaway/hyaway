@@ -44,12 +44,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui-primitives/dropdown-menu";
-import { Label } from "@/components/ui-primitives/label";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
-import { cn } from "@/lib/utils";
 import { SwipeActionWarning } from "./swipe-action-warning";
 import type {
   LikeRatingServiceInfo,
@@ -229,7 +227,7 @@ function LikeRatingValuePicker({
         <Button
           variant="ghost"
           size="sm"
-          className="size-8 p-0"
+          className="aria-pressed:bg-primary aria-pressed:text-primary-foreground size-8 p-0"
           aria-label={
             isClearConfigured ? "Clear rating action selected" : "Clear rating"
           }
@@ -307,7 +305,7 @@ function NumericalRatingValuePicker({
         <Button
           variant="ghost"
           size="sm"
-          className="size-8 p-0"
+          className="aria-pressed:bg-primary aria-pressed:text-primary-foreground size-8 p-0"
           aria-label={
             isClearConfigured ? "Clear rating action selected" : "Clear rating"
           }
@@ -471,9 +469,9 @@ export function RatingActionEditor({
     : undefined;
 
   return (
-    <div className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2">
-      <div className="flex min-w-0 items-center gap-2">
-        <div className="min-w-0 flex-1">
+    <div className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2 @min-[0px]/swipe:border-0 @min-[0px]/swipe:bg-transparent @min-[0px]/swipe:p-0 @3xl/swipe:flex-row @3xl/swipe:flex-wrap @3xl/swipe:items-center">
+      <div className="flex min-w-0 items-center gap-2 @3xl/swipe:contents">
+        <div className="min-w-0 flex-1 @3xl/swipe:w-60 @3xl/swipe:flex-none">
           <DropdownMenu>
             <DropdownMenuTrigger
               render={(props) => (
@@ -481,7 +479,7 @@ export function RatingActionEditor({
                   {...props}
                   variant="outline"
                   size="sm"
-                  className="w-full min-w-0 justify-start"
+                  className="h-auto min-h-9 w-full min-w-0 justify-start py-1 text-left whitespace-normal"
                   disabled={disabled}
                 >
                   {selectedService && (
@@ -491,8 +489,8 @@ export function RatingActionEditor({
                       className="text-muted-foreground size-4 shrink-0"
                     />
                   )}
-                  <span className="truncate">
-                    {selectedService?.name ?? "Select rating service…"}
+                  <span className="wrap-anywhere">
+                    {selectedService?.name ?? "Select rating service"}
                   </span>
                 </Button>
               )}
@@ -540,7 +538,7 @@ export function RatingActionEditor({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="shrink-0"
+            className="ml-auto shrink-0 transition-colors @3xl/swipe:order-1"
             aria-label="Remove rating action"
             onClick={onRemove}
           >
@@ -550,9 +548,9 @@ export function RatingActionEditor({
       </div>
 
       {selectedService && onRatingActionChange && (
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1 @3xl/swipe:flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="text-muted-foreground shrink-0 text-xs">
+            <span className="text-muted-foreground shrink-0 text-xs @min-[0px]/swipe:sr-only">
               {valueLabel}
             </span>
             <RatingValuePicker
@@ -564,7 +562,7 @@ export function RatingActionEditor({
             />
           </div>
           {ratingAction?.type && ratingActionLabel && (
-            <span className="text-muted-foreground text-xs">
+            <span className="text-muted-foreground text-xs wrap-anywhere @min-[0px]/swipe:sr-only">
               {ratingAction.type === "incDecDelta" ? (
                 <>
                   Will <strong>{ratingActionLabel.toLowerCase()}</strong>{" "}
@@ -588,7 +586,9 @@ export function RatingActionEditor({
       )}
 
       {validationMessage && (
-        <span className="text-destructive text-xs">{validationMessage}</span>
+        <span className="text-destructive order-2 basis-full text-xs">
+          {validationMessage}
+        </span>
       )}
     </div>
   );
@@ -677,18 +677,7 @@ export function SwipeRatingActionsEditor({
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <Label
-        className={cn(
-          "text-xs",
-          canEditRatings && hasRatingServices
-            ? "text-muted-foreground"
-            : "text-muted-foreground/50",
-        )}
-      >
-        Rating actions (optional)
-      </Label>
-
+    <>
       {!canEditRatings && ratingActions.length === 0 ? (
         <span className="text-muted-foreground/50 text-xs">
           No permission to edit ratings
@@ -700,7 +689,7 @@ export function SwipeRatingActionsEditor({
       ) : null}
 
       {ratingActions.length > 0 && (
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="border-border/60 flex min-w-0 basis-full flex-col gap-2 border-t pt-3">
           {ratingActions.map((ratingAction) => {
             const actionId = ratingAction.id;
             const service = ratingServices.find(
@@ -786,7 +775,7 @@ export function SwipeRatingActionsEditor({
       <Button
         variant="outline"
         size="sm"
-        className="self-start"
+        className="order-last"
         onClick={() => {
           const actionId = createSecondarySwipeActionId("rating");
           upsertRatingAction(
@@ -797,8 +786,8 @@ export function SwipeRatingActionsEditor({
         disabled={!canAddRating}
       >
         <IconPlus className="size-4" />
-        Add rating
+        Rating action
       </Button>
-    </div>
+    </>
   );
 }

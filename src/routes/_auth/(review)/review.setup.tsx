@@ -36,7 +36,7 @@ function ReviewSetupPage() {
   }
 
   return (
-    <div className="flex min-w-0 flex-col overflow-hidden">
+    <div className="@container/setup flex w-full max-w-[112.75rem] min-w-0 flex-col overflow-hidden">
       <PageHeading title="Review Queue" />
       <PageHeaderActions>
         <ReviewSettingsPopover preparing />
@@ -53,7 +53,7 @@ function ReviewSetupPage() {
             Browse pages
           </LinkButton>
         }
-        className="border px-4 pt-6 pb-8"
+        className="items-start border px-4 pt-6 pb-8 text-start"
       />
     </div>
   );

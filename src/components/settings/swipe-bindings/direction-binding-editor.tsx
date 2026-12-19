@@ -17,7 +17,6 @@ import {
   useReviewSettingsActions,
   useReviewSwipeBinding,
 } from "@/stores/review-settings-store";
-import { Label } from "@/components/ui-primitives/label";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -90,12 +89,17 @@ export function DirectionBindingEditor({
   };
 
   return (
-    <div className="@container flex min-w-0 flex-col gap-3 rounded-lg border p-3 sm:p-4">
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <DirectionIcon className="text-muted-foreground size-5" />
-          <span className="font-medium">{config.label}</span>
-        </div>
+    <section
+      aria-label={config.label}
+      className="@container/swipe flex min-w-0 flex-col gap-3 rounded-lg border p-3"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="flex items-center gap-2 text-base font-semibold">
+          <span className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-md">
+            <DirectionIcon className="size-6 stroke-[2.5]" />
+          </span>
+          {config.label}
+        </h4>
         {isModified && (
           <SettingsResetButton
             onReset={handleReset}
@@ -103,38 +107,42 @@ export function DirectionBindingEditor({
           />
         )}
       </div>
+      <ToggleGroup
+        aria-label={`${config.label} primary action`}
+        value={[binding.fileAction]}
+        onValueChange={handlePrimaryActionChange}
+        variant="outline"
+        size="sm"
+        className="flex-wrap justify-start"
+      >
+        {PRIMARY_ACTIONS.map(({ value, label, icon: Icon }) => (
+          <ToggleGroupItem key={value} value={value} aria-label={label}>
+            <Icon className="hidden size-4 @sm/swipe:block" />
+            <span>{label}</span>
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
 
-      <div className="flex min-w-0 flex-col gap-2">
-        <Label className="text-muted-foreground text-xs">Primary action</Label>
-        <ToggleGroup
-          value={[binding.fileAction]}
-          onValueChange={handlePrimaryActionChange}
-          variant="outline"
-          size="sm"
-          className="flex-wrap justify-start"
-        >
-          {PRIMARY_ACTIONS.map(({ value, label, icon: Icon }) => (
-            <ToggleGroupItem key={value} value={value} aria-label={label}>
-              <Icon className="size-4" />
-              <span className="hidden @[10rem]:inline">{label}</span>
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-3">
+        <span className="bg-border order-1 h-px basis-full" />
+        {binding.fileAction === "undo" ? (
+          <p className="text-muted-foreground order-last py-2 text-sm">
+            Reverts the previous review decision, including tag and rating
+            changes.
+          </p>
+        ) : (
+          <>
+            <SwipeTagActionsEditor
+              binding={binding}
+              onBindingChange={handleBindingChange}
+            />
+            <SwipeRatingActionsEditor
+              binding={binding}
+              onBindingChange={handleBindingChange}
+            />
+          </>
+        )}
       </div>
-
-      {binding.fileAction !== "undo" && (
-        <SwipeTagActionsEditor
-          binding={binding}
-          onBindingChange={handleBindingChange}
-        />
-      )}
-
-      {binding.fileAction !== "undo" && (
-        <SwipeRatingActionsEditor
-          binding={binding}
-          onBindingChange={handleBindingChange}
-        />
-      )}
-    </div>
+    </section>
   );
 }
