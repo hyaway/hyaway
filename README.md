@@ -2,13 +2,9 @@
 
 hyAway is a web companion for [hydrus network](https://hydrusnetwork.github.io/hydrus/). Browse and review your files from a phone, tablet, or desktop browser.
 
-🌐 **[hyaway.com](https://hyaway.com)** · Hosted app
+🌐 **[hyaway.com](https://hyaway.com/)** — Use hosted version on hyaway.com
 
-🚀 **[Getting started](https://docs.hyaway.com/getting-started)** · Connect to your Hydrus client
-
-🖼️ **[Screenshots](https://docs.hyaway.com/screenshots)** · Take a visual tour
-
-📖 **[Feature guide](https://docs.hyaway.com/feature-guide/)** · Learn how to browse, search, and review files
+📖 **[docs.hyaway.com](https://docs.hyaway.com/)** — Setup guide and documentation
 
 <p align="center">
   <img src="docs/images/feature-guide/review-swipe-archive.avif" width="29%" alt="Swiping right to archive a file in the review queue">
