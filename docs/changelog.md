@@ -8,6 +8,24 @@ All notable changes to hyAway are documented here.
 
 ---
 
+## 2026-12-19
+
+### Added
+
+- **Advanced self-hosting** — For setups where a reverse proxy handles sign-in, hyAway can optionally import a user's Hydrus endpoint and access key from [one-time cookies](./self-hosting/docker#advanced-reverse-proxy-setup).
+
+### Changed
+
+- **Review swipe setup** — Reorganized the controls for each swipe direction and improved keyboard navigation and screen reader labels.
+- **Connection settings** — The access key instructions now use the current Hydrus menu path: **services → review → local → client api → add → from api request**.
+
+### Fixed
+
+- **Review swipe actions** — If you select **Undo** and then choose another action before closing the editor, hyAway restores that direction's tag and rating actions.
+- **Settings navigation** — **Special pages** now shows a filled icon when selected.
+
+---
+
 ## 2026-12-14
 
 ### Added
