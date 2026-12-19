@@ -8,12 +8,17 @@ import {
   cleanup,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ServiceType } from "@/integrations/hydrus-api/models";
+import {
+  getReviewSwipeBinding,
+  useReviewSettingsActions,
+} from "@/stores/review-settings-store";
 import {
   FileRatingActionEditor,
   FileSimilarSearchActionEditor,
@@ -438,7 +443,7 @@ async function selectService(name: string) {
   await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
 }
 
-test("switching to Undo discards pending tag validation without a dialog", async () => {
+test("Undo ignores pending validation but restores the draft when switching back", async () => {
   const cleaning = Promise.withResolvers<{ tags: Array<string> }>();
   mocks.clean.mockReturnValueOnce(cleaning.promise);
   render(<SwipeBindingsConfig />);
@@ -452,13 +457,28 @@ test("switching to Undo discards pending tag validation without a dialog", async
   fireEvent.click(up.getByRole("button", { name: "Undo" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   await act(async () => {
-    cleaning.resolve({ tags: ["reviewed"] });
+    cleaning.resolve({ tags: ["late result"] });
     await cleaning.promise;
   });
   expect(up.getByText(/Reverts the previous review decision/)).toBeTruthy();
   expect(up.queryByRole("textbox")).toBeNull();
-  fireEvent.click(up.getByRole("button", { name: "Skip" }));
-  expect(up.queryByRole("textbox")).toBeNull();
+  expect(getReviewSwipeBinding("up").secondaryActions).toBeUndefined();
+  fireEvent.click(up.getByRole("button", { name: "Archive" }));
+  expect(up.getByDisplayValue("reviewed")).toBeTruthy();
+  fireEvent.click(up.getByRole("button", { name: "Reset Swipe Up" }));
+});
+
+test("resetting a profile discards remembered actions even when the default is Undo", () => {
+  const { result } = renderHook(useReviewSettingsActions);
+  render(<SwipeBindingsConfig />);
+  const down = within(screen.getByRole("region", { name: "Swipe Down" }));
+  fireEvent.click(down.getByRole("button", { name: "Skip" }));
+  fireEvent.click(down.getByRole("button", { name: "Tag action" }));
+  fireEvent.click(down.getByRole("button", { name: "Undo" }));
+  act(() => result.current.resetBindings());
+  fireEvent.click(down.getByRole("button", { name: "Skip" }));
+  expect(down.queryByRole("textbox")).toBeNull();
+  act(() => result.current.resetBindings());
 });
 
 test("locks all swipe controls while a queue is active", () => {

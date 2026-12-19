@@ -1,6 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
+import { useRef } from "react";
 import {
   IconArchive,
   IconArrowBackUp,
@@ -63,6 +64,10 @@ export function DirectionBindingEditor({
   direction,
 }: DirectionBindingEditorProps) {
   const binding = useReviewSwipeBinding(direction);
+  const undoDraft = useRef<{
+    binding: ReviewSwipeBinding;
+    actions: ReviewSwipeBinding["secondaryActions"];
+  } | null>(null);
   const { setBinding } = useReviewSettingsActions();
   const config = DIRECTION_CONFIG[direction];
   const DirectionIcon = config.icon;
@@ -73,6 +78,7 @@ export function DirectionBindingEditor({
   };
 
   const handleReset = () => {
+    undoDraft.current = null;
     setBinding(direction, DEFAULT_SWIPE_BINDINGS[direction]);
   };
 
@@ -82,11 +88,23 @@ export function DirectionBindingEditor({
       return;
     }
 
-    handleBindingChange({
-      ...binding,
-      fileAction: primaryAction,
-      ...(primaryAction === "undo" ? { secondaryActions: undefined } : {}),
-    });
+    if (primaryAction === "undo") {
+      const undoBinding: ReviewSwipeBinding = { fileAction: "undo" };
+      undoDraft.current = {
+        binding: undoBinding,
+        actions: binding.secondaryActions,
+      };
+      handleBindingChange(undoBinding);
+      return;
+    }
+
+    // A profile reset replaces the binding, even when its default is also Undo.
+    const secondaryActions =
+      undoDraft.current?.binding === binding
+        ? undoDraft.current.actions
+        : binding.secondaryActions;
+    undoDraft.current = null;
+    handleBindingChange({ fileAction: primaryAction, secondaryActions });
   };
 
   return (
