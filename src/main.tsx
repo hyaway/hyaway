@@ -17,7 +17,10 @@ import { routeTree } from "./routeTree.gen";
 import "./styles.css";
 import { RouteError } from "./components/route-error.tsx";
 
-if (window.location.hash === "#hyaway-import-connection-cookies") {
+if (
+  window.location.hash === "#hyaway-import-connection-cookies" &&
+  !/(^|\.)hyaway\.com\.?$/.test(window.location.hostname)
+) {
   const { consumeConnectionCookies } =
     await import("./integrations/hydrus-api/connection-cookies");
   consumeConnectionCookies();

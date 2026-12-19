@@ -231,6 +231,8 @@ Official docs (start here):
 
 ::: details Optional: Import a Hydrus connection from two cookies
 
+Only use this feature if you control the hyAway host and its reverse proxy. It is not available on `hyaway.com` or its subdomains.
+
 **Warning:** The user and scripts on the hyAway host can read the key. Sign-out and cookie expiry do not remove the saved key or revoke access. Protect the Hydrus API separately. Do not share browser profiles.
 
 **Configure the reverse proxy**
