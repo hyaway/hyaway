@@ -38,6 +38,8 @@ export function TagAutocompleteInput({
   onBlur,
   placeholder = "Add tag or system predicate",
   ariaLabel,
+  errorId,
+  autoFocus,
   name,
   disabled,
   className,
@@ -61,6 +63,8 @@ export function TagAutocompleteInput({
   onBlur?: (tag: string) => void;
   placeholder?: string;
   ariaLabel?: string;
+  errorId?: string;
+  autoFocus?: boolean;
   name?: string;
   disabled?: boolean;
   className?: string;
@@ -180,6 +184,9 @@ export function TagAutocompleteInput({
         disabled={disabled}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+        autoFocus={autoFocus}
         onChange={(e) => {
           setInputValue(e.target.value);
           onChange?.(e.target.value);

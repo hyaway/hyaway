@@ -4,11 +4,13 @@
 
 import { useState } from "react";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ServiceType } from "@/integrations/hydrus-api/models";
@@ -19,6 +21,7 @@ import {
   FileTagSearchActionEditor,
 } from "./file-action-configuration-editor";
 import { FileActionPicker } from "./file-action-picker";
+import { SwipeBindingsConfig } from "./swipe-bindings/swipe-bindings-config";
 import type {
   QuickRatingAction,
   QuickRatingMenuAction,
@@ -146,14 +149,20 @@ vi.mock("@/components/tag/tag-autocomplete-input", () => ({
     onChange,
     onSubmit,
     ariaLabel,
+    autoFocus,
+    errorId,
   }: {
     value: string;
     onChange: (value: string) => void;
     onSubmit: (value: string) => Promise<void>;
     ariaLabel: string;
+    autoFocus?: boolean;
+    errorId?: string;
   }) => (
     <input
       aria-label={ariaLabel}
+      autoFocus={autoFocus}
+      aria-describedby={errorId}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => {
@@ -422,7 +431,59 @@ test("accepts a pasted full tag by selecting its namespace", async () => {
   expect(input.getAttribute("value")).toBe("series");
 });
 
-test("defaults to Like and closes the service menu on selection and reselection without an empty choice", async () => {
+async function selectService(name: string) {
+  const option = await screen.findByRole("option", { name });
+  fireEvent.pointerDown(option, { pointerType: "mouse", button: 0 });
+  fireEvent.click(option);
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+}
+
+test("switching to Undo discards pending tag validation without a dialog", async () => {
+  const cleaning = Promise.withResolvers<{ tags: Array<string> }>();
+  mocks.clean.mockReturnValueOnce(cleaning.promise);
+  render(<SwipeBindingsConfig />);
+  const up = within(screen.getByRole("region", { name: "Swipe Up" }));
+  fireEvent.click(up.getByRole("button", { name: "Tag action" }));
+  const input = up.getByRole("textbox", { name: "Tag 1 on My tags" });
+  expect(document.activeElement).toBe(input);
+  fireEvent.change(input, { target: { value: "reviewed" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(mocks.clean).toHaveBeenCalledWith(["reviewed"]);
+  fireEvent.click(up.getByRole("button", { name: "Undo" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await act(async () => {
+    cleaning.resolve({ tags: ["reviewed"] });
+    await cleaning.promise;
+  });
+  expect(up.getByText(/Reverts the previous review decision/)).toBeTruthy();
+  expect(up.queryByRole("textbox")).toBeNull();
+  fireEvent.click(up.getByRole("button", { name: "Skip" }));
+  expect(up.queryByRole("textbox")).toBeNull();
+});
+
+test("locks all swipe controls while a queue is active", () => {
+  render(<SwipeBindingsConfig disabled />);
+  expect(
+    screen.getByRole("region", { name: "Swipe Up" }).closest("[inert]"),
+  ).toBeTruthy();
+});
+
+test("opens a new rating picker and returns focus to the selected service", async () => {
+  render(<SwipeBindingsConfig />);
+  const up = within(screen.getByRole("region", { name: "Swipe Up" }));
+  const add = up.getByRole("button", { name: "Rating action" });
+  add.focus();
+  fireEvent.click(add);
+  await selectService("Favourites");
+  const selector = up.getByRole("combobox", { name: "Rating service 1" });
+  await waitFor(() => expect(document.activeElement).toBe(selector));
+  fireEvent.click(
+    up.getByRole("button", { name: "Remove rating action 1: Favourites" }),
+  );
+  await waitFor(() => expect(document.activeElement).toBe(add));
+});
+
+test("defaults to Like and closes the service picker on selection and reselection without an empty choice", async () => {
   render(<RatingHarness />);
   expect(
     screen.queryByRole("button", { name: "Remove rating action" }),
@@ -432,22 +493,16 @@ test("defaults to Like and closes the service menu on selection and reselection 
     operation: { type: "set", serviceKey: "likes", value: true },
   });
   expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Favourites" }));
-  expect(await screen.findByRole("menu")).toBeTruthy();
-  expect(screen.queryByRole("menuitemradio", { name: "None" })).toBeNull();
-  fireEvent.click(
-    await screen.findByRole("menuitemradio", { name: "Favourites" }),
-  );
-  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-  fireEvent.click(screen.getByRole("button", { name: "Favourites" }));
-  fireEvent.click(
-    await screen.findByRole("menuitemradio", { name: "Quality" }),
-  );
-  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  const selector = screen.getByRole("combobox", { name: "Rating service" });
+  fireEvent.click(selector);
+  expect(await screen.findByRole("listbox")).toBeTruthy();
+  expect(screen.queryByRole("option", { name: "None" })).toBeNull();
+  await selectService("Favourites");
+  fireEvent.click(selector);
+  await selectService("Quality");
   expect(saved().operation).toEqual({ type: "set", serviceKey: "stars" });
-  fireEvent.click(screen.getByRole("button", { name: "Quality" }));
-  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Count" }));
-  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  fireEvent.click(selector);
+  await selectService("Count");
   expect(saved().operation).toEqual({
     type: "adjust",
     serviceKey: "counter",
@@ -514,10 +569,9 @@ test.each([
   async (serviceKey, name) => {
     render(<RatingHarness initial={{ type: "ratingMenu" }} />);
     expect(saved()).toEqual({ type: "ratingMenu", serviceKey: "likes" });
-    fireEvent.click(screen.getByRole("button", { name: "Favourites" }));
-    fireEvent.click(await screen.findByRole("menuitemradio", { name }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Rating service" }));
+    await selectService(name);
     expect(saved()).toEqual({ type: "ratingMenu", serviceKey });
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(screen.queryByText("Set to:")).toBeNull();
     expect(screen.queryByText("Change by:")).toBeNull();
     expect(screen.queryByRole("button", { name: "Clear rating" })).toBeNull();
@@ -636,9 +690,13 @@ test.each([
         .getByRole("button", { name: "Add tag" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: name.trim() }));
-    expect(await screen.findByRole("menu")).toBeTruthy();
-    expect(screen.queryByRole("menuitemradio", { name: "None" })).toBeNull();
+    const selector = screen.getByRole("combobox", {
+      name: "Tag action domain",
+    });
+    expect(selector.textContent).toContain(name.trim());
+    fireEvent.click(selector);
+    expect(await screen.findByRole("listbox")).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "None" })).toBeNull();
   },
 );
 

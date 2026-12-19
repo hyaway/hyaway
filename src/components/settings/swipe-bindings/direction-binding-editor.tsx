@@ -22,11 +22,12 @@ import {
   ToggleGroupItem,
 } from "@/components/ui-primitives/toggle-group";
 import { SettingsResetButton } from "@/components/settings/settings-ui";
-import { SwipeRatingActionsEditor } from "./swipe-rating-actions-editor";
-import { SwipeTagActionsEditor } from "./swipe-tag-actions-editor";
+import { useSwipeRatingActionsEditor } from "./swipe-rating-actions-editor";
+import { useSwipeTagActionsEditor } from "./swipe-tag-actions-editor";
 import type { ComponentType } from "react";
 import type {
   ReviewFileAction,
+  ReviewSwipeBinding,
   SwipeDirection,
 } from "@/stores/review-settings-store";
 
@@ -95,7 +96,10 @@ export function DirectionBindingEditor({
     >
       <div className="flex items-center justify-between gap-2">
         <h4 className="flex items-center gap-2 text-base font-semibold">
-          <span className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-md">
+          <span
+            aria-hidden
+            className="bg-muted text-foreground flex size-9 shrink-0 items-center justify-center rounded-md"
+          >
             <DirectionIcon className="size-6 stroke-[2.5]" />
           </span>
           {config.label}
@@ -116,33 +120,47 @@ export function DirectionBindingEditor({
         className="flex-wrap justify-start"
       >
         {PRIMARY_ACTIONS.map(({ value, label, icon: Icon }) => (
-          <ToggleGroupItem key={value} value={value} aria-label={label}>
+          <ToggleGroupItem
+            key={value}
+            value={value}
+            aria-label={label}
+            className="pointer-coarse:min-h-11"
+          >
             <Icon className="hidden size-4 @sm/swipe:block" />
             <span>{label}</span>
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
 
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-3">
-        <span className="bg-border order-1 h-px basis-full" />
-        {binding.fileAction === "undo" ? (
-          <p className="text-muted-foreground order-last py-2 text-sm">
-            Reverts the previous review decision, including tag and rating
-            changes.
-          </p>
-        ) : (
-          <>
-            <SwipeTagActionsEditor
-              binding={binding}
-              onBindingChange={handleBindingChange}
-            />
-            <SwipeRatingActionsEditor
-              binding={binding}
-              onBindingChange={handleBindingChange}
-            />
-          </>
-        )}
-      </div>
+      {binding.fileAction === "undo" ? (
+        <p className="text-muted-foreground border-t pt-5 pb-2 text-sm">
+          Reverts the previous review decision, including tag and rating
+          changes.
+        </p>
+      ) : (
+        <SecondaryActions
+          binding={binding}
+          onBindingChange={handleBindingChange}
+        />
+      )}
     </section>
+  );
+}
+
+function SecondaryActions(props: {
+  binding: ReviewSwipeBinding;
+  onBindingChange: (binding: ReviewSwipeBinding) => void;
+}) {
+  const tags = useSwipeTagActionsEditor(props);
+  const ratings = useSwipeRatingActionsEditor(props);
+  return (
+    <>
+      {tags.rows}
+      {ratings.rows}
+      <div className="flex flex-wrap gap-2 border-t pt-3">
+        {tags.addButton}
+        {ratings.addButton}
+      </div>
+    </>
   );
 }

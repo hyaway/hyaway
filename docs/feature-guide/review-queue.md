@@ -36,7 +36,7 @@ Each direction has a required **Primary action**:
 - **Archive:** Moves the file from inbox to archive.
 - **Trash:** Moves the file to trash.
 - **Skip:** Advances to the next file without changing the file in Hydrus.
-- **Undo:** Reverts the previous review decision and returns to that file.
+- **Undo:** Reverts the previous review decision and returns to that file. Switching a direction to Undo clears its tag and rating actions.
 
 For **Archive**, **Trash**, and **Skip**, you can also attach optional secondary actions that run at the same time:
 

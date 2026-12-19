@@ -1,7 +1,7 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { useMemo } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import {
   IconEraser,
   IconMinus,
@@ -37,13 +37,12 @@ import {
 } from "@/components/ratings/rating-colors";
 import { Button } from "@/components/ui-primitives/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui-primitives/dropdown-menu";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+} from "@/components/ui-primitives/select";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -113,19 +112,21 @@ function RatingServiceMenuItem({
   disabledReason,
 }: RatingServiceMenuItemProps) {
   return (
-    <DropdownMenuRadioItem value={serviceKey} disabled={disabled} closeOnClick>
+    <SelectItem value={serviceKey} disabled={disabled}>
       <RatingServiceIcon
         serviceKey={serviceKey}
         service={service}
         className="text-muted-foreground size-4 shrink-0"
       />
-      <span className="min-w-0 flex-1 truncate">{service.name}</span>
+      <span className="min-w-0 flex-1 wrap-anywhere whitespace-normal">
+        {service.name}
+      </span>
       {disabledReason && (
         <span className="text-muted-foreground ml-auto text-xs">
           {disabledReason}
         </span>
       )}
-    </DropdownMenuRadioItem>
+    </SelectItem>
   );
 }
 
@@ -232,6 +233,7 @@ function LikeRatingValuePicker({
             isClearConfigured ? "Clear rating action selected" : "Clear rating"
           }
           aria-pressed={isClearConfigured}
+          title="Clear rating"
           onClick={() => {
             if (isClearConfigured) {
               onRatingActionChange(undefined);
@@ -310,6 +312,7 @@ function NumericalRatingValuePicker({
             isClearConfigured ? "Clear rating action selected" : "Clear rating"
           }
           aria-pressed={isClearConfigured}
+          title="Clear rating"
           onClick={() => {
             if (isClearConfigured) {
               onRatingActionChange(undefined);
@@ -373,11 +376,11 @@ function IncDecRatingValuePicker({
       variant="outline"
       size="sm"
     >
-      <ToggleGroupItem value="-1" aria-label="Decrement">
+      <ToggleGroupItem value="-1" aria-label="Decrement" title="Decrement">
         <IconMinus className="size-4" />
         <span>1</span>
       </ToggleGroupItem>
-      <ToggleGroupItem value="1" aria-label="Increment">
+      <ToggleGroupItem value="1" aria-label="Increment" title="Increment">
         <IconPlus className="size-4" />
         <span>1</span>
       </ToggleGroupItem>
@@ -417,6 +420,8 @@ interface RatingActionEditorProps {
   onServiceChange: (serviceKey: string) => void;
   onRatingActionChange?: (action: LooseRatingSwipeAction | undefined) => void;
   onRemove?: () => void;
+  position?: number;
+  defaultOpen?: boolean;
   allowClear?: boolean;
   allowNoService?: boolean;
 }
@@ -454,12 +459,18 @@ export function RatingActionEditor({
   onServiceChange,
   onRatingActionChange,
   onRemove,
+  position,
+  defaultOpen,
   allowClear = true,
   allowNoService = true,
 }: RatingActionEditorProps) {
+  const errorId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const selectedService = ratingServices.find(
     ([key]) => key === selectedServiceKey,
   )?.[1];
+  const label = position ? `Rating service ${position}` : "Rating service";
+  const removeLabel = `Remove rating action ${position}${selectedService ? `: ${selectedService.name}` : ""}`;
   const valueLabel =
     selectedService && isIncDecRatingService(selectedService)
       ? "Change by:"
@@ -469,86 +480,73 @@ export function RatingActionEditor({
     : undefined;
 
   return (
-    <div className="bg-muted/20 flex min-w-0 flex-col gap-2 rounded-md border p-2 @min-[0px]/swipe:border-0 @min-[0px]/swipe:bg-transparent @min-[0px]/swipe:p-0 @3xl/swipe:flex-row @3xl/swipe:flex-wrap @3xl/swipe:items-center">
-      <div className="flex min-w-0 items-center gap-2 @3xl/swipe:contents">
-        <div className="min-w-0 flex-1 @3xl/swipe:w-60 @3xl/swipe:flex-none">
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={(props) => (
-                <Button
-                  {...props}
-                  variant="outline"
-                  size="sm"
-                  className="h-auto min-h-9 w-full min-w-0 justify-start py-1 text-left whitespace-normal"
-                  disabled={disabled}
-                >
-                  {selectedService && (
-                    <RatingServiceIcon
-                      serviceKey={selectedServiceKey}
-                      service={selectedService}
-                      className="text-muted-foreground size-4 shrink-0"
-                    />
-                  )}
-                  <span className="wrap-anywhere">
-                    {selectedService?.name ?? "Select rating service"}
-                  </span>
-                </Button>
-              )}
+    <div
+      role="group"
+      aria-label={selectedService?.name ?? label}
+      className="bg-muted/20 grid min-w-0 grid-cols-1 items-center gap-2 rounded-md border p-2 @min-[0px]/swipe:grid-cols-[1fr_auto] @min-[0px]/swipe:border-0 @min-[0px]/swipe:bg-transparent @min-[0px]/swipe:p-0 @3xl/swipe:grid-cols-[24.5rem_1fr_auto]"
+    >
+      <Select
+        value={selectedServiceKey}
+        disabled={disabled}
+        defaultOpen={defaultOpen}
+        onValueChange={(key) => onServiceChange(key ?? "")}
+      >
+        <SelectTrigger
+          ref={triggerRef}
+          aria-label={label}
+          aria-invalid={!!validationMessage}
+          aria-describedby={validationMessage ? errorId : undefined}
+          className="min-h-9 w-full min-w-0 py-1 text-left whitespace-normal data-[size=default]:h-auto pointer-coarse:min-h-11"
+        >
+          {selectedService && (
+            <RatingServiceIcon
+              serviceKey={selectedServiceKey}
+              service={selectedService}
+              className="text-muted-foreground size-4 shrink-0"
             />
-            <DropdownMenuContent
-              align="start"
-              className="w-max min-w-(--anchor-width)"
-            >
-              <DropdownMenuRadioGroup
-                value={selectedServiceKey}
-                onValueChange={onServiceChange}
-              >
-                {allowNoService && (
-                  <>
-                    <DropdownMenuRadioItem value="" closeOnClick>
-                      None
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuSeparator />
-                  </>
-                )}
-                {ratingServices.map(([key, service]) => {
-                  const isUsedElsewhere =
-                    key !== selectedServiceKey && usedServiceKeys.has(key);
-                  const isReadOnly = readOnlyServiceKeys.has(key);
-                  const disabledReason = isReadOnly
-                    ? "Read-only"
-                    : isUsedElsewhere
-                      ? "Already selected"
-                      : undefined;
-                  return (
-                    <RatingServiceMenuItem
-                      key={key}
-                      serviceKey={key}
-                      service={service}
-                      disabled={isReadOnly || isUsedElsewhere}
-                      disabledReason={disabledReason}
-                    />
-                  );
-                })}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        {onRemove && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="ml-auto shrink-0 transition-colors @3xl/swipe:order-1"
-            aria-label="Remove rating action"
-            onClick={onRemove}
-          >
-            <IconTrash className="size-4" />
-          </Button>
-        )}
-      </div>
+          )}
+          <span className="flex-1 wrap-anywhere">
+            {selectedService?.name ?? "Select rating service"}
+          </span>
+        </SelectTrigger>
+        <SelectContent
+          finalFocus={triggerRef}
+          align="start"
+          className="w-max max-w-(--available-width) min-w-(--anchor-width)"
+        >
+          {allowNoService && (
+            <>
+              <SelectItem value="">None</SelectItem>
+              <SelectSeparator />
+            </>
+          )}
+          {ratingServices.map(([key, service]) => {
+            const isUsedElsewhere =
+              key !== selectedServiceKey && usedServiceKeys.has(key);
+            const isReadOnly = readOnlyServiceKeys.has(key);
+            const disabledReason = isReadOnly
+              ? "Read-only"
+              : isUsedElsewhere
+                ? "Already selected"
+                : undefined;
+            return (
+              <RatingServiceMenuItem
+                key={key}
+                serviceKey={key}
+                service={service}
+                disabled={isReadOnly || isUsedElsewhere}
+                disabledReason={disabledReason}
+              />
+            );
+          })}
+        </SelectContent>
+      </Select>
 
       {selectedService && onRatingActionChange && (
-        <div className="flex min-w-0 flex-col gap-1 @3xl/swipe:flex-1">
+        <div
+          inert={disabled}
+          className="col-span-full flex min-w-0 flex-col gap-1 @3xl/swipe:col-span-1 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11"
+        >
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="text-muted-foreground shrink-0 text-xs @min-[0px]/swipe:sr-only">
               {valueLabel}
@@ -585,11 +583,25 @@ export function RatingActionEditor({
         </div>
       )}
 
-      {validationMessage && (
-        <span className="text-destructive order-2 basis-full text-xs">
-          {validationMessage}
-        </span>
+      {onRemove && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="hover:text-destructive col-start-2 row-start-1 self-start transition-colors @3xl/swipe:col-start-3 pointer-coarse:size-11"
+          aria-label={removeLabel}
+          title={removeLabel}
+          onClick={onRemove}
+        >
+          <IconTrash className="size-4" />
+        </Button>
       )}
+      <span
+        id={errorId}
+        aria-live="polite"
+        className="text-destructive col-span-full text-xs empty:sr-only"
+      >
+        {validationMessage}
+      </span>
     </div>
   );
 }
@@ -599,10 +611,12 @@ interface SwipeRatingActionsEditorProps {
   onBindingChange: (binding: ReviewSwipeBinding) => void;
 }
 
-export function SwipeRatingActionsEditor({
+export function useSwipeRatingActionsEditor({
   binding,
   onBindingChange,
 }: SwipeRatingActionsEditorProps) {
+  const addRef = useRef<HTMLButtonElement>(null);
+  const [addedId, setAddedId] = useState<string>();
   const { ratingServices } = useRatingServices();
   const readOnlyServiceKeys = useReadOnlyRatingServiceKeys();
   const { hasPermission, isFetched: permissionsFetched } = usePermissions();
@@ -640,6 +654,7 @@ export function SwipeRatingActionsEditor({
         actionId,
       ),
     });
+    requestAnimationFrame(() => addRef.current?.focus());
   };
 
   const upsertRatingAction = (
@@ -676,108 +691,115 @@ export function SwipeRatingActionsEditor({
     return undefined;
   };
 
-  return (
-    <>
-      {!canEditRatings && ratingActions.length === 0 ? (
-        <span className="text-muted-foreground/50 text-xs">
-          No permission to edit ratings
-        </span>
-      ) : !hasRatingServices && ratingActions.length === 0 ? (
-        <span className="text-muted-foreground/50 text-xs">
-          No rating services available
-        </span>
-      ) : null}
+  return {
+    rows: (
+      <>
+        {!canEditRatings && ratingActions.length === 0 ? (
+          <span className="text-muted-foreground/50 text-xs">
+            No permission to edit ratings
+          </span>
+        ) : !hasRatingServices && ratingActions.length === 0 ? (
+          <span className="text-muted-foreground/50 text-xs">
+            No rating services available
+          </span>
+        ) : null}
 
-      {ratingActions.length > 0 && (
-        <div className="border-border/60 flex min-w-0 basis-full flex-col gap-2 border-t pt-3">
-          {ratingActions.map((ratingAction) => {
-            const actionId = ratingAction.id;
-            const service = ratingServices.find(
-              ([key]) => key === ratingAction.serviceKey,
-            )?.[1];
-            const serviceName =
-              service?.name ?? ratingAction.serviceKey ?? "Rating service";
-            const isOrphanedRating =
-              ratingAction.serviceKey &&
-              !allRatingServiceKeys.has(ratingAction.serviceKey);
-            const isReadOnlyRating = readOnlyServiceKeys.has(
-              ratingAction.serviceKey ?? "",
-            );
+        {ratingActions.length > 0 && (
+          <div className="border-border/60 flex min-w-0 flex-col gap-2 border-t pt-3">
+            {ratingActions.map((ratingAction, index) => {
+              const actionId = ratingAction.id;
+              const service = ratingServices.find(
+                ([key]) => key === ratingAction.serviceKey,
+              )?.[1];
+              const serviceName =
+                service?.name ?? ratingAction.serviceKey ?? "Rating service";
+              const isOrphanedRating =
+                ratingAction.serviceKey &&
+                !allRatingServiceKeys.has(ratingAction.serviceKey);
+              const isReadOnlyRating = readOnlyServiceKeys.has(
+                ratingAction.serviceKey ?? "",
+              );
 
-            if (isOrphanedRating) {
+              if (isOrphanedRating) {
+                return (
+                  <SwipeActionWarning
+                    key={actionId}
+                    variant="destructive"
+                    title="Rating service does not exist"
+                    description={
+                      <>
+                        Rating service{" "}
+                        <span className="break-all">
+                          {ratingAction.serviceKey}
+                        </span>{" "}
+                        is no longer available. Clear it and pick a different
+                        rating service for this swipe action.
+                      </>
+                    }
+                    onClear={() => removeRatingAction(actionId)}
+                  />
+                );
+              }
+
+              if (isReadOnlyRating) {
+                return (
+                  <SwipeActionWarning
+                    key={actionId}
+                    title={`${serviceName} is read-only`}
+                    description="Clear it, or turn off read-only for this rating service in settings."
+                    onClear={() => removeRatingAction(actionId)}
+                  />
+                );
+              }
+
               return (
-                <SwipeActionWarning
+                <RatingActionEditor
                   key={actionId}
-                  variant="destructive"
-                  title="Rating service does not exist"
-                  description={
-                    <>
-                      Rating service{" "}
-                      <span className="break-all">
-                        {ratingAction.serviceKey}
-                      </span>{" "}
-                      is no longer available. Clear it and pick a different
-                      rating service for this swipe action.
-                    </>
-                  }
-                  onClear={() => removeRatingAction(actionId)}
+                  position={index + 1}
+                  defaultOpen={addedId === actionId}
+                  selectedServiceKey={ratingAction.serviceKey ?? ""}
+                  ratingAction={ratingAction}
+                  ratingServices={ratingServices}
+                  readOnlyServiceKeys={readOnlyServiceKeys}
+                  usedServiceKeys={usedRatingServiceKeys}
+                  disabled={!canEditRatings}
+                  validationMessage={getRatingActionValidationMessage(
+                    ratingAction,
+                    actionId,
+                  )}
+                  onServiceChange={(serviceKey) => {
+                    upsertRatingAction(
+                      getEmptyRatingAction(serviceKey, ratingServices),
+                      actionId,
+                    );
+                  }}
+                  onRatingActionChange={(newRatingAction) => {
+                    upsertRatingAction(
+                      newRatingAction ??
+                        getEmptyRatingAction(
+                          ratingAction.serviceKey ?? "",
+                          ratingServices,
+                        ),
+                      actionId,
+                    );
+                  }}
+                  onRemove={() => removeRatingAction(actionId)}
                 />
               );
-            }
-
-            if (isReadOnlyRating) {
-              return (
-                <SwipeActionWarning
-                  key={actionId}
-                  title={`${serviceName} is read-only`}
-                  description="Clear it, or turn off read-only for this rating service in settings."
-                  onClear={() => removeRatingAction(actionId)}
-                />
-              );
-            }
-
-            return (
-              <RatingActionEditor
-                key={actionId}
-                selectedServiceKey={ratingAction.serviceKey ?? ""}
-                ratingAction={ratingAction}
-                ratingServices={ratingServices}
-                readOnlyServiceKeys={readOnlyServiceKeys}
-                usedServiceKeys={usedRatingServiceKeys}
-                disabled={!canEditRatings}
-                validationMessage={getRatingActionValidationMessage(
-                  ratingAction,
-                  actionId,
-                )}
-                onServiceChange={(serviceKey) => {
-                  upsertRatingAction(
-                    getEmptyRatingAction(serviceKey, ratingServices),
-                    actionId,
-                  );
-                }}
-                onRatingActionChange={(newRatingAction) => {
-                  upsertRatingAction(
-                    newRatingAction ??
-                      getEmptyRatingAction(
-                        ratingAction.serviceKey ?? "",
-                        ratingServices,
-                      ),
-                    actionId,
-                  );
-                }}
-                onRemove={() => removeRatingAction(actionId)}
-              />
-            );
-          })}
-        </div>
-      )}
-
+            })}
+          </div>
+        )}
+      </>
+    ),
+    addButton: (
       <Button
+        ref={addRef}
         variant="outline"
         size="sm"
-        className="order-last"
+        className="pointer-coarse:min-h-11"
         onClick={() => {
           const actionId = createSecondarySwipeActionId("rating");
+          setAddedId(actionId);
           upsertRatingAction(
             getEmptyRatingAction("", ratingServices),
             actionId,
@@ -788,6 +810,6 @@ export function SwipeRatingActionsEditor({
         <IconPlus className="size-4" />
         Rating action
       </Button>
-    </>
-  );
+    ),
+  };
 }
