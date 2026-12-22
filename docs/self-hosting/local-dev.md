@@ -128,6 +128,14 @@ pnpm test          # Run once
 pnpm test --watch  # Watch mode
 ```
 
+#### Testing offline launches
+
+`pnpm dev` doesn't support [offline access](../access-methods#using-hyaway-without-internet). Run `pnpm build` followed by `pnpm serve` instead.
+
+1. Open the localhost preview and wait for **Available offline** in **Settings**.
+2. Stop the preview server, leave Hydrus running, and reopen the same URL in a new tab.
+3. Try a page you haven't visited yet.
+
 ### Storybook
 
 View and develop components in isolation:

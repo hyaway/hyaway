@@ -8,10 +8,14 @@ All notable changes to hyAway are documented here.
 
 ---
 
-## 2026-12-19
+## 2026-12-21
 
 ### Added
 
+- **Offline mode** — After first visit hyAway can now load without internet and connect to Hydrus over the local network
+- **Automatic updates** — Updates download in the background and take effect after all hyAway tabs and windows close
+- **App version** — Home page and Settings now show the current version
+- **Manual updates** — Added **Check for updates** to Settings
 - **Advanced self-hosting** — For setups where a reverse proxy handles sign-in, hyAway can optionally import a user's Hydrus endpoint and access key from [one-time cookies](./self-hosting/docker#advanced-reverse-proxy-setup).
 
 ### Changed

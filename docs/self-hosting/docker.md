@@ -237,6 +237,11 @@ Only use this feature if you control the hyAway host and its reverse proxy. It i
 
 **Configure the reverse proxy**
 
+Keep login, callback, and logout URLs under `/external/` or on a separate
+origin so the browser reaches the proxy instead of opening the cached app.
+The URL the browser visits matters, not the path the proxy rewrites it to.
+
+Handle `/external/` before the app fallback and return `404` for unknown paths.
 After sign-in, send this HTTPS response only from `/external/connection` on the hyAway host:
 
 ```http
@@ -254,6 +259,11 @@ Set-Cookie: __Host-hyaway_api_access_key=<access-key>; Path=/; Secure; SameSite=
 The browser has 60 seconds to load the page. hyAway saves both values in local storage, then deletes the cookies and removes the fragment. If either value is missing or invalid, hyAway discards both cookies and keeps the previous connection.
 
 **Example: Authentik and Caddy**
+
+This example assumes an active proxy session. Authentik's default same-origin
+`/outpost.goauthentik.io/` browser redirects can be intercepted by an installed
+PWA. Complete interactive sign-in outside the app's service worker scope before
+launching the import. The server-to-server `forward_auth` request is unaffected.
 
 1. In Authentik, create a [Forward auth (single application) provider](https://docs.goauthentik.io/add-secure-apps/providers/proxy/forward_auth/). Set **External host** to `https://hyaway.example.com`.
 2. Link the provider to the hyAway application. Give access only to approved users.
@@ -301,7 +311,7 @@ hyaway.example.com {
 - Open hyAway from Authentik. Check the endpoint and key in **Settings → Connection**.
 - Change the connection manually. Reload the page. The changes must remain.
 - Open hyAway from Authentik again. The proxy settings must replace the manual changes.
-- Open `/external/connection` as an approved user without a key. Caddy must return `403`.
+- Open `/external/connection` as an approved user without a key. Caddy must return `403` even after installing the PWA.
 
 :::
 
@@ -346,7 +356,16 @@ Remember: hyAway runs in your **browser**, not in the Docker container. The brow
 
 ### Changes not showing after update
 
-Clear your browser cache, or open in incognito mode. The nginx config uses cache headers that may keep old assets cached.
+Open hyAway while the updated server is reachable, let the update download, then
+close all hyAway tabs and installed app windows before reopening. This avoids
+interrupting an active review. If you use a reverse proxy, make sure it
+revalidates `/`, `/index.html`, `/manifest.json`, `/registerSW.js`, and `/sw.js`
+instead of caching them indefinitely. Only hashed assets should be immutable.
+
+For [offline launches](../access-methods#using-hyaway-without-internet), serve
+hyAway over HTTPS (or localhost). Redirect HTTP to HTTPS at the reverse proxy.
+The installed app can open from the browser cache without contacting the proxy,
+so enforce access to Hydrus independently of the web app host.
 
 ---
 

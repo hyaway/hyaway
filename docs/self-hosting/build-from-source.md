@@ -78,6 +78,10 @@ You can preset the Hydrus API endpoint and access key at build time. This allows
 ::: danger Security warning
 These values are **embedded in the built JavaScript bundle** and exposed to **ALL users** who access your hyAway instance. Anyone can view the access key by opening browser developer tools.
 
+The offline cache can retain that bundle after sign-out or a server update.
+To withdraw access, revoke the key in Hydrus. Removing it from a new build
+does not invalidate previously downloaded copies.
+
 Only use this for trusted private deployments where:
 
 - All users are trusted and should have identical Hydrus access

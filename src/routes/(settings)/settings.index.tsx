@@ -15,6 +15,7 @@ import {
 import { SETTINGS_NAV_GROUPS } from "./-components/settings-nav-config";
 import { SettingsSectionAnchor } from "./-components/settings-section-anchor";
 import { ThemeCard } from "./-components/theme-card";
+import { AppUpdates } from "./-components/app-updates";
 
 export const Route = createFileRoute("/(settings)/settings/")({
   component: SettingsIndexComponent,
@@ -66,6 +67,26 @@ function SettingsIndexComponent() {
           </ItemGroup>
         </section>
       ))}
+      <SettingsSectionAnchor id="updates">
+        <footer className="@container border-t">
+          <Item size="sm">
+            <ItemMedia variant="icon">
+              <img
+                src={`/logo192${import.meta.env.VITE_APP_ICON_SUFFIX}.png`}
+                alt=""
+                className="size-5"
+              />
+            </ItemMedia>
+            {import.meta.env.PROD ? (
+              <AppUpdates />
+            ) : (
+              <ItemContent>
+                <ItemTitle>{import.meta.env.APP_BUILD}</ItemTitle>
+              </ItemContent>
+            )}
+          </Item>
+        </footer>
+      </SettingsSectionAnchor>
     </div>
   );
 }

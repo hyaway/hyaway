@@ -39,6 +39,7 @@ import { usePermissions } from "@/integrations/hydrus-api/queries/permissions";
 import { Permission } from "@/integrations/hydrus-api/models";
 import { PERMISSION_LABELS } from "@/integrations/hydrus-api/permissions";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { observeAppUpdates } from "@/lib/observe-app-updates";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
@@ -465,14 +466,41 @@ function ShortcutCard({
 }
 
 function AboutSection() {
+  const [updateAvailable, setUpdateAvailable] = useState(false);
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    const controller = new AbortController();
+    observeAppUpdates(controller.signal, (_, available) =>
+      setUpdateAvailable(available),
+    );
+    return () => controller.abort();
+  }, []);
+
   return (
     <footer className="flex flex-col gap-4">
       <Separator />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1">
-          <Heading level={2} className="text-base font-medium">
-            About hyAway
-          </Heading>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <Heading level={2} className="text-base font-medium">
+              About hyAway
+            </Heading>
+            <span className="text-muted-foreground text-sm tabular-nums">
+              {import.meta.env.APP_VERSION}
+              {updateAvailable && (
+                <>
+                  {" "}
+                  <Link
+                    to="/settings"
+                    hash="updates"
+                    className="text-link whitespace-nowrap underline-offset-4 hover:underline"
+                  >
+                    (update available)
+                  </Link>
+                </>
+              )}
+            </span>
+          </div>
           <p className="text-muted-foreground text-sm">
             A modern web interface for{" "}
             <a

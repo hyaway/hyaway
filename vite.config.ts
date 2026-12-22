@@ -1,8 +1,8 @@
 // Copyright 2026 hyAway contributors
 // SPDX-License-Identifier: Apache-2.0
 
-import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, readFileSync } from "node:fs";
 import { URL, fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
@@ -10,6 +10,7 @@ import babel from "@rolldown/plugin-babel";
 import { devtools } from "@tanstack/devtools-vite";
 import tailwindcss from "@tailwindcss/vite";
 import { Features } from "lightningcss";
+import { VitePWA } from "vite-plugin-pwa";
 
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import type { Plugin } from "vite";
@@ -45,106 +46,25 @@ function copyLicenseFiles(): Plugin {
   };
 }
 
-interface ManifestOptions {
-  appName?: string;
-  iconVariant?: string;
-}
-
-/**
- * Transforms manifest.json at dev-serve and build time:
- * - Replaces `name`/`short_name` when appName is provided
- * - Rewrites icon paths to use variant-suffixed files (e.g. `-dev`) when iconVariant is set
- *
- * In dev, also intercepts favicon.svg and apple-touch-icon.png to serve variants.
- */
-function transformManifest({ appName, iconVariant }: ManifestOptions): Plugin {
-  const MANIFEST_SRC = join("public", "manifest.json");
-
-  /** Map of files that need to be swapped to their variant counterparts */
-  const VARIANT_FILE_MAP: Record<string, string> = iconVariant
-    ? {
-        "/favicon.svg": `/favicon-${iconVariant}.svg`,
-        "/apple-touch-icon.png": `/apple-touch-icon-${iconVariant}.png`,
-      }
-    : {};
-
-  function addVariantSuffix(filename: string): string {
-    if (!iconVariant) return filename;
-    // "logo192.png" → "logo192-dev.png", "favicon.svg" → "favicon-dev.svg"
-    const dotIndex = filename.lastIndexOf(".");
-    if (dotIndex === -1) return filename;
-    return `${filename.slice(0, dotIndex)}-${iconVariant}${filename.slice(dotIndex)}`;
-  }
-
-  function patchManifest(raw: string): string {
-    const manifest = JSON.parse(raw);
-    if (appName) {
-      manifest.name = appName;
-      manifest.short_name = appName;
-    }
-    if (iconVariant) {
-      // Rewrite app icon paths
-      for (const icon of manifest.icons ?? []) {
-        icon.src = addVariantSuffix(icon.src);
-      }
-      // Rewrite shortcut icon paths
-      for (const shortcut of manifest.shortcuts ?? []) {
-        for (const icon of shortcut.icons ?? []) {
-          // Strip leading slash for suffix, then re-add
-          const src = icon.src.startsWith("/") ? icon.src.slice(1) : icon.src;
-          icon.src = `/${addVariantSuffix(src)}`;
-        }
-      }
-    }
-    return JSON.stringify(manifest, null, 2);
-  }
-
-  return {
-    name: "transform-manifest",
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (req.url === "/manifest.json") {
-          const patched = patchManifest(readFileSync(MANIFEST_SRC, "utf-8"));
-          res.setHeader("Content-Type", "application/manifest+json");
-          res.end(patched);
-          return;
-        }
-        // Serve variant icons in place of originals (favicon, apple-touch-icon)
-        const variantPath = VARIANT_FILE_MAP[req.url ?? ""];
-        if (variantPath) {
-          const filePath = join("public", variantPath.slice(1));
-          const ext = variantPath.endsWith(".svg")
-            ? "image/svg+xml"
-            : "image/png";
-          res.setHeader("Content-Type", ext);
-          res.end(readFileSync(filePath));
-          return;
-        }
-        next();
-      });
-    },
-    writeBundle(options) {
-      const outDir = options.dir ?? "dist";
-      // Patch manifest
-      const manifestPath = join(outDir, "manifest.json");
-      const patched = patchManifest(readFileSync(manifestPath, "utf-8"));
-      writeFileSync(manifestPath, patched, "utf-8");
-      // Overwrite favicon and apple-touch-icon with variants
-      for (const [original, variant] of Object.entries(VARIANT_FILE_MAP)) {
-        const src = join(outDir, variant.slice(1));
-        const dest = join(outDir, original.slice(1));
-        copyFileSync(src, dest);
-      }
-    },
-  };
-}
-
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
 
-  // Resolve effective app name: auto-suffix "(dev)" in development when using the default
   const isDev = mode === "development";
+  const git = spawnSync("git", ["log", "-1", "--format=%H%n%cs"], {
+    encoding: "utf8",
+  });
+  const [revision, commitDate = ""] = (
+    git.status === 0 ? git.stdout.trim() : ""
+  ).split(/\r?\n/);
+  const commit = env.VITE_APP_COMMIT || env.CF_PAGES_COMMIT_SHA || revision;
+  const date =
+    env.VITE_APP_COMMIT_DATE || (revision.startsWith(commit) ? commitDate : "");
+  const versionDate = date || new Date().toISOString().slice(0, 10);
+  const version = `v${versionDate.replaceAll("-", ".")}${isDev ? "-dev" : ""}`;
+  const buildLabel = commit ? `${version} [${commit.slice(0, 8)}]` : version;
+
+  // Auto-suffix "(dev)" in development when using the default name.
   const resolvedAppName =
     env.VITE_APP_NAME && env.VITE_APP_NAME !== "hyAway"
       ? env.VITE_APP_NAME
@@ -156,6 +76,8 @@ export default defineConfig(({ mode }) => {
 
   const resolvedIconVariant =
     env.VITE_APP_ICON_VARIANT || (isDev ? "dev" : undefined);
+  const suffix = resolvedIconVariant ? `-${resolvedIconVariant}` : "";
+  process.env.VITE_APP_ICON_SUFFIX = suffix;
 
   const allowedHosts: Array<string> = [];
   if (env.VITE_ALLOWED_HOST) {
@@ -163,6 +85,10 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    define: {
+      "import.meta.env.APP_BUILD": JSON.stringify(buildLabel),
+      "import.meta.env.APP_VERSION": JSON.stringify(version),
+    },
     plugins: [
       devtools({
         removeDevtoolsOnBuild: true,
@@ -179,13 +105,82 @@ export default defineConfig(({ mode }) => {
       }),
       tailwindcss(),
       copyLicenseFiles(),
-      resolvedIconVariant || resolvedAppName !== "hyAway"
-        ? transformManifest({
-            appName: resolvedAppName,
-            iconVariant: resolvedIconVariant,
-          })
-        : null,
-    ].filter(Boolean),
+      VitePWA({
+        manifestFilename: "manifest.json",
+        includeAssets: [`apple-touch-icon${suffix}.png`, "header-poster.jpg"],
+        manifest: {
+          id: "/?source=pwa",
+          name: resolvedAppName,
+          short_name: resolvedAppName,
+          description:
+            "Browse and review your hydrus network files while you're away.",
+          theme_color: "#1c1c1c",
+          background_color: "#1c1c1c",
+          icons: [
+            {
+              src: `favicon${suffix}.svg`,
+              sizes: "any",
+              type: "image/svg+xml",
+            },
+            {
+              src: `logo192${suffix}.png`,
+              sizes: "192x192",
+              type: "image/png",
+            },
+            {
+              src: `logo512${suffix}.png`,
+              sizes: "512x512",
+              type: "image/png",
+            },
+            {
+              src: `logo192-maskable${suffix}.png`,
+              sizes: "192x192",
+              type: "image/png",
+              purpose: "maskable",
+            },
+            {
+              src: `logo512-maskable${suffix}.png`,
+              sizes: "512x512",
+              type: "image/png",
+              purpose: "maskable",
+            },
+          ],
+          shortcuts: [
+            {
+              name: "Pages",
+              short_name: "Pages",
+              url: "/pages",
+              icons: [{ src: `/shortcut-pages${suffix}.png`, sizes: "96x96" }],
+            },
+            {
+              name: "Random inbox",
+              short_name: "Random",
+              url: "/random-inbox",
+              icons: [{ src: `/shortcut-random${suffix}.png`, sizes: "96x96" }],
+            },
+            {
+              name: "Review queue",
+              short_name: "Review",
+              url: "/review",
+              icons: [{ src: `/shortcut-review${suffix}.png`, sizes: "96x96" }],
+            },
+          ],
+        },
+        // Serve the manifest in development without registering a worker.
+        devOptions: { enabled: true },
+        injectRegister: command === "serve" ? null : "auto",
+        workbox: {
+          globPatterns: [
+            "**/*.{js,css,html,woff,woff2}",
+            "LICENSE.txt",
+            "NOTICE.txt",
+          ],
+          // Server-owned pages must never resolve to the cached app shell.
+          globIgnores: ["external/**"],
+          navigateFallbackDenylist: [/^\/external(?:[/?]|$)/],
+        },
+      }),
+    ],
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),

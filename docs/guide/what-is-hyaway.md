@@ -33,6 +33,7 @@ The easiest way to get started. Visit [hyaway.com](https://hyaway.com) and conne
 
 - No installation required
 - Always up to date
+- [Works offline](../access-methods#using-hyaway-without-internet)
 - Works from any device with a browser
 
 ### Self-host your own instance

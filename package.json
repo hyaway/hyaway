@@ -110,6 +110,7 @@
     "storybook": "^10.6.10",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
     "vite-tsconfig-paths": "^6.1.1",
     "vitepress": "2.0.0-alpha.20",
     "vitest": "^5.1.2"

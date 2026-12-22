@@ -12,6 +12,9 @@ RUN pnpm install --frozen-lockfile
 # Copy source
 COPY . .
 
+ARG VITE_APP_COMMIT_DATE
+ARG VITE_APP_COMMIT
+
 # Build with optional app URL (for OG tags, canonical URLs)
 # Leave empty for private/localhost instances - app works fine without it
 ARG VITE_APP_URL=""

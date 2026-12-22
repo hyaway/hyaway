@@ -26,9 +26,15 @@ function shouldRetryQuery(failureCount: number, error: Error): boolean {
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      // Internet connectivity does not determine whether local Hydrus is reachable.
+      networkMode: "always",
+      refetchOnReconnect: true,
       staleTime: Infinity, // Data doesn't change without user interaction
       retry: shouldRetryQuery,
       retryDelay: 1000, // Flat 1s delay instead of exponential backoff
+    },
+    mutations: {
+      networkMode: "always",
     },
   },
 });

@@ -19,12 +19,25 @@ Located in `src/integrations/tanstack-query/root-provider.tsx`:
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      networkMode: "always",
+      refetchOnReconnect: true,
       staleTime: Infinity, // Data doesn't change without user interaction
       retry: shouldRetryQuery,
+    },
+    mutations: {
+      networkMode: "always",
     },
   },
 });
 ```
+
+Queries and mutations use `networkMode: "always"` because Hydrus may remain
+reachable over LAN or loopback when the browser reports no internet connection.
+Do not gate requests on `navigator.onLine`: send them to Hydrus and let normal
+request errors and retries report actual connectivity. Enable `refetchOnReconnect`
+explicitly so active stale or failed queries can recover when the network returns.
+Mutations are not queued
+for background replay.
 
 **Retry logic:**
 

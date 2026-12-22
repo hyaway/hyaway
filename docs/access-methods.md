@@ -198,6 +198,12 @@ Tailscale isn't the only option. You can also use:
 
 With any of these, just use your custom URL when [connecting](./connect).
 
+## Using hyAway without internet
+
+Open hyAway online and wait for **Available offline** at the bottom of **Settings**. You can then reopen it from your browser or home screen without internet.
+
+To browse your files, you still need a connection to Hydrus.
+
 ---
 
 ## Getting help
