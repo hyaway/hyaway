@@ -175,9 +175,9 @@ export default defineConfig(({ command, mode }) => {
             "LICENSE.txt",
             "NOTICE.txt",
           ],
-          // Server-owned pages must never resolve to the cached app shell.
-          globIgnores: ["external/**"],
-          navigateFallbackDenylist: [/^\/external(?:[/?]|$)/],
+          // Keep Cloudflare Pages' asset 404 and server-owned routes out of the app shell.
+          globIgnores: ["assets/404.html", "external/**"],
+          navigateFallbackDenylist: [/^\/assets\//, /^\/external(?:[/?]|$)/],
         },
       }),
     ],

@@ -183,7 +183,8 @@ pnpm build
 pnpm serve
 ```
 
-The output is in the `dist/` folder, static files you can deploy anywhere.
+If you serve `dist/` yourself, return HTTP `404` for missing files under `/assets/`.
+Use the `index.html` fallback only for app routes like `/settings`.
 
 ### Testing with Docker
 
