@@ -8,7 +8,8 @@ How to make your Hydrus Client API accessible to hyAway.
 
 - Same machine: simplest (no extra networking setup)
 - Remote: use Tailscale Serve (recommended) to get a private HTTPS URL (works at home on the same Wi-Fi too)
-- Advanced: Local network (Wi-Fi/LAN) works, but requires enabling non-local connections + firewall changes
+- Direct LAN access over HTTP requires enabling non-local connections in Hydrus
+- [Advanced offline setup](./offline-setup): keep your Tailscale HTTPS URL on home Wi-Fi even without internet
 - Next: open [hyaway.com/settings/connection](https://hyaway.com/settings/connection) (**Settings → Connection**) and paste the URL for your chosen method
 
 ## Choose your access method
@@ -18,6 +19,7 @@ How to make your Hydrus Client API accessible to hyAway.
 | [**Same Machine**](#same-machine)                        | Using hyAway on the same computer as Hydrus                 | Easy (~2 min)    |
 | [**Remote Access**](#remote-access-with-tailscale)       | Accessing Hydrus from your phone, laptop, or another device | Medium (~10 min) |
 | [**Local Network (advanced)**](#local-network-wi-fi-lan) | Using hyAway on your phone/tablet on the same Wi-Fi / LAN   | Medium (~10 min) |
+| [**Offline HTTPS**](./offline-setup)                     | Using the same Tailscale URL at home without internet       | Advanced         |
 
 > **Already have remote access configured?** If you're using a reverse proxy, VPN, or another method to expose Hydrus remotely, that will work as well. Just use your existing URL when [connecting](./connect).
 
@@ -109,7 +111,7 @@ Look for your machine name and domain, e.g., `my-computer.tail1234.ts.net`
 
 ## Local network (Wi-Fi / LAN)
 
-Use this setup if you want to use hyAway from another device on your home network (e.g. phone/tablet on the same Wi-Fi).
+These steps expose the Hydrus API directly over HTTP. To keep your Tailscale HTTPS URL and leave non-local connections disabled, follow the [advanced offline setup](./offline-setup) instead.
 
 ::: warning Security warning
 Hydrus Client API has no built-in login screen. If you allow non-local connections, anyone on your network who can reach the port can try to connect.
@@ -202,7 +204,7 @@ With any of these, just use your custom URL when [connecting](./connect).
 
 Open hyAway online and wait for **Available offline** at the bottom of **Settings**. You can then reopen it from your browser or home screen without internet.
 
-To browse your files, you still need a connection to Hydrus.
+To browse your files, you still need a connection to Hydrus. Tailscale may not reconnect during an internet outage. The [advanced offline setup](./offline-setup) lets you reach Hydrus directly over home Wi-Fi using the same HTTPS URL.
 
 ---
 

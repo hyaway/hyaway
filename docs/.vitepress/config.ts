@@ -83,6 +83,7 @@ export default defineConfig({
           { text: "Enable Hydrus API", link: "/getting-started" },
           { text: "Access methods", link: "/access-methods" },
           { text: "Connect to Hydrus", link: "/connect" },
+          { text: "Advanced offline setup", link: "/offline-setup" },
         ],
       },
       {
