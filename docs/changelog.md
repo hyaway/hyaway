@@ -13,6 +13,7 @@ All notable changes to hyAway are documented here.
 ### Added
 
 - **Offline mode** — After first visit hyAway can now load without internet and connect to Hydrus over the local network
+- **[Advanced offline setup guide](./offline-setup)** — Learn how to keep using your Tailscale HTTPS URL to reach Hydrus over home Wi-Fi during an internet outage.
 - **Automatic updates** — Updates download in the background and take effect after all hyAway tabs and windows close
 - **App version** — Home page and Settings now show the current version
 - **Manual updates** — Added **Check for updates** to Settings
