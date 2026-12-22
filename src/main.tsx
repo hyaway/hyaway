@@ -16,6 +16,9 @@ import { routeTree } from "./routeTree.gen";
 
 import "./styles.css";
 import { RouteError } from "./components/route-error.tsx";
+import { rememberPageWorker } from "./lib/observe-app-updates";
+
+if (import.meta.env.PROD) void rememberPageWorker();
 
 if (
   window.location.hash === "#import-connection" &&

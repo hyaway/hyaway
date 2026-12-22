@@ -61,6 +61,45 @@ it("shows when the browser cannot provide offline access", () => {
   expect(screen.queryByRole("button")).toBeNull();
 });
 
+it("retries a failed registration and tracks the replacement through activation", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const worker = Object.assign(new EventTarget(), { state: "installing" });
+  const registration = Object.assign(new EventTarget(), {
+    installing: worker,
+    active: null as EventTarget | null,
+  });
+  const register = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("Offline"))
+    .mockResolvedValueOnce(registration);
+  vi.stubGlobal("navigator", {
+    serviceWorker: Object.assign(new EventTarget(), {
+      getRegistration: () => Promise.resolve(undefined),
+      ready: new Promise(() => {}),
+      register,
+    }),
+  });
+  vi.useFakeTimers();
+  render(<AppUpdates />);
+  await act(() => vi.advanceTimersByTimeAsync(10000));
+  const retry = () =>
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  retry();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(screen.getByText("Offline access unavailable")).toBeDefined();
+  retry();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(register).toHaveBeenCalledTimes(2);
+  expect(screen.getByText("Preparing offline access…")).toBeDefined();
+  act(() => {
+    registration.active = worker;
+    worker.state = "activated";
+    worker.dispatchEvent(new Event("statechange"));
+  });
+  await act(() => vi.advanceTimersByTimeAsync(30000));
+  expect(screen.getByText("Available offline")).toBeDefined();
+});
+
 it("offers a background update without hiding offline readiness", async () => {
   const registration = showSettings();
   await screen.findByText("Available offline");

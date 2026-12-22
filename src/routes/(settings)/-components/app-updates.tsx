@@ -74,6 +74,7 @@ function waitForState(
 }
 
 export function AppUpdates() {
+  const [retries, setRetries] = useState(0);
   const [readiness, setReadiness] = useState<Readiness>("preparing");
   const [status, setStatus] = useState<keyof typeof UPDATE_FEEDBACK>("idle");
   const { icon, message } = UPDATE_FEEDBACK[status];
@@ -86,21 +87,27 @@ export function AppUpdates() {
 
   useEffect(() => {
     const controller = new AbortController();
-    observeAppUpdates(controller.signal, (state, available, worker) => {
-      initialWorker.current = worker;
-      setReadiness(state);
-      if (pending.current) return;
-      if (available) setStatus("available");
-      else
-        setStatus((previous) => (previous === "available" ? "idle" : previous));
-    });
+    observeAppUpdates(
+      controller.signal,
+      (state, available, worker) => {
+        initialWorker.current = worker;
+        setReadiness(state);
+        if (pending.current) return;
+        if (available) setStatus("available");
+        else
+          setStatus((previous) =>
+            previous === "available" ? "idle" : previous,
+          );
+      },
+      retries > 0,
+    );
     return () => {
       controller.abort();
       pending.current?.abort();
       window.clearTimeout(feedbackTimer.current);
       pending.current = null;
     };
-  }, []);
+  }, [retries]);
 
   async function handleUpdate() {
     if (pending.current) return;
@@ -202,6 +209,21 @@ export function AppUpdates() {
               : "Offline access unavailable"}
         </ItemDescription>
       </ItemContent>
+      {readiness === "unavailable" && "serviceWorker" in navigator && (
+        <ItemActions className="basis-full self-stretch @lg:basis-52">
+          <Button
+            variant="outline"
+            className="h-auto min-h-11 w-full self-stretch"
+            onClick={() => {
+              setReadiness("preparing");
+              setRetries((count) => count + 1);
+            }}
+          >
+            <IconRefresh />
+            Retry
+          </Button>
+        </ItemActions>
+      )}
       {readiness === "ready" && (
         <ItemActions className="basis-full self-stretch @lg:basis-52">
           <Tooltip>

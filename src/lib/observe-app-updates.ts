@@ -6,6 +6,18 @@ export type Readiness = "preparing" | "ready" | "unavailable";
 // Keep the page's original worker across client-side route changes.
 const pageWorkers = new WeakMap<ServiceWorkerRegistration, ServiceWorker>();
 
+export async function rememberPageWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const controller = navigator.serviceWorker.controller;
+    const registration = await navigator.serviceWorker.ready;
+    const worker = controller ?? registration.active;
+    if (worker) pageWorkers.set(registration, worker);
+  } catch (error) {
+    console.error("Unable to identify the initial app worker", error);
+  }
+}
+
 export function observeAppUpdates(
   signal: AbortSignal,
   notify: (
@@ -13,28 +25,29 @@ export function observeAppUpdates(
     available: boolean,
     initialWorker: ServiceWorker | null,
   ) => void,
+  retry = false,
 ) {
   async function observe() {
+    const timeout = window.setTimeout(
+      () => notify("unavailable", false, null),
+      retry ? 30000 : 10000,
+    );
+    const clearTimeout = () => window.clearTimeout(timeout);
+    signal.addEventListener("abort", clearTimeout, { once: true });
     try {
-      let registration = await navigator.serviceWorker.getRegistration();
+      let registration = retry
+        ? await navigator.serviceWorker.register("/sw.js", { scope: "/" })
+        : await navigator.serviceWorker.getRegistration();
       if (!registration) {
         signal.throwIfAborted();
-        // Registration starts on load. Allow it to settle before reporting failure.
-        const timeout = window.setTimeout(
-          () => notify("unavailable", false, null),
-          10000,
-        );
-        signal.addEventListener("abort", () => window.clearTimeout(timeout), {
-          once: true,
-        });
         registration = await navigator.serviceWorker.ready;
-        window.clearTimeout(timeout);
       }
       if (signal.aborted) return;
 
       let initialWorker = pageWorkers.get(registration) ?? null;
       const sync = () => {
         if (registration.active?.state === "activated") {
+          clearTimeout();
           if (!initialWorker) {
             initialWorker = registration.active;
             pageWorkers.set(registration, initialWorker);
@@ -49,6 +62,7 @@ export function observeAppUpdates(
             registration.active ||
             registration.installing ||
             registration.waiting;
+          if (!preparing) clearTimeout();
           notify(preparing ? "preparing" : "unavailable", false, initialWorker);
         }
       };
@@ -69,6 +83,7 @@ export function observeAppUpdates(
       });
       watch();
     } catch (error) {
+      clearTimeout();
       if (signal.aborted) return;
       console.error("Unable to determine offline readiness", error);
       notify("unavailable", false, null);

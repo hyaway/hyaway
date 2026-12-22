@@ -32,7 +32,8 @@ Configures the 4-digit privacy lock screen and auto-lock timer. See [PIN lock](.
 The bottom of **Settings** shows your hyAway version and offline status. When an update is ready, **(update available)** beside the version on the home page takes you here.
 
 - **Available offline** means you can reopen hyAway without internet. You still need a connection to your Hydrus client.
-- **Preparing offline access…** means the browser is saving the app files. If you see **Offline access unavailable**, check that you're using HTTPS or `localhost` and that your browser allows service workers.
+- **Preparing offline access…** means the browser is saving the app files.
+- **Offline access unavailable**: reconnect to the app host and select **Retry**. If there's no retry button, check that you're using HTTPS or `localhost` and that your browser allows service workers.
 
 Select **Check for updates**. A thumbs-up means hyAway is up to date. A warning triangle means the check failed.
 
