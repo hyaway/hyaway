@@ -25,6 +25,10 @@
 /registerSW.js
   Cache-Control: no-cache
 
+/recovery/*
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex
+
 # Allow cross-origin access for SEO and PWA assets
 
 /og-image.png

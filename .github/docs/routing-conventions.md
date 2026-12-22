@@ -4,6 +4,8 @@
 
 The project uses TanStack Router's file-based routing with specific organizational patterns.
 
+`/recovery/` is a standalone static utility in `public/recovery/`. Keep it out of the router, service worker precache and navigation fallback so it works when the app cannot start. Link to it only from documentation.
+
 ## Key Concepts
 
 ### Pathless Route Groups `()`

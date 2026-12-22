@@ -135,6 +135,16 @@ Keep your Hydrus client up to date for full feature support and Client API secur
 
 ## Troubleshooting
 
+### hyAway won't open
+
+Close other hyAway tabs and windows. Open [Recovery](https://hyaway.com/recovery/) in the same browser and profile. If you self-host, open `/recovery/` on your own hyAway server. The server must be reachable.
+
+If an older version opens the app instead, force refresh the recovery page.
+
+**App**: Try **Check and apply update** first, then **Reset offline access**. Both keep your saved data.
+
+**User settings**: **Clear preferences** removes all preferences, saved searches, history and review data but keeps your connection settings and PIN. **Remove connection** clears the saved endpoint and keys. **Delete everything** also removes the PIN and cached app files.
+
 ### "Connection refused" or "Network error"
 
 - **Check Hydrus is running** and the Client API is enabled

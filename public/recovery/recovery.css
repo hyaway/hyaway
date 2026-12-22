@@ -1,0 +1,114 @@
+:root {
+  color-scheme: light dark;
+  font:
+    1rem/1.5 "JetBrains Mono",
+    ui-monospace,
+    Consolas,
+    monospace;
+  font-variant-ligatures: none;
+  --border: light-dark(oklch(0.8 0.009 276), oklch(1 0 0 / 10%));
+  --destructive: light-dark(oklch(0.52 0.2 25), oklch(0.704 0.191 22.216));
+  color: light-dark(oklch(0.185 0.018 276), oklch(0.985 0 0));
+  background: light-dark(oklch(0.916 0.006 276), oklch(0.145 0 0));
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 36rem;
+  margin: 4vh auto;
+  padding: 1rem;
+}
+header,
+div,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+h1 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+h2 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin: 1.5rem 0.25rem 0.5rem;
+}
+p {
+  color: light-dark(oklch(0.42 0.02 276), oklch(0.71 0.014 277));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+div,
+footer {
+  justify-content: space-between;
+}
+div {
+  margin-bottom: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  background: light-dark(oklch(0.948 0.004 276), oklch(0.205 0 0));
+  border: 1px solid light-dark(oklch(0.8 0.009 276 / 60%), transparent);
+}
+div p {
+  margin: 0;
+}
+button,
+a {
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+a {
+  color: light-dark(oklch(0.42 0.185 277), oklch(0.75 0.135 277));
+  text-underline-offset: 0.25rem;
+}
+button {
+  cursor: pointer;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 0;
+}
+div button {
+  flex: 0 0 14rem;
+}
+button:hover {
+  background: light-dark(
+    oklch(0.865 0.024 277 / 50%),
+    oklch(0.35 0.02 277 / 50%)
+  );
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+#all {
+  color: var(--destructive);
+  border-color: transparent;
+  background: color-mix(in oklch, currentColor 10%, transparent);
+}
+#all:hover {
+  background: color-mix(in oklch, currentColor 20%, transparent);
+}
+footer {
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 0.875rem;
+}
+output {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 36rem) {
+  div {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  div button {
+    flex: auto;
+  }
+}

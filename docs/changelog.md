@@ -8,7 +8,7 @@ All notable changes to hyAway are documented here.
 
 ---
 
-## 2026-12-21
+## 2026-12-22
 
 ### Added
 
@@ -16,6 +16,7 @@ All notable changes to hyAway are documented here.
 - **Automatic updates** — Updates download in the background and take effect after all hyAway tabs and windows close
 - **App version** — Home page and Settings now show the current version
 - **Manual updates** — Added **Check for updates** to Settings
+- **[Recovery page](./connect#hyaway-won-t-open)** — If hyAway won't open, go to `/recovery/` to update the app, reset offline access or clear saved data.
 - **Advanced self-hosting** — For setups where a reverse proxy handles sign-in, hyAway can optionally import a user's Hydrus endpoint and access key from [one-time cookies](./self-hosting/docker#advanced-reverse-proxy-setup).
 
 ### Changed
@@ -25,6 +26,7 @@ All notable changes to hyAway are documented here.
 
 ### Fixed
 
+- **Docker** — Fixed a health check that could report a running container as unhealthy.
 - **Review swipe actions** — If you select **Undo** and then choose another action before closing the editor, hyAway restores that direction's tag and rating actions.
 - **Settings navigation** — **Special pages** now shows a filled icon when selected.
 

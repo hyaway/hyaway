@@ -105,6 +105,19 @@ export default defineConfig(({ command, mode }) => {
       }),
       tailwindcss(),
       copyLicenseFiles(),
+      {
+        name: "recovery-directory-index",
+        configureServer(server) {
+          // Vite serves public files by exact path before the SPA fallback.
+          server.middlewares.use((req, _res, next) => {
+            req.url = req.url?.replace(
+              /^\/recovery\/?(?=\?|$)/,
+              "/recovery/index.html",
+            );
+            next();
+          });
+        },
+      },
       VitePWA({
         manifestFilename: "manifest.json",
         includeAssets: [`apple-touch-icon${suffix}.png`, "header-poster.jpg"],
@@ -176,8 +189,11 @@ export default defineConfig(({ command, mode }) => {
             "NOTICE.txt",
           ],
           // Keep Cloudflare Pages' asset 404 and server-owned routes out of the app shell.
-          globIgnores: ["assets/404.html", "external/**"],
-          navigateFallbackDenylist: [/^\/assets\//, /^\/external(?:[/?]|$)/],
+          globIgnores: ["assets/404.html", "external/**", "recovery/**"],
+          navigateFallbackDenylist: [
+            /^\/assets\//,
+            /^\/(?:external|recovery)(?:[/?]|$)/,
+          ],
         },
       }),
     ],

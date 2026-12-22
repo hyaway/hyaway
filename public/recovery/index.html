@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Recovery | hyAway</title>
+    <link rel="stylesheet" href="/recovery/recovery.css" />
+    <script type="module" src="/recovery/recovery.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="/logo192.png" width="36" height="36" alt="" />
+        <h1>hyAway recovery</h1>
+      </header>
+      <p>Close other hyAway tabs and windows first.</p>
+      <noscript>Enable JavaScript to use recovery.</noscript>
+      <h2>App</h2>
+      <div>
+        <p>Install the latest version from this server.</p>
+        <button id="update">Check and apply update</button>
+      </div>
+      <div>
+        <p>
+          Remove the service worker and cached app files. Reopen hyAway online
+          to download them again.
+        </p>
+        <button id="offline">Reset offline access</button>
+      </div>
+      <h2>User settings</h2>
+      <div>
+        <p>
+          Remove all preferences, saved searches, history and review data. Keep
+          your connection settings and PIN.
+        </p>
+        <button id="data">Clear preferences</button>
+      </div>
+      <div>
+        <p>
+          Remove the saved Hydrus endpoint and keys from this browser. Keep your
+          other data.
+        </p>
+        <button id="connection">Remove connection</button>
+      </div>
+      <div>
+        <p>
+          Delete all local hyAway data, including your connection, PIN and
+          cached app files.
+        </p>
+        <button id="all">Delete everything</button>
+      </div>
+      <footer>
+        <output></output>
+        <a href="/">Open hyAway</a>
+      </footer>
+    </main>
+  </body>
+</html>
