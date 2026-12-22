@@ -18,7 +18,7 @@ import "./styles.css";
 import { RouteError } from "./components/route-error.tsx";
 
 if (
-  window.location.hash === "#hyaway-import-connection-cookies" &&
+  window.location.hash === "#import-connection" &&
   !/(^|\.)hyaway\.com\.?$/.test(window.location.hostname)
 ) {
   const { consumeConnectionCookies } =

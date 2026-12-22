@@ -229,7 +229,7 @@ Official docs (start here):
 - Caddy (`reverse_proxy`): https://caddyserver.com/docs/caddyfile/directives/reverse_proxy
 - nginx (`proxy_pass`): https://nginx.org/en/docs/http/ngx_http_proxy_module.html
 
-::: details Optional: Import a Hydrus connection from two cookies
+::: details Experimental: Import a Hydrus connection from two cookies
 
 Only use this feature if you control the hyAway host and its reverse proxy. It is not available on `hyaway.com` or its subdomains.
 
@@ -237,11 +237,11 @@ Only use this feature if you control the hyAway host and its reverse proxy. It i
 
 **Configure the reverse proxy**
 
-After sign-in, send this HTTPS response only from `/hyaway/set-connection-cookies` on the hyAway host:
+After sign-in, send this HTTPS response only from `/external/connection` on the hyAway host:
 
 ```http
 HTTP/1.1 303 See Other
-Location: /#hyaway-import-connection-cookies
+Location: /#import-connection
 Cache-Control: no-store
 Set-Cookie: __Host-hyaway_api_endpoint=https://hydrus.example.com; Path=/; Secure; SameSite=Lax; Max-Age=60
 Set-Cookie: __Host-hyaway_api_access_key=<access-key>; Path=/; Secure; SameSite=Lax; Max-Age=60
@@ -258,7 +258,7 @@ The browser has 60 seconds to load the page. hyAway saves both values in local s
 1. In Authentik, create a [Forward auth (single application) provider](https://docs.goauthentik.io/add-secure-apps/providers/proxy/forward_auth/). Set **External host** to `https://hyaway.example.com`.
 2. Link the provider to the hyAway application. Give access only to approved users.
 3. Add the application to the proxy outpost.
-4. Set **Launch URL** to `https://hyaway.example.com/hyaway/set-connection-cookies`.
+4. Set **Launch URL** to `https://hyaway.example.com/external/connection`.
 5. Create a [Hydrus access key](../connect#option-b-create-a-key-manually) for each user. Give each key only the necessary permissions.
 6. Set `HYDRUS_KEY_ALICE` and `HYDRUS_KEY_BOB` in the **Caddy** container. Do not commit the keys to source control.
 7. In the [Caddyfile](https://docs.goauthentik.io/add-secure-apps/providers/proxy/server_caddy/), replace `alice-uid` and `bob-uid` with the `X-Authentik-Uid` values from the outpost. Do not use usernames.
@@ -275,7 +275,7 @@ hyaway.example.com {
             copy_headers X-Authentik-Uid
         }
 
-        route /hyaway/set-connection-cookies {
+        route /external/connection {
             header Cache-Control "no-store"
             map {header.X-Authentik-Uid} {hydrus_key} {
                 alice-uid {env.HYDRUS_KEY_ALICE}
@@ -288,7 +288,7 @@ hyaway.example.com {
 
             header +Set-Cookie "__Host-hyaway_api_endpoint=https://hydrus.example.com; Path=/; Secure; SameSite=Lax; Max-Age=60"
             header +Set-Cookie "__Host-hyaway_api_access_key={hydrus_key}; Path=/; Secure; SameSite=Lax; Max-Age=60"
-            redir "/#hyaway-import-connection-cookies" 303
+            redir "/#import-connection" 303
         }
 
         reverse_proxy hyaway:80
@@ -301,7 +301,7 @@ hyaway.example.com {
 - Open hyAway from Authentik. Check the endpoint and key in **Settings → Connection**.
 - Change the connection manually. Reload the page. The changes must remain.
 - Open hyAway from Authentik again. The proxy settings must replace the manual changes.
-- Open `/hyaway/set-connection-cookies` as an approved user without a key. Caddy must return `403`.
+- Open `/external/connection` as an approved user without a key. Caddy must return `403`.
 
 :::
 

@@ -27,11 +27,7 @@ afterEach(() => {
 describe("consumeConnectionCookies", () => {
   it("clears the launch fragment even when the cookies have expired", () => {
     const state = { page: 2 };
-    window.history.replaceState(
-      state,
-      "",
-      "/search?page=2#hyaway-import-connection-cookies",
-    );
+    window.history.replaceState(state, "", "/search?page=2#import-connection");
     const length = window.history.length;
 
     consumeConnectionCookies();
